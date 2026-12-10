@@ -16,12 +16,14 @@
     {
       "id": "supplementary_methods",
       "role": "supplement",
-      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/7234837/bin/EMS86422-supplement-Supplementary_Materials_incl_Figures.pdf",
-      "availability": "unavailable",
+      "locator": "https://www.ebi.ac.uk/biostudies/files/S-EPMC7234837/EMS86422-supplement-Supplementary_Materials_incl_Figures.pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Actual linked Methods/figures PDF: PMC host gate/cooldown and no accessible Cloud TDM object.",
       "pass_1": null,
-      "pass_2": null
+      "pass_2": null,
+      "retrieval_history": "Actual linked Methods/figures PDF: PMC host gate/cooldown and no accessible Cloud TDM object.",
+      "source_version": "Exact EMS86422 Science-formatted NIHMS attachment; title/authors and science.aao4277/DC1 confirmed.",
+      "inspection_scope": "Cover; p. 4 final Single-cell Sorting paragraph; p. 5 MARS-seq and Low level processing for selected uninfected transcriptome only."
     },
     {
       "id": "study_tables",
@@ -58,7 +60,7 @@
       "pass_1": {
         "reviewer": "bounded-source-model-review",
         "date": "2026-12-03",
-        "locations": "Original Results lines 50\u201352.",
+        "locations": "Original Results lines 50–52.",
         "finding": "Plate-based arrangement and molecular/cellular barcoding framework."
       }
     },
@@ -84,6 +86,24 @@
       "relevance": "relevant",
       "discovered_from": "main",
       "inspection_scope": "GSM2788364 / AB1655 uninfected mouse lymph-node T zone, NextSeq 500, SRR6053937, one original FASTQ and one fixed 66-base stored read."
+    },
+    {
+      "id": "paul2015_ref8",
+      "role": "predecessor",
+      "locator": "https://doi.org/10.1016/j.cell.2015.11.013",
+      "availability": "unread",
+      "relevance": "relevant",
+      "discovered_from": "supplementary_methods",
+      "reason": "Exact cited MARS-seq local methods and applicability remain deferred in the capped pass."
+    },
+    {
+      "id": "keren_shaul2017_ref31",
+      "role": "predecessor",
+      "locator": "https://doi.org/10.1016/j.cell.2017.05.018",
+      "availability": "unread",
+      "relevance": "relevant",
+      "discovered_from": "supplementary_methods",
+      "reason": "Exact cited MARS-seq local methods and applicability remain deferred in the capped pass."
     }
   ],
   "bounded_checks": [
@@ -125,7 +145,7 @@
       "documents": 1,
       "scope": "Closed-source bounded provenance/selection/inventory fixes; full original publication obligations retained",
       "locations": "science.aao4277_PMC7234837.xml(.txt): Same selectedmain47/49/51 naiveLNfrontend andMARSdelegation; no supplement/originalMARSbody.",
-      "findings": "Realrequired localdetailedSupplementaryMethods andwholelibraryscope unread. Actual820nmproteinactivation/940nmimaging\u2192dissociation\u2192physicalFACS\u2192MARSdelegation is sourcepositive, but notcompleteDNA-producing librarytrace/geometry. ExistingK.LIBRARYopaqueMARSproduct is not sufficient towaivebroadpendingitem orsourceinventory. Literal selected optical/FACSfrontend inventory; requiredMARS/localSI/finalscope retained. Required source item preserved uncovered; no opaque-library coverage waiver.",
+      "findings": "Realrequired localdetailedSupplementaryMethods andwholelibraryscope unread. Actual820nmproteinactivation/940nmimaging→dissociation→physicalFACS→MARSdelegation is sourcepositive, but notcompleteDNA-producing librarytrace/geometry. ExistingK.LIBRARYopaqueMARSproduct is not sufficient towaivebroadpendingitem orsourceinventory. Literal selected optical/FACSfrontend inventory; requiredMARS/localSI/finalscope retained. Required source item preserved uncovered; no opaque-library coverage waiver.",
       "deferred": [
         "pending: actualsource-specificwholelibrary andlinkedhistorical/localoriginals"
       ],
@@ -187,21 +207,35 @@
       ],
       "verification": "9 native checks passed, direct private build, structured readout ahead of 2 open reactions, visible sequence, 3 graph findings and 0 pairing findings.",
       "oligo_scraper": "Defining cache queried. Native verification compares the complete conditional primer against the original Jaitin Table S7, with sorted-cell geometry scoped to a reference."
+    },
+    {
+      "round": "16520",
+      "reviewer": "round16520_spatial",
+      "date": "2026-12-10",
+      "scope": "Selected uninfected lymph-node T-zone molecular-readout repair",
+      "locations": "Original Science-formatted NIHMS attachment https://www.ebi.ac.uk/biostudies/files/S-EPMC7234837/EMS86422-supplement-Supplementary_Materials_incl_Figures.pdf, cover, p. 4 final Single-cell Sorting paragraph and p. 5 MARS-seq and Low level processing headings. Final Science Fig. 1C/Results and existing original AB1655 / SRR6053937 metadata retain their scopes.",
+      "findings": "Place the conditional cDNA precursor next to the readout and trace its handoff through cDNA pooling, T7 transcription, RNA fragmentation and the documented library-finishing stage. Retain the parental DNA component, explicitly unassigned complete products and a separate deposited read.",
+      "documents": 2,
+      "deferred": [
+        "The original study workbook and directly inherited library sections of ref. 8 Paul et al. (10.1016/j.cell.2015.11.013) and ref. 31 Keren-Shaul et al. (10.1016/j.cell.2017.05.018) remain unread. Exact local priming/barcode/index geometry remains open. No reads sampled."
+      ],
+      "verification": "11 native checks passed, direct private build and audit with 1 graph finding(s), visible sequence and zero pairing findings. Structured readout precedes 6 open reactions. Research note renders.",
+      "oligo_scraper": "Mandatory source-bundle scraper ran. Relevant positive findings were checked against the named originals."
     }
   ],
   "linked_information": {
     "result": "enumerated",
     "pass_1": null,
     "pass_2": null,
-    "notes": "Main delegates MARS-seq to Jaitin2014 ref7; original unread, scope only, no inherited chemistry. Detailed Methods ref17 gated. No accepted absence."
+    "notes": "Science-formatted supplementary Methods read for the selected uninfected downstream lineage. Ref. 7 Jaitin original Table S7 has been checked and remains a conditional primer reference. Relevant refs. 8 and 31 deferred. Study tables remain inaccessible; no accepted absence."
   },
   "missing_claims": [],
-  "conclusion": "Source-positive source-qualified private frontend graph; detailed Methods access blocked, no complete molecular or source review.",
+  "conclusion": "The recovered supplement establishes the local library-preparation order for the selected uninfected specimen. Native molecule geometry, the cited refs. 8 and 31 preparations, and the study workbook keep publication blocked.",
   "independent_implementation_recheck": {
     "reviewer": "independent_targeted_reader_round30",
     "date": "2026-10-30",
     "scope": "Same exact associated manuscript science.aao4277_PMC7234837.xml main47/49/51 and ref7; one combined original, no further document opened.",
-    "findings": "Selected naiveLN prepared PA-GFP/landmark cells\u2192source activation/imaging wavelengths\u2192opaque dissociation\u2192physical PA-GFP FACS with unselected remainder\u2192opaque MARS molecular stocks matches inspected source. No DNA spatial barcode, whole MARS inheritance or read mask asserted. AM and gated SI scope explicit; no critical issue.",
+    "findings": "Selected naiveLN prepared PA-GFP/landmark cells→source activation/imaging wavelengths→opaque dissociation→physical PA-GFP FACS with unselected remainder→opaque MARS molecular stocks matches inspected source. No DNA spatial barcode, whole MARS inheritance or read mask asserted. AM and gated SI scope explicit; no critical issue.",
     "verification": "7 checks pass; not a full chemistry/source/absence audit."
   }
 }

@@ -1,7 +1,8 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, feature, panel, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, feature, panel,
+                      revcomp, strand_row, workflow_from_protocol_graph, workflow_panel)
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan
 from page import head,info
 PAGE_FILE='chem.html'
@@ -285,7 +286,7 @@ def protocol_graph():
                     state=reporter_indexed_copy(which, x.state, geometry), inferred=True)
         g.react(which+'_index_pcr','INFERRED — reporter-side indexing primer match',
                 S.PCR, ((x,R.TEMPLATE),(p5,R.STRUCTURAL),(p7,R.STRUCTURAL),
-                        (polymerase,R.CATALYST),(nts,R.STRUCTURAL),(buffer,R.CONDITION)),
+                        (polymerase,R.CATALYST),(nts,R.NUCLEOTIDES),(buffer,R.CONDITION)),
                 (y,),geometry=geometry)
         sel=g.input(which+'_spri06','0.6xSPRI30uL',K.SELECTION)
         sup=g.product(which+'_supernatant','Source0.6xSPRI supernatant includingreporterproducts',K.MOLECULAR,state=y.state)
@@ -363,43 +364,69 @@ def render_page():
     graph = protocol_graph()
     atac = graph.sequencing['atac_recover_library_kept']
     gene = graph.sequencing['gene_recover_library_kept']
+    precursor = graph.materials['adt_aliquot']
+    reporter = Workflow(MolecularState('Antibody tag cDNA from Multiome pre-amplification',
+                                       (strand_row(precursor.state),)), track_graph=False)
+    reporter.react('Add the reporter-side indexing arm',
+                   (strand_row(graph.materials['adt_pcr_product'].state),),
+                   name='INFERRED — indexed antibody-tag copy',
+                   note='The printed P7 primer matches the reporter-side arm. The cell-barcode-side '
+                        'junction and actual sample index remain open.')
+    reporter.react('Select and recover the reporter library',
+                   (strand_row(graph.materials['adt_production'].state),),
+                   name='Retained antibody-tag library interval',
+                   note='The two-sided bead selection retains the reporter size range for sequencing.')
     return "\n".join((
         head(TITLE), '<main class="wrap">', f"<h1>{TITLE}</h1>",
         '<p><a href="01_neat.html">Research notes</a></p>',
+        '<p>NEAT-seq measures nuclear protein reporters, chromatin accessibility and gene '
+        'expression from the same cells in separate libraries.</p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        '<h3>Antibody tags and hashtags</h3>',
+        '<p>The antibody tag identifies the measured protein reporter. The hashtag identifies '
+        'the labeled cell sample. The tag oligos carry a 12-base molecular identifier and '
+        '36-base reporter identity. The sample indexes on the sequencing library are separate.</p>',
+        panel((strand_row(graph.materials['adt_production'].state),), cls='long',
+              caption='INFERRED — P7-side interval of the supplementary v1.0 antibody tag library'),
+        sp.read_spec_table((
+            sp.read_spec('Read 1', 28, 'Cell identity is inferred from the Multiome-side read.', 'extract'),
+            sp.read_spec('Read 2', 48, 'Reporter UMI and identity are inferred from the reporter-side read.', 'extract'),
+            sp.read_spec('Index 1 (i7)', 8, 'Sample index', 'demultiplex'),
+            sp.read_spec('Index 2 (i5)', 8, 'Sample index', 'demultiplex'),
+        ), 'Separate barnyard antibody-tag MiSeq run from the associated manuscript Methods. '
+           'The reported lengths and printed reporter order support the inferred mate assignments. '
+           'This run mask does not establish cycles for the generic protocol v1.0 or CD4-memory libraries.'),
         '<h3>Accessibility</h3>',
-        '<p>Read 1 and Read 2 report the genomic fragment. In the recommended '
-        'layout, i7 identifies the sample and i5 carries the cell barcode.</p>',
+        '<p>Read 1 and Read 2 report the genomic fragment in the recommended Multiome '
+        'layout. i7 identifies the sample and i5 carries the cell barcode.</p>',
+        '<h3>Gene expression</h3>',
+        '<p>In the recommended Multiome layout, Read 1 reports a 16-base cell barcode and '
+        '12-base UMI. Read 2 reports transcript cDNA. Both 10-base indexes identify the sample.</p>',
+        '<h2>From antibody-tag cDNA to an indexed reporter library</h2>',
+        workflow_panel(reporter),
+        '<details><summary>Accessibility library and read layout</summary>',
         panel(graph.materials['atac_recover_library_kept'].state.rows(), cls='long',
               caption='INFERRED — Multiome ATAC library architecture'),
-        '<h3>Gene expression</h3>',
-        '<p>Read 1 reports a 16-base cell barcode and 12-base UMI. Read 2 '
-        'reports transcript cDNA. Both 10-base indexes identify the sample.</p>',
-        panel(graph.materials['gene_recover_library_kept'].state.rows(), cls='long',
-              caption='INFERRED — separate Multiome gene-expression library architecture'),
-        '<h3>Antibody tags and hashtags</h3>',
-        '<p>The antibody tag identifies the measured protein reporter. The '
-        'hashtag identifies the labeled sample. The printed reporter oligos '
-        'carry a 12-base UMI and 36-base identity. The associated barnyard '
-        'sequencing recipe applies to that experiment.</p>',
-        '<h2>Index and recover the separate genomic and cDNA libraries</h2>',
-        workflow_panel(workflow_from_protocol_graph(
-            graph, 'atac_recover_library_kept', stop_steps={'library_allocations'})),
-        workflow_panel(workflow_from_protocol_graph(
-            graph, 'gene_recover_library_kept', stop_steps={'gene_library'})),
-        '<details><summary>Multiome read tables and run evidence</summary>',
         sp.read_spec_table(
             (sp.read_spec(role, cycles, atac.read_uses[role], use)
              for role, cycles, use in (
                  ('Read 1', 50, 'include'), ('Read 2', 49, 'include'),
                  ('Index 1 (i7)', 8, 'demultiplex'), ('Index 2 (i5)', 16, 'extract'))),
             atac.limitation),
+        workflow_panel(workflow_from_protocol_graph(
+            graph, 'atac_recover_library_kept', stop_steps={'library_allocations'})),
+        '</details>',
+        '<details><summary>Gene-expression library and read layout</summary>',
+        panel(graph.materials['gene_recover_library_kept'].state.rows(), cls='long',
+              caption='INFERRED — separate Multiome gene-expression library architecture'),
         sp.read_spec_table(
             (sp.read_spec(role, cycles, gene.read_uses[role], use)
              for role, cycles, use in (
                  ('Read 1', 28, 'extract'), ('Read 2', 90, 'include'),
                  ('Index 1 (i7)', 10, 'demultiplex'), ('Index 2 (i5)', 10, 'demultiplex'))),
             gene.limitation),
+        workflow_panel(workflow_from_protocol_graph(
+            graph, 'gene_recover_library_kept', stop_steps={'gene_library'})),
         '</details>',
         '<details><summary>Antibody-derived tag workflow</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, "adt_production")), '</details>',

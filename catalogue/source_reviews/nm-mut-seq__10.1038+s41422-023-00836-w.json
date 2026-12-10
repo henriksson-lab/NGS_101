@@ -187,6 +187,20 @@
       ],
       "verification": "12 native checks, direct private build, structured readout ahead of 4 open reactions, visible sequence, 63 graph findings and 0 pairing findings.",
       "oligo_scraper": "Defining source bundle queried. Native fixtures confirm complete source Extended adapter orders and reuse of the annealed SR-RT primer."
+    },
+    {
+      "round": "2026-12-10-publication-follow-up-16520",
+      "reviewer": "round16520-library-reader",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Bounded ordinary analytical selected library and readout. No raw reads sampled.",
+      "locations": "Published Cell Research main, Nm-associated T substitution account; MOESM2 Extended Protocol Days 2–3 PDF pp. 35–38, plus original Supplementary Table S11 oligo entries",
+      "findings": "Tie fragmentation, end treatment, paired RT allocation, indexed PCR and gel/Qubit stages to the reviewed extended source. State the restrictive-library copying signature relative to the permissive library.",
+      "deferred": [
+        "Retain the RNA split and PCR prose/chart discrepancies, exact selected index and occupied primer sites, and the published NextSeq versus archive NovaSeq distinction. No enzyme engineering or raw read work."
+      ],
+      "verification": "12 native checks, private build, structured readout ahead of 4 open reactions, graph findings reduced from 63 to 1, visible sequence, zero pairing.",
+      "oligo_scraper": "Mandatory cached-bundle scan performed; only exact original evidence was used."
     }
   ],
   "linked_information": {

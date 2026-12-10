@@ -113,3 +113,11 @@ input. The underlined T01 sample index appears as an example alongside
 the separate twelve-base molecular barcode. The selected sample member,
 native ligation junction, opposite PCR primer assignment and Ion run
 geometry remain unresolved.
+
+The published supplementary Methods distinguish enzyme digestion, ligation of
+the molecular barcode, bead cleanup, and region-primer extension. The graph
+now carries the polymerase, primer and nucleotide contributions from one
+prepared solution through bead removal into linear extension. The selected
+PCR reference copies the retained barcode and genomic interval. Native
+cohesive seals and loaded primer geometry remain open.
+[Published NOIR supplementary Methods, pp. 1–2](https://pmc.ncbi.nlm.nih.gov/articles/PMC4535617/)

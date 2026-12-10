@@ -85,6 +85,20 @@
         "Exact native shared pre-amplification contacts and remaining product geometry. The author-manuscript 35 µL context remains separate."
       ],
       "verification": "Targeted protocol self-test and schematic build passed. Full review schema validated."
+    },
+    {
+      "round": "16520",
+      "reviewer": "round16520_spatial",
+      "date": "2026-12-10",
+      "scope": "Independent first-reading review of the selected protein reporter and concomitant Multiome libraries",
+      "locations": "Published supplementary Protocol v1.0 Step 10 and Appendix IV; associated PMC11192021 Methods lines 128–148, Single cell library preparation, Antibody oligo sequences and ADT and HTO processing; existing Rev A and exact CD4 ATAC run metadata scoped separately.",
+      "findings": "Show the inferred P7-side reporter copy and two connected retained steps before independent ATAC, gene-expression and hashtag details. Report the manuscript barnyard 28/48/8/8 mask with explicitly inferred mate assignments and type the co-present dNTPs.",
+      "documents": 2,
+      "deferred": [
+        "Historical study-specific capture and founding products, exact distal reporter contact, index members and selected-study VOR applicability remain open. No reads sampled."
+      ],
+      "verification": "22 native checks passed, direct private build and audit with 1 graph finding(s), visible sequence and zero pairing findings. Structured readout precedes 2 open reactions. Research note renders.",
+      "oligo_scraper": "Mandatory source-bundle scraper ran. Relevant positive findings were checked against the named originals."
     }
   ],
   "linked_information": {

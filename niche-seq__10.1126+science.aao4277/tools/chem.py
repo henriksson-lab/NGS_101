@@ -15,8 +15,9 @@ from protocol_model import molecule, role
 PHOTOACTIVATION_NM = 820
 IMAGING_NM = 940
 AUTHORITY = ('Associated author manuscript PMC7234837/EMS86422, main47/49/51, '
-             'reference7 and reference17; detailed supplementary Methods gated. '
+             'and NIHMS supplementary Methods pp. 4–5 for uninfected lymph-node sequencing. '
              'The final published Results corroborate the naive lymph-node MARS-seq handoff.')
+SUPPLEMENT = 'NICHE-seq NIHMS supplementary Methods pp. 4–5, Single-cell Sorting and MARS-seq.'
 MARS_SOURCE = ('Jaitin et al. 2014, doi:10.1126/science.1247651, Results and supplementary Table S7; '
                'the NICHE-seq Results identify this delegate for sorted cells.')
 MARS_RT_PREFIX = 'CGATTGAGGCCGGTAATACGACTCACTATAGGGGCGACGTGTGCTCTTCCGATCT'
@@ -30,6 +31,7 @@ def render_page():
     from page import head
     from protocol_views import deposited_read_layouts, render_annotations
     from seqprimers import read_spec, read_spec_table
+    from chemdraw import panel
 
     graph = protocol_graph()
     title = 'NICHE-seq — uninfected lymph-node T-cell region'
@@ -46,6 +48,20 @@ def render_page():
                    name='Conditional first-strand precursor',
                    note='Reverse transcription extends the same barcode-bearing oligo. '
                         'The native downstream library structure remains open.')
+    for material_id, action, note in (
+        ('mars_pooled_template', 'Pool the cell-barcoded precursors',
+         'The pooled DNA supplies templates for linear amplification. The supplement delegates '
+         'promoter duplex assembly.'),
+        ('mars_transcribed_rna', 'Linearly amplify the pooled templates as RNA',
+         'The T7 product carries copies of the pooled inserts. The exact transcribed ends remain open.'),
+        ('mars_fragmented_rna', 'Fragment the amplified RNA',
+         'Fragments are the starting material for the library-finishing reactions.'),
+        ('library', 'Add pool barcodes and sequencing ends',
+         'The supplement names ligation, reverse transcription and PCR. The local oligos, '
+         'junctions and complete read contacts remain open.'),
+    ):
+        output = graph.materials[material_id]
+        retained.react(action, output.state.rows(), name=output.label, note=note)
     return '\n'.join((
         head(title), f'<main class="wrap"><h1>{title}</h1>',
         '<p><a href="01_niche-seq.html">Research notes</a></p>',
@@ -53,13 +69,15 @@ def render_page():
         'region. The selected RNA is profiled by the cited MARS-seq method.</p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
         read_spec_table((
-            read_spec('Read 1', 66, 'Reads from the selected niche-cell library support expression profiling',
-                      'include'),
+            read_spec('Read 1', 66,
+                      'Expression profiling of cells selected from the imaged T-cell zone', 'include'),
         ), 'Fixed stored length for uninfected T-zone sample AB1655, SRR6053937, on NextSeq 500.'),
         '<p>The cell barcode and molecular tag shown below come from the reference RT primer. '
         'Their native positions in the acquired reads and the instrument index settings remain open. '
         'The spatial assignment comes from fluorescence and cell sorting.</p>',
-        '<h2>From the sorted-cell mRNA to a barcoded cDNA precursor</h2>',
+        panel(graph.materials['first_strand_cdna'].state.rows(), cls='long',
+              caption='CONDITIONAL — precursor showing the cited cell and molecule identifiers'),
+        '<h2>From sorted-cell mRNA to the sequencing library</h2>',
         workflow_panel(retained),
         '<details><summary>Fluorescence-based selection and library handoff</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'library_at_acquisition')),
@@ -119,7 +137,8 @@ def protocol_graph():
                       'recovery and remaining tissue fractions unassembled', K.MOLECULAR)
     g.react('dissociate', 'Opaque source tissue dissociation boundary', S.MAGIC,
             ((imaged, R.TEMPLATE), (dissociation, R.CONDITION)), (cells,),
-            reason='Main47 confirms dissociation before FACS, but detailed supplementary Methods are gated; no invented recovery or physical fractions.')
+            reason='The defining Results and supplementary Single-cell Sorting section specify '
+                   'dissociation before collection. Recovery amounts remain open.')
     gate = g.input('facs_condition', 'Source fluorescence-based FACS of photoactivated PA-GFP+ '
                    'single cells; full gates/plate stocks unassembled', K.CONDITION)
     selected = g.product('sorted_cells', 'Physically sorted photoactivated single-cell preparation; '
@@ -153,14 +172,44 @@ def protocol_graph():
         'Jaitin et al. Table S7 supplies the reference oligo(dT) geometry. '
         'The drawing uses the whole cited reference primer. The local NICHE-seq order remains open.',
         state=mars_reference_contact()))
+    pooled = g.product('mars_pooled_template', 'Pooled DNA templates for T7 transcription',
+                       K.MOLECULAR, state=molecule('Pooled DNA template class', (
+                           role('pooled promoter-bearing DNA, exact duplex and joins open'),
+                       )))
+    g.react('mars_pooling', 'Pool barcoded cDNA and obtain transcription-competent templates',
+            S.MAGIC, ((cdna, R.TEMPLATE),), (pooled,),
+            reason='The supplementary Methods report cDNA pooling and T7 transcription. '
+                   'Refs. 7, 8 and 31 supply the delegated implementation.', source=SUPPLEMENT)
+    t7 = g.input('mars_t7', 'T7 RNA polymerase', K.CATALYST, source=SUPPLEMENT)
+    amplified = g.product('mars_transcribed_rna', 'Linear RNA copies of pooled DNA',
+                          K.MOLECULAR, state=molecule('Linear RNA products', (
+                              role('RNA copy of barcoded transcript interval'),
+                          )))
+    retained_dna = g.product('mars_parent_dna', 'Pooled parental DNA after transcription',
+                             K.MOLECULAR, state=pooled.state)
+    g.react('mars_transcription', 'Transcribe pooled templates using T7 RNA polymerase',
+            S.TRANSCRIPTION, ((pooled, R.TEMPLATE), (t7, R.CATALYST)),
+            (amplified, retained_dna), source=SUPPLEMENT)
+    g.mark_terminal(Terminal(retained_dna.id, Disposition.UNRESOLVED,
+                            'The summary does not identify a separate fate for the parental DNA.'))
+    fragmentation = g.input('mars_fragmentation_condition', 'Delegated RNA fragmentation',
+                            K.CONDITION, source=SUPPLEMENT)
+    fragmented = g.product('mars_fragmented_rna', 'Fragmented amplified RNA', K.MOLECULAR,
+                           state=molecule('Amplified RNA fragment class', (
+                               role('RNA fragment, retained termini open'),
+                           )))
+    g.react('mars_fragmentation', 'Fragment the amplified RNA', S.FRAGMENTATION,
+            ((amplified, R.TEMPLATE), (fragmentation, R.CONDITION)), (fragmented,), source=SUPPLEMENT)
     stocks = g.input('mars_stocks', 'Downstream MARS-seq library-preparation stocks; exact local implementation open',
                      K.MOLECULAR)
     library = g.product('library', 'Source MARS-seq library from physically selected niche cells',
-                        K.LIBRARY)
-    g.react('mars', 'Continue from the barcoded cDNA through delegated MARS-seq library preparation', S.MAGIC,
-            ((cdna, R.TEMPLATE), (stocks, R.STRUCTURAL)), (library,),
-            reason='Jaitin2014 supplies the first-strand precursor type. Local collection and workup details, '
-                   'the exact reaction oligos, pooling and downstream library geometry remain open.')
+                        K.LIBRARY, state=molecule('Sequencing-ready library', (
+                            role('pool-barcoded library with Illumina ends, exact geometry open'),
+                        )))
+    g.react('mars', 'Add pool barcodes and Illumina ends through ligation, RT and PCR', S.MAGIC,
+            ((fragmented, R.TEMPLATE), (stocks, R.STRUCTURAL)), (library,),
+            reason='Supplementary Methods specify these named operations. The exact oligo orders, '
+                   'occupied junctions, pool members and downstream geometry remain open.', source=SUPPLEMENT)
     run_source = 'GEO GSM2788364, SRA SRX3200876 and SRR6053937, uninfected sample AB1655.'
     sequencer = g.input('nextseq_500', 'Illumina NextSeq 500', K.CONDITION, source=run_source)
     submitted = g.product('library_at_acquisition', 'Selected niche-cell library at acquisition',
@@ -178,8 +227,14 @@ def protocol_graph():
                    'cycle mask, index handling and primer landing unresolved. PA-GFP is a fluorescence label.'))
     g.declare_reviewed_scope(('prepared_ln','activation_condition','photoactivate','imaging_condition','image','dissociation_condition','dissociate','facs_condition','facs'),AUTHORITY)
     g.declare_reviewed_scope(('mars_rt_primer','mars_rt_enzyme','mars_first_strand'), MARS_SOURCE)
+    g.declare_reviewed_scope(
+        ('mars_pooling', 'mars_t7', 'mars_transcription', 'mars_fragmentation_condition',
+         'mars_fragmentation', 'mars_stocks', 'mars'),
+        SUPPLEMENT + ' The exact local implementation remains open.',
+    )
     g.add_source_item(SourceItem('pending', AUTHORITY,
-                      'Local supplementary Methods, exact landing and pooling, and whole library remain open.'))
+                      'Ref. 8 Paul et al. and ref. 31 Keren-Shaul et al. exact delegated '
+                      'preparations, local barcoded primers, whole library and study tables remain open.'))
     return g
 
 def selftest():
@@ -190,8 +245,12 @@ def selftest():
     c('FACS collection uses dissociated tissue', g.steps['facs'].inputs[0].material, 'cell_suspension')
     c('Delegated first-strand synthesis uses the physically collected cells',
       g.steps['mars_first_strand'].inputs[0].material, 'sorted_cells')
-    c('The later MARS library route consumes the barcoded cDNA',
-      g.steps['mars'].inputs[0].material, 'first_strand_cdna')
+    c('The MARS pool consumes the barcoded cDNA',
+      g.steps['mars_pooling'].inputs[0].material, 'first_strand_cdna')
+    c('T7 RNA derives from pooled DNA',
+      g.steps['mars_transcription'].inputs[0].material, 'mars_pooled_template')
+    c('Finishing takes fragmented amplified RNA',
+      g.steps['mars'].inputs[0].material, 'mars_fragmented_rna')
     c('Unselected cells are not silently discarded reads', g.terminals['other_cells'].disposition, Disposition.UNRESOLVED)
     source = Source(sources_root() / Path(__file__).resolve().parents[1].name /
                     'science.aao4277_PMC7234837.xml.txt', 'https://doi.org/10.1126/science.aao4277')

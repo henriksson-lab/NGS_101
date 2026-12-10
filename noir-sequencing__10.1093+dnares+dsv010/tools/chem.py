@@ -4,6 +4,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from dataclasses import dataclass,replace
 from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, complement_segments,
                       feature, panel, revcomp, workflow_from_protocol_graph, workflow_panel)
+from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from page import head,info
@@ -72,7 +73,7 @@ def render_page():
             sp.read_spec('Read 1', 'unassigned', plan.read_uses['Read 1'], 'extract_then_include'),
         ), 'For the selected single-end MiSeq library, a compatible TruSeq reference places '
            f'the constrained molecular barcode at positions {barcode.cycles}. '
-           'Read families grouped by this barcode support consensus and molecule counting. '
+           'The same read carries genomic sequence for consensus within each barcode family. '
            'The six-base sample index belongs to the separate indexing primer.'),
         '<p>5 ng TK102U run DRR027510 stores one variable-length read per spot '
         '(mean 138.98 bases). The nominal 150-base spot does not establish a fixed '
@@ -160,9 +161,34 @@ def sample_inventory(platform):
     sc=Scene();sc.strand('index',[Segment('source5ntindividualindex' if platform=='Ion' else 'source6ntPCRsampleindex','N'*(5 if platform=='Ion' else 6),placeholder=True,feature=feature('noir.'+platform.lower()+'.sample','sample_index','unknown',note='Memberandwholeprimerplacementunassembled'))],label='Identifierinventoryonly,notaseparatefreeindexreagent');return sc
 
 def prepare(g,o,prefix,dna,platform):
-    x=o.op(prefix+'_digest',dna,'Sourceset-specificrestrictiondigestion12µL;30°C10min/37°C20min/45°C10min/65°C20min','Set1AlwNI+Alw26I,Set2EarI+NcoIorSetKCEarI+NmuCI;actualtargetallocationunassembled')
-    a=g.input(prefix+'_adapter','Sourcemixedtarget-adaptorstock;exactstickyendallocationunassembled',K.OLIGO,state=tk102u_adapter() if platform=='Illumina' else None,chemical_state=BarcodeClass(platform,PATTERN if platform=='Illumina' else 'N'*12))
-    x=o.join(prefix+'_ligation',(x,a),'E.coliDNAligase/NADsource24µLreaction;4×(16°C1h/13°C1h/10°C1h),molecularbarcodeligatedbeforecopying')
+    digestion_source = 'Published PMC4535617 §2.3 and Supplementary Methods p. 1'
+    restriction_enzymes = g.input(
+        prefix + '_restriction_enzymes', 'Source set-specific restriction enzyme mixture',
+        K.CATALYST, source=digestion_source)
+    restriction_buffer = g.input(
+        prefix + '_digest_condition', 'FastDigest buffer and set-specific digestion program',
+        K.CONDITION, source=digestion_source)
+    digested = g.product(prefix + '_digest_out', 'Restriction-cut DNA and uncut material',
+                         K.MOLECULAR)
+    g.react(prefix + '_digest', 'Create the target-specific restriction ends',
+            S.DIGESTION, ((dna, R.TEMPLATE), (restriction_enzymes, R.CATALYST),
+                          (restriction_buffer, R.CONDITION)), (digested,), source=digestion_source)
+    adapter = g.input(prefix + '_adapter', 'Source mixed target-adapter stock',
+                      K.ADAPTER, state=tk102u_adapter() if platform == 'Illumina' else None,
+                      chemical_state=BarcodeClass(platform, PATTERN if platform == 'Illumina' else 'N' * 12))
+    ligase = g.input(prefix + '_ligase', 'Source E. coli DNA ligase', K.CATALYST,
+                     source=digestion_source)
+    cofactor = g.input(prefix + '_ligation_cofactor', 'NAD ligation cofactor', K.CONDITION,
+                       source=digestion_source)
+    x = g.product(prefix + '_ligation_out', 'Adapter-bearing fragments and ligation companions',
+                  K.MOLECULAR)
+    g.react(prefix + '_ligation', 'Attach molecular-barcode adapters to the cut DNA ends',
+            S.LIGATION, ((digested, R.TEMPLATE), (adapter, R.STRUCTURAL),
+                         (ligase, R.CATALYST), (cofactor, R.CONDITION)), (x,),
+            geometry=AdapterLigationGeometry.unavailable(
+                'The reported cohesive ligation precedes copying. Complete native target '
+                'ends, occupied adapter members and the sealed junctions remain open.'),
+            source=digestion_source)
     x=o.clean(prefix+'_clean1',x,'Source1.2xAMPureligationcleanup1')
     x=o.clean(prefix+'_clean2',x,'Source1.2xAMPureligationcleanup2')
     return x
@@ -204,8 +230,22 @@ def protocol_graph():
     for platform in ('Ion','Illumina'):
         k=platform.lower();dna=g.input(k+'_dna','Independentplatform-specificsourcegDNA/cfDNApreparation;notinventedsplitofonephysicalsample',K.MOLECULAR,primary=True)
         x=prepare(g,o,k,dna,platform)
-        p=g.input(k+'_region_primer','Sourceregion-specificlinearprimerpool;exacttargetallocationandPSlinkagesunassembled',K.OLIGO)
-        x=o.join(k+'_linear_mix',(x,p),'DissolvesourcepurifiedDNAin20µLQ5linear-amplificationmixture;originalDNA/unusedadaptersremain')
+        extension_source = 'Published Supplementary Methods p. 1, linear amplification'
+        primer = g.input(k + '_region_primer', 'Source region-specific linear primer pool',
+                         K.OLIGO, source=extension_source)
+        polymerase = g.input(k + '_linear_polymerase', 'Q5 Hot Start High-Fidelity polymerase',
+                             K.CATALYST, source=extension_source)
+        nucleotides = g.input(k + '_linear_dntps', 'Source nucleotide mixture', K.MOLECULAR,
+                              source=extension_source)
+        buffer = g.input(k + '_linear_buffer', 'Q5 Reaction Buffer', K.CONDITION,
+                         source=extension_source)
+        mixed = g.product(k + '_linear_mix_out', 'Linear amplification mix with purification beads',
+                          K.MOLECULAR)
+        g.react(k + '_linear_mix', 'Resuspend the purified DNA in the linear amplification mix',
+                S.GENERIC, ((x, R.TEMPLATE), (primer, R.STRUCTURAL), (polymerase, R.CATALYST),
+                            (nucleotides, R.NUCLEOTIDES), (buffer, R.CONDITION)),
+                (mixed,), changes_molecule=False, source=extension_source)
+        x = mixed
         x=o.clean(k+'_bead_remove',x,'SourceexplicitremovalofAMPurebeadsbeforethermalcycling;retainsolution,notnewselectiveDNAcleanup')
         if platform == "Illumina":
             first, indexed = tk102u_copying_reference()
@@ -214,7 +254,21 @@ def protocol_graph():
         linear_state = Scene()
         linear_state.strand('TK102U linear product', first.template.segments,
                             label=first.template.name)
-        x=o.op(k+'_linear',x,'Q5HotStart10linearcycles98°C10s/68°C10s/72°C30s,newtaggedDNAcopiesretainligatedmolecularidentity','Q5HotStart',state=linear_state)
+        template = g.product(k + '_linear_template', 'Adapter-tagged DNA in the same solution', K.MOLECULAR)
+        carried_primer = g.product(k + '_linear_primer', primer.label, K.OLIGO)
+        carried_polymerase = g.product(k + '_linear_catalyst', polymerase.label, K.CATALYST)
+        carried_nucleotides = g.product(k + '_linear_nucleotides', nucleotides.label, K.MOLECULAR)
+        carried_buffer = g.product(k + '_linear_conditions', buffer.label, K.CONDITION)
+        g.react(k + '_linear_components', 'Identify the template and reagents in the retained solution',
+                S.GENERIC, ((x, R.TEMPLATE),),
+                (template, carried_primer, carried_polymerase, carried_nucleotides, carried_buffer),
+                changes_molecule=False, source=extension_source)
+        x = g.product(k + '_linear_out', 'Linear copies carrying the ligated molecular barcode',
+                      K.MOLECULAR, state=linear_state, inferred=True)
+        g.react(k + '_linear', 'Extend the region primer to copy the ligated barcode',
+                S.EXTENSION, ((template, R.TEMPLATE), (carried_primer, R.STRUCTURAL),
+                              (carried_polymerase, R.CATALYST), (carried_nucleotides, R.NUCLEOTIDES),
+                              (carried_buffer, R.CONDITION)), (x,), source=extension_source)
         x=o.clean(k+'_linear_clean',x,'Source1.2xAMPurepurificationoflinearproducts',state=x.state)
         if platform == "Illumina":
             f = g.input(k + "_pcr_f", "Source universal ILMPCR1 primer", K.OLIGO, state=first.primer)
@@ -376,7 +430,10 @@ def selftest():
     c('Platformmolecularbarcodewidthsremain12and15',(len(ion.pattern),len(ill.pattern)),(12,15))
     c.raises('CannotreinterpretIlluminaasfreeN12',lambda:BarcodeClass('Illumina','N'*12))
     c('Copiesretaintheoriginaltagidentity',ion.copied()[:2],('Ion','N'*12))
-    c('Sourcephysicallyremovesbeadsbeforelinearthermalcycling',g.steps['ion_linear'].inputs[0].material,'ion_bead_remove_kept')
+    c('Linear extension uses the template from the bead-free solution',
+      (g.steps['ion_linear'].inputs[0].material,
+       g.steps['ion_linear_components'].inputs[0].material),
+      ('ion_linear_template', 'ion_bead_remove_kept'))
     c('PCRonlyafterpostlinearphysicalpurification',g.steps['ion_pcr_mix'].inputs[0].material,'ion_linear_clean_kept')
     c('DSreplacementdoesnotrunthroughlinear10cycles','ds_linear' in g.steps,False)
     c('IonandIlluminaoriginaltemplatesindependent',g.steps['ion_digest'].inputs[0].material!=g.steps['illumina_digest'].inputs[0].material,True)

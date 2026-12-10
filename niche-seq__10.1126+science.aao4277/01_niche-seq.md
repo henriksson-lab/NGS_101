@@ -16,17 +16,17 @@ The private partial graph selects naive inguinal lymph-node niches. It starts wi
 
 🟢 Main47/51 establishes tissue dissociation followed by fluorescence-based FACS collection of photoactivated single cells. Dissociation is an opaque boundary: the exact enzymes, physical fractions, viability gates and recovery are not borrowed from another protocol. The graph preserves a physical unselected-cell remainder with an unassigned later fate. Sequencing filters are not represented as removal of cells or molecules.
 
-🟢 MARS-seq follows physical cell collection. Main47 explicitly identifies the method and reference7 identifies Jaitin2014, DOI10.1126/science.1247651. The graph represents that delegated preparation as an opaque component with contributing molecular stocks. The original MARS paper and detailed local supplementary Methods were not read here; no constructor, current version, oligos, UMI pattern, index/read cycles or complete library molecule is inherited from similarity or citation alone.
+🟢 MARS-seq follows physical cell collection. Main47 explicitly identifies the method and reference7 identifies Jaitin2014, DOI10.1126/science.1247651. The first source pass represented the delegated preparation as opaque. The recovered supplementary Methods and remaining held boundaries are recorded below.
 
 ## Open scope
 
-🟢 Reference17 explicitly locates Materials and methods in the supplementary material. The actual linked Supplementary Materials incl Figures PDF is gated through the standard PMC route and unavailable as a Cloud TDM object; it remains needed for detailed preparation. The separate Supplementary Tables workbook is also gated, but its chemistry relevance is unreviewed: it is not assumed to be a primer table or requested as an invented missing disclosure. Full final-version applicability remains unverified.
+🟢 Reference17 explicitly locates Materials and methods in the supplementary material. The standard PMC route challenged the original supplementary Methods download. The exact NIHMS attachment is now available through BioStudies. The separate Supplementary Tables workbook is also gated, but its chemistry relevance is unreviewed: it is not assumed to be a primer table or requested as an invented missing disclosure. Full final-version applicability remains unverified.
 
-One original was selected before opening and inspected; the source investigation is closed. This is a source-positive frontend description and private partial graph, not a finished schematic, complete library validation or accepted missing-information claim. The selected independent implementation recheck is recorded separately from the two-reader absence gate.
+This historical frontend pass inspected one original. This is a source-positive frontend description and private partial graph, not a finished schematic, complete library validation or accepted missing-information claim. The selected independent implementation recheck is recorded separately from the two-reader absence gate.
 
 ## Bounded publication follow-up (2026-10-30)
 
-The required `pending` source item remains uncovered: detailed local supplementary Methods, the delegated MARS-seq preparation, whole-library assembly and final-version applicability are unresolved. Accepted-manuscript47/49/51 supports the selected naive-lymph-node optical activation, tissue dissociation and physical FACS frontend, not a complete source-specific DNA-library construction recipe. The opaque MARS library class is not a waiver of that obligation.
+At this pass the required `pending` item included the local supplementary Methods, delegated preparations, whole-library assembly and final-version applicability. Accepted-manuscript47/49/51 supports the selected naive-lymph-node optical activation, tissue dissociation and physical FACS frontend, not a complete source-specific DNA-library construction recipe. The opaque MARS library class is not a waiver of that obligation.
 
 The limited code change adds a literal reviewed frontend input/step inventory for prepared tissue,820nm photoactivation,940nm imaging, dissociation and FACS. It deliberately does not mark the unread MARS stock/operation covered as complete library chemistry. PA-GFP remains a protein photolabel rather than an inline DNA spatial barcode; uncollected cells retain an unresolved fate. Upstream cell transfers, other cohorts and controls are not silently turned into additional library members.
 
@@ -38,23 +38,22 @@ Associated manuscript Results47/51 and reference7 (text99–101) were reread.
 The named MARS-seq component is [Jaitin2014](../mars-seq__10.1126+science.1247651/mars-seq.html),
 not MARS-seq2.0. `mars_stocks` supplies a delegated library operation after locally
 sorted niche cells; it is not an already prepared cDNA library input. Exact local
-MARS-seq conditions, detailed local supplementary Methods and final-publication
-applicability remain unreviewed; no predecessor constructor is imported.
+MARS-seq conditions and final-publication applicability remained unreviewed
+at this pass.
 
 ## Bounded sorted-cell library handoff — 2026-12-03
 
 The final *Science* Results and Figure 1 corroborate that physically sorted, photoactivated cells from naive lymph nodes supplied the stated MARS-seq workflow. Jaitin et al. (2014) describes plate-based molecular and cell barcoding, and its original supplementary Table S7 identifies the barcoded oligo(dT) first-strand primer. NICHE-seq now tracks the first-strand cDNA precursor made from the sorted cells through that delegated reaction. Exact site-specific primer sequences, local plate and lysis details, actual pooling, and later library and read geometry remain open. No predecessor constructor or exact oligo is imported. [NICHE-seq final Results](https://weizmann.elsevierpure.com/files/111311168/zs_Science_SpatialReconstructionOfImmune_PV2017.pdf) · [Cited MARS-seq](https://doi.org/10.1126/science.1247651)
 
-The institutional mirror supplied browser-readable final Results. Direct fetching of the same PDF returned HTTP 403. The original NICHE-seq supplement remains gated in the local manifest and is still required for the exact local library preparation.
+The institutional mirror supplied browser-readable final Results. Direct fetching of the same PDF returned HTTP 403. The standard NICHE-seq supplement download also returned a challenge at that pass.
 
 The cited MARS-seq supplement’s Table S7 distinguishes the cell barcode
 and random molecular tag in its first-strand primer. The NICHE-seq
 precursor now carries both identifier roles with unspecified local
 sequences and lengths. A separate reference drawing shows a subinterval
 of the oligo(dT)–poly(A) contact. The Supplementary Materials PDF linked
-from PMC7234837 returned a download interstitial on this pass. It
-remains unread, so exact NICHE-seq implementation and downstream
-assembly stay open. No reads were sampled.
+from PMC7234837 returned a download interstitial on this pass. The downstream assembly therefore stayed open at that pass. No reads
+were sampled.
 
 ## Transcription handle in the cited first-strand architecture
 
@@ -75,3 +74,24 @@ reads. The original cycle mask and index recipe remain open. No reads
 were sampled.
 
 [GEO GSM2788364](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2788364) · [NCBI run SRR6053937](https://www.ncbi.nlm.nih.gov/sra/SRR6053937)
+
+## Reading the selected library
+
+The final Science Results and Fig. 1C identify the library-preparation
+handoff for sorted naive lymph-node cells. Together with the exact AB1655
+archive record, they distinguish the inferred barcoded first-strand
+precursor from the deposited single-end expression library. The displayed
+first-strand chemistry remains conditional on the cited Jaitin et al.
+reference. Neither the 66-base deposited field nor the fluorescence
+selection determines the local cell-barcode and molecular-tag positions
+in the acquired reads.
+
+The recovered original prints the study DOI and supplement identity on its
+title page. The selected downstream sections on pp. 4–5 establish barcoded
+poly(T) in the capture wells, cDNA pooling for linear T7 transcription,
+RNA fragmentation, and addition of pool barcodes and sequencing ends by
+ligation, reverse transcription and PCR. That order is visible in the
+library route. Exact duplex assembly, occupied junctions and local
+barcode assignments remain open. The detailed implementations in ref. 8
+(Paul et al.) and ref. 31 (Keren-Shaul et al.) and the separate local workbook
+remain to be checked. [Original NIHMS supplement](https://www.ebi.ac.uk/biostudies/files/S-EPMC7234837/EMS86422-supplement-Supplementary_Materials_incl_Figures.pdf)

@@ -4,8 +4,8 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, complement_segments,
-                      feature, revcomp, workflow_from_protocol_graph, workflow_panel)
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,DetailView,SourceItem,SequencingPlan,Terminal,Disposition,AnnotationSlot
+                      feature, panel, revcomp, workflow_from_protocol_graph, workflow_panel)
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,DetailView,SourceItem,SequencingPlan,DepositedReadLayout,Terminal,Disposition,AnnotationSlot
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRStrandContact, StrandPCRGeometry
 class B:
@@ -26,6 +26,10 @@ class B:
 from illumina import P5,P7,TRUSEQ_READ1,TRUSEQ_READ2
 AUTHORITY='PublishedPMC8188667main169–183; publishedSI1FigS1c/d actualp1/captionp2; originalAdditionalfile5TableS4 workbook. Three originals only.'
 TAG_SOURCE = 'NAIL-seq Methods and Table S4; cited Yin 2019 PCR amplification for Illumina sequencing'
+PAIRED_ARCHIVES = {
+    'brdu': ('GSM5322387', 'SRR14585513'),
+    'edu': ('GSM5322386', 'SRR14585512'),
+}
 CORE='CCACGCGTGCTCTACA'
 BARCODE='NNNTNNNNANNNNTNNN'
 BA1_UP=CORE+BARCODE+'AGATCGGAAGAGCGTCGTGTAGGGAAAGAGT'
@@ -131,6 +135,8 @@ def render_page():
     return '\n'.join((
         head(title), f'<main class="wrap"><h1>{title}</h1>',
         '<p><a href="01_nail-seq.html">Research notes</a></p>',
+        '<p>The BrdU and EdU fractions are separate libraries from the same sequentially labeled '
+        'cell preparation. Each fraction carries genomic fragments selected before library construction.</p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
         read_spec_table((
             read_spec('Read 1', 150, 'Sequences one end of the bridge-tagged genomic library.', 'include'),
@@ -139,6 +145,10 @@ def render_page():
            'the bridges and uses random molecular barcodes to identify duplicates. Separate '
            'enrichment identifies the BrdU or EdU fraction. The barcode’s exact drawn position '
            'and the acquired index cycles remain open.'),
+        '<p>The K562 dual-label replicate 1 archive records for BrdU (SRR14585513) and EdU '
+        '(SRR14585512) each store paired 150-base reads on HiSeq 2500.</p>',
+        panel(graph.materials['brdu_library'].state.rows(), cls='long',
+              caption='INFERRED — BrdU library with primer-derived ends and unresolved interior'),
         '<h2>From BrdU-enriched single-stranded DNA to the final library</h2>',
         '<p>The EdU preparation starts with the supernatant of the BrdU capture. It uses '
         'streptavidin selection and the same bridge-to-library chemistry.</p>',
@@ -193,6 +203,15 @@ def protocol_graph():
     g.react('pnk_components','Represent components of same actual source kinase stock, no duplicate fresh additions',S.GENERIC,((kinase_stock,R.TEMPLATE),),(kinase,kinase_rest),changes_molecule=False)
     b.op('pnk','Phosphorylate the denatured DNA with T4 PNK',S.PHOSPHORYLATION,((kinase,R.CATALYST),(kinase_rest,R.STRUCTURAL),b.cond('pnk_conditions','37C30min')),
         product='Source phosphorylated5P candidateDNA plus incompletelytreated DNA and remaining stocks; not quantitativeconversion')
+    g.declare_reviewed_scope(
+        ('harvest_condition', 'harvest', 'proteinasek', 'extract', 'biotin_peg_azide',
+         'click_copper', 'click_conditions', 'click_fragment', 'precipitate_condition',
+         'precipitate', 'denature_conditions', 'denature', 'pnk_stock', 'pnk_components',
+         'pnk_conditions', 'pnk'),
+        'Published PMC8188667 Methods, NAIL-seq, line 179. The local article specifies '
+        'harvest, extraction using Proteinase K, Click fragmentation, precipitation, '
+        'denaturation and T4 PNK treatment. Ref. 70 extraction internals and PNK donor remain open.',
+    )
     brdu_dna = genomic_ssdna('Selected BrdU-bearing ssDNA on Protein G beads')
     brdu = g.product('brdu_bound', 'Anti-BrdU bead-retained fraction', K.MOLECULAR, state=brdu_dna)
     sn = g.product('brdu_supernatant', 'Supernatant from the BrdU capture', K.MOLECULAR)
@@ -272,19 +291,25 @@ def protocol_graph():
         g.declare_reviewed_scope(
             (name + '_bridge1', name + '_bridge2', name + '_ligate', name + '_ligase',
              name + '_ligation_conditions', name + '_wash', name + '_wash_condition',
-             name + '_tag'),
+             name + '_tag', name + '_tagging_stock', name + '_tagging_components'),
             'Published PMC8188667 Methods line 183 and Additional File 5 Table S4, '
             'whole modified bridge orders and P5-I5/P7-I7 rows. The delegated tagging '
             'recipe and native occupied junctions stay open.',
         )
+        sample, run = PAIRED_ARCHIVES[name]
         g.sequence(lib, SequencingPlan(
             acquired_roles=('Read 1', 'Read 2'),
+            deposited_reads=(DepositedReadLayout(
+                run, (('Read 1', 150), ('Read 2', 150)),
+                f'https://www.ncbi.nlm.nih.gov/sra/{run}',
+            ),),
             read_lengths={'Read 1': 150, 'Read 2': 150},
             read_uses={'Read 1': 'Stitch with Read 2 before trimming bridge adapters',
                        'Read 2': 'Stitch with Read 1 before trimming bridge adapters'},
             limitation='The Methods distinguish paired sequencing from subsequent stitching, trimming '
                        'and random-molecular-barcode deduplication. The index cycle mask, primer '
-                       'sites and assignment of the positional barcode in the drawn bridge remain open.',
+                       'sites and assignment of the positional barcode in the drawn bridge remain open. '
+                       f'The selected K562 replicate 1 example {sample} / {run} stores 150/150 on HiSeq 2500.',
         ))
     g.declare_reviewed_scope(
         ('brdu_capture', 'brdu_antibody', 'protein_g', 'brdu_capture_conditions',
@@ -293,7 +318,14 @@ def protocol_graph():
         'Published PMC8188667 Methods line 181, BrdU capture followed by EdU recovery '
         'from the re-denatured BrdU supernatant.',
     )
-    g.add_source_item(SourceItem('unassembled','Native bridge-tagged DNA, first-cycle geometry and study settings','The reference 70 PCR subsection establishes the operation in the delegate. Its exact settings and precursor do not establish the NAIL-specific molecular geometry.'));return g
+    g.add_source_item(SourceItem(
+        'unassembled', 'Delegated extraction, historical stocks and native bridge-to-library geometry',
+        'The local Methods name Proteinase K and reference 70. The extraction inventory, '
+        'PNK stock composition, actual splint junctions, first-copy geometry and native read '
+        'contacts are unresolved. The reference PCR supplies an operation, while its precise '
+        'conditions and precursor do not establish the NAIL-specific implementation.',
+    ))
+    return g
 
 def selftest():
     from checks import Check,Source,have

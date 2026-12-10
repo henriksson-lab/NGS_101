@@ -83,6 +83,15 @@
       "inspection_scope": "Published Kelly 2012 PMC3514679 Methods lines 119–123; Berman DOI-matched associated manuscript p. 7 Bisulfite-seq library construction and sequencing.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "imr90_srx186031_archive",
+      "role": "other",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX186031&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Exact official archive SRX186031.",
+      "inspection_scope": "GSM1001125 bulk IMR90, single-end Illumina HiSeq 2000, Statistics/Read fields for SRR567398–SRR567410. Six fixed 95-base runs and seven fixed 105-base runs."
     }
   ],
   "linked_information": {
@@ -274,6 +283,20 @@
       ],
       "verification": "10 native checks, private build, structured readout first, visible sequence and pairing pass. Three source holds remain.",
       "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence was checked against the selected originals."
+    },
+    {
+      "round": "16520",
+      "reviewer": "checkpoint_16520_dna",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Ordinary bulk IMR90 directional bisulfite library with genotype and modification roles distinct.",
+      "locations": "Published PMC3514679 Library construction and sequencing and Sequence alignment and extraction of CG and GC methylation levels, JATS lines 121–135; exact SRX186031 GSM1001125 official XML, Library Layout and all 13 run Statistics/Read fields.",
+      "findings": "Puts the structured single-end readout and bisulfite-C versus genotype-G roles before the compact production route. Expands the supporting archive view to enumerate all 13 fixed read lengths, separately from the reported 76-base method setting.",
+      "deferred": [
+        "Miranda Current Protocols original full Basic Protocol 1 remains gated, and the dated publisher DC1 has no accessible attachment. Historical native kit interfaces, source acquisition mask and endogenous/off-target ambiguity beyond the modeled windows remain open. No reads were sampled."
+      ],
+      "verification": "Ten native checks and the private build pass. Structured readout precedes six visible reactions. Visible sequence passes and pairing lint reports zero. Three precisely scoped source holds remain.",
+      "oligo_scraper": "No candidates in the defining cached texts. The selected archive check does not imply any source oligo order or confirmed absence."
     }
   ],
   "local_validation": {

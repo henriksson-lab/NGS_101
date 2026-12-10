@@ -138,3 +138,25 @@ leaves the UMI cycle assignment open.
 ### April 2019 source-code comparison
 
 The paper-linked [April 11, 2019 deMULTIplex revision](https://github.com/chris-mcginnis-ucsf/MULTI-seq/blob/42b8ec9cca91eb51cc8535871bddeb6bf79be5c1/R/MULTIseq.Align.Suite.R#L227-L232) already places the v2 UMI at Read 1 bases 17–26, while the published barcode preprocessing text assigns those positions to Read 2. Both identify Read 1 bases 1–16 as the cell barcode and Read 2 bases 1–8 as the sample tag. The historical code is contemporaneous with the GEO release. The exact program and mask for the selected library remain open, and no archived reads were sampled.
+
+### Companion CMO gene-expression library
+
+The GEO series records the human HEK/HMEC CMO sample-tag library
+GSM3716623 and the companion gene-expression library GSM3716610 separately.
+The latter names the Chromium Single Cell 3′ v2 guide CG00052 Rev C.
+The guide’s final-library diagram assigns the 16-base cell barcode and
+10-base UMI to Read 1, endogenous transcript sequence to Read 2 and
+the library index to i7. The guide is used for the companion endogenous
+branch. The separate sample-tag preparation follows the selected
+published supplementary procedure.
+
+The official NCBI experiment SRX5676295 identifies the gene-expression
+run SRR8890646 on HiSeq 4000 and reports fixed blocks of 26, 98 and 8 bases.
+The blocks are consistent with the named guide’s layout. The instrument
+cycle mask, precise index member and occupied sequencing sites remain
+open. The tag-library run SRR8890635 separately stores 26 and 10 bases.
+The endogenous guide leaves the paper and code discrepancy for the
+tag-library UMI open.
+[GEO series](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE129578)
+[Rev C manufacturer original](https://assets.ctfassets.net/an68im79xiti/UhAMGmlaEMmYMaA4A4Uwa/d1bbc66096ef4715a082a962fd031041/CG00052_SingleCell3_ReagentKitv2UserGuide_RevC.pdf)
+[Gene-expression archive](https://www.ncbi.nlm.nih.gov/sra/SRR8890646)

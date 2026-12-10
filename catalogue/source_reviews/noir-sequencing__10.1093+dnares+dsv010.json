@@ -83,6 +83,20 @@
       ],
       "oligo_scraper": "Mandatory full cache scan /tmp/noir-sequencing__10.1093+dnares+dsv010-15900-oligos.txt. Relevant hits checked in source scope. No sequence-absence conclusion.",
       "verification": "13 native checks; private build; structured readout ahead of 2 retained reactions; 15 graph findings; visible sequence present; 0 pairing findings."
+    },
+    {
+      "round": "2026-12-10-publication-follow-up-16520",
+      "reviewer": "round16520-library-reader",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Bounded ordinary analytical selected library and readout. No raw reads sampled.",
+      "locations": "Published PMC4535617 §§2.3–2.4; complete dsv010 supplement, Supplementary Methods pp. 1–2 and ordering tables; archived DRR027510 full XML",
+      "findings": "Replace generic digestion, barcode ligation and linear copy operations with typed transitions and carry actual stock contributions through the post-mix bead removal. Explain what genomic bases in the barcode-bearing read supply.",
+      "deferred": [
+        "Native cohesive seals, loaded primer/index contacts, independent double-strand validation and platform graph scope remain open. No raw read sampling."
+      ],
+      "verification": "13 native checks, private build, structured readout ahead of 2 open reactions, graph findings reduced from 15 to 5, visible sequence, zero pairing.",
+      "oligo_scraper": "Mandatory cached-bundle scan performed; only exact original evidence was used."
     }
   ],
   "linked_information": {

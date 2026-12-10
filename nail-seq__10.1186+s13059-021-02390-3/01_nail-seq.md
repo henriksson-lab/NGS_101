@@ -68,3 +68,20 @@ Additional File 5 Table S4 gives a six-base terminal splint window on
 each bridge. The conditional two-ended product now pairs each window
 with the corresponding end of the captured strand. The genomic bases
 and actual splint species remain unassigned.
+
+## Interpreting the dual-label readout
+
+Published Methods, “NAIL-seq” and “Defining E-B peaks from EdU/BrdU-labeled
+NAIL-seq samples,” report separate paired-end libraries. The workflow
+stitches the mates, trims adapters, and uses random molecular barcodes to
+identify duplicates. The acquired index cycles and precise barcode
+positions relative to the depicted ends remain unassigned. The inferred
+BrdU final panel therefore gives the supported primer-derived ends and
+leaves the interior and native read contacts open. The originating
+capture determines the label class. Its chemical label is distinct from
+the base reported by sequencing.
+
+The matched GEO dual-label K562 replicate 1 names EdU GSM5322386 and
+BrdU GSM5322387 as distinct fractions. Its linked SRA records each store
+paired fixed 150-base reads on HiSeq 2500. The archive observation applies
+to this pair. [EdU run SRR14585512](https://www.ncbi.nlm.nih.gov/sra/SRR14585512) · [BrdU run SRR14585513](https://www.ncbi.nlm.nih.gov/sra/SRR14585513)

@@ -104,3 +104,15 @@ barcode and 12-base UMI, a 90-base Read 2 for transcript sequence, and
 two ten-base sample indexes. Actual native index members and occupied
 primer sites remain open.
 [10x CG000338 Rev A](https://assets.ctfassets.net/an68im79xiti/5tnYerYC4FdDwYK0hlcfWj/cc46120ef02327249b5c42f24f44d699/CG000338_ChromiumNextGEM_Multiome_ATAC_GEX_User_Guide_RevA.pdf)
+
+## Antibody reporter readout and retained library
+
+The associated manuscript’s “Single cell library preparation and sequencing”
+section reports the barnyard ADT MiSeq configuration (28-base R1, 48-base
+R2, and two 8-base index reads). The matching 12-base reporter UMI and
+36-base reporter identity after the partial R2 handle support the inferred
+reporter assignment to R2. The Multiome-side R1 assignment is also
+inferred. The exact local landing remains open. This configuration is
+presented as a separate experiment beside the generic supplementary v1.0
+P7-side copy. Accessibility and gene expression retain their own read
+assignments and diagrams.

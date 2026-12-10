@@ -98,6 +98,15 @@
       "inspection_scope": "Lee nanoNOMe PMC7704922 Results and native library Methods; Jain et al. native human Library preparation (SQK-LSK108 1D ligation genomic DNA), p. 9.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "ont_amx_1d_patent",
+      "role": "vendor",
+      "locator": "https://patents.google.com/patent/US11085078B2/en",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Oxford Nanopore US11085078B2, native 1D library examples.",
+      "inspection_scope": "Native dA-tailed genomic DNA AMX 1D example and explicit SQK-LSK108 dT overhang. Demonstrates the regional kit-family contact; original kit guide, study-specific adapter lot and seals remain open."
     }
   ],
   "linked_information": {
@@ -276,6 +285,20 @@
       ],
       "oligo_scraper": "Ran the defining source bundle scraper and checked relevant evidence against the originals.",
       "verification": "12 native checks, direct private build and graph audit; visible sequence yes, 0 pairing findings, 2 graph findings."
+    },
+    {
+      "round": "16520",
+      "reviewer": "checkpoint_16520_dna",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Ordinary genomically native GM12878 DNA and qualitative endogenous versus accessibility-mark interpretation.",
+      "locations": "Published PMC7704922 Nucleosome footprinting and Nanopore sequencing Methods; original ONT US11085078B2 native dA-tailed genomic DNA comparison and explicit same-kit AMX 1D dT-overhang statement. Existing SRX5354359/SRX8465925 archive scope retained.",
+      "findings": "Adds a checked conditional local 3′ dA/dT adapter contact from the same manufacturer kit family while leaving exact seals and occupied strand open. The default route begins with M.CviPI marking and follows the original modification-bearing DNA to ligation. The variable single-read table precedes it.",
+      "deferred": [
+        "The exact genomic GDE_9002_v108_revT_18Oct2016 guide and actual revision applicability remain open. No exact native leader sequence, occupied junction, motor topology, flow-cell crosswalk or new raw reads."
+      ],
+      "verification": "Twelve native checks and the private build pass. Structured readout precedes four visible reactions. Visible sequence passes and pairing lint reports zero. Two genuine native source holds remain.",
+      "oligo_scraper": "13 candidates in three defining-bundle text files. One large data workbook exceeded the default scanner limits. No native full oligo order inferred."
     }
   ],
   "work_status_reason": "Next action is ordinary reading/retrieval of identified historical kit/source scopes or independent review. The selected capped pass did not establish a specific access barrier; model geometry remains unresolved. No absence conclusion.",

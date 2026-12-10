@@ -78,6 +78,22 @@
         "finding": "The published Methods put the 17–26 deduplication window on R2. The linked currently accessible deMULTIplex code takes the adjustable UMI from R1 and the sample tag from R2. The code is a later checkout and cannot assign the original run register."
       },
       "pass_2": null
+    },
+    {
+      "id": "cg00052_rev_c_cmo",
+      "role": "vendor",
+      "locator": "https://assets.ctfassets.net/an68im79xiti/UhAMGmlaEMmYMaA4A4Uwa/d1bbc66096ef4715a082a962fd031041/CG00052_SingleCell3_ReagentKitv2UserGuide_RevC.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Cover and manual number, printed pp. 2–3 final library structure, and Step 3 reagent and operation tables, pp. 31–39. The guide is explicitly named for the archived companion CMO gene-expression library."
+    },
+    {
+      "id": "cmo_gene_expression_archive",
+      "role": "other",
+      "locator": "https://www.ncbi.nlm.nih.gov/sra/SRX5676295",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Exact official XML Experiment, Library Layout, Instrument and Run Statistics. GEO GSE129578 distinguishes companion GSM3716610 gene expression and GSM3716623 sample tags."
     }
   ],
   "bounded_checks": [
@@ -180,6 +196,20 @@
       ],
       "oligo_scraper": "Cached defining-bundle scraper rerun. Checked source orders and analytical roles against the stated originals.",
       "verification": "17 native checks, direct private build with seven visible reactions, source schema, source guard, visible sequence and zero pairing findings."
+    },
+    {
+      "round": "16520",
+      "reviewer": "bounded_publication_followup",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Companion human HEK/HMEC CMO gene-expression library and its distinction from the sample tag library.",
+      "locations": "Original GSE129578 family SOFT, sample records GSM3716610 and GSM3716623. Original Rev C pp. 2–3, 31–39. SRX5676295 full SRA XML and SRR8890646 Run Statistics.",
+      "findings": "The CMO gene-expression archive explicitly names Rev C and records three fixed blocks 26/98/8 on HiSeq 4000. The kit assigns cell barcode and UMI to R1 and transcript to R2, with a separate i7 library index. The archive has no field names for those roles. The graph preserves a distinct endogenous sequencing endpoint.",
+      "deferred": [
+        "Actual instrument cycle program, occupied contacts and selected i7 member. The separate tag-library native oligo variant and UMI register remain open. No reads sampled."
+      ],
+      "oligo_scraper": "Full cached bundle scan yielded 1012 candidates across seven documents. The 35 MB data workbook was outside the standard size limit and outside the selected guide and archive scope. No order transcriptions changed.",
+      "verification": "18 native checks, direct private build, structured readout ahead of seven open states, sequence gate passes and no pairing findings. Three original source holds."
     }
   ],
   "linked_information": {
@@ -189,7 +219,7 @@
   "missing_claims": [],
   "pending_sources": [
     "Resolve study-specific assignment of the two published variants and the apparent UMI read-placement issue.",
-    "Historical 10x CG00052 guide revision, detailed capture/recovery reagents and separate endogenous library route.",
+    "Exact native reagent stocks and occupied contacts for GEM recovery and the endogenous branch. CG00052 Rev C applies to the matched CMO gene-expression library.",
     "Complete barcode library strand/read geometry and barcode whitelist/member assignments."
   ],
   "integration_verification": {

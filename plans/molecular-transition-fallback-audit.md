@@ -9799,3 +9799,24 @@ NEAT-seq, NICHE-seq, Nm-Mut-seq, NOIR sequencing and NOMe-seq (bulk).
 Verify which library or channel carries the identifier or chemical
 signal before assigning its read position. Check actual substrate and
 read direction when the source reports multiple preparations.
+
+### Checkpoint 16520 companion libraries and channel assignments
+
+The [round ledger](../catalogue/curation_rounds/2026-12-10-publication-followup-16520.tsv)
+tracks ten disabled candidates. MULTI-seq now uses the archive-named
+Chromium Rev C guide for the companion CMO gene-expression library and
+keeps its 26/98/8 stored blocks separate from the tag library's 26/10.
+The recovered NICHE-seq supplement establishes the steady-state
+library sequence of operations and identifies delegated sources still
+to review. NanoStrand-seq now shows a documented two-barcode example
+with its own cell identity. Nm-Mut-seq traces the selected modification
+signal through the restrictive and permissive branches. All ten keep
+their documented publication holds.
+
+### Next batch resolve chemical read signals and fragment recovery
+
+Review NOMe-HiC, NSCR, OG-seq, OS-Seq, o2n-seq, PADD-seq,
+Paired-Damage-seq, PAL-seq, PARE and PAT-seq. Check the cited
+source for the selected molecule's end, conversion or capture step.
+Use the corresponding preparation to distinguish a chemical event
+from the reported base, stop, tag or fragment boundary.

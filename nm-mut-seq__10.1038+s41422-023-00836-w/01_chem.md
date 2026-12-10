@@ -75,3 +75,11 @@ separate base-call measurements and the sequence model does not assign
 any individual native RNA modification or observed mismatch.
 [Input run](https://www.ncbi.nlm.nih.gov/sra/SRR14562314) ·
 [Treated run](https://www.ncbi.nlm.nih.gov/sra/SRR14562317)
+
+The readout compares aligned T substitutions in the restrictive library
+with the permissive library. A candidate signal for 2′-O-methylated A, C
+or G records a reverse-transcription copying outcome. The physical RNA
+modification remains distinct from the aligned base. The human HeLa
+archive reads and published acquisition description retain their separate
+scopes.
+[Published Nm-Mut-seq and supplement](https://www.nature.com/articles/s41422-023-00836-w)

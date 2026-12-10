@@ -303,8 +303,13 @@ def render_page():
         route.react(action, states[identifier].state.rows(), name=label)
     return "\n".join((
         head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
-        '<h2>Sequencing readout</h2>',
-        info(graph.sequencing['b1_solexa_library'].limitation),
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        read_spec_table((read_spec('Sequencing output', 'Unassigned',
+                                   'RNA-derived cDNA used for sample-versus-control enrichment', 'undetermined'),),
+                        graph.sequencing['b1_solexa_library'].limitation),
+        info('Supplementary Data 1 compares the fully treated JM109 B1 library with its separate '
+             'A1 control. The forward and reverse columns describe strand annotations in the '
+             'processed counts. They leave the instrument orientation open.'),
         panel(states['b1_gel_retained'].state.rows(),
               caption='INFERRED — B1 pre-library cDNA reference with both inline primer barcodes. '
                       'The final sequenced molecule remains open.'),
@@ -315,11 +320,9 @@ def render_page():
         workflow_panel(route),
         '<details><summary>Full selected preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, "b1_solexa_library")), '</details>',
-        '<details><summary>B1 sequencing evidence</summary>',
-        read_spec_table((read_spec('Sequencing output', 'Unassigned',
-                                   'Published data set 1 reports forward and reverse strand annotation counts.',
-                                   'undetermined'),),
-                        'Supplementary Data 1 describes processed counts. The acquired read and index layout remains open.'),
+        '<details><summary>Published GeneProf deposit and processed counts</summary>',
+        info('The article lists GeneProf accessions gpXP_001108, gpXP_001123 and gpXP_001153. '
+             'The original B1 run record and acquired read structure remain unverified.'),
         '</details>',
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
         '<p><a href="01_nad-captureseq.html">Research notes</a></p></main>',

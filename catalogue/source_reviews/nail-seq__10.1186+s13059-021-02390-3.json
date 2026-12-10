@@ -31,6 +31,24 @@
       "inspection_scope": "PublishedAdditionalfile5TableS4 actualZIP/XML wholeadapter/primer rows; modifications andsourceP5fixed/P7N6 retained.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "srx10932782",
+      "role": "linked_material",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX10932782&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "main",
+      "inspection_scope": "GSM5322386 K562 dual-label replicate 1 EdU fraction, SRR14585512 on HiSeq 2500. Two stored read fields have mean 150 and SD 0. No reads sampled."
+    },
+    {
+      "id": "srx10932783",
+      "role": "linked_material",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX10932783&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "main",
+      "inspection_scope": "GSM5322387 K562 dual-label replicate 1 BrdU fraction, SRR14585513 on HiSeq 2500. Two stored read fields have mean 150 and SD 0. No reads sampled."
     }
   ],
   "bounded_checks": [
@@ -74,6 +92,20 @@
       ],
       "oligo_scraper": "Mandatory full cache scan /tmp/nail-seq__10.1186+s13059-021-02390-3-15720-oligos.txt. Relevant hits were checked at original source locations. No absence conclusion.",
       "verification": "18 native checks; private build; structured readout ahead of 2 retained reactions; 22 graph findings; visible sequence present; 0 pairing findings."
+    },
+    {
+      "round": "16520",
+      "reviewer": "round16520_spatial",
+      "date": "2026-12-10",
+      "scope": "Selected ordinary K562 sequentially labeled library preparation and deposited replicate 1",
+      "locations": "Published PMC8188667 Methods NAIL-seq lines 177–183 and RepFind line 229, original Additional File 5 Table S4 bridge/tagging rows; exact GEO GSE174680 and linked original SRX10932782/83 run records.",
+      "findings": "Expose the inferred primer-derived duplex at the readout and explicitly distinguish fraction assignment from acquired reads. Account for directly identified harvest, fragmentation, treatment, and supplied stock records. Matched K562 EdU and BrdU archives store 150/150 on HiSeq 2500.",
+      "documents": 2,
+      "deferred": [
+        "Reference 70 extraction conditions, PNK donor formulation, exact study indexes, occupied bridge-splint joins, native first copy and sequencing contacts remain open. No reads sampled."
+      ],
+      "verification": "18 native checks passed, direct private build and audit with 2 graph finding(s), visible sequence and zero pairing findings. Structured readout precedes 2 open reactions. Research note renders.",
+      "oligo_scraper": "Mandatory source-bundle scraper ran. Relevant positive findings were checked against the named originals."
     }
   ],
   "linked_information": {

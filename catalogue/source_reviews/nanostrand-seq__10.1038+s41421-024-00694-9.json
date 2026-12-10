@@ -203,6 +203,20 @@
       ],
       "oligo_scraper": "Ran the defining source bundle scraper and checked relevant evidence against the originals.",
       "verification": "21 native checks, direct private build and graph audit; visible sequence yes, 0 pairing findings, 1 graph finding."
+    },
+    {
+      "round": "16520",
+      "reviewer": "checkpoint_16520_dna",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Ordinary human GM12878 barcoded DNA readout with exact author computational example separated from deposited run.",
+      "locations": "Published PMC11231365 Demultiplex of long reads of Nanopore sequencing platform; pinned author NanoStrandSeq workbook GM12878 entries, row for 20220708_GM12878.sc001; linked 96-barcode FASTA Bar19 and Bar9. Existing SRX23119764 identity retained.",
+      "findings": "Uses the two exact 24-base sequences for Bar19 first and Bar9 second in a specifically named GM12878 workbook case. Presents barcode extraction and genomic use before the molecular route. The workbook example is separate from the archived sc0333 run.",
+      "deferred": [
+        "No workbook entry directly crosswalks sc0333 to the shown barcode pair. Physical oligo orders, Vazyme S111-01 instructions, ME terminal discrepancy and exact native PromethION library contacts remain open. No reads were sampled."
+      ],
+      "verification": "Twenty-one native checks and the private build pass. Structured readout precedes three visible reactions. Visible sequence passes, notes expand and pairing lint reports zero. One exact source and geometry hold remains.",
+      "oligo_scraper": "250 candidates in five cached files; exact computation inputs checked against linked author FASTA and workbook. These sequences do not establish original physical oligo orders."
     }
   ],
   "pending_linked_targets": [

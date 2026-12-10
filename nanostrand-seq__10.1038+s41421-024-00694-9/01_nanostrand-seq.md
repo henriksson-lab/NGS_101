@@ -75,7 +75,7 @@ The defining article links BioProject PRJNA961850. Its GM12878 run SRR27447640 i
 
 ## Barcode assignments for a named human cell
 
-The defining paper links the NanoStrandseq-Project-Workstation repository. Its workbook assigns Bar9 first and Bar1 second to human HG001 cell `20220418_S5CSTreat.sc001`. The demultiplexing workflow resolves those names against the linked barcode FASTA, which gives two distinct 24-base words. The representative copied duplex places the second barcode forward at one end and the reverse complement of the first barcode at the other. The published Table S1 repeats a common sequence across numbered rows. The displayed example follows the author codebook for the named cell. The exact ordered oligos, loaded adapter and mapping from this named cell to SRR27447640 remain open.
+The defining paper links the NanoStrandseq-Project-Workstation repository. Its GM12878 workbook sheet assigns Bar19 first and Bar9 second to cell `20220708_GM12878.sc001`. The demultiplexing workflow resolves those names against the linked barcode FASTA, which gives two distinct 24-base words. The representative copied duplex places the second barcode forward at one end and the reverse complement of the first barcode at the other. The published Table S1 repeats a common sequence across numbered rows. The displayed example follows the author codebook for the named cell. The exact ordered oligos, loaded adapter and mapping from this named cell to SRR27447640 remain open.
 
 [Author barcode FASTA](https://raw.githubusercontent.com/Ckenen/NanoStrandseq-Project-Workstation/d71ae2b6e24a13e802df2f526c448d23fde7d7b4/1_NanoStrandSeq/data/nanopore_96_barcodes.fasta) · [Author assignment workbook](https://raw.githubusercontent.com/Ckenen/NanoStrandseq-Project-Workstation/d71ae2b6e24a13e802df2f526c448d23fde7d7b4/1_NanoStrandSeq/data/NanoStrandSeq.xlsx) · [Demultiplexing workflow](https://raw.githubusercontent.com/Ckenen/NanoStrandseq-Project-Workstation/d71ae2b6e24a13e802df2f526c448d23fde7d7b4/1_NanoStrandSeq/2_SnakeDemux.smk)
 
@@ -85,7 +85,7 @@ The published Data availability statement points to PRJNA961850. SRA
 experiment SRX23119764 identifies GM12878 cell sc0333 and its PromethION run
 SRR27447640. The run has one variable read per spot and a deposited mean
 length of about 2,251 bases. The library diagram uses the separately documented
-demultiplexing workbook example 20220418_S5CSTreat.sc001. The relationship
+demultiplexing workbook example 20220708_GM12878.sc001. The relationship
 between that example and a deposited run remains open, as do the physical kit
 adapter contacts. The open workflow follows the tagged genomic DNA through
 copying, size selection and attachment of the sequencing adapter. Bench

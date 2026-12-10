@@ -415,6 +415,7 @@ def protocol_graph():
 
 
 def render_page():
+    from protocol_views import deposited_read_layouts
     import seqprimers as sp
     from protocol_graph import AnnotationSlot
     from protocol_views import render_annotations
@@ -444,22 +445,22 @@ def render_page():
         '<main class="wrap"><h1>NOMe-seq — bulk IMR90 branch</h1>',
         '<p><a href="01_nome-seq.html">Research notes</a></p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        info('A single read reports bisulfite-converted genomic DNA. C and T calls at GCH '
-             'sites report accessibility, and HCG sites report endogenous methylation '
-             'on the same strand. GCG has ambiguous origin, and CCG can also carry '
-             'off-target marks. The paper reports 76 bases for Read 1. The matched '
-             'IMR90 deposit contains 95- or 105-base reads.'),
+        sp.read_spec_table(
+            (sp.read_spec('Read 1', f'{REPORTED_READ1_BASES} reported',
+                          'Bisulfite-converted genomic sequence for accessibility and '
+                          'methylation calls. Reads from the complementary G strand '
+                          'supply genotype checks.', plan.read_uses['Read 1']),),
+            plan.limitation),
+        info('On the bisulfite-C strand, C and T calls at GCH sites report accessibility. '
+             'HCG sites report endogenous methylation. H denotes A, C or T. '
+             'GCG has ambiguous origin and CCG can carry off-target marks.'),
         panel(graph.materials['selected_library'].state.rows(),
               caption='INFERRED — alternative copied outcomes for the illustrated GCA site. '
                       'Exact adapter ends and sequencing primer placement remain open.'),
         '<h2>From the chromatin footprint to the copied library</h2>',
         workflow_panel(retained),
         '<details><summary>Read assignments, archive lengths and alignment</summary>',
-        sp.read_spec_table(
-            (sp.read_spec('Read 1', f'{REPORTED_READ1_BASES} reported',
-                          'Bisulfite-treated genomic insert. The C/T strand supports '
-                          'accessibility and methylation calls, and the G strand supports '
-                          'genotype checks.', plan.read_uses['Read 1']),), plan.limitation),
+        deposited_read_layouts(plan),
         info('IMR90 reads undergo MAQ bisulfite alignment to hg18, mapping-quality filtering and '
              'duplicate-start exclusion. The C/T strand supplies conversion states. '
              'The genotype G strand supplies variant checks.'),

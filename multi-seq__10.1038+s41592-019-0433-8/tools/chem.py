@@ -25,6 +25,7 @@ def cleanup(g,key,x,label,procedure,state=None,*,kind=K.MOLECULAR):
 def render_page():
     g=protocol_graph()
     plan = g.sequencing['barcode_loading']
+    endogenous = g.sequencing['endogenous_ready_kept']
     return '\n'.join([head(TITLE),'<main class="wrap"><h1>'+TITLE+'</h1>',
         '<p class="research-notes"><a href="'+NOTE+'">Research notes</a></p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
@@ -41,6 +42,10 @@ def render_page():
              'extracts the v2 UMI at bases 17–26 of Read 1. The published Methods assign those '
              'positions to Read 2. In SRR8890635, that interval fits the first deposited '
              'block but extends past the second. The exact script used for this file remains open.'),
+        '<p>The companion CMO gene-expression library stores three blocks of 26, 98 and 8 bases. '
+        'Its named Rev C guide assigns the cell barcode and UMI to Read 1, transcript sequence '
+        'to Read 2 and a library index to i7. The deposited block roles follow that guide '
+        'as an inference for this library.</p>',
         '<h2>Sample-tag library from the separated barcode fraction</h2>',
         info('Private incomplete source model. '+LIMIT),
         workflow_panel(workflow_from_protocol_graph(g, 'barcode_loading', stop_steps={'size_partition'})),
@@ -48,6 +53,7 @@ def render_page():
         workflow_panel(workflow_from_protocol_graph(g,'barcode_loading')),
         deposited_read_layouts(plan), '</details>',
         '<details><summary>Separate endogenous-library preparation and tag binding</summary>',
+        deposited_read_layouts(endogenous),
         ''.join(workflow_panel(workflow_from_protocol_graph(g,x)) for x in ENDPOINTS[1:]),
         detail(), '</details></main>'])
 
@@ -65,6 +71,11 @@ def selftest():
       (g.sequencing['barcode_loading'].deposited_reads[0].reads,
        g.sequencing['barcode_loading'].read_lengths),
       ((('Block 1', 26), ('Block 2', 10)), {}))
+    endogenous = g.sequencing['endogenous_ready_kept']
+    c('Companion gene-expression archive stays separate from the tag library',
+      (endogenous.deposited_reads[0].accession, endogenous.deposited_reads[0].reads,
+       endogenous.read_lengths),
+      ('SRR8890646', (('Block 1', 26), ('Block 2', 98), ('Block 3', 8)), {}))
     p=sources_root()/Path(__file__).resolve().parents[1].name/SOURCE_FILE
     if p.exists():
         source=''.join(p.read_text().split()).upper()
@@ -405,8 +416,8 @@ def protocol_graph():
         ),),
         read_uses={
             'Read 1': 'Match the first 16 bases to the cell barcode reference.',
-            'Read 2': 'Assign the sample tag from the first eight bases and collapse '
-                      'duplicate UMIs using bases 17–26 in the published analysis.',
+            'Read 2': 'Assign the sample tag from the first eight bases. The printed Methods '
+                      'also assign the UMI here, in conflict with the source code and stored length.',
         },
         limitation='The April 11 2019 revision of the paper-linked deMULTIplex code uses '
                    'Read 1 bases 17–26 for the v2 UMI. The printed Methods name Read 2. '
@@ -423,8 +434,8 @@ def protocol_graph():
         'primer variants. The selected preview follows the Supplementary Information route.'))
     g.add_source_item(SourceItem(
         'historical_endogenous_library', 'Endogenous Chromium v2 adapter and PCR occupancy',
-        'Published Methods and CG00052 Rev E support the historical route. The study guide '
-        'revision, actual library oligos and complete native ligation/PCR contacts remain open.'))
+        'GSM3716610 names CG00052 Rev C for the companion CMO gene-expression library. '
+        'Actual library oligos and occupied ligation, PCR and sequencing contacts remain open.'))
     g.add_source_item(SourceItem(
         'barcode_read_register', 'Barcode sequencing allocation and original UMI read register',
         'Published Barcode library pre-processing and the April 11 2019 code each identify a '
@@ -433,8 +444,8 @@ def protocol_graph():
     return g
 
 def endogenous_library(graph, cdna):
-    source = ('Published MULTI-seq Methods, endogenous post-SPRI handoff; '
-              '10x Chromium v2 CG00052 Rev. E, Step 3, historical reference')
+    source = ('Published MULTI-seq endogenous post-SPRI handoff and companion CMO '
+              'GSM3716610 extraction protocol, 10x Chromium v2 CG00052 Rev C, Step 3')
     fragmentation = graph.input('endogenous_fragmentation_mix',
                                 'Chromium v2 fragmentation and end-preparation mix', K.CATALYST)
     frag_buffer = graph.input('endogenous_fragmentation_buffer',
@@ -455,7 +466,7 @@ def endogenous_library(graph, cdna):
     ligase = graph.input('endogenous_ligase', 'Chromium v2 DNA Ligase mix', K.CATALYST)
     ligation_buffer = graph.input('endogenous_ligation_buffer', 'Chromium v2 Ligation Buffer', K.CONDITION)
     graph.declare_reviewed_scope((frag_buffer.id, ligation_buffer.id),
-                                 '10x Chromium v2 CG00052 Rev. D, Step 3 reagent inventory')
+                                 source)
     # Keep the retained cDNA interior visible through the delegated kit handoff.
     carried = prepared.state.strands['top'].segs[:-1]
     ligated_view = Scene.duplex([
@@ -484,7 +495,7 @@ def endogenous_library(graph, cdna):
                 S.PCR, ((adapted, R.TEMPLATE), (forward, R.STRUCTURAL),
                         (reverse, R.STRUCTURAL), (enzyme, R.CATALYST)), (amplified,),
                 source=source, geometry=PCRGeometry.unavailable(
-                    adapted.state, reason='The study kit revision, primer members, actual insert '
+                    adapted.state, reason='The selected primer members, actual insert '
                     'and occupied sites are unresolved.'))
     library = cleanup(graph, 'endogenous_ready', amplified, 'Recovered indexed endogenous library',
                       'Chromium v2 post-PCR double-sided SPRI size selection',
@@ -496,9 +507,23 @@ def endogenous_library(graph, cdna):
         'endogenous_si_primer', 'endogenous_index_primer', 'endogenous_pcr_mix',
         'endogenous_si_pcr', 'endogenous_ready_selection', 'endogenous_ready',
     ), source)
-    graph.mark_terminal(Terminal(library.id, Disposition.UNRESOLVED,
-                                 'The study reports separate endogenous sequencing. '
-                                 'Exact study index stock and acquired read cycles remain open.'))
+    graph.declare_reviewed_scope((library.id,), 'Paired CMO gene-expression archive, '
+                                 'GSM3716610 / SRX5676295, and Rev C final library structure.')
+    graph.sequence(library, SequencingPlan(
+        acquired_roles=('Read 1', 'Read 2', 'Index 1'),
+        deposited_reads=(DepositedReadLayout(
+            'SRR8890646', (('Block 1', 26), ('Block 2', 98), ('Block 3', 8)),
+            'https://www.ncbi.nlm.nih.gov/sra/SRR8890646',
+        ),),
+        read_uses={
+            'Read 1': 'Read the 16-base cell barcode and 10-base UMI in the named Rev C guide.',
+            'Read 2': 'Read the endogenous transcript-derived cDNA.',
+            'Index 1': 'Read the i7 library index specified by the named guide.',
+        },
+        limitation='The Rev C guide assigns these roles. The companion archive stores three '
+                   'fixed-length blocks without role labels. Actual cycles, the selected index '
+                   'member and native sequencing-primer contacts remain open.',
+    ))
 
 
 def detail():

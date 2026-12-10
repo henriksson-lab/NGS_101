@@ -8,7 +8,7 @@ from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, compl
                       feature, oligo, panel, revcomp, workflow_from_protocol_graph, workflow_panel)
 from protocol_model import role, molecule
 from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceItem, SequencingPlan, DetailView
-from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
+from adapter_ligation import reported_adapter_end
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from pcr import PCRGeometry
 from page import head, info
@@ -37,9 +37,19 @@ def render_page():
     endpoint = 'flow_cell_library'
     plan = g.sequencing[endpoint]
     states = g.materials
-    recovered = states['shear_product']
-    retained = Workflow(MolecularState(recovered.label, tuple(recovered.state.scene().rows())),
+    nuclei = states['nuclei_pellet']
+    retained = Workflow(MolecularState('Recovered nuclei before accessibility marking',
+                                      tuple(nuclei.state.scene().rows())),
                         track_graph=False)
+    retained.react('Mark accessible GpCs in intact chromatin',
+                   states['marked'].state.scene().rows(),
+                   name='Nuclear DNA after M.CviPI marking',
+                   note='M.CviPI adds 5mC at accessible GpCs. Endogenous CpG marks can '
+                        'overlap the added signal at GCG.')
+    retained.react('Recover and fragment the marked genomic DNA',
+                   states['shear_product'].state.scene().rows(),
+                   name='Selected fragmented genomic duplex',
+                   note='The native base and modification signals remain on the DNA.')
     retained.react('Prepare the ends of the native fragment',
                    states['end_prep_product'].state.scene().rows(),
                    name='Representative DNA duplex with opposed 3′ dA ends')
@@ -55,9 +65,11 @@ def render_page():
              'CpG methylation and marks at GCH report accessible GpCs. '
              'At GCG, either origin is possible. The study excludes those '
              'cytosines from interpretation while they remain present on the DNA.</p>',
-             '<p>The GM12878 archive records one variable-length read per spot '
-             'for the GridION and PromethION examples. The illustrated 10 kb '
-             'value is the selected shearing target.</p>',
+             read_spec_table((read_spec('Read 1', 'variable',
+                                        'Native genomic sequence and strand-associated methylation '
+                                        'signal', 'include'),),
+                             'The two GM12878 archive examples each store one read per spot. '
+                             'The 10 kb shearing target describes the input preparation.'),
              panel(states[endpoint].state.scene().rows(), cls='long',
                    caption='Native duplex with a representative GCG context and an associated leader'),
              info('Private incomplete model. ' + CAVEAT),
@@ -69,8 +81,6 @@ def render_page():
                  ('GpC 5mC outside GCG', 'Introduced methylation marks accessible DNA.'),
                  ('GCG 5mC', 'Either origin is possible. Exclude these sites from origin assignment.'),
              )),
-             read_spec_table((read_spec('Read 1', 'variable',
-                                        'Native DNA sequence and strand-associated methylation signal', 'include'),)),
              table(('Matched GM12878 deposit', 'Archive library label', 'Instrument',
                     'Mean deposited read length'), (
                  ('SRR8552583', 'GM12878_nanoNOMe_1', 'GridION', '7,355 bases'),
@@ -292,8 +302,12 @@ def protocol_graph():
                            (end_buffer, R.CONDITION)), (tailed,), source=end_guide)
     current=tailed
     current=cleanup(g,'end_cleanup','Source1xAMPureXP after end preparation',current,current.state)
-    donor_scene = Scene()
-    donor_scene.strand('native leader', (role('Leader DNA, stock strands and ends unassigned'),))
+    geometry = reported_adapter_end(
+        'Conditional SQK-LSK108 AMX leader end', kind='cohesive', polarity='3-prime',
+        terminal_sequence='T', inferred=True, substrate_scenes=(current.state.scene(),),
+        statement=AMX_CONTACT_SOURCE + ' This checks the compatible local dA/dT pair. '
+                  'Study stock structure, occupied strand and covalent seals remain open.')
+    donor_scene = geometry.scenes[0]
     stock=g.input('leader_motor','Actual source LSK-SQK108 adaptor supply:leaderDNA and associated motorprotein; molecular packaging/occupancy unassembled',K.MOLECULAR)
     donor=g.product('leader_adapter','DNA component of same actual source adaptor supply; whole polymer unassembled',K.ADAPTER,state=donor_scene, source=NATIVE_LIGATION_SOURCE)
     motor=g.product('motor_component','Motor-protein component of same actual adaptor supply; not a nucleotide strand or fresh independent motor addition',K.MOLECULAR)
@@ -309,12 +323,6 @@ def protocol_graph():
     g.declare_reviewed_scope((ligation_mix.id, 'ligation_mix_components'), NATIVE_LIGATION_SOURCE)
     library=g.product('ligated','source leader/motor adaptor-ligated methylated DNA',
                       K.LIBRARY,state=NOMePopulation('library'), inferred=True, source=NATIVE_LIGATION_SOURCE)
-    geometry = AdapterLigationGeometry.unavailable(
-        'The genomic DNA enters this reaction after dA-tailing and the reported 1× AMPure XP cleanup. '
-        'The SQK-LSK108 AMX 1D example supplies '
-        'a compatible dT comparator. Exact study stock geometry and the sealed junction remain open.',
-        current.state.scene(), donor.state)
-
     g.react('ligate','Ligate the named leader adapter to the recovered genomic DNA',
             S.LIGATION,((current,R.TEMPLATE),(donor,R.STRUCTURAL),(motor,R.STRUCTURAL),
                         (ligase,R.CATALYST),(ligation_solution,R.CONDITION)),(library,),geometry=geometry,source=NATIVE_LIGATION_SOURCE)

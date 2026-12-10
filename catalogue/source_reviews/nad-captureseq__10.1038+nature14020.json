@@ -496,6 +496,20 @@
       "deferred": [
         "Native actual B1 amplification participants and sequencing endpoint remain unresolved. Keep disabled."
       ]
+    },
+    {
+      "round": "2026-12-10-publication-follow-up-16520",
+      "reviewer": "round16520-library-reader",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Bounded ordinary analytical selected library and readout. No raw reads sampled.",
+      "locations": "Published Nature article excerpt, Figure 2 and accession paragraph; reported JM109 Supplementary Data 1 MOESM25 XLSX content and strand-specific sequence-count sheets",
+      "findings": "Expose fully treated B1 versus independent A1 control ahead of the selected cDNA route. Distinguish processed strand annotations from instrument mate roles. List the three exact publisher-listed GeneProf accessions.",
+      "deferred": [
+        "Exact 2015 preparation Methods and native cDNA tail and sequencing layout remain open; The article-listed GeneProf landing at https://www.geneprof.org/show?id=gpXP_001108 produced no reachable HTTP record via fetcher or browser, leaving matching B1 archive metadata unverified. No operational change upstream."
+      ],
+      "verification": "6 native checks, private build, structured readout ahead of 4 open reactions, 1 graph finding, visible sequence, zero pairing.",
+      "oligo_scraper": "Mandatory cached-bundle scan performed; only exact original evidence was used."
     }
   ],
   "independent_component_recheck": {

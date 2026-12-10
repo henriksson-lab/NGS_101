@@ -152,6 +152,16 @@ def protocol_graph():
        state=ligated_reference(five_prime=True,primer=True))
     clean('ligated_clean','SourceOCCelute21ul; RTprimer occupancy/recovery unassigned',state=x.state)
     arms={a:g.product(a+'_rna','Source10ulRNA preparation for'+a+'RT; actual table10ul versus equal-halves wording retained',K.MOLECULAR,state=x.state)for a in('permissive','restrictive')};rem=g.product('rt_rna_remainder','Nominal1ul from21ul after two10ul transfers; equal-halves wording reconciliation unassigned',K.MOLECULAR);g.react('rt_split','Source table two10ul aliquots; text says equal halves of21ul, not silently corrected',S.SPLIT,((x,R.TEMPLATE),),(*arms.values(),rem));g.mark_terminal(Terminal(rem.id,Disposition.UNRESOLVED,'Source allocation wording unresolved.'))
+    g.declare_reviewed_scope(
+        ('polya_rna', 'fragment', 'fragment_buffer', 'fragment_clean',
+         'fragment_clean_condition', 'pnk1', 'pnk1_enzyme', 'pnk2', 'pnk2_enzyme',
+         'pnk_atp', 'pnk_clean', 'pnk_clean_condition', 'rna_aliquot', 'adapter3',
+         'anneal3', 'components3', 'ligase3', 'ligate3_conditions', 'ligate3',
+         'sr_rt_primer', 'rt_primer_annealing', 'anneal_rt', 'adapter5', 'ligase5',
+         'ligate5_conditions', 'ligate5', 'ligated_clean', 'ligated_clean_condition', 'rt_split'),
+        'Published MOESM2 Extended Protocol, Day 2 §§1–3, steps through adapter ligation, '
+        'cleanup and the documented split. Table S11 supports the local oligo references.',
+    )
     for arm,start in arms.items():
         x=start
         t=g.product(arm+'_template','Same-tube ligatedRNA component; primer occupancy remains conditional',K.MOLECULAR,state=x.state);p=g.product(arm+'_retained_primer','Previously added SRRTprimer component; occupancy/recovery unassigned, no new stock',K.OLIGO,
@@ -240,6 +250,24 @@ def protocol_graph():
                 ((retained, R.TEMPLATE), (instrument, R.CONDITION)), (library,),
                 changes_molecule=False, source=run_source)
         g.declare_reviewed_scope((instrument.id, arm + '_load', library.id), run_source)
+        g.declare_reviewed_scope(
+            (arm + suffix for suffix in (
+                '_components', '_rt', '_rt_enzyme', '_dntp', '_rt_buffer', '_cdna_split',
+            )),
+            'Published MOESM2 Extended Protocol, Day 3 §§1–2, paired RT conditions '
+            'and distinct cDNA aliquots for qPCR and PCR.',
+        )
+        if arm == 'restrictive':
+            g.declare_reviewed_scope((arm + '_datp',),
+                                     'Published MOESM2 Extended Protocol, Day 3 §1 RT table.')
+        g.declare_reviewed_scope(
+            (arm + suffix for suffix in (
+                '_longamp', '_sr', '_pcr_water', '_prepare_pcr_mix', '_pcr_components',
+                '_pcr', '_index', '_gel', '_gel_condition', '_final_split',
+            )),
+            'Published MOESM2 Extended Protocol, Day 3 §3, library amplification, '
+            'size selection and assessment. Exact index choice and the cycle discrepancy remain open.',
+        )
         g.sequence(library, SequencingPlan(acquired_roles=('Read 1',), read_lengths={'Read 1':75},
             deposited_reads=(HELA_RUNS[arm],),
             limitation='Exact library primer landing and the function of both N5 windows remain unassigned.'))
@@ -284,9 +312,11 @@ def render_page():
             read_spec('Read 1', plan.read_lengths['Read 1'],
                       'RNA-derived cDNA in each arm, compared for modification-associated mismatches', 'include'),
         ), 'Published poly(A)+ Methods: single-end sequencing on NextSeq 550.'),
-        '<p>The matched HeLa input and treated archives name NovaSeq 6000 and each store one '
-        '83-base read. The paper describes a 75-base read. The exact native primer landing and '
-        'sample-index acquisition remain open.</p>',
+        '<p>Aligned T substitutions in the restrictive library can support a candidate '
+        '2′-O-methylated A, C or G site relative to the permissive library. The methyl group '
+        'is on the RNA. The cDNA records a copying outcome. The matched HeLa input and treated '
+        'archives name NovaSeq 6000 and each store one 83-base read. The paper describes a '
+        '75-base NextSeq read. Native primer placement and index acquisition remain open.</p>',
         '<h2>From the RNA fragment to the selected restrictive-arm library</h2>',
         workflow_panel(retained),
         '<details><summary>Full restrictive-arm preparation and source discrepancies</summary>',
