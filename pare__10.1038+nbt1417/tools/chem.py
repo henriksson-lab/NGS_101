@@ -4,12 +4,12 @@ from dataclasses import dataclass
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import (Construct, Scene, Segment, complement_segments, revcomp, feature,
+from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, complement_segments, revcomp, feature,
                       workflow_from_protocol_graph, workflow_panel)
 from page import head, info
 from protocol_model import role
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRStrandContact, StrandPCRGeometry
 from adapter_ligation import AdapterLigationGeometry
 
 def scene(name,text):
@@ -131,39 +131,36 @@ def later_read_library(state):
     ], name='Conditional PARE comparison library')
 
 
-def _tag_core():
-    return [
+def _tag_precursor():
+    return Scene.duplex((
         Segment("RNA-adapter-derived DNA", RNA_ADAPTER_DNA, inferred=True),
-        Segment("duplex part of retained tag", SBS_TAG[:-2], inferred=True),
-    ]
+        Segment("Selected pre-cleavage tag interval", SBS_TAG, inferred=True),
+        Segment("Distal transcript-derived DNA", "XXXX...XXXX", placeholder=True, inferred=True),
+    ), label="INFERRED — regional duplex from the recovered short PCR class")
 
 
-def _tag_overhang():
-    return Segment("two-base 3′ tag overhang", SBS_TAG[-2:], inferred=True)
+def _tag_daughters(precursor):
+    adapter, tag, distal = precursor.strands["top"].segs
+    duplex_tag = Segment("duplex part of retained tag", tag.top[:-2], inferred=True)
+    tip = Segment("two-base 3′ tag overhang", tag.top[-2:], inferred=True)
+    core = [adapter, duplex_tag]
+    retained = Scene()
+    retained.strand("tag", [*core, tip], label="5′-end tag-containing MmeI daughter")
+    retained.anneal("tag_opposite", complement_segments(core), to="tag",
+                    pair=(duplex_tag.name + "'", duplex_tag.name), label="opposite tag strand")
+    retained.overhang("tag", tip.name, polarity="3-prime", owner="substrate",
+                      text="two-base MmeI overhang")
+    digest = deepcopy(retained)
+    digest.strand("distal", [distal], label="distal MmeI daughter")
+    digest.anneal("distal_opposite", complement_segments([tip, distal]), to="distal",
+                  pair=(distal.name + "'", distal.name), label="opposite distal strand")
+    digest.overhang("distal_opposite", tip.name + "'", polarity="3-prime", owner="substrate",
+                    text="complementary two-base MmeI overhang")
+    return retained, digest
 
 
-def _mme_i_tag_scene():
-    core = _tag_core()
-    sc = Scene()
-    sc.strand("tag", [*core, _tag_overhang()], label="5′-end tag-containing MmeI daughter")
-    sc.anneal("tag_opposite", complement_segments(core), to="tag",
-              pair=("duplex part of retained tag'", "duplex part of retained tag"),
-              label="opposite tag strand")
-    return sc
-
-
-def _digested_population():
-    sc = _mme_i_tag_scene()
-    sc.overhang("tag", _tag_overhang().name, polarity="3-prime", owner="substrate",
-                text="two-base MmeI overhang")
-    sc.strand("distal", [role("distal poly(A)-side daughter; fate at this step unassigned")],
-              label="co-carried distal cleavage products")
-    sc.blank("distal")
-    return sc
-
-
-def _tag_adapter_geometry(retained_tag=None):
-    sc = deepcopy(retained_tag) if retained_tag is not None else _mme_i_tag_scene()
+def _tag_adapter_geometry(retained_tag):
+    sc = deepcopy(retained_tag)
     recipient_tip = sc.strands["tag"].segs[-1]
     recipient_end = sc.ligation_end("tag", recipient_tip.name, kind="cohesive",
                                      polarity="3-prime", owner="substrate")
@@ -181,18 +178,14 @@ def _tag_adapter_geometry(retained_tag=None):
                   "Methods supply the adapter body and NN pattern.")
 
 
-def _ligated_tag_scene(retained_tag=None):
+def _ligated_tag_scene(retained_tag):
     adapter = Segment("Second DNA adapter region", DNA_ADAPTER)
-    if retained_tag is None:
-        retained_tag = _mme_i_tag_scene()
     *core, overhang = retained_tag.strands['tag'].segs
     sc = Scene.duplex([*core, overhang, adapter], label="representative ligated tag")
     sc.junction("top", overhang.name, adapter.name, "3′ adapter junction")
     core_tag = core[-1]
     sc.junction("bottom", core_tag.name + "'", overhang.name + "'",
                 "Opposite-strand junction at the stagger")
-    sc.strand("other", [role("unligated tag, excess adapters and remaining ligation components")])
-    sc.blank("other")
     return sc
 
 
@@ -271,37 +264,37 @@ def protocol_graph():
                                       (rt_enzyme, R.CATALYST)), (cdna,), source=SOURCE)
     primers = []
     for key, order in (('forward', RNA_ADAPTER_DNA), ('reverse', NATIVE_RT_ARM)):
-        primer_view = Scene()
-        primer_view.strand(key, (Segment(key + ' primer body', order),))
+        primer_view = Construct([Segment(key + ' primer body', order)],
+                                name=f'Printed {key} short-PCR primer')
         primers.append(g.input('short_pcr_'+key, 'Printed '+key+' short PCR primer',
                                K.OLIGO, state=primer_view, source=SOURCE))
     phusion = g.input('short_pcr_phusion', 'Phusion DNA polymerase', K.CATALYST)
     # Supplementary Figures 1 and 2 place the selected tag interval within
     # a duplex before MmeI cuts. This view does not assign the PCR ends.
-    tag_interval = Segment('Selected pre-cleavage tag interval', SBS_TAG, inferred=True)
-    tag_precursor = Scene.duplex(
-        (*_tag_core()[:1], tag_interval),
-        label='INFERRED — regional duplex from the recovered short PCR class',
-    )
-    tag_precursor.note('top', 'The region continues beyond this interval. Whole precursor and occupied primer sites remain open.')
+    tag_precursor = _tag_precursor()
     amplified = g.product('short_pcr_product', 'Pre-MmeI PCR product mixture',
                           K.MOLECULAR, state=tag_precursor, inferred=True)
+    forward_primer = primers[0].state
     g.react('short_pcr', 'Generate adapter-bearing duplexes by the source short PCR', S.PCR,
             ((cdna, R.TEMPLATE), *((primer, R.STRUCTURAL) for primer in primers),
              (phusion, R.CATALYST)), (amplified,),
-            geometry=PCRGeometry.unavailable(cdna.state,
-                reason='The retained RT-derived single-stranded cDNA is the starting substrate. '
-                       'The regional paired tag interval is a PCR product before MmeI, '
-                       'and does not establish the starting primer sites.'), source=SOURCE)
+            geometry=StrandPCRGeometry(
+                cdna.state,
+                (PCRStrandContact('cDNA', primers[0].id, forward_primer, len(forward_primer)),),
+                'INFERRED — the printed forward primer has a full contact on the copied '
+                '5′ RNA adapter in the selected first strand. The opposite primer requires a '
+                'subsequent copy. Native occupancy and whole PCR product geometry remain open.'),
+            source=SOURCE)
     x = clean(g, 'pre_mme_i_gel', amplified, 'Gel-purify the short PCR products', state=amplified.state)
+    tag_state, digest = _tag_daughters(x.state)
     x=op(g,'mme_i',x,'INFERRED representative — MmeI generates a staggered tag end',S.DIGESTION,reagent='Source MmeI; source Figure 1 plus native MmeI N20/N18 cut model',product='SourceMmeIreactioncontainsboth5tag-bearingDNAanddistalpolyA-endDNAproducts plusuncutDNA/othercompanions; nophysicaldistalfragmentremovalasserted',
-         state=_digested_population())
+         state=digest)
     gel_source = ('German et al. 2008 published Supplementary Fig. 1; 2009 detailed '
                   'PARE protocol (doi:10.1038/nprot.2009.8), post-MmeI PAGE recovery')
     matrix = g.input('post_mme_i_gel_condition', 'Reference PAGE selection of MmeI tag products',
                      K.SELECTION, inferred=True, source=gel_source)
     tag = g.product('post_mme_i_gel_kept', 'Retained tag-bearing DNA for DNA adapter ligation',
-                    K.MOLECULAR, state=_mme_i_tag_scene())
+                    K.MOLECULAR, state=tag_state)
     excluded = g.product('post_mme_i_gel_waste', 'Other digest products outside the retained PAGE region',
                          K.WASTE)
     g.react('post_mme_i_gel', 'Select tag-bearing MmeI products by gel recovery',
@@ -320,13 +313,16 @@ def protocol_graph():
     adapter_pool = g.input('dna_adapter_adapter', 'Printed 3′ DNA adapter pool', K.ADAPTER,
                            state=stock, source=SOURCE)
     ligase = g.input('dna_adapter_reagent', 'Source T4 DNA ligase', K.CATALYST, source=SOURCE)
+    ligated = _ligated_tag_scene(tag.state)
+    ligation_mix = deepcopy(ligated)
+    ligation_mix.strand("other", [role("possible unligated tag, excess adapter and other ligation components")])
     adapted = g.product('dna_adapter_product', 'Adapter-ligated tag and reaction companions',
-                        K.MOLECULAR, state=_ligated_tag_scene(tag.state))
+                        K.MOLECULAR, state=ligation_mix)
     g.react('dna_adapter', 'INFERRED local contact — ligate the printed 3′ DNA adapter',
             S.LIGATION, ((tag, R.TEMPLATE), (adapter_pool, R.STRUCTURAL), (ligase, R.CATALYST)),
             (adapted,), geometry=_tag_adapter_geometry(tag.state), source=SOURCE)
     x = adapted
-    x = clean(g, 'adapter_gel', x, 'Gel-purify DNA after ligating the second adapter', state=x.state)
+    x = clean(g, 'adapter_gel', x, 'Gel-purify DNA after ligating the second adapter', state=ligated)
     copied_tag = deepcopy(x.state)
     copied_tag.note('top', 'The copied tag retains the selected junction. Exact final primer additions are unassigned.')
     polymerase = g.input('final_pcr_reagent', 'Historical final PCR catalyst; identity unassigned',
@@ -393,37 +389,58 @@ def protocol_graph():
 
 PAGE_FILE = 'pare.html'
 
+def retained_tag_route(graph):
+    start = graph.materials['poly_a_rna']
+    retained = Workflow(MolecularState(start.label, tuple(start.state.rows())), track_graph=False)
+    for key, title, note in (
+        ('rna_ligated', 'Mark the native RNA 5′ end',
+         'The selected polyadenylated RNA contributes a 5′ phosphate to the adapter junction.'),
+        ('rt_product', 'Copy the marked RNA into cDNA',
+         'The first strand starts at the poly(A) end and copies the RNA adapter at its far end.'),
+        ('pre_mme_i_gel_kept', 'Amplify the cDNA into a duplex',
+         'The displayed region contains the copied adapter and the tag interval.'),
+        ('mme_i_product', 'Cut downstream of the adapter recognition site',
+         'Both daughters remain in the digest. Their reciprocal 3′ tips derive from the same interval.'),
+        ('dna_adapter_product', 'Ligate a compatible adapter to the recovered tag',
+         'Gel recovery selects the tag region. A compatible adapter member pairs with its two-base tip.'),
+        ('sbs_library', 'Amplify and recover the sequencing library',
+         'The selected library retains the 20-base tag between its adapter junctions. Native outer primer contacts remain open.'),
+    ):
+        output = graph.materials[key]
+        retained.react(title, output.state.rows(), name=output.label, note=note)
+    return workflow_panel(retained)
+
+
 def render_page():
     from chemdraw import panel
-    from page import table
     from protocol_views import sequencing_limitation
+    from seqprimers import SeqPrimer, diagram, read_spec, read_spec_table
 
     graph = protocol_graph()
     endpoint = 'sbs_library'
-    from seqprimers import SeqPrimer, diagram
-
     reference = later_read_library(graph.materials[endpoint].state)
     read_primer = SeqPrimer('Read 1', 'Later PARE custom primer', REFERENCE_READ1)
 
     return "\n".join((
         head("PARE"), '<main class="wrap"><h1>PARE</h1>',
         '<p><a href="01_chem.html">Research notes</a></p>',
-        '<h2>Sequencing readout</h2>',
-        table(('Output', 'Reported use'), (
-            ('20-base PARE tag', 'Map the tag to the transcript or genome to identify a native RNA 5′ end.'),
-            ('30-base target signature', 'Add reference-derived flanks for comparison with small RNA sequences.'),
-        )),
-        sequencing_limitation(graph.sequencing[endpoint]),
-        info('The published Methods print the RNA and DNA adapters and an anchored dT18 RT primer. '
-             'Supplementary Figure 1 depicts T21. The workflow follows the printed Methods order. '
-             'Native final PCR and sequencing-primer contacts remain open.'),
-        info("The 20-base SBS signature is printed in Supplementary Figure 2. "
-             "The N20/N18 end positions and compatible adapter dinucleotide are inferred "
-             "for this representative tag."),
-        '<h2>Cut and adapt the 5′-end tag</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, endpoint, stop_steps={'pre_mme_i_gel'})),
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        '<p>A processed 20-base PARE tag maps the native RNA 5′ end. The later '
+        '30-base target signature includes reference-derived bases for comparison with small RNA. '
+        'The wild-type inflorescence record identifies the Genome Analyzer and provides processed counts.</p>',
+        read_spec_table((read_spec('Sequencing output', 'Instrument cycles open',
+                                   'Representative 20-base RNA-end tag after adapter trimming', 'include'),),
+                        'Supplementary Figure 2 identifies the processed tag. Exact instrument primer and index placement remain open.'),
+        '<h2>From the native RNA 5′ end to the PARE tag</h2>',
+        retained_tag_route(graph),
         '<details><summary>Full Arabidopsis preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, endpoint)), '</details>',
+        '<details><summary>Wild-type archive and source-specific primer evidence</summary>',
+        sequencing_limitation(graph.sequencing[endpoint]),
+        info('The printed Methods give an anchored dT18 RT primer. Supplementary Figure 1 depicts T21. '
+             'The diagram follows the printed primer order. N20/N18 cut positions and the compatible '
+             'adapter dinucleotide are inferred for the representative tag.'),
+        '</details>',
         '<details><summary>Final PCR contacts in the later PARE protocol</summary>',
         info(f'<a href="{PARE_REFERENCE}">German et al. 2009, Materials, p. 358</a> '
              'prints both primers and both adjacent adapter regions. The contacts below '
@@ -452,15 +469,32 @@ def selftest():
     c('CannotinventRNA5endphosphorylation',bad,True)
     g=protocol_graph();c('MmeI digest initially carries both daughter classes', 'distalpolyA-endDNAproducts' in g.materials['mme_i_product'].label, True)
     c('QCassaydoesnotfeedSBSproduction','qc_retained' in g.materials and g.materials['qc_assay'].kind==K.QC,True)
+    precursor = g.materials['pre_mme_i_gel_kept'].state
+    digest = g.materials['mme_i_product'].state
+    c('Both drawn MmeI strands are conserved across the two daughter molecules',
+      (digest.strands['tag'].text() + digest.strands['distal'].text(),
+       digest.strands['tag_opposite'].text() + digest.strands['distal_opposite'].text()),
+      (precursor.strands['top'].text(), precursor.strands['bottom'].text()))
+    c('Final PCR follows the gel-selected ligated tag',
+      set(g.materials['adapter_gel_kept'].state.strands), {'top', 'bottom'})
+    contact, = g.steps['short_pcr'].geometry.bindings()
+    c('The starting cDNA carries the full forward short-PCR site',
+      contact.anneal_nt, len(RNA_ADAPTER_DNA))
     from seqprimers import SeqPrimer, locate
     primer = SeqPrimer('Read 1', 'Later PARE custom primer', REFERENCE_READ1)
     reference = later_read_library(g.materials['sbs_library'].state)
     landing = locate(reference, primer, n=len(SBS_TAG), min_anneal=len(REFERENCE_READ1))
     c('Later PARE primer matches in full and reads directly into the 20-base tag',
       landing.reads.startswith(SBS_TAG), True)
-    c('The selected library uses wild-type archive metadata',
-      'GSM280226' in g.sequencing['sbs_library'].limitation, True)
-    p=Source(sources_root()/'pare__10.1038+nbt1417'/'nbt1417_41587_2008_BFnbt1417_MOESM9_ESM.pdf.txt','get_sources --slugs pare__10.1038+nbt1417; Fig1renderinspected')
+    bundle = sources_root() / 'pare__10.1038+nbt1417'
+    archive = Source(bundle / 'geo-GSM280226-self-brief.txt', 'Author-deposited GSM280226')
+    if have(c, archive, label='Matched wild-type GEO metadata'):
+        metadata = archive.path.read_text().splitlines()
+        c('Wild-type archive names the Genome Analyzer and records missing raw reads',
+          all(field in metadata for field in ('^SAMPLE = GSM280226',
+                                               '!Sample_instrument_model = Illumina Genome Analyzer',
+                                               '!Sample_description = raw data requested but not provided')), True)
+    p=Source(bundle/'nbt1417_41587_2008_BFnbt1417_MOESM9_ESM.pdf.txt','get_sources --slugs pare__10.1038+nbt1417; Fig1renderinspected')
     if have(c,p,label='publishedsupplement'):
         t=p.path.read_text();c('ActualcaptionestablishesMmeIthenoverhangadapterligation','digested with MmeI' in t and 'overhang region' in t,True)
     c.report()

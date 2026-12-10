@@ -170,6 +170,20 @@
       ],
       "oligo_scraper": "Ran the existing defining source bundle scraper. Sequence evidence follows reviewed original text; no read sampling.",
       "verification": "Eighteen native tests, direct build, scoped notes and source review pass; three source holds remain and visible sequence is missing, zero pairing."
+    },
+    {
+      "round": "15360",
+      "reviewer": "checkpoint_15360_dna_source_review",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "PGP1 Cell 3 CoRE gap repair and chamber readout",
+      "locations": "Published PMC5703283 Results and Methods 162–168, publisher SI Appendix sections I.3 and I.5, and exact Cell 3 Chamber 01 SRA SRR5514743 run statistics.",
+      "findings": "Keep a single modeled genomic interval through MDA dU incorporation, incision, Klenow fill, adapter opening, indexing and recovery. The matched archive contains one variable-length read field with 98.83-base mean and 7.49-base standard deviation under a paired header. Preserve that evidence separately from the reported second-round acquisition.",
+      "deferred": [
+        "Primer-end initiation wording and occupied adapter, index and sequencing contacts remain open. The CoRE lesion reference contains one fixed genomic base, and the known free vendor adapter remains an independent comparison. No reads sampled."
+      ],
+      "verification": "22 native checks, private build, structured readout and zero pairing findings. Visible native sequence gate correctly fails. Three CoRE graph source obligations remain.",
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence was checked against the selected originals."
     }
   ],
   "superseded_sources": [

@@ -4,13 +4,13 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
 
-from chemdraw import Construct, Scene, Segment, feature, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, MolecularState, Scene, Segment, Workflow, feature, workflow_from_protocol_graph, workflow_panel
 from page import head, info
 from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from pcr import PCRGeometry
 from illumina import NEBNEXT_ARM_READ2
-from protocol_graph import (DetailView, InputRole as R, MaterialKind as K, ProtocolGraph,
+from protocol_graph import (DepositedReadLayout, DetailView, InputRole as R, MaterialKind as K, ProtocolGraph,
                             SequencingPlan, SourceItem, StepKind as S, Terminal, Disposition)
 from protocol_model import role
 
@@ -20,6 +20,7 @@ SOURCE = ('Wang et al. 2020, Supplementary Fig. 1 and Table 1, and authors’ '
           'matched HEK293T replicate-1 GEO records GSM4487614 and GSM4487610')
 KIT_SOURCE = ('NEBNext Ultra II Directional RNA Library Prep manual E7760/E7765, '
               'sections 1A.3–1A.4, as a kit-family reference')
+HEK_RUNS = {'input': 'SRR11581703', 'enriched': 'SRR11581699'}
 
 
 def selected_site_state(label, modification):
@@ -163,8 +164,7 @@ def add_library(graph, prefix, preparation):
                              K.CATALYST, inferred=True)
     nucleotide = graph.input(prefix + '_dutp', 'Kit nucleotide mixture including dUTP',
                               K.MOLECULAR, inferred=True)
-    view = Scene.duplex([Segment('Representative cDNA interval', 'N' * 24, placeholder=True)],
-                        label='Regional cDNA duplex')
+    view = Scene.duplex([copy], label='Regional cDNA duplex retaining the first-strand interval')
     view.note('bottom', 'Second DNA strand made with dUTP. Exact U positions and duplex ends are unresolved.')
     duplex = graph.product(prefix + '_duplex', 'cDNA duplex containing a dUTP-marked second strand',
                            K.MOLECULAR, state=view, inferred=True)
@@ -177,7 +177,8 @@ def add_library(graph, prefix, preparation):
                              K.CONDITION, inferred=True, source=finish_source)
     graph.declare_reviewed_scope((end_buffer.id,), finish_source)
     end_view = dA_tailed_scene(
-        EndPreparedDuplex(Construct(view.strands['top'].segs), overhang_inferred=True),
+        EndPreparedDuplex(Construct(view.strands['top'].segs), five_prime_phosphate=None,
+                          overhang_inferred=True),
         label='INFERRED — kit-family cDNA duplex with opposed 3′ dA',
     )
     end_view.note('bottom', 'The second cDNA strand carries dUTP; individual positions remain open.')
@@ -197,8 +198,7 @@ def add_library(graph, prefix, preparation):
     enhancer = graph.input(prefix + '_ligation_enhancer', 'Reference NEBNext Ligation Enhancer',
                            K.CONDITION, inferred=True, source=finish_source)
     graph.declare_reviewed_scope((enhancer.id,), finish_source)
-    core = Segment('Representative paired cDNA interval', 'N' * 24, placeholder=True)
-    precursor = Scene.duplex([core], label='Selected cDNA duplex interval')
+    precursor = Scene.duplex([copy], label='Selected cDNA duplex interval')
     precursor.note('top', 'Both adapter regions and their exact strand contacts are unresolved.')
     precursor.note('bottom', 'The second-strand interval contains dUTP; exact positions remain open.')
     adapted = graph.product(prefix + '_adapted', 'Adapter-bearing cDNA and ligation companions',
@@ -251,8 +251,11 @@ def add_library(graph, prefix, preparation):
     reverse = graph.input(prefix + '_pcr_reverse', 'Indexed i7 primer', K.OLIGO, inferred=True)
     pcr_mix = graph.input(prefix + '_pcr_mix', 'Reference NEBNext Ultra II Q5 Master Mix',
                           K.CATALYST, inferred=True, source=pcr_source)
+    indexed_view = Scene.duplex([copy], label='Selected amplified library duplex interior')
+    indexed_view.note('top', 'The retained first-strand-derived interval persists through amplification. '
+                      'The study outer ends, index and dUTP-marked strand fate remain open.')
     amplified = graph.product(prefix + '_amplified', 'Amplified directional library mixture',
-                              K.MOLECULAR, inferred=True)
+                              K.MOLECULAR, state=indexed_view, inferred=True)
     graph.react(prefix + '_pcr', 'INFERRED — amplify and index the library', S.PCR,
                 ((template, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
                  (pcr_mix, R.CATALYST)), (amplified,), geometry=PCRGeometry.unavailable(
@@ -276,7 +279,8 @@ def add_library(graph, prefix, preparation):
                               'The E7335 Set 1 Index 1 primer pairs with the reference NEB opened '
                               'adapter arm. The study index, adapter and binding site remain open. '
                               + reference_source, state=contact))
-    library = recover_input('_library', amplified, 'Human library, directional reference conditional', K.LIBRARY)
+    library = recover_input('_library', amplified, 'Human library, directional reference conditional',
+                            K.LIBRARY, state=amplified.state)
     acquisition_source = 'Wang et al. 2020, Supplementary Table 1, human HEK293T runs'
     hiseq = graph.input(prefix + '_hiseq_xten', 'Illumina HiSeq X Ten',
                         K.CONDITION, source=acquisition_source)
@@ -290,6 +294,8 @@ def add_library(graph, prefix, preparation):
                                  acquisition_source)
     graph.sequence(submitted, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 150, 'Read 2': 150},
+        deposited_reads=(DepositedReadLayout(HEK_RUNS[prefix], (('Read 1', 150), ('Read 2', 150)),
+                         f'https://www.ncbi.nlm.nih.gov/sra/{HEK_RUNS[prefix]}'),),
         read_uses={
             'Read 1': 'Map one end of the RNA-derived cDNA fragment for IP/input comparison.',
             'Read 2': 'Map the opposite end of the same fragment for the paired comparison.',
@@ -303,18 +309,41 @@ def add_library(graph, prefix, preparation):
 
 def render_page():
     from protocol_graph import AnnotationSlot
-    from protocol_views import render_annotations
+    from protocol_views import deposited_read_layouts, render_annotations
+    from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
+    start = graph.materials['poly_a_rna']
+    retained = Workflow(MolecularState(start.label, tuple(start.state.rows())), track_graph=False)
+    for key, title, caption in (
+        ('fragmented_rna', 'Select a fragment of the recovered poly(A) RNA',
+         'The drawn fragment shows a selected site. The initial RNA view shows only a short poly(A) segment.'),
+        ('tagged_rna', 'Tag a selected methylated RNA site',
+         'The selected adenosine proceeds through hydroxymethyl and sulfhydryl-bearing states before biotin coupling.'),
+        ('recovered_rna', 'Recover the affinity-enriched RNA',
+         'Capture and elution separate the enriched material from its reserved input. The post-elution tag chemistry remains open.'),
+        ('enriched_duplex', 'INFERRED — make a directional cDNA duplex',
+         'The directional kit comparison supplies dUTP in the second strand. Actual kit use remains open.'),
+        ('enriched_adapted', 'INFERRED — prepare ends and attach library adapters',
+         'The selected cDNA interval persists. The historical adapter variant and occupied junctions remain open.'),
+        ('enriched_submitted_library', 'INFERRED — amplify and recover the sequencing library',
+         'The retained cDNA interval supplies two mate alignments. Actual outer ends and the index member remain open.'),
+    ):
+        output = graph.materials[key]
+        retained.react(title, output.state.rows(), name=output.label, note=caption)
+    ip_plan = graph.sequencing['enriched_submitted_library']
+    input_plan = graph.sequencing['input_submitted_library']
     return '\n'.join((
         head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
         '<p><a href="01_m6a-seal.html">Research notes</a></p>',
-        '<h2>Sequencing readout</h2>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
         info('The 150-base mates of the human HiSeq X Ten acquisition map the RNA-derived '
              'fragments. The enrichment call compares mapped IP and input coverage. '
-             'The sequence reads themselves supply fragment identity. Among the deposited '
-             'HEK293T runs, input SRR11581703 and IP SRR11581699 both have a mean of 300 '
-             'bases per paired spot. The native index and primer sites remain open.'),
+             'The sequence reads supply fragment identity. The native index and primer sites remain open.'),
+        read_spec_table((read_spec(read, ip_plan.read_lengths[read], ip_plan.read_uses[read], 'include')
+                         for read in ip_plan.acquired_roles), ip_plan.limitation),
+        deposited_read_layouts(ip_plan, 'HEK293T replicate 1 IP'),
+        deposited_read_layouts(input_plan, 'HEK293T replicate 1 input'),
         info('Private partial reconstruction. RNA labeling is a selected molecular path. '
              'The cDNA steps are inferred at kit-family scope. The historical adapter and '
              'primer assignments remain open.'),
@@ -328,8 +357,7 @@ def render_page():
              'protocol, describes saving fragmented RNA before labeling. The schematic follows '
              'the published collection point. Its applicability to GSM4487614 remains open.'),
         '<h2>From recovered poly(A) RNA to the affinity-enriched library</h2>',
-        workflow_panel(workflow_from_protocol_graph(
-            graph, 'enriched_submitted_library', stop_steps={'recover_polya'})),
+        workflow_panel(retained),
         '<details><summary>Full affinity-enrichment route</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'enriched_submitted_library')),
         '</details>',
@@ -352,5 +380,9 @@ def selftest():
           graph.steps['reserve_input'].inputs[0].material, 'tagged_rna')
     check('Enriched cDNA uses the actual recovered affinity fraction',
           graph.steps['enriched_make_first'].inputs[0].material, 'recovered_rna')
+    check('The selected first-strand interval is preserved in both submitted libraries',
+          tuple(graph.materials[arm + '_first'].state.strands['cDNA'].segs ==
+                graph.materials[arm + '_submitted_library'].state.strands['top'].segs
+                for arm in ('input', 'enriched')), (True, True))
     check('Outstanding Methods keep the preview private', bool(graph.publication_problems()), True)
     check.report()

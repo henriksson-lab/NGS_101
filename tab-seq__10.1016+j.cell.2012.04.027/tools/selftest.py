@@ -16,7 +16,7 @@ if have(c,s,label='TAB defining2012 reaction methods'):
  c('defining glucosylation/oxidation minutes',[int(float(t)*60) for t in times[:2]],[M.GLUCOSYLATION_MIN,M.OXIDATION_2012_MIN])
 plan = M.protocol_graph().sequencing['h1_submission']
 for layout in plan.deposited_reads:
- source = Source(s.path.with_name(layout.accession + '.xml'), layout.source_url)
+ source = Source(s.path.with_name(layout.accession + '.xml'), M.ENA_RUN_XML + layout.accession)
  if have(c, source):
   run = ET.parse(source.path)
   starts = {item.findtext('READ_TYPE'): int(item.findtext('BASE_COORD'))
@@ -26,4 +26,24 @@ for layout in plan.deposited_reads:
     experiment.get('accession'), 'SRX131673')
   c(layout.accession + ' declared forward span',
     dict(layout.reads)['Read 1'], starts['Reverse'] - starts['Forward'])
+source = Source(s.path.with_name('sra-SRX131673-full.xml'), M.H1_SRA_XML)
+if have(c, source, label='Matched NCBI H1 read statistics'):
+ records = ET.parse(source.path)
+ for run in records.findall('.//RUN'):
+  c(run.get('accession') + ' stores both mates at a fixed 50 bases',
+    [(read.get('average'), read.get('stdev')) for read in run.findall('.//Statistics/Read')],
+    [('50', '0'), ('50', '0')])
+for stage, expected in (('protected', ('CG', 'CG', 'CG')),
+                        ('oxidized', ('CG', 'CG', 'CG')),
+                        ('converted', ('UG', 'UG', 'CG')), ('copied', ('TG', 'TG', 'CG'))):
+ scene = M.sites(stage, include_controls=False)
+ c(f'The {stage} CpG context preserves the flanking G',
+   tuple(strand.segs[1].top for name, strand in scene.strands.items() if not name.endswith('opposite strand')),
+   expected)
+c('Protected 5gmC persists through conversion on the physical original',
+  tuple(M.tab_path('5hmC').after(i) for i in range(5)),
+  ('5hmC', '5gmC', '5gmC', '5gmC', 'C'))
+c('5mC oxidizes before its bisulfite-derived uracil is copied as T',
+  tuple(M.tab_path('5mC').after(i) for i in range(5)),
+  ('5mC', '5mC', '5caC', 'U', 'T'))
 c.report()

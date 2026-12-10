@@ -162,6 +162,20 @@
       ],
       "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows reviewed original sources and declared reference scope.",
       "verification": "15 native checks, direct build, sequencing-first layout, visible sequence and zero pairing findings. Audit findings reduced from 75 to one."
+    },
+    {
+      "round": "15360",
+      "reviewer": "checkpoint_15360_source_reader",
+      "date": "2026-12-10",
+      "oligo_scraper": "Ran the required source bundle scraper. Sequence evidence follows the reviewed originals.",
+      "documents": 3,
+      "scope": "Native scEdU-seq DNA pulse library, selected T7-derived RNA and cDNA identifier continuity.",
+      "locations": "Published Supplementary Table 2, all 384 top orders and the previously checked bottom-adapter interval. Published Supplementary Table 3, RP1 and all 48 RPIx orders. NCBI full SRR21016688 XML, GSM6447783 sample, NextSeq 500 and Run/Statistics/Read. Prior Methods readout review covers PMC11239516 lines 184–188 and 202.",
+      "findings": "The selected productive class preserves the three-base UMI and nine-base cell index through IVT, reverse transcription and indexed amplification. Verify the printed RP1 on the represented full-copy first strand and derive the reciprocal copy using the common RPIx arm with an unknown six-base sample index. Archive metadata shows variable means of 150.58 bases per mate for the matched single-pulse preparation, distinct from the manuscript's 100-cycle layout.",
+      "deferred": [
+        "Study RPIx member, exact native T7/PCR occupancy, historical EdUClick and PNK formulations and physical sequencing mask remain open. No reads sampled."
+      ],
+      "verification": "22 native checks, direct build, 4 visible linked reactions after the readout, visible sequence and zero pairing findings. Audit retains one source hold."
     }
   ],
   "pending_linked_targets": [

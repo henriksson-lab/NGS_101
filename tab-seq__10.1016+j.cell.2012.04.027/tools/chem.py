@@ -10,7 +10,9 @@ from protocol_graph import DepositedReadLayout, DetailView, Disposition, Termina
 import seqprimers as sp
 
 def tab_path(base):
- paths={'5hmC':('5hmC','5gmC','5gmC','C'),'5mC':('5mC','5caC','U','T'),'C':('C','C','U','T')}
+ paths={'5hmC':('5hmC','5gmC','5gmC','5gmC','C'),
+        '5mC':('5mC','5mC','5caC','U','T'),
+        'C':('C','C','C','U','T')}
  if base not in paths:raise ValueError('TAB-seq input must be C,5mC or5hmC')
  return BasePath(paths[base])
 GLUCOSYLATION_MIN=60
@@ -28,19 +30,19 @@ SEQ_PRIMERS=()
 SEQUENCING_INTRO='The study deposit GSM882246 identifies its H1 sample as paired-end on HiSeq 2000.'
 ENA_RUNS = ('SRR449066', 'SRR449067')
 ENA_RUN_XML = 'https://www.ebi.ac.uk/ena/browser/api/xml/'
+H1_SRA_XML = ('https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi'
+              '?db=sra&id=SRX131673&rettype=full&retmode=xml')
 SEQUENCING_UNAVAILABLE=(
- 'The two HiSeq 2000 runs in SRX131673 average 100 deposited bases per spot. '
- 'Their ENA spot descriptors place the forward application read at base 1 '
- 'and the reverse read at base 51. The declared forward span is 50 bases. '
- 'ENA lists two FASTQ objects per run. A 50-base mean reverse span follows from '
- 'the archived totals and declared forward span. Uniform reverse length, instrument '
- 'cycles, index acquisition and native primer contacts remain open.'
+ 'The two HiSeq 2000 runs in SRX131673 each deposit fixed 50-base forward and reverse reads. '
+ 'ENA places the application read starts at bases 1 and 51. NCBI SRA independently reports '
+ '50 bases for both reads with zero length standard deviation. Instrument cycles, '
+ 'index acquisition and native primer contacts remain open.'
 )
 SEQUENCING_ENDING=SEQUENCING_UNAVAILABLE
 SHOW_READ_CONTENT=False
 READ_SPECS = (
-    sp.read_spec('Read 1', None, 'Genomic bisulfite sequence for cytosine calls, 50 bases in archive', 'include'),
-    sp.read_spec('Read 2', None, 'Opposite-end bisulfite sequence, inferred 50-base mean in archive', 'include'),
+    sp.read_spec('Read 1', '50 deposited', 'Genomic bisulfite sequence for cytosine calls', 'include'),
+    sp.read_spec('Read 2', '50 deposited', 'Bisulfite sequence from the opposite end of the paired library fragment', 'include'),
 )
 
 
@@ -55,7 +57,8 @@ def sites(stage, context=False, include_controls=True, *, ends=None):
         for origin in ("C", "5mC", "5hmC"):
             state = tab_path(origin).after(reaction)
             symbol = state if state in ("C", "U", "T") else "C"
-            base = Segment(f"Site originally {origin}", symbol, note=f"Physical base state: {state}")
+            base = Segment(f"CpG site originally {origin}", symbol + "G",
+                           note=f"First base in this representative CpG context: {state}")
             paired = stage in ("initial", "protected", "oxidized", "copied")
             if paired:
                 parts = [Segment("upstream flank", "X" * 8, placeholder=True),
@@ -323,7 +326,7 @@ def protocol_graph():
  g.declare_reviewed_scope((instrument.id, 'submit_h1_library', submitted.id), H1_DEPOSIT)
  g.sequence(submitted, SequencingPlan(
      library=FINAL_LIBRARY, acquired_roles=('Read 1', 'Read 2'),
-     deposited_reads=tuple(DepositedReadLayout(run, (('Read 1', 50),), ENA_RUN_XML + run)
+     deposited_reads=tuple(DepositedReadLayout(run, (('Read 1', 50), ('Read 2', 50)), H1_SRA_XML)
                            for run in ENA_RUNS),
      limitation=SEQUENCING_UNAVAILABLE,
  ))

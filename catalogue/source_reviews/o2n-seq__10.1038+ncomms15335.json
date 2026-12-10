@@ -135,6 +135,20 @@
       "deferred": [
         "The actual member, historical ordered strands and paired primer register remain unresolved."
       ]
+    },
+    {
+      "round": "15360",
+      "reviewer": "checkpoint_15360_dna_source_review",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Human HCC capture and strand-copy consensus",
+      "locations": "Published PMC5458117 Results lines 65–101 and Methods 121–151, 165–172; rendered publisher Supplementary Figure 1 original p. 1 steps 3–6; official SRA SRX2052439/SRR4063361 human HCC15-T1 metadata.",
+      "findings": "The step 6 figure depicts a 62-base internal adapter interval between two genomic copies. Recapitulate that exact sequence from the selected first-adapter arms and preserve the illustrated outer remnants through finishing. Follow the actual HCC capture branch into the matched 125/125-base human deposit. Use both read mates for same-original-strand consensus.",
+      "deferred": [
+        "Second-strand initiation order and exact contact, native NEXTflex 514102 stocks and contacts, and historical Roche capture and blocker details remain open. No reads sampled."
+      ],
+      "verification": "10 native checks, private build, structured readout, visible sequence and zero pairing findings. One source obligation remains.",
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence was checked against the selected originals."
     }
   ],
   "independent_implementation_review": {

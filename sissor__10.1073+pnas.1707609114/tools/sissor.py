@@ -1,5 +1,5 @@
 """Published SISSOR strand separation/partitioning and two source library routes."""
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 HERE=Path(__file__).resolve().parent
@@ -19,10 +19,10 @@ CHAMBERS=24
 PRIMER_NOTE='Main Methods164/originalPDFp6 prints 84µM “3′ phosphorylated random hexamers”. That wording is retained;full source priming/initiation chemistry is unassembled. No ordinary3′OH,phosphorothioate protection or deblocking reaction is substituted.'
 CHAMBER_INDEX=feature('sissor.chamber_library','sample_index','unknown',note='Identifies a separately recovered chamber library;not a unique genomic molecule or cell barcode.')
 ARCHIVE_LAYOUT = (
-    'NCBI RunInfo for SRP106579 labels all 72 chamber runs as paired and records '
-    'zero spots with mates. For example, Cell 3 Chamber 01 (CoRE) and Cell 2 '
-    'Chamber 01 (tagmentation) each average 98 bases per deposited spot. These '
-    'records leave the original mate acquisition and sequencing-round assignments open.'
+    'NCBI RunInfo labels the SRP106579 chamber runs as paired and records zero spots with mates. '
+    'The exact Cell 3 Chamber 01 record SRR5514743 has one populated read field with a '
+    '98.83-base mean and 7.49-base standard deviation. The archive field does not '
+    'identify a second mate or the reported second-round acquisition.'
 )
 
 @dataclass(frozen=True)
@@ -66,17 +66,23 @@ def unknown(label):
 def index_inventory(label):
     sc=Scene();sc.strand('index',[role(label,molecular_feature=CHAMBER_INDEX)],label='Known chamber-index meaning;sequence,width,member and strand order unassembled');return sc
 
+def core_interval():
+    return (
+        Segment('Flank left of dU site', 'X' * 12, placeholder=True),
+        Segment('Template base facing the dU-derived gap', 'A', inferred=True),
+        Segment('Flank right of dU site', 'X' * 12, placeholder=True),
+    )
+
+
 def core_fragment_state(*, filled):
     prefix = 'INFERRED representative CoRE DNA'
+    left, exposed, right = core_interval()
     if filled:
         scene = Scene.duplex(
-            [Segment('CoRE copy interior', 'X' * 24, placeholder=True)],
+            [left, exposed, right], on=exposed.name,
             label=prefix+' after Klenow copying',
         )
     else:
-        left = Segment('Flank left of dU site', 'X' * 12, placeholder=True)
-        exposed = Segment('Template base facing the dU-derived gap', 'A', inferred=True)
-        right = Segment('Flank right of dU site', 'X' * 12, placeholder=True)
         opposite_left, = complement_segments((left,))
         opposite_right, = complement_segments((right,))
         scene = Scene()
@@ -108,14 +114,14 @@ def graph_for_route(route='core'):
         condition=inp(key+'_procedure',label,K.SELECTION);y=g.product(key,'Recovered source DNA;carryover/recovery unquantified',kind,state=x.state)
         waste=g.product(key+'_reject','Physically removed workup fractions;exact composition unassigned',K.WASTE)
         g.react(key+'_step',label,S.CLEANUP,((x,R.TEMPLATE),(condition,R.SELECTION)),(y,waste));g.discard(waste,'Actual source physical separation;no perfect recovery or chemical-class purity predicted.');return y
-    def pcr(key, x, f, r, poly, label, reason, *, index):
-        body = Segment('Unassigned amplicon interior', 'X' * 24, placeholder=True)
-        opposite, = complement_segments([body])
+    def pcr(key, x, f, r, poly, label, reason, *, index, interval=None):
+        body = interval or (Segment('Unassigned amplicon interior', 'X' * 24, placeholder=True),)
+        opposite = complement_segments(body)
         amplified = Scene()
-        amplified.strand('indexed daughter', (index, body),
+        amplified.strand('indexed daughter', (index, *body),
                          label='Representative chamber-indexed PCR product')
-        amplified.anneal('opposite interior', (opposite,), to='indexed daughter',
-                         pair=(opposite.name, body.name), label='Paired insert region')
+        amplified.anneal('opposite interior', opposite, to='indexed daughter',
+                         pair=(opposite[-1].name, body[0].name), label='Paired insert region')
         amplified.note('indexed daughter', 'The chamber identifier is carried by this copy. '
                        'Exact index member, position and complementary span remain open.')
         return op(key, x, label, S.PCR, ((f, R.STRUCTURAL), (r, R.STRUCTURAL), (poly, R.CATALYST)),
@@ -140,10 +146,12 @@ def graph_for_route(route='core'):
     nt=g.product('mda_nucleotides','Copresent dNTP/dUTP molecular substrates in same actual MDA stock',K.MOLECULAR)
     buf=g.product('mda_buffer','Buffer component of same actual MDA stock; historical formulation unassembled',K.CONDITION)
     g.react('mda_components','Functional component views of one actual source MDA stock',S.GENERIC,((mix,R.TEMPLATE),),(primer,phi,nt,buf),changes_molecule=False,reason='Source main164 explicitly lists these copresent MasterMix components. This is inventory, not physical separation, independent fresh doses or a verified molecular initiation mechanism.')
+    interval = core_interval()
+    mda_opposite = complement_segments(interval)
+    mda_opposite[1] = replace(mda_opposite[1], top='U',
+                              note='Physical deoxyuridine in the representative daughter.')
     mda_view = Scene.duplex(
-        [Segment('MDA copy interior', 'X' * 24, placeholder=True),
-         Segment('Representative copied dU position', 'U', inferred=True,
-                 note='Physical deoxyuridine. Its position and frequency are unassigned.')],
+        interval, bottom=mda_opposite, on=interval[1].name,
         label='INFERRED — representative duplex within the MDA product population',
     )
     mda_view.strand('parent',
@@ -190,10 +198,11 @@ def graph_for_route(route='core'):
             'The historical adapter ends and exact genomic junction remain open.',
             x.state, adapter.state)
         ligated_view = Scene.duplex(
-            x.state.strands['top'].segs,
+            x.state.strands['top'].segs, on=interval[1].name,
             label='Selected duplex core of the loop-adapter product',
         )
-        ligated_view.note('top', 'The attached loop adapter contains dU. Full junction geometry lies outside this view.')
+        ligated_view.note('top', 'The attached loop adapter carries a separate dU beyond this genomic interval. '
+                          'The native joined ends remain open.')
         ligated = g.product('core_ligate_mixture', 'Loop-adapter-bearing CoRE products',
                             K.MOLECULAR, state=ligated_view)
         free_adapter = g.product('core_unligated_adapter', 'Unligated loop adapter in the same mixture',
@@ -213,7 +222,7 @@ def graph_for_route(route='core'):
                 S.GENERIC, ((user, R.TEMPLATE),), (user_udg, user_endo),
                 changes_molecule=False, source=user_source)
         opened_view = Scene.duplex(
-            ligated.state.strands['top'].segs,
+            ligated.state.strands['top'].segs, on=interval[1].name,
             label='Selected duplex core retained after adapter opening',
         )
         opened_view.note('top', 'The adapter loop is open. The physical end chemistry remains unassigned.')
@@ -250,7 +259,7 @@ def graph_for_route(route='core'):
         poly=inp('core_poly','SourceKAPASYBRmastermix;12cycles98/65/72')
         x=pcr('core_pcr',x,f,r,poly,'Source12cycle indexed PCR',
               'The selected CoRE precursor enters index PCR. Native primer ends and contacts remain open.',
-              index=r.state.strands['index'].segs[0])
+              index=r.state.strands['index'].segs[0], interval=tuple(x.state.strands['top'].segs))
     else:
         als2=inp('library_als','SourceSIlibraryALS400mMKOH/10mMDTT/1%Tween20,roomtemperature3minthenice',K.CONDITION)
         x=separate('mda_denature',x,'Denature source MDA amplicon aliquot for second-strand processing',((als2,R.CONDITION),))
@@ -331,8 +340,8 @@ def graph_for_route(route='core'):
             source=selection_source)
     selected_archive = (
         ' SISSOR SI Appendix §I.3 assigns the CoRE method to Cell 3; SRP106579 '
-        'identifies Cell 3 Chamber 01 as SRR5514743, Illumina HiSeq 2500. NCBI RunInfo '
-        'labels the library paired but reports zero spots with mates and a mean of 98 bases per spot. '
+        'identifies Cell 3 Chamber 01 as SRR5514743, Illumina HiSeq 2500. NCBI SRA '
+        'reports one populated archive read field with mean length 98.83 bases. '
         'The pooled cycle program and the archive layout are separate evidence.'
         if route == 'core' else ''
     )
@@ -436,10 +445,12 @@ def retained_core_route(graph):
     route.react('Excise dU and incise the copied strand',
                 states['core_incision_mixture'].state.rows(), name='INFERRED — representative productive gap',
                 note='The complementary strand retains the template base opposite the gap.')
-    route.react('Copy from the incised site and attach the loop adapter',
+    route.react('Copy from the incised site',
+                states['core_fill_mixture'].state.rows(), name='INFERRED — copied genomic fragment',
+                note='The recovered duplex replaces the representative dU-derived gap with a DNA base.')
+    route.react('Attach the loop adapter and open its dU site with USER',
                 states['loop_cleanup'].state.rows(), name='Recovered CoRE duplex after USER opening',
-                note='The copy products are heated before ligation. The published adapter '
-                     'assignment leaves the actual insert junction open.')
+                note='Opening the adapter acts outside the retained genomic duplex interval.')
     route.react('Add the chamber index and recover the library',
                 states['submitted_cell_pool'].state.rows(), name='Representative CoRE contribution to sequencing',
                 note='Index PCR and size selection preserve chamber identity in the pooled reads.')
@@ -459,7 +470,8 @@ def render_page():
                                    'include'),),
                         'Reported second HiSeq round. The sample index identifies a chamber. '
                         'Independent complementary fragments can support consensus when recovered.'),
-        info(PRIMER_NOTE),
+        '<p>The reported second-round read is 100 bases. The matched archive for Cell 3 '
+        'Chamber 01 contains one variable-length read field and leaves its acquisition round open.</p>',
         '<h2>Retained CoRE molecular route</h2>',
         retained_core_route(graph),
         '<details><summary>Published acquisition programs and source limits</summary>',
@@ -469,7 +481,8 @@ def render_page():
              ('Second round', 'HiSeq rapid run, 100 bp single-end'),
              ('Third round as needed', 'HiSeq rapid and high-output modes, 100 bp single-end or paired-end')),
         ),
-        info(plan.limitation), info(ARCHIVE_LAYOUT),
+        info(plan.limitation), info(ARCHIVE_LAYOUT), info(PRIMER_NOTE),
+        '<p><a href="https://www.ncbi.nlm.nih.gov/sra/SRR5514743">Cell 3 Chamber 01 archive record</a></p>',
         '</details>',
         '<details><summary>NEBNext free loop adapter and USER reference</summary>',
         info('The NEB E7335 v2.0 manual identifies the 5′ phosphate, internal dU '
@@ -516,6 +529,14 @@ def selftest():
     c('CoRE incision retains one base opposite a gap and a 3′ extension end',
       (incision.strands['intact template'].segs[1].top, incision.strands['extendable fragment'].mod3),
       ('A', 'OH'))
+    mda = g.materials['mda_mixture'].state
+    copied = g.materials['core_fill_mixture'].state
+    c('The same representative MDA dU interval is filled with T after incision',
+      (mda.strands['bottom'].segs[1].top, copied.strands['bottom'].segs[1].top), ('U', 'T'))
+    final = g.materials['submitted_cell_pool'].state
+    c('The CoRE indexed library preserves the copied duplex interval',
+      tuple(part.top for part in final.strands['indexed daughter'].segs[1:]),
+      tuple(part.top for part in copied.strands['top'].segs))
     c('CoRE PCR geometry references the recovered USER-treated precursor',
       g.steps['core_pcr'].geometry.template is g.materials['loop_cleanup'].state, True)
     for route_graph, route_item in ((g, 'core_library_contacts'),

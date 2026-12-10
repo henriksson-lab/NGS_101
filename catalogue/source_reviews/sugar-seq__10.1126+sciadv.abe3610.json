@@ -129,6 +129,20 @@
         "Exact historical guide revision, sample well and complete shared native HTO/ADT precursor; original supplementary index retrieval remains blocked."
       ],
       "verification": "Targeted protocol self-test and schematic build passed. Full review schema validated."
+    },
+    {
+      "round": "15360",
+      "reviewer": "checkpoint_15360_analytical_reader",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Connected anti-biotin reporter and matched archive lengths.",
+      "locations": "Published PMC7895430 XML Results 84–90 and Methods 160–162; original GEO GSM5068564 tag intervals and extraction record; linked SRA SRX10045989/SRR13649035 Read Statistics.",
+      "findings": "Follow the known anti-biotin tag into a representative copied and indexed feature duplex. The published 5′ route and combined feature library remain distinct from the GEO record that starts in 5′ and then describes 3′ v3 cDNA processing and separate tag PCRs. Report two archived 30-base blocks without assigning physical read or index contacts.",
+      "deferred": [
+        "Actual historical kit revision, constituent stocks, gene-expression/TCR read configuration, native primer occupancy and resolution of the publication/deposit provenance difference remain open. No raw reads sampled."
+      ],
+      "oligo_scraper": "Cached defining-bundle scraper rerun. Checked source orders and analytical roles against the stated originals.",
+      "verification": "11 native checks, direct private build with four visible reactions, source schema, source guard, visible sequence and zero pairing findings."
     }
   ],
   "linked_information": {

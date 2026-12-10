@@ -5,14 +5,15 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from dataclasses import dataclass,replace
 from chemdraw import Construct,Scene,Segment,feature,revcomp,panel,workflow_from_protocol_graph,workflow_panel
 from endprep import EndPreparedDuplex,dA_tailed_scene
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
+from protocol_graph import DepositedReadLayout,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_model import role
-from page import head,info,table
+from page import head,info
+from protocol_views import deposited_read_layouts
+from seqprimers import read_spec, read_spec_table
 PAGE_FILE='chem.html'
 
-def unknown(label):return Construct([Segment(label,'[unassembled]',placeholder=True)])
 def cleanup(g,key,x,label,procedure,state=None,*,kind=K.MOLECULAR):
     sel=g.input(key+'_selection',procedure,K.SELECTION)
     kept=g.product(key+'_kept',label,kind,state=state)
@@ -26,17 +27,28 @@ def render_page():
     plan = g.sequencing['barcode_loading']
     return '\n'.join([head(TITLE),'<main class="wrap"><h1>'+TITLE+'</h1>',
         '<p class="research-notes"><a href="'+NOTE+'">Research notes</a></p>',
-        '<h2>Sequencing readout</h2>',
-        table(('Read', 'Use in the published Methods'),
-              [(read, plan.read_uses[read]) for read in plan.acquired_roles]),
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        read_spec_table((
+            read_spec('Read 1', 'Run settings open',
+                      'First 16 bases identify the cell barcode. The linked v2 code reads the UMI at bases 17–26.',
+                      'extract'),
+            read_spec('Read 2', 'Run settings open',
+                      'First eight bases identify the membrane sample tag. The paper describes a conflicting UMI interval.',
+                      'extract'),
+        ), 'The matched CMO barcode sample SRR8890635 preserves 26 and 10 bases. '
+           'Those archive lengths describe this sample. The instrument mask remains open.'),
         info(f'The <a href="{DEMULTIPLEX_APRIL}">April 2019 deMULTIplex revision</a> already '
              'extracts the v2 UMI at bases 17–26 of Read 1. The published Methods assign those '
-             'positions to Read 2. The exact study script and run assignment remain open.'),
+             'positions to Read 2. In SRR8890635, that interval fits the first deposited '
+             'block but extends past the second. The exact script used for this file remains open.'),
         '<h2>Sample-tag library from the separated barcode fraction</h2>',
         info('Private incomplete source model. '+LIMIT),
         workflow_panel(workflow_from_protocol_graph(g, 'barcode_loading', stop_steps={'size_partition'})),
-        '<details><summary>Full barcode and separate endogenous-library preparation</summary>',
-        ''.join(workflow_panel(workflow_from_protocol_graph(g,x)) for x in ENDPOINTS),
+        '<details><summary>Full barcode-library preparation and deposit evidence</summary>',
+        workflow_panel(workflow_from_protocol_graph(g,'barcode_loading')),
+        deposited_read_layouts(plan), '</details>',
+        '<details><summary>Separate endogenous-library preparation and tag binding</summary>',
+        ''.join(workflow_panel(workflow_from_protocol_graph(g,x)) for x in ENDPOINTS[1:]),
         detail(), '</details></main>'])
 
 def selftest():
@@ -45,6 +57,14 @@ def selftest():
     c=Check();g=protocol_graph()
     c('Unassembled source and endpoint remain unpublished',g.publishable,False)
     c('Private preview has no completion marker','data-protocol-complete=' in render_page(),False)
+    before = g.materials['endogenous_size_kept'].state.strands['top'].segs[0]
+    after = g.materials['endogenous_ready_kept'].state.strands['top'].segs
+    c('The same endogenous interval survives the adapter and indexing handoff',
+      (after[1], len(after)), (before, 3))
+    c('Barcode archive lengths stay distinct from instrument-cycle settings',
+      (g.sequencing['barcode_loading'].deposited_reads[0].reads,
+       g.sequencing['barcode_loading'].read_lengths),
+      ((('Block 1', 26), ('Block 2', 10)), {}))
     p=sources_root()/Path(__file__).resolve().parents[1].name/SOURCE_FILE
     if p.exists():
         source=''.join(p.read_text().split()).upper()
@@ -380,6 +400,9 @@ def protocol_graph():
                               chip.id, 'barcode_library_measure'), qa_source)
     g.sequence(loading, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
+        deposited_reads=(DepositedReadLayout(
+            'SRR8890635', (('Block 1', 26), ('Block 2', 10)), 'https://www.ncbi.nlm.nih.gov/sra/SRR8890635',
+        ),),
         read_uses={
             'Read 1': 'Match the first 16 bases to the cell barcode reference.',
             'Read 2': 'Assign the sample tag from the first eight bases and collapse '
@@ -434,8 +457,11 @@ def endogenous_library(graph, cdna):
     graph.declare_reviewed_scope((frag_buffer.id, ligation_buffer.id),
                                  '10x Chromium v2 CG00052 Rev. D, Step 3 reagent inventory')
     # Keep the retained cDNA interior visible through the delegated kit handoff.
+    carried = prepared.state.strands['top'].segs[:-1]
     ligated_view = Scene.duplex([
-        Segment('Selected endogenous cDNA interior', 'XXXXXXXX', placeholder=True),
+        Segment('Unknown adapter-derived end', 'XXX...XXX', placeholder=True),
+        *carried,
+        Segment('Opposite adapter-derived end', 'XXX...XXX', placeholder=True),
     ], label='Selected cDNA after adapter ligation')
     ligated_view.note('top', 'Native adapter strands, occupied junctions and termini lie outside this view.')
     adapted = graph.product('endogenous_adapted', 'Endogenous cDNA with library adaptors',
@@ -453,7 +479,7 @@ def endogenous_library(graph, cdna):
     enzyme = graph.input('endogenous_pcr_mix', 'Chromium v2 Amplification Master Mix', K.CATALYST)
     amplified = graph.product('endogenous_amplified',
                               'Indexed endogenous cDNA products', K.MOLECULAR,
-                              state=unknown('Indexed endogenous cDNA; full amplicon and index member unassigned'))
+                              state=adapted.state)
     graph.react('endogenous_si_pcr', 'Index and amplify the endogenous cDNA library',
                 S.PCR, ((adapted, R.TEMPLATE), (forward, R.STRUCTURAL),
                         (reverse, R.STRUCTURAL), (enzyme, R.CATALYST)), (amplified,),

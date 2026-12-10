@@ -164,6 +164,20 @@
         "Exact kit edition, USER applicability, occupied oligo contacts and selected index. Keep disabled."
       ],
       "verification": "Private suite/build and pairing lint, current gate and source-review schema"
+    },
+    {
+      "round": "15360",
+      "reviewer": "checkpoint_15360_source_reader",
+      "date": "2026-12-10",
+      "oligo_scraper": "Ran the required source bundle scraper. Sequence evidence follows the reviewed originals.",
+      "documents": 3,
+      "scope": "Native HEK293T affinity-enriched and input libraries and fixed mate metadata.",
+      "locations": "Published MOESM1 Supplementary Table 1, HEK293T HiSeq X Ten runs. NCBI full archive XML for matched IP SRR11581699 and input SRR11581703, Run/Statistics/Read, library titles and platform.",
+      "findings": "The kit-family cDNA model carries the same first-strand-derived interval through second-strand synthesis, ligation, amplification and both retained library endpoints. Put the IP/input comparison first and show fixed 150-base mates for both matched deposits. The kit discrepancy and matched-input collection-point discrepancy remain visible.",
+      "deferred": [
+        "Historical kit edition and second-strand label fate, exact adapter and occupied primer and index geometry, and published-versus-deposited input allocation remain open. No reads sampled."
+      ],
+      "verification": "4 native checks, direct build, 6 visible linked reaction steps after the readout, visible sequence and zero pairing findings. Audit retains 27 source and comparator-inventory findings."
     }
   ],
   "linked_information": {

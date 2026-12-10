@@ -136,6 +136,20 @@
         "Exact study TruSeq kit and well, distal oligo orders, actual PCR and qPCR primers and occupied read sites remain open. No reads were sampled."
       ],
       "verification": "5 native checks, direct build, visible sequence and pairing pass. The graph reports only the remaining study-era TruSeq and qPCR source hold."
+    },
+    {
+      "round": "15360",
+      "reviewer": "checkpoint_15360_source_reader",
+      "date": "2026-12-10",
+      "oligo_scraper": "Ran the required source bundle scraper. Sequence evidence follows the reviewed originals.",
+      "documents": 3,
+      "scope": "Native J1 MPE chromatin-DNA library, candidate TruSeq read placement and exact deposit statistics.",
+      "locations": "Ishii et al., journal-paginated UC eScholarship attached published SI, Preparation of Sequencing Libraries and Sequencing and Mapping. Illumina #1000000002694 v01 pp. 17, 19 and 34, complete reference PE Read 1 primer and corresponding shared arm. NCBI SRR2034489 full XML, GSM1692816, instrument and Run/Statistics/Read.",
+      "findings": "The full vendor Read 1 primer pairs on the selected conditional duplex at the boundary before genomic insert. The J1 20-minute replicate 2 deposit has two fixed 100-base mates on HiSeq 2000, distinct from the paper's minimum read length and first 50 bases used for mapping. Fold the full procedure and separate qPCR measurement under their own labels.",
+      "deferred": [
+        "Exact historical TruSeq kit and well, distal adapter ends, study-loaded sequencing primers, index and native production/qPCR contacts remain open. No reads sampled."
+      ],
+      "verification": "5 native checks, private build asserts the full candidate Read 1 contact and next genomic interval, 5 visible linked reactions after the readout, visible sequence and zero pairing findings. Audit retains one source hold."
     }
   ],
   "checkpoint_6020": {

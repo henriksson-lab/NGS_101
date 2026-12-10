@@ -6,9 +6,9 @@ CELL_INPUT=True
 READOUT = ('The Methods report 100 cycles per mate on NextSeq 500 or 2000, with cell '
            'index and UMI on Read 1 and sample index on Read 2. Read processing '
            'describes mapped pairs and tracks sample and sequencing indexes separately. '
-           'The matched single-pulse NextSeq 500 run SRR21016688 has a deposited mean of '
-           '301 bases per spot. The archive aggregate leaves per-mate cycles and the '
-           'physical sample-index placement unresolved.')
+           'Both deposited mates of the matched single-pulse NextSeq 500 run SRR21016688 '
+           'have a variable mean length of 150.58 bases. That differs from the Methods '
+           'cycle statement. The physical mask and sample-index placement remain open.')
 DEFERRED='Full Table 2 adapter assembly, actual Table 3 index assignments, historical EdUClick kit/copper formulation, streptavidin workup and full T7 adapter/PCR geometry not assembled. Main176 lists PNK reaction buffer twice while saying both enzymes and main54 names PNK: exact formulation unresolved.'
 RP1 = 'AATGATACGGCGACCACCGAGATCTACACGTTCAGAGTTCTACAGTCCGA'
 RPI1 = 'CAAGCAGAAGACGGCATACGAGATCGTGATGTGACTGGAGTTCCTTGGCACCCGAGAATTCCA'
@@ -25,11 +25,11 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,DetailView,AnnotationSlot
 from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, feature, panel, revcomp,
-                      workflow_from_protocol_graph, workflow_panel)
+                      complement_segments, workflow_from_protocol_graph, workflow_panel)
 from illumina import P7, TRUSEQ_SMALL_RNA_RA3
 from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene
-from pcr import PCRGeometry, PrimerExtension
+from pcr import PCRGeometry, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_model import role
 
 
@@ -42,6 +42,17 @@ def rpi1_segments():
         Segment('RPI1 sample index example', barcode, feature=feature('scedu.sample', 'sample_index', 'fixed')),
         Segment('RPI1 terminal body', tail),
     ]
+
+def cell_identifier_window():
+    return (
+        Segment('Common RP1-derived region', TABLE2_RP1_FOOTPRINT),
+        Segment('Pre-barcode linker', 'CGATC'),
+        Segment('Molecular UMI', 'N' * 3, placeholder=True,
+                feature=feature('scedu.umi', 'umi', 'random')),
+        Segment('Cell index', 'N' * 9, placeholder=True,
+                feature=feature('scedu.cell', 'cell_barcode', 'whitelist',
+                                whitelist='Supplementary Table 2 top oligos')),
+    )
 
 def scene(label):
     item=OLIGOS.get(label)
@@ -128,9 +139,12 @@ def render_page():
                 states['reconstitute_product'].state.rows(), name='INFERRED — local Klenow product',
                 note='The printed Table 2 bottom strand supports the primer’s terminal 18-base match. '
                      'Two bases at the primer’s 5′ end are outside this exact match.')
-    route.react('Transcribe the recovered DNA and copy the fragmented RNA',
+    route.react('Transcribe and retain the RNA fragment carrying the identifiers',
+                states['rna_fragment_product'].state.rows(), name='INFERRED — selected adapter-bearing RNA fragment',
+                note='The selected RNA interval retains the three-base UMI and nine-base cell index from the Table 2 adapter.')
+    route.react('Copy the identifier-bearing RNA into cDNA',
                 states['rnase_product'].state.rows(), name='Recovered cDNA',
-                note='The random hexamer primes cDNA synthesis and adds its fixed arm.')
+                note='The random hexamer primes cDNA synthesis. The selected full-copy class retains both adapter-derived identifiers.')
     route.react('Amplify and recover the indexed sequencing library',
                 library_rows, name='Selected library contribution from the pooled cells',
                 note='RP1 and an RPIx primer supply the sequencing arms and sample-index region. '
@@ -140,13 +154,15 @@ def render_page():
         '<p>Private preview of the nascent DNA readout from a single pulse in RPE-1 cells.</p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
         read_spec_table((
-            read_spec('Read 1', '100 (reported)', 'Cell index, UMI and genomic information',
+            read_spec('Read 1', '100 (reported)', 'Nine-base cell index, three-base UMI and genomic information',
                       'extract_then_include'),
             read_spec('Read 2', '100 (reported)', 'Genomic mate. Methods associate this read with sample index.',
                       'include'),
         ), plan.limitation),
-        panel(library_rows, cls='long', caption='Selected genomic amplicon interval with unresolved sequencing ends.'),
-        '<p>Mapped pairs identify recovered human genomic fragments. The analysis assigns '
+        panel(library_rows, cls='long', caption='INFERRED — selected library copies carrying the cell index, UMI and sample-index region.'),
+        '<p>Mapped pairs identify recovered human genomic fragments. '
+        '<a href="https://www.ncbi.nlm.nih.gov/sra/SRR21016688">Matched single-pulse archive run</a>. '
+        'The analysis assigns '
         'molecules by cell barcode, UMI, library, strand and restriction-site position.</p>',
         info('Private schematic. Methods list PNK buffer twice while the Results name '
              'polynucleotide kinase. The intended mix remains open.'),
@@ -252,32 +268,59 @@ def protocol_graph():
     external_anneal('reconstitute','Source Klenow reconstitution primer','INFERRED contact — anneal while cooling from 95 °C to 20 °C at 0.1 °C/s in 20 mM Tris pH 8, 1 mM MgCl₂ and 100 mM NaCl','Source0.5UKlenowlargefragment/NEBuffer2/50mMdNTP literal','Source25C45min75C20min','Source rebuilt complementary DNA duplex classes; exact ends and annealing occupancy open',
                     contact=reconstitution.rows(), state=reconstituted_window(reconstitution))
     clean('dna_clean','Source1:1 sample:AMPure/elute7ulwater')
-    op('ivt','Source MEGAscriptT7 IVT37C12h',S.TRANSCRIPTION,'Source MEGAscriptT7 kit','Source amplified RNA plus templateDNA/reagents; no exact yield assumption')
-    op('dnase','Source2ulTurboDNase37C15min',S.DIGESTION,'Source TurboDNase','Source RNA and DNA digestion products; no physical DNA disappearance')
-    op('rna_fragment','Source aRNA94C2min inTrisacetate/KOAc/MgOAc;icecool',S.FRAGMENTATION,'Source fragmentation buffer','Source fragmented RNA with DNA/reagent remnants')
-    op('fragment_stop','Source50mMEDTA',S.QUENCHING,'EDTA','Source quenched RNA mixture')
+    id_window = cell_identifier_window()
+    transcript_view = Scene()
+    transcript_view.strand('Selected RNA copy', [
+        *(Segment(part.name, part.top.replace('T', 'U'), placeholder=part.placeholder,
+                  feature=part.feature, inferred=True) for part in id_window),
+        role('Transcribed genomic interval'),
+    ], label='INFERRED — RNA carrying the Table 2 cell-index and UMI intervals')
+    op('ivt','Source MEGAscriptT7 IVT37C12h',S.TRANSCRIPTION,'Source MEGAscriptT7 kit',
+       'Source amplified RNA plus templateDNA/reagents; no exact yield assumption',
+       state=transcript_view,inferred=True)
+    op('dnase','Source2ulTurboDNase37C15min',S.DIGESTION,'Source TurboDNase',
+       'Source RNA and DNA digestion products; no physical DNA disappearance',state=x.state)
+    fragment_view = Scene()
+    fragment_view.strand('Selected RNA fragment', transcript_view.strands['Selected RNA copy'].segs,
+                         label='INFERRED — retained fragment class with the identifier-bearing end')
+    fragment_view.note('Selected RNA fragment', 'The represented class retains the full adapter-derived interval. '
+                       'Other fragment ends and their retention remain open.')
+    op('rna_fragment','Source aRNA94C2min inTrisacetate/KOAc/MgOAc;icecool',S.FRAGMENTATION,
+       'Source fragmentation buffer','Source fragmented RNA with DNA/reagent remnants',
+       state=fragment_view,inferred=True)
+    op('fragment_stop','Source50mMEDTA',S.QUENCHING,'EDTA','Source quenched RNA mixture',state=x.state)
     clean('rna_clean','Source1:1RNAcleanXP/elute12ulwater')
     split('rt_aliquot','Source5ulof12ulRNA for RT','Untransferred RNA remainder; not implicitly discarded')
     external_anneal('rt','Source random-hexamer RT primer','Source0.5ul10mMdNTP/1ul20uMprimer65C5min/ice','Source0.5ulSuperscriptII/2ulFirstStrand/1ul0.1MDTT/0.5ulRNaseOUT','Source25C10min42C60min70C20min','Source cDNA/RNA hybrids plus unextended RNA/primer/reagents',rt=True)
     primer_segments = OLIGOS['Source random-hexamer RT primer']['segments']()
-    cDNA_view = Scene()
-    cDNA_view.strand('RNase-treated cDNA', [*primer_segments, role('copied RNA sequence and endpoint')])
-    op('rnase','Source0.5ulRNaseA37C30min',S.DIGESTION,'RNaseA',
-       'Source ss-cDNA and RNA fragments; digestion distinct from physical removal',state=cDNA_view)
     conditional_cDNA = Construct([
-        *primer_segments, role('copied RNA interval'),
-        Segment('copied Table 2 RP1 contact', revcomp(TABLE2_RP1_FOOTPRINT), inferred=True),
+        *primer_segments, Segment('Copied genomic RNA interval', 'X' * 24, placeholder=True),
+        *complement_segments(id_window),
     ], name='Selected cDNA that retained the transcribed adapter region')
-    first = PrimerExtension(conditional_cDNA, Construct([Segment('RP1', RP1)]),
+    cDNA_view = Scene()
+    cDNA_view.strand('RNase-treated cDNA', conditional_cDNA.segments,
+                     label='INFERRED — cDNA retaining the transcribed cell-index and UMI region')
+    cDNA_view.note('RNase-treated cDNA', 'This selected class includes the complete upstream adapter-derived interval.')
+    op('rnase','Source0.5ulRNaseA37C30min',S.DIGESTION,'RNaseA',
+       'Source ss-cDNA and RNA fragments; digestion distinct from physical removal',state=cDNA_view,
+       inferred=True)
+    rp1 = Construct([Segment('RP1', RP1)], name='Published RP1')
+    first = PrimerExtension(conditional_cDNA, rp1,
         len(TABLE2_RP1_FOOTPRINT), 'The RP1 terminal 16 bases pair if reverse transcription reaches '
         'the Table 2 adapter-derived sequence.')
     copied = first.product('Conditional RP1-extended DNA')
     rt_arm = primer_segments[0].top[1:]
-    second = PrimerExtension(copied, Construct(rpi1_segments()), len(rt_arm),
-        'The RPI1 terminus pairs to the copied RT primer arm. The shown index oligo is a Table 3 example.')
+    prefix, barcode, terminal = rpi1_segments()
+    rpi_family = Construct([prefix,
+        Segment('Unassigned RPIx sample index', 'N' * len(barcode.top), placeholder=True,
+                feature=feature('scedu.sample', 'sample_index', 'whitelist',
+                                whitelist='Supplementary Table 3 RPIx family')), terminal],
+        name='Common Table 3 RPIx order with its sample index unassigned')
+    second = PrimerExtension(copied, rpi_family, len(rt_arm),
+        'The shared RPIx terminus pairs to the copied RT primer arm. The indexed member remains unassigned.')
     g.annotate(DetailView(x.id, 'INFERRED — RP1 contact on an adapter-reaching cDNA',
                           first.statement, state=first.rows()))
-    g.annotate(DetailView(x.id, 'INFERRED — RPI1 contact on the RP1 copy',
+    g.annotate(DetailView(x.id, 'INFERRED — RPIx contact on the RP1 copy',
                           second.statement, state=second.rows()))
     pcr_source = ('Published Library amplification by in-vitro transcription and PCR; '
                   'NEBNext Ultra II Q5 Master Mix M0544 manufacturer product page')
@@ -288,23 +331,23 @@ def protocol_graph():
     g.react('pcr_stock_components', 'Identify the co-present master mix components', S.GENERIC,
             ((mix, R.TEMPLATE),), (enzyme, dntps, buffer), changes_molecule=False, source=pcr_source)
     water = g.input('pcr_water', '11 µL study water addition', K.CONDITION, source=pcr_source)
-    forward = stock('pcr_oligo_0', 'Published RP1')
-    index_primer = stock('pcr_oligo_1', 'Published RPI1 example')
+    forward = g.input('pcr_oligo_0', 'Published RP1', K.OLIGO, state=rp1)
+    index_primer = g.input('pcr_oligo_1', rpi_family.name, K.OLIGO, state=rpi_family)
+    daughter = second.product('Conditional RPIx daughter')
+    library_view = Scene.duplex(list(daughter), label='INFERRED — indexed duplex retaining the captured identifier intervals')
     amplified = g.product('pcr_product', 'Source amplified Illumina library classes', K.MOLECULAR,
-                          state=Scene.duplex([
-                              Segment('Amplified library interior', 'N' * 24, placeholder=True),
-                          ], label='Selected indexed duplex interior'))
+                          state=library_view, inferred=True)
     g.react('pcr', 'Amplify cDNA with RP1 and the study RPIx primer', S.PCR,
             ((x, R.TEMPLATE), (forward, R.STRUCTURAL), (index_primer, R.STRUCTURAL),
              (enzyme, R.CATALYST), (dntps, R.STRUCTURAL), (buffer, R.CONDITION), (water, R.CONDITION)),
-            (amplified,), source=pcr_source, geometry=PCRGeometry.unavailable(
-                x.state, reason='PCR uses the recovered IVT-derived cDNA. The conditional RP1/RPIx contacts require that this cDNA retained the requisite copied adapter regions. '
-                                'The study RPIx member and the allocation of the reported 2 µL '
-                                'of 10 µM RP1/RPIx remain open.'))
-    daughter = second.product('Conditional RPI1 daughter')
-    g.annotate(DetailView('pcr', 'INFERRED — separate RPI1 founding copy',
-                          'A complete copy of the representative RP1 strand retains the selected '
-                          'Table 3 index-bearing arm. The actual RPIx member remains open.',
+            (amplified,), source=pcr_source, geometry=StrandPCRGeometry(
+                x.state, (PCRStrandContact('RNase-treated cDNA', forward.id, rp1,
+                                           len(TABLE2_RP1_FOOTPRINT)),),
+                'INFERRED — the represented first strand retains the Table 2 RP1 contact. '
+                'The native length distribution and study RPIx assignment remain open.'))
+    g.annotate(DetailView('pcr', 'INFERRED — separate RPIx founding copy',
+                          'A complete copy of the representative RP1 strand retains the shared '
+                          'Table 3 arm. The actual RPIx member remains open.',
                           daughter))
     x = amplified
     clean('final_clean1','SourceAMPure sample:beads0.8:1 first cleanup')
@@ -396,11 +439,30 @@ def selftest():
                     / 's41592-024-02308-4_supp_41592_2024_2308_MOESM4_ESM.xlsx.txt',
                     'Published Supplementary Table 2, Bottom primer sheet')
     if have(c, table2):
-        ordering = next(line.rsplit('	', 1)[-1] for line in table2.path.read_text().splitlines()
+        source_text = table2.path.read_text()
+        ordering = next(line.rsplit('	', 1)[-1] for line in source_text.splitlines()
                         if line.startswith('A1	A/T_IVT_forked_bottom_1	'))
         source_bases = ''.join(ordering.removeprefix('/5Phos/').split())
         c('Representative reconstitution window is the printed bottom order suffix',
           source_bases.endswith(TABLE2_BOTTOM_WINDOW), True)
+        top_orders = [''.join(line.rsplit('\t', 1)[-1].split())
+                      for line in source_text.splitlines() if '\tA/T_IVT_forked_top_' in line]
+        c('The complete Table 2 top family shares the RP1 linker before the three-base UMI and nine-base index',
+          (len(top_orders), {order[-33:-9] for order in top_orders}),
+          (384, {TABLE2_RP1_FOOTPRINT + 'CGATCNNN'}))
+    table3 = Source(table2.path.with_name('s41592-024-02308-4_supp_41592_2024_2308_MOESM5_ESM.xlsx.txt'),
+                    'Published Supplementary Table 3, 48 RPI orders')
+    if have(c, table3):
+        source_orders = [''.join(line.rsplit('\t', 1)[-1].removeprefix('5’').split())
+                         for line in table3.path.read_text().splitlines() if line.startswith('RNA PCR Primer, Index')]
+        primer = g.materials['pcr_oligo_1'].state
+        prefix, barcode, terminal = primer.segments
+        c('The 48 printed RPI orders share the modelled prefix and terminal sequence',
+          (len(source_orders), {order[:len(prefix.top)] + order[len(prefix.top) + len(barcode.top):]
+                                 for order in source_orders}), (48, {prefix.top + terminal.top}))
+    c('The selected library retains all three distinct identifier roles',
+      {segment.feature.id for segment in g.materials['library'].state.strands['top'].segs if segment.feature},
+      {'scedu.cell', 'scedu.umi', 'scedu.sample'})
     c('Recovered reconstituted window feeds IVT',
       g.materials['dna_clean_kept'].state is g.materials['reconstitute_product'].state, True)
     c('Indexed library state survives both final cleanups and QC allocation',

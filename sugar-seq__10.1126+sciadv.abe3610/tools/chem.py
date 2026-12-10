@@ -1,13 +1,14 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Row, Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel
-from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph, Disposition, Terminal, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan
+from chemdraw import Construct, MolecularState, Row, Scene, Segment, Workflow, feature, revcomp, workflow_from_protocol_graph, workflow_panel
+from protocol_graph import AnnotationSlot, DepositedReadLayout, DetailView, ProtocolGraph, Disposition, Terminal, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan
 from page import head,info
 from illumina import P5, P7, TRUSEQ_READ1
 from nextera import READ2_PRIMER
 from pcr import PCRGeometry, PCRPrimer
-from protocol_views import render_annotations
+from protocol_views import deposited_read_layouts, render_annotations
+from seqprimers import read_spec, read_spec_table
 PAGE_FILE='chem.html'
 
 def operations(g):
@@ -26,7 +27,8 @@ def operations(g):
         g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(z,R.SELECTION)),(y,w));g.discard(w,'Source physical workup only; no perfect specificity or purity assertion.');return y
     return op,clean
 
-def end(g,x,label):g.sequence(x,SequencingPlan(acquisition='unspecified',limitation=label))
+def end(g,x,label,*,deposited_reads=()):
+    g.sequence(x,SequencingPlan(acquisition='unspecified',limitation=label,deposited_reads=deposited_reads))
 def incomplete(g):
     g.declare_reviewed_scope(STAINING_SCOPE,SOURCE)
     g.add_source_item(SourceItem('unassembled','Unreviewed linked originals and full molecular geometry',LIMIT));return g
@@ -35,14 +37,20 @@ from dataclasses import dataclass
 TITLE='SUGAR-seq — lectin-linked glycan reporters with RNA, TCR and epitopes'
 SOURCE='Published PMC7895430 Results78–90/Fig1A and Methods160–162; matched TIL feature metadata GSM5068564 and GSE166326'
 LIMIT='Private source-limited operational graph. Glycans are detected via affinity-bound biotin-L-Pha/anti-biotin DNA reporter,not converted into DNA or covalently joined to RNA. Exact reporter/barcoding/library polymers,historical5prime kitversion and linked chemistrySI remain unassembled.'
+GLYCAN_TAG = Segment('Anti-biotin antibody tag', 'CGGTATATCAACAGA', 'cbc',
+                     feature=feature('sugar.glycan_reporter', 'feature_barcode', 'fixed'))
 @dataclass(frozen=True)
 class ReporterComplex:
     lectin_bound:bool=False
     reporter_bound:bool=False
     def rows(self):
         sc = Scene()
+        if self.lectin_bound and not self.reporter_bound:
+            sc.strand('stained cells', [Segment('Affinity-bound lectin', '[Cell glycan with bound L-Pha]',
+                                                placeholder=True)])
+            return sc.rows()
         for key, label, sequence, kind in (
-            ('reporter', 'Anti-biotin antibody tag', 'CGGTATATCAACAGA', 'feature_barcode'),
+            ('reporter', GLYCAN_TAG.name, GLYCAN_TAG.top, GLYCAN_TAG.feature.role),
             ('pd1', 'PD-1 antibody tag', 'GAAAGTCAAAGCACT', 'feature_barcode'),
             ('tim3', 'TIM3 antibody tag', 'ATTGGCACTCAGATG', 'feature_barcode'),
             ('hash1', 'B16-Ova TIL hashtag', 'ACCCACCAGTAAGAC', 'sample_index'),
@@ -88,8 +96,15 @@ def feature_index_pcr(graph, feature_input):
                          K.CATALYST, source=FEATURE_GUIDE)
     programme = graph.input('feature_pcr_programme', 'Rev A comparator amplification programme',
                             K.CONDITION, source=FEATURE_GUIDE)
+    indexed_view = Scene.duplex([
+        Segment('Unassigned sequence at first library end', 'XXX...XXX', placeholder=True),
+        *feature_input.state.strands['top'].segs,
+        Segment('Selected i7 index sequence', 'N' * 8, 'cbc', placeholder=True,
+                feature=feature('sugar.feature_index', 'sample_index', 'unknown')),
+        Segment('Unassigned opposite library end', 'XXX...XXX', placeholder=True),
+    ], label='INFERRED — example indexed anti-biotin reporter')
     product = graph.product('feature_library_product', 'Indexed combined HTO/ADT library preparation',
-                            K.MOLECULAR, state=feature_input.state, inferred=True)
+                            K.MOLECULAR, state=indexed_view, inferred=True)
     graph.react('feature_library', 'Index the combined 5′ HTO and ADT library by PCR', S.PCR,
                 ((feature_input, R.TEMPLATE), (si, R.STRUCTURAL), (indexed, R.STRUCTURAL),
                  (master, R.CATALYST), (programme, R.CONDITION)), (product,), source=FEATURE_GUIDE,
@@ -143,10 +158,10 @@ def protocol_graph():
         label='INFERRED — representative paired cDNA interval',
     )
     feature_view = Scene.duplex(
-        [Segment('Amplified feature-derived insert and barcode region', 'XXXXXX',
-                 placeholder=True, inferred=True,
-                 note='Schematic span; tag positions and adapter pairing remain unassigned.')],
-        label='INFERRED — representative paired feature-DNA interval',
+        [Segment('Unassigned copied reporter region', 'XXX...XXX', placeholder=True),
+         GLYCAN_TAG,
+         Segment('Unassigned opposite copied reporter region', 'XXX...XXX', placeholder=True)],
+        label='INFERRED — representative paired anti-biotin reporter interval',
     )
     amplified = g.product('source_processing_product',
                           'Amplified cDNA and reporter products before separation', K.MOLECULAR,
@@ -192,33 +207,62 @@ def protocol_graph():
                               'gex_library', 'gex_library_reagent', 'gex_library_product',
                               'tcr_enrichment', 'tcr_enrichment_reagent', 'tcr_enrichment_product'),
                              'Published SUGAR-seq Methods; named Chromium and enrichment steps only.')
-    for x,label in ((gene,'Source5primeGEX'),(tcr,'SourceTCR'),(f,'CombinedsourceHTO/ADT')):
-        end(g,x,label+' acquisitionexplicitlyreported;sequencer/readcycles/indexorientation/wholeprimersunassembledinselectedSUGARsource. NoRNAseq75SE orCRISPRscreenNextSeqrunborrowedfromseparatevalidationbranches.')
+    for terminal, limitation in (
+        (gene, 'Gene-expression acquisition cycles and occupied primer sites remain open.'),
+        (tcr, 'TCR acquisition cycles and occupied primer sites remain open.'),
+    ):
+        end(g,terminal,limitation)
+    end(g,f,'Published combined feature-library acquisition cycles and primer sites remain open.',
+        deposited_reads=(DepositedReadLayout(
+            'SRR13649035', (('Block 1', 30), ('Block 2', 30)), 'https://www.ncbi.nlm.nih.gov/sra/SRR13649035',
+        ),))
     return incomplete(g)
 def render_page():
     graph = protocol_graph()
+    start = graph.materials['lectin_wash_kept']
+    retained = Workflow(MolecularState('Cells carrying affinity-bound L-Pha', tuple(start.state.rows())),
+                        track_graph=False)
+    for key, action, note in (
+        ('tagged', 'Attach antibody reporters to the stained cells',
+         'Anti-biotin binds tagged L-Pha and supplies the reporter for the glycan signal.'),
+        ('source_processing_product', 'Copy and amplify separate transcript and reporter molecules',
+         'A retained reporter copy carries the source anti-biotin barcode interval.'),
+        ('feature_branch_kept', 'Recover the feature-DNA fraction',
+         'The representative feature duplex is separated from the longer transcript-derived DNA.'),
+        ('feature_post_index_kept', 'Index and recover the combined feature library',
+         'The candidate retains the reporter barcode. The selected i7 member and occupied sites remain open.'),
+    ):
+        output = graph.materials[key]
+        rows = output.state.rows() if hasattr(output.state, 'rows') else output.state
+        retained.react(action, rows, name=output.label, note=note)
     discrepancy = info(
         'The published Methods specify 5′ library preparation and one combined HTO/ADT library. '
-        'The matched GSM5068564 extraction record describes 3′ v3 cDNA processing and separate '
-        'ADT and HTO PCRs. The preview follows the published route, uses the deposit’s reported '
-        'tag intervals, and leaves the exact library preparation and PCR contacts open.'
+        'The matched GSM5068564 record starts with 5′ capture, then describes 3′ v3 cDNA processing '
+        'and separate ADT and HTO PCRs. The preview follows the published route with the deposit’s '
+        'reported tag intervals. Exact library preparation and PCR contacts remain open.'
     )
     return ''.join((
         head(TITLE), '<main class="wrap"><h1>', TITLE, '</h1>', info(LIMIT),
-        '<h2>Sequencing readout</h2>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
         '<p>The gene-expression library reports transcripts. The TCR library reports '
         'receptor sequences. In the published combined feature library, antibody tags '
         'identify proteins and the glycan reporter, and hashtags identify samples.</p>',
+        read_spec_table((
+            read_spec('Sequencing output', 'Native cycle allocation open',
+                      'Feature library: reporter tags identify glycans or proteins. Hashtags identify sample origin.', 'extract'),
+        ), 'The matched feature deposit SRR13649035 contains two fixed 30-base blocks. '
+           'Their physical primer assignments remain open.'),
         discrepancy,
-        info('Reference 1 supplies antibody-staining and wash context. The SUGAR-seq Methods '
-             'separately specify the 5′ Chromium kit and the combined feature library.'),
         '<p><a href="01_sugar.html">Research notes</a></p>',
         '<h2>From the stained cells to the feature library</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'feature_post_index_kept',
-                                                   stop_steps={'antibody_stain'})),
-        '<details><summary>Full feature, transcriptome and TCR preparations</summary>',
+        workflow_panel(retained),
+        '<details><summary>Full feature-library preparation and archive evidence</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'feature_post_index_kept')),
+        deposited_read_layouts(graph.sequencing['feature_post_index_kept']),
+        '</details>',
+        '<details><summary>Independent gene-expression and TCR preparations</summary>',
         *(workflow_panel(workflow_from_protocol_graph(graph, terminal))
-          for terminal in ('gex_library_product', 'tcr_enrichment_product', 'feature_post_index_kept')),
+          for terminal in ('gex_library_product', 'tcr_enrichment_product')),
         '</details>', render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
         '</main>',
     ))
@@ -233,6 +277,10 @@ def selftest():
     c('No RNA-onlyvalidationrunassignment',all(not plan.read_lengths for plan in g.sequencing.values()),True)
     c('ReporterDNA derives from same source conjugate inventory',g.steps['antibody_stain'].inputs[2].material in g.steps['conjugate_inventory'].outputs,True)
     c('Only the pellet-derived cDNA supplies the GEX and TCR allocation',g.steps['library_allocation'].inputs[0].material,'cdna_branch_kept')
+    recovered = g.materials['feature_post_index_kept'].state.strands['top'].segs
+    c('Glycan reporter remains on the same duplex as the inferred sample index',
+      (GLYCAN_TAG in recovered, [part.feature.role for part in recovered if part.feature]),
+      (True, ['feature_barcode', 'sample_index']))
     c('Partialprivategraph',g.publishable,False)
     p=sources_root()/Path(__file__).resolve().parents[1].name/'sciadv.abe3610_PMC7895430.xml.txt'
     if p.exists():

@@ -4,16 +4,18 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
-from chemdraw import Scene, Segment, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, MolecularState, Scene, Segment, Workflow, workflow_from_protocol_graph, workflow_panel
 from adapter_ligation import AdapterLigationGeometry
 from illumina import INDEX1_PRIMER, STEM, STEM_COMPLEMENT, TRUSEQ_READ1
 from page import head, info
 from pcr import PCRGeometry
-from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceItem, StepKind, Terminal
+from protocol_graph import DepositedReadLayout, Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceItem, StepKind, Terminal
+import seqprimers as sp
 
 PAGE_FILE = "mpe-seq.html"
 TITLE = "MPE-seq — library preparation from recovered chromatin DNA"
 SOURCE = "Ishii et al., PNAS 2015, Preparation of Sequencing Libraries; correction 10.1073/pnas.1916397116"
+MPE_DEPOSIT = "https://www.ncbi.nlm.nih.gov/sra/SRR2034489"
 
 
 def fragment(previous=None):
@@ -261,12 +263,13 @@ def protocol_graph():
     graph.sequence(library, SequencingPlan(
         acquired_roles=("Read 1", "Read 2"),
         read_lengths={"Read 1": 50, "Read 2": 50}, read_length_basis="minimum",
+        deposited_reads=(DepositedReadLayout("SRR2034489", (("Read 1", 100), ("Read 2", 100)),
+                                              MPE_DEPOSIT),),
         read_uses={"Read 1": "Map the first 50 bases to locate one genomic fragment end.",
                    "Read 2": "Map the first 50 bases to locate the opposite end of the same fragment."},
         limitation="Ishii et al. report paired-end HiSeq 2000/2500 reads with at least "
                    "50 bases per end. GEO GSM1692816 links a matching J1 mouse MPE-seq "
-                   "replicate to HiSeq 2000 run SRR2034489, which has a mean of 200 deposited "
-                   "bases per paired spot. The study "
+                   "replicate to HiSeq 2000 run SRR2034489, which retains two fixed 100-base mates. The study "
                    "aligned the first 50 bases of each mate, and the GEO record specifies "
                    "3′ trimming for 100-base reads. Actual cycle masks and primer geometry "
                    "remain open."))
@@ -307,22 +310,49 @@ def protocol_graph():
 
 
 def render_page():
-    from seqprimers import unresolved_read_content_table
+    from protocol_views import deposited_read_layouts
 
     graph = protocol_graph()
     plan = graph.sequencing['library']
-    readout = unresolved_read_content_table(
-        plan.library, plan.limitation, plan.read_lengths, plan.acquired_roles,
-        declared_only=True, read_uses=plan.read_uses, read_length_basis=plan.read_length_basis,
+    readout = sp.read_spec_table(
+        (sp.read_spec(read, "≥50 (reported minimum)", plan.read_uses[read], "include")
+         for read in plan.acquired_roles),
+        plan.limitation,
     )
+    output_duplex = graph.materials["library"].state
+    candidate = Construct(output_duplex.strands["top"].segs, name="Selected TruSeq-compatible library duplex")
+    candidate_read1 = sp.custom("Read 1", "Historical PE Read 1 primer", TRUSEQ_READ1, TRUSEQ_REFERENCE)
+    read1_contact = sp.locate(candidate, candidate_read1, min_anneal=len(TRUSEQ_READ1))
+    if read1_contact is None or read1_contact.reads_from != "genomic insert":
+        raise ValueError("The vendor Read 1 primer must pair across the arm and begin at the genomic insert")
+    start = graph.materials["post_repair_eluate"]
+    retained = Workflow(MolecularState(start.label, tuple(start.state.rows())), track_graph=False)
+    for key, title, caption in (
+        ("post_tail_eluate", "Add opposing 3′ dA overhangs",
+         "The selected genomic DNA duplex retains the same insert through tailing."),
+        ("ligated", "INFERRED — attach the shared TruSeq adapter forks",
+         "An adapter dT pairs opposite each dA. The historical adapter variant and distal index remain open."),
+        ("initial_gel_eluate", "Recover the selected library size interval",
+         "The first gel selection supplies the production stock. The separate analytical qPCR estimates its concentration."),
+        ("amplified", "Amplify the selected genomic library",
+         "The inferred duplex retains the shared adapter arms. Exact amplification contacts remain open."),
+        ("library", "Recover the final library by gel selection",
+         "The mapped paired intervals locate opposite ends of native chromatin-derived DNA."),
+    ):
+        output = graph.materials[key]
+        retained.react(title, output.state.rows(), name=output.label, note=caption)
     return "".join((head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
                     info(SOURCE), '<p><a href="01_mpe_seq.html">Research notes</a></p>',
-                    '<h2>Sequencing readout</h2>', readout,
+                    '<h2 id="sequencing-readout">Sequencing readout</h2>', readout,
+                    deposited_read_layouts(plan, "J1 MPE-seq 20 min replicate 2"),
                     info("INFERRED — the shared TruSeq arms shown here occur in the historical LT and HT "
                          "families. The actual distal orders and index remain open."),
                     '<h2>From prepared chromatin DNA to the sequencing library</h2>',
+                    workflow_panel(retained),
+                    '<details><summary>Full adapter preparation, selection and amplification</summary>',
                     workflow_panel(workflow_from_protocol_graph(graph, "library",
                                                                 stop_steps={"post_repair"})),
+                    '</details>',
                     '<details><summary>Allocation and repair of recovered chromatin DNA</summary>',
                     workflow_panel(workflow_from_protocol_graph(graph, "post_repair_eluate")),
                     '</details>',
@@ -330,6 +360,11 @@ def render_page():
                     workflow_panel(workflow_from_protocol_graph(
                         graph, "qpcr_assayed", stop_steps={"qpcr_split"}),
                         caption="Analytical concentration measurement", reference=True),
+                    '</details><details><summary>Conditional TruSeq Read 1 contact</summary>',
+                    sp.section(candidate, (candidate_read1,), heading="Historical read-primer contact",
+                               intro="The reference primer pairs on this selected duplex and begins at the genomic insert. "
+                                     "The study-loaded primer and index read remain open.",
+                               required_roles=("Read 1",), show_read_content=False),
                     '</details>', "</main>"))
 
 

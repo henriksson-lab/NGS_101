@@ -9134,3 +9134,29 @@ display while leaving the full CAP oligo and its occupied geometry open.
 RAP-DNA has a matched historical readout and retains its publication
 hold because the native reaction diagrams still lack a qualifying
 fixed sequence.
+
+### Checkpoint 15360 trace staggered ends and separate deposited read roles
+
+Continue the ten-entry first pass on held routes. Prefer direct checks of
+the selected substrate, relative cut positions, and the first primer
+contact on the correct strand. Preserve both molecular daughters until
+the paper identifies a physical workup. Keep a technical or reference
+library separate from the selected specimen, and distinguish alignment
+or barcode parsing from instrument cycles in the readout.
+
+Review PARE, TAB-seq, O2n-seq, SISSOR, m6A-SEAL, scEdU-seq, MPE-seq,
+inCITE-seq, SUGAR-seq and MULTI-seq. Keep first-reading records and
+publication gates explicit for each directory.
+
+The [round ledger](../catalogue/curation_rounds/2026-12-10-first-reading-15360.tsv)
+records ten private repairs. PARE now conserves both MmeI daughter
+strands and tests a forward primer contact on the first-strand view.
+Its five previously declared oligo orders still lack a cached original
+for transcription checks. TAB-seq preserves 5caC until conversion and
+U until polymerase copying. SISSOR carries its inferred CoRE region
+through indexing. TAB-seq and SISSOR remain below the visible sequence
+gate. O2n-seq checks the adapter sequence shown in the published
+intermediate and carries that region between the two genomic copies
+into the selected human target library. The batch also separates
+matched instrument and archive read layouts for several barcoding
+protocols.

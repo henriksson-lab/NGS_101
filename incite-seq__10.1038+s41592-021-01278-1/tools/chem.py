@@ -1,12 +1,12 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, feature, revcomp
+from chemdraw import Construct, MolecularState, Scene, Segment, Workflow, feature, revcomp
 from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene
-from illumina import TRIM_SEEN_IN_READ1, TRUSEQ_READ1, TRUSEQ_READ2
+from illumina import P5, P7_RC, TRIM_SEEN_IN_READ1, TRUSEQ_READ1, TRUSEQ_READ2
 from pcr import PCRGeometry, PCRPrimer
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,DetailView,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import DepositedReadLayout, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,DetailView,SourceItem,SequencingPlan,Terminal,Disposition
 
 def unknown_scene(label='Unassembled whole molecular product'):
     sc=Scene();sc.strand('unassembled',[Segment('unassembled','[unassembled]',placeholder=True)],label=label);return sc
@@ -22,10 +22,10 @@ def cleanup(g,key,label,x):
     y=g.product(key+'_kept','Source retained preparation; recovery/carryover unassigned',K.MOLECULAR,state=x.state);w=g.product(key+'_removed','Source workup fraction',K.WASTE)
     g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),condition(g,key+'_condition',label)),(y,w));g.discard(w,'Physical workup, not perfect molecular selectivity.');return y
 def aliquot(g,key,label,x,remainder_label='Untransferred source stock; later fate unassigned'):
-    y=g.product(key+'_chosen',label,K.MOLECULAR);r=g.product(key+'_remainder',remainder_label,K.MOLECULAR)
+    y=g.product(key+'_chosen',label,K.MOLECULAR,state=x.state);r=g.product(key+'_remainder',remainder_label,K.MOLECULAR)
     g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(y,r));g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,remainder_label));return y
 def qc(g,key,label,x):
-    a=g.product(key+'_analytical',label,K.QC);k=g.product(key+'_kept','Retained production stock',K.MOLECULAR)
+    a=g.product(key+'_analytical',label,K.QC,state=x.state);k=g.product(key+'_kept','Retained production stock',K.MOLECULAR,state=x.state)
     g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(a,k));g.mark_terminal(Terminal(a.id,Disposition.QC,'Analytical aliquot not returned; amount unassigned.'));return k
 TITLE='inCITE-seq: associated-manuscript nuclear protein/RNA preparation'
 AUTHORITY='AssociatedNIHMS1745895/PMC8532076.1 selectedMethods173–209; Publication Methods in the author-hosted version of record confirm the GEX library handoff and HTO/ADT PCR. Full source and kit geometry remain open.'
@@ -46,6 +46,24 @@ def vendor_gex_index_contacts():
         statement='Rev A shows a 13-base SI contact and 21-base i7 contact on opposing strands. '
                   'The actual study lot, primer occupancy and index member remain open.',
     )
+
+
+def gex_reference(insert):
+    """Conditional Rev A library with the retained transcript window."""
+    return Scene.duplex([
+        Segment('P5', P5, 'p5', inferred=True),
+        Segment('TruSeq Read 1 handle', TRUSEQ_READ1[4:], 'r1', inferred=True),
+        Segment('Nucleus barcode', 'N' * 16, 'cbc', placeholder=True,
+                feature=feature('incite.cell', 'cell_barcode', 'unknown')),
+        Segment('UMI', 'N' * 12, 'umi', placeholder=True,
+                feature=feature('incite.umi', 'umi', 'random')),
+        Segment('Guide oligo(dT) tract and anchor', 'T' * 30 + 'VN', placeholder=True, inferred=True),
+        insert,
+        Segment('TruSeq Read 2 reverse complement', revcomp(TRUSEQ_READ2), 'r2', inferred=True),
+        Segment('i7 sample index', 'N' * 8, 'cbc', placeholder=True,
+                feature=feature('incite.gex_i7', 'sample_index', 'unknown')),
+        Segment('P7 reverse complement', P7_RC, 'p7', inferred=True),
+    ], label='INFERRED — Rev A GEX library with retained transcript-derived interval')
 
 
 def protocol_graph():
@@ -84,16 +102,19 @@ def protocol_graph():
     x = pool
     x=opaque(g,'gem','SourceChromium3primev3GEM;53C45minreversecrosslink/RNARTandDNA-tagcopyingthen85C5min;GEMrecovery',x,(add(g,'gem_preparation','Sourceactualhistorical3primev3beads/RT/structuralnucleotidesandothermolecularstocks; fullformulation/oligosunassembled'),))
     x=opaque(g,'cdna_amp','Sourcev3cDNAamplificationwithHTOadditive.1uM/ADTadditive.2uM',x,(add(g,'amp_preparation','Sourcev3amplificationpreparedstock+HTO/ADTadditiveprimers; fullenzyme/NT/wholeprimersunassembled'),))
-    wta=g.product('wta_beads','Source.6xSPRIbead-boundWTAenrichedfraction; purityunassigned',K.MOLECULAR);tags=g.product('tag_supernatant','SourcesupernatantHTO/ADT-derivedDNAcopyenrichedfraction; purityunassigned',K.MOLECULAR)
+    insert = Segment('Host transcript-derived cDNA window', 'X' * 24, placeholder=True)
+    wta_view = Scene.duplex([insert], label='Selected amplified transcript-derived interval')
+    wta=g.product('wta_beads','Source.6xSPRIbead-boundWTAenrichedfraction; purityunassigned',
+                  K.MOLECULAR,state=wta_view)
+    tags=g.product('tag_supernatant','SourcesupernatantHTO/ADT-derivedDNAcopyenrichedfraction; purityunassigned',K.MOLECULAR)
     g.react('size_split','Source.6xSPRI5minRT physicalbeads/supernatant separation',S.SPLIT,((x,R.TEMPLATE),condition(g,'size_conditions','SourceSPRIselect')), (wta,tags))
     wta=cleanup(g,'wta_wash','SourceWTAbeads2x80percentethanol/elute40ulEB',wta)
-    a=g.product('wta_ten_ul','Source10ulof40ulWTAforGEXconstruction',K.MOLECULAR);r=g.product('wta_thirty_ul','Source30ulWTAstockremaining',K.MOLECULAR);g.react('wta_aliquot','ActualWTA10of40ulaliquot',S.SPLIT,((wta,R.TEMPLATE),),(a,r));g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,'UntransferredWTAstock.'))
+    a=g.product('wta_ten_ul','Source10ulof40ulWTAforGEXconstruction',K.MOLECULAR,state=wta.state);r=g.product('wta_thirty_ul','Source30ulWTAstockremaining',K.MOLECULAR);g.react('wta_aliquot','ActualWTA10of40ulaliquot',S.SPLIT,((wta,R.TEMPLATE),),(a,r));g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,'UntransferredWTAstock.'))
     guide = '10x Genomics CG000183 Rev A, Chromium Single Cell 3′ v3, steps 3.1–3.6'
     end_mix = g.input('gex_fragmentation_mix', 'v3 fragmentation and end-conditioning mix',
                       K.CATALYST, source=guide)
-    precursor = dA_tailed_scene(EndPreparedDuplex(Construct([
-        Segment('Host transcript-derived cDNA window', 'X' * 24, placeholder=True),
-    ])), label='Representative 3′ dA-tailed GEX duplex')
+    precursor = dA_tailed_scene(EndPreparedDuplex(Construct([insert])),
+                               label='Representative 3′ dA-tailed GEX duplex')
     tailed = g.product('gex_tailed', 'Fragmented and end-conditioned GEX cDNA',
                        K.MOLECULAR, state=precursor, inferred=True)
     g.react('gex_library', 'INFERRED — fragment, repair and dA-tail the selected WTA aliquot',
@@ -102,8 +123,13 @@ def protocol_graph():
     adapter_view = unknown_scene('v3 Adaptor Oligos; precise stock strands unassigned')
     adapter = g.input('gex_adaptor','v3 Adaptor Oligos',K.ADAPTER,state=adapter_view,source=guide)
     ligase = g.input('gex_ligase','v3 ligation mix catalyst',K.CATALYST,source=guide)
+    ligated_view = Scene.duplex([
+        Segment('Adapter-bearing end interval one', 'XXX...XXX', placeholder=True),
+        insert,
+        Segment('Adapter-bearing end interval two', 'XXX...XXX', placeholder=True),
+    ], label='INFERRED — adapter-bearing GEX precursor')
     ligated = g.product('gex_ligated','Adapter-bearing GEX library precursor',
-                        K.MOLECULAR,state=unknown_scene('Adapter-bearing fragmented GEX cDNA'))
+                        K.MOLECULAR,state=ligated_view,inferred=True)
     g.react('gex_adapter_ligation','INFERRED — ligate v3 library adapters to prepared GEX cDNA',
             S.LIGATION,((pre_ligation,R.TEMPLATE),(adapter,R.STRUCTURAL),(ligase,R.CATALYST)),(ligated,),
             geometry=AdapterLigationGeometry.unavailable(
@@ -117,13 +143,20 @@ def protocol_graph():
     si = g.input('gex_si','v3 SI Primer; complete historical order unassigned',K.OLIGO,source=guide)
     i7 = g.input('gex_i7','v3 Chromium i7 Sample Index; study assignment unverified',K.OLIGO,source=guide)
     enzyme = g.input('gex_index_mix','v3 sample-index PCR master mix',K.CATALYST,source=guide)
-    indexed = g.product('gex_indexed','Amplified indexed GEX library',K.MOLECULAR)
+    indexed = g.product('gex_indexed','Amplified indexed GEX library',K.MOLECULAR,
+                        state=gex_reference(insert),inferred=True)
     g.react('gex_index','INFERRED — amplify and index the cleaned GEX precursor',S.PCR,
             ((cleaned,R.TEMPLATE),(si,R.STRUCTURAL),(i7,R.STRUCTURAL),(enzyme,R.CATALYST)),(indexed,),
             geometry=PCRGeometry.unavailable(cleaned.state,
                 reason='The guide supplies SI and i7 primer classes. Their exact study contacts remain open.'),
             source=guide)
     a = cleanup(g,'gex_index_clean','v3 double-sided SPRIselect after indexing; elute 30 µl in EB',indexed)
+    g.declare_reviewed_scope((
+        'gex_fragmentation_mix', 'gex_library', 'gex_preligation_clean_condition',
+        'gex_preligation_clean', 'gex_adaptor', 'gex_ligase', 'gex_adapter_ligation',
+        'gex_ligation_clean_condition', 'gex_ligation_clean', 'gex_si', 'gex_i7',
+        'gex_index_mix', 'gex_index', 'gex_index_clean_condition', 'gex_index_clean',
+    ), guide + '; selected GEX handoff in the published Methods; guide geometry is conditional.')
     tags=cleanup(g,'tag_cleanup','Source1.4xSPRI5minRT/5minmagnet/2x80percentethanol/elute24ulwater',tags)
     tag_state=unknown_scene('Recovered feature-derived DNA preparation; exact strand inventory unresolved')
     h=g.product('hto_six_ul','Source6ulof24ultagstockforHTOindexPCR',K.MOLECULAR,state=tag_state);d=g.product('adt_six_ul','Source6ulof24ultagstockforADTindexPCR',K.MOLECULAR,state=tag_state);r=g.product('tag_twelve_ul','Source12ultagstockremainder',K.MOLECULAR)
@@ -168,6 +201,9 @@ def protocol_graph():
     read_lengths = {'Read 1': 28, 'Index 1 (i7)': 8, 'Read 2': 55}
     g.sequence(library, SequencingPlan(
         acquired_roles=tuple(read_lengths), read_lengths=read_lengths,
+        deposited_reads=(DepositedReadLayout(
+            'SRR13272359', (('Archived block', 55),), 'https://www.ncbi.nlm.nih.gov/sra/SRR13272359',
+        ),),
         limitation='Published Methods report a NextSeq 500 75-cycle kit. The nearby v3.1 '
                    'experiment is a separate snRNA-seq comparison. After sequencing, '
                    'DemuxEM assigns hashtag observations to nuclei and filters ambiguous '
@@ -181,19 +217,67 @@ PAGE_FILE = 'incite-seq.html'
 def render_page():
     from chemdraw import workflow_from_protocol_graph, workflow_panel
     from page import head, info
+    from protocol_views import deposited_read_layouts, render_annotations
+    from protocol_graph import AnnotationSlot
+    from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
+    plan = graph.sequencing['library']
+    start = graph.materials['wta_ten_ul']
+    workflow = Workflow(MolecularState('Selected whole-transcriptome cDNA', tuple(start.state.rows())),
+                        track_graph=False)
+    for key, action, note in (
+        ('gex_tailed', 'Fragment, repair and dA-tail the WTA cDNA',
+         'The representative duplex shows the two 3′ dA overhangs from the guide route.'),
+        ('gex_ligated', 'Attach the GEX adapters',
+         'The end regions remain attached to the same transcript-derived interval. Exact junction bases remain open.'),
+        ('gex_index_clean_kept', 'Amplify and index the retained GEX fragments',
+         'The manufacturer reference traces the nucleus barcode, UMI and sample-index positions. '
+         'The study-selected member remains open.'),
+    ):
+        output = graph.materials[key]
+        workflow.react(action, output.state.rows(), name=output.label, note=note)
     return '\n'.join((
         head('inCITE-seq'), '<main class="wrap"><h1>inCITE-seq</h1>',
-        info('Private preview of the HeLa sequencing branch. The two BioLegend hashtag '
-             'regions are known. Their treatment assignments, complete oligo orders '
-             'and occupied library contacts remain open.'),
-        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        '<p><a href="01_incite-seq.html">Research notes</a></p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        '<p>For the pooled HeLa experiment, transcript-derived reads profile nuclear RNA. '
+        'Antibody-derived tags report p65 and nucleus hashtags support treatment demultiplexing. '
+        'All three libraries were pooled after their separate preparation.</p>',
+        read_spec_table((
+            read_spec('Read 1', plan.read_lengths['Read 1'],
+                      'GEX reference: 16-base nucleus barcode and 12-base UMI', 'extract'),
+            read_spec('Index 1 (i7)', plan.read_lengths['Index 1 (i7)'],
+                      'Sample index. The selected index assignments remain open.', 'demultiplex'),
+            read_spec('Read 2', plan.read_lengths['Read 2'],
+                      'Transcript-derived sequence for GEX. Exact tag read positions remain open.', 'include'),
+        ), 'The published NextSeq schedule is 28/8/55. The matched HeLa archive preserves one '
+           'fixed 55-base block.'),
+        '<h2>From the selected cDNA fraction to the gene-expression library</h2>',
+        workflow_panel(workflow),
+        '<details><summary>Full gene-expression production route</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'gex_pool_input_chosen')), '</details>',
+        '<details><summary>Separate hashtag and antibody-tag library preparations</summary>',
+        *(workflow_panel(workflow_from_protocol_graph(graph, terminal))
+          for terminal in ('hto_pool_input_chosen', 'adt_pool_input_chosen')),
+        '</details>',
+        '<details><summary>Pooled loading, archive evidence and conditional contacts</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'library', stop_steps={'pool_libraries'})),
+        deposited_read_layouts(plan), info(plan.limitation),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        '</details>',
         '</main>',
     ))
 
 
 def selftest():
     from checks import Check
-    c=Check();g=protocol_graph();c('ActualGEX10of40input',g.steps['gex_library'].inputs[0].material,'wta_ten_ul');c('WTA30ulremainder','wta_thirty_ul'in g.terminals,True);c('Tag12ulremainder','tag_twelve_ul'in g.terminals,True);c('Two6ultagaliquots',len(g.steps['tag_aliquots'].outputs),3);c('HTOusesitsownaliquot',g.steps['hto_index_pcr'].inputs[0].material,'hto_six_ul');c('ADTusesitsownaliquot',g.steps['adt_index_pcr'].inputs[0].material,'adt_six_ul');c('Sourcebothnuclearpopulationscontribute',len(g.steps['pool_nuclei'].inputs),2);c('Threeactuallibraryclassespooled',len(g.steps['pool_libraries'].inputs),3);c('Sequencingstockremaindersretained',all(n+'_pool_input_remainder'in g.terminals for n in ('gex','hto','adt')),True);c('NoFACSselectionborrowed',all(s.kind!=S.SELECTION for s in g.steps.values()),True);c('KnownBSAinstocknotjustcondition',g.materials['block_stock'].kind,K.MOLECULAR);c('Privatepartialgraph',bool(g.publication_problems()),True);c.report()
+    c=Check();g=protocol_graph();c('ActualGEX10of40input',g.steps['gex_library'].inputs[0].material,'wta_ten_ul');c('WTA30ulremainder','wta_thirty_ul'in g.terminals,True);c('Tag12ulremainder','tag_twelve_ul'in g.terminals,True);c('Two6ultagaliquots',len(g.steps['tag_aliquots'].outputs),3);c('HTOusesitsownaliquot',g.steps['hto_index_pcr'].inputs[0].material,'hto_six_ul');c('ADTusesitsownaliquot',g.steps['adt_index_pcr'].inputs[0].material,'adt_six_ul');c('Sourcebothnuclearpopulationscontribute',len(g.steps['pool_nuclei'].inputs),2);c('Threeactuallibraryclassespooled',len(g.steps['pool_libraries'].inputs),3);c('Sequencingstockremaindersretained',all(n+'_pool_input_remainder'in g.terminals for n in ('gex','hto','adt')),True);c('NoFACSselectionborrowed',all(s.kind!=S.SELECTION for s in g.steps.values()),True);c('KnownBSAinstocknotjustcondition',g.materials['block_stock'].kind,K.MOLECULAR);c('Privatepartialgraph',bool(g.publication_problems()),True)
+    original = g.materials['wta_ten_ul'].state.strands['top'].segs[0]
+    c('GEX comparator preserves the same transcript interval through ligation and indexing',
+      all(original in g.materials[key].state.strands['top'].segs
+          for key in ('gex_tailed', 'gex_ligated', 'gex_indexed', 'gex_pool_input_chosen')), True)
+    c('The archive block is distinct from the paper cycle schedule',
+      g.sequencing['library'].deposited_reads[0].reads, (('Archived block', 55),))
+    c.report()
 if __name__=='__main__':selftest()

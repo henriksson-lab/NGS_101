@@ -92,6 +92,20 @@
       ],
       "verification": "all 12 checks passed; no private renderer; publication graph blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "15360",
+      "reviewer": "checkpoint_15360_analytical_reader",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected HeLa GEX molecule, tag arms and reported-versus-archived read layout.",
+      "locations": "Associated PMC8532076 text lines 199–209 and 215–217, previously checked published Methods corroboration; CG000183 Rev A Step 4 p. 45 text 4297–4329; matched HeLa archive GSM4979850/SRX9702456/SRR13272359.",
+      "findings": "The retained transcript-derived duplex stays visible through dA tailing, adapter attachment and the guide-compatible indexed GEX product. The open readout explains transcript, p65 and nucleus-hashtag outputs and distinguishes the published 28/8/55 cycle recipe from the 55-base deposited block.",
+      "deferred": [
+        "Exact study guide revision, sealed native adapter lengths and contacts, study-specific HTO/ADT oligo orders and sample/index assignments remain open. No raw reads sampled."
+      ],
+      "oligo_scraper": "Cached defining-bundle scraper rerun. Checked source orders and analytical roles against the stated originals.",
+      "verification": "14 native checks, direct private build with three visible reactions, source schema, source guard, visible sequence and zero pairing findings."
     }
   ],
   "pass_1": null,

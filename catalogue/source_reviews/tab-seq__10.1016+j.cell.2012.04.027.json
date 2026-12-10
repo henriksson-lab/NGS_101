@@ -310,6 +310,20 @@
       ],
       "verification": "Graph returns no publication diagnostic. The rebuilt private page fails the visible reaction sequence gate. Scoped source-review schema, build, and suite checked. Publication hold retained.",
       "oligo_scraper": "Scanned the defining source bundle. No public sequencing reads sampled."
+    },
+    {
+      "round": "15360",
+      "reviewer": "checkpoint_15360_dna_source_review",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Human H1 cytosine state at each modification and sequencing step",
+      "locations": "Defining PMC3589129 Experimental Procedures and Quantifying %5hmCG and %5mCG JATS lines 144–152, Results lines 108–115; NCBI SRA SRX131673 run read statistics for H1 GSM882246, checked against existing ENA application-read starts.",
+      "findings": "Align each base-conversion path to all five stages, including unchanged states. 5mC stays through glucosylation before becoming 5caC, and physical uracil and 5gmC remain at conversion before copying as T or C. Expose the paired H1 readout and fixed 50-base mates in both exact runs.",
+      "deferred": [
+        "Original Cell supplements, Rev. A methylated adapter orders and native PCR or index placement remain open. The native CpG example contributes two consecutive known bases. Additional base identities and the separate Rev. B vendor reference do not establish native visible sequence. No reads sampled."
+      ],
+      "verification": "13 native checks, private build, structured readout and zero pairing findings. Visible native sequence gate correctly fails pending a supported three-base interval. One source obligation remains.",
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence was checked against the selected originals."
     }
   ],
   "checkpoint_5580_scope": "Corrected a false linked-source requirement. Historical guide and defining Cell supplements remain unresolved."

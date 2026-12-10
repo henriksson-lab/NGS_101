@@ -112,3 +112,15 @@ methods were therefore unavailable for comparison. No reads were sampled.
 [German et al. advance-online Methods](https://www.academia.edu/13772754/Global_identification_of_microRNA_target_RNA_pairs_by_parallel_analysis_of_RNA_ends) ·
 [German et al. 2009](https://doi.org/10.1038/nprot.2009.8) ·
 [Li et al. 2019](https://doi.org/10.1186/s13007-019-0524-7)
+
+## Retained tag and distal MmeI product
+
+The regional short-PCR duplex supplies both MmeI daughters. Its selected
+20-base tag retains a two-base 3′ tip and the distal daughter carries the
+complementary 3′ tip on the opposite strand. Gel recovery selects the tag
+for adapter ligation. The final PCR view follows that gel-selected
+adapter-bearing tag through to sequencing. The initial forward short-PCR
+primer has a full conditional contact on the first-strand copy of the
+RNA adapter. Native final primer occupancy remains open.
+[Published article and supplement](https://doi.org/10.1038/nbt1417) ·
+[MmeI cleavage geometry](https://doi.org/10.1093/nar/gkn711)

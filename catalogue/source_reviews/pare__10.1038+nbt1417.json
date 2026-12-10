@@ -236,6 +236,20 @@
       ],
       "oligo_scraper": "Mandatory defining-bundle scraper ran, yielding 200 candidates from the original supplement text; biological signatures are not all reaction oligos.",
       "verification": "9 native checks, direct build, visible sequence and pairing passed. The literal source guard cannot compare the five previously modeled 2008 adapter and primer strands using the local supplement-only bundle. The one historical source hold remains."
+    },
+    {
+      "round": "15360",
+      "reviewer": "checkpoint_15360_source_reader",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Native wild-type Arabidopsis tag continuity from the first short-PCR contact through MmeI cleavage and final selection.",
+      "locations": "Published Supplementary Figures 1 and 2, especially the digest and tag. Morgan et al. 2008 introduction and native MmeI cleavage register. Original GEO GSM280226 sample description and instrument fields.",
+      "oligo_scraper": "A mandatory source bundle pass found 200 sequence candidates. The chosen SBS tag was checked in the published supplement. Table signatures are outside the primer-order evidence.",
+      "findings": "The original supplement identifies a representative 20-base tag. The modeled pre-cleavage duplex supplies both complementary MmeI overhangs, and only the gel-selected tag enters adapter ligation. The first copied RNA adapter supports a full conditional forward short-PCR contact on the actual first-strand view. GEO confirms the Genome Analyzer and processed-only tag counts in GSM280226.",
+      "deferred": [
+        "Exact 2008 final PCR primer stocks, native occupied contacts and sequencing mask. The defining final-version Methods remain inaccessible and GSM280226 has no matched raw reads."
+      ],
+      "verification": "Twelve native checks, six open molecular reactions, structured readout, visible sequence and zero pairing findings. One source hold remains. Five previously declared oligo orders still lack their cached original, so the local source-text guard fails those five comparisons."
     }
   ]
 }

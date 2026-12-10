@@ -166,6 +166,20 @@
       "deferred": [
         "No positive source evidence identifies all native adapter contacts, historical guide revision and selected sample index. Barcode-library holds remain independent."
       ]
+    },
+    {
+      "round": "15360",
+      "reviewer": "checkpoint_15360_analytical_reader",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Separate endogenous kit handoff and original CMO sample-tag archive.",
+      "locations": "Defining Methods Barcode library pre-processing PMC6837808 line 262; published Supplementary Information MOESM1 pp. 33–35 and step 39; GSE129578 selected barcode sample GSM3716623/SRX5676308/SRR8890635.",
+      "findings": "The same cDNA interval persists through the endogenous ligation and indexing views, with adapter/end identities left open. The CMO barcode sample has 26 and 10 archived bases. The v2 UMI interval in the linked script fits the first block; the Methods assign it to Read 2. The selected GEO record names Rev C for its transcriptome comparison, distinct from the historical Rev D guide reference in the graph.",
+      "deferred": [
+        "Exact native kit and study code applicability, endogenous adapter and PCR contacts, index assignment, actual mask and any trimming remain open. No raw reads sampled."
+      ],
+      "oligo_scraper": "Cached defining-bundle scraper rerun. Checked source orders and analytical roles against the stated originals.",
+      "verification": "17 native checks, direct private build with seven visible reactions, source schema, source guard, visible sequence and zero pairing findings."
     }
   ],
   "linked_information": {
