@@ -76,6 +76,20 @@
       ],
       "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
       "verification": "9 focused checks pass; graph remains blocked and no repository-local renderer exists"
+    },
+    {
+      "round": "15520",
+      "reviewer": "checkpoint_15520_dna_source_review",
+      "date": "2026-12-10",
+      "scope": "Native Arabidopsis DNA affinity fraction and the corrected Adaptor B-dependent PCR contact.",
+      "documents": 3,
+      "locations": "Associated PMC4907330 Experimental Procedures 148–152 and Accession Numbers 174; DOI-matched published Cell correction p. 1598, Adaptor B and TruSeq index primer orders; article-linked GEO GSE60143 series metadata confirms separate DAP and ChIP subseries.",
+      "findings": "An inferred selected genomic strand attaches Adaptor B through the corrected 5′ phosphate. The strand and genomic interval carry through capture and elution. The index primer is verified on that same eluted state, and the computed first copy keeps the insert interval and six-base sample index. The structured readout describes the reported HiSeq 2500 100-base single-end acquisition.",
+      "deferred": [
+        "Opposite adapter and native ligation occupancy, exact complementary PCR and acquisition geometry; linked Supplemental Experimental Procedures remain open. GSE60141 is the primary DAP subseries within GSE60143. Source condition and instrument must be matched before read analysis. Reads were not sampled."
+      ],
+      "verification": "10 native checks, direct private build, readout before four open reactions, visible fixed sequence, eight graph findings and zero pairing findings.",
+      "oligo_scraper": "Cached bundle scanned and matched source pointers checked in the selected original."
     }
   ],
   "linked_information": {

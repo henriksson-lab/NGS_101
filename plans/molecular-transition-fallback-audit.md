@@ -9258,7 +9258,7 @@ roles with fixed lengths of 35 and 25 bases. Term-seq, TSA-seq and H4S47C
 still lack qualifying native sequence in a visible reaction. All ten
 entries retain their publication holds.
 
-### Next batch follow the selected insert into both library ends
+### Checkpoint 15520 follow the selected insert into both library ends
 
 Review the PCR and ligation fallbacks in Bind-n-Seq, Stapleton synthetic long
 reads, DAP-seq, LISH-seq, Halo-seq, Gel-seq, Ribo-ITP, LASER-Seq, MapR and
@@ -9267,3 +9267,21 @@ whether a native primer, barcode or insert interval can be retained across the
 reaction and followed into the corresponding read. Where a protocol has
 multiple preparation paths, check the selected branch against the defining
 method before using a commercial comparator or an archive record.
+
+The [round ledger](../catalogue/curation_rounds/2026-12-10-first-reading-15520.tsv)
+records ten private repairs. SMM-seq now follows the six-base hairpin
+UMI into the selected amplified insert, and DAP-seq checks an index-primer
+contact on the modeled native eluate. The public K562 Ribo-ITP experiment
+contains separate fixed 101-base and 60-base runs. The MapR and Halo-seq
+routes still lack qualifying native sequence in a visible reaction.
+All ten entries retain publication holds.
+
+### Next batch verify which identifiers survive selection
+
+Review Nested Patch PCR, Photoselective sequencing, TOP-seq, time-ChIP,
+TAm-Seq, TAmC-Seq, PRIM-seq, HybriSeq, MAESTRO and LABS. For each selected
+route, follow the target or tagged molecule into the next reaction and
+check which adapters or identifiers survive selection. Separate original
+target features from copied tags and sample indexes. Retain a named
+source hold when a historical kit or cited method is needed to assign
+the native sequence.

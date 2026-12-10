@@ -105,6 +105,20 @@
       "deferred": [
         "Occupied preamplification primer sites remain open, as do exact index acquisition and specimen instrument assignment."
       ]
+    },
+    {
+      "round": "15520",
+      "reviewer": "checkpoint_15520_rna_reader",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Human FFPE tonsil hRPS19_2 reporter and downstream Illumina library.",
+      "locations": "Published PMC5737328 Methods, LISH on Plus slides, End point PCR and Illumina sequencing, lines 88–108. Original supplementary document Figure 4 and Additional Tables S1 and S3.",
+      "oligo_scraper": "Searched the cached defining source bundle before reviewing the relevant original sections.",
+      "findings": "Moves the 50-cycle reporter readout ahead of four molecular reactions. Carries the ligated probe arms and internal RNA residues into the released reporter. Shows the indexed duplex only as a conditional full DNA copy. Its 40-base reporter lies between two source-derived 8-base sample-index windows. The published OF sequence equals the right probe tail and leaves the first copying contact unresolved.",
+      "deferred": [
+        "Outside primer orientation and founding copy; native library geometry, the exact specimen-linked platform and index acquisition; earlier cited probe design reference 11. No suitable archive identity was established for the selected tonsil preparation in this pass. No reads were sampled."
+      ],
+      "verification": "18 native checks, direct private build, one authoritative graph finding, visible fixed sequence and zero pairing findings."
     }
   ],
   "linked_information": {

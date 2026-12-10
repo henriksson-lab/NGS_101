@@ -187,6 +187,20 @@
       ],
       "oligo_scraper": "Ran the cached source-bundle locator and verified the cited source sections.",
       "verification": "24 self-tests, private page build, pairing lint and scoped source validation."
+    },
+    {
+      "round": "15520",
+      "reviewer": "checkpoint_15520_dna_source_review",
+      "date": "2026-12-10",
+      "scope": "Human HCT 116 and C3A cDNA route from reverse transcription to the main library, with the paired-barcode tube shown separately.",
+      "documents": 3,
+      "locations": "Published PMC4720449 Results human transcript experiment; Methods Library preparation, Two-tube barcode pairing, cDNA handoff and Assembly of synthetic long reads; S2 Figure caption. Original S13 Table selected Oligos 2–6 and 12–13. Original S1 Note source variants and two-tube workflow.",
+      "findings": "Retains the copied Oligo 13 barcode and its adjacent S13 priming tract through selected DNA fragmentation and recovery, then verifies the Oligo 6 contact on the actual washed adapted strand. Its computed first copy preserves the barcode. The structured readout explains transcript assembly and the separately indexed pairing fraction. Unpaired plant examples are not assigned a two-tube route.",
+      "deferred": [
+        "Exact native USER cut and circular junction positions, paired-library founding geometry, full native duplex and run cycle/index assignments. Match the article-listed SRA projects to the human HCT116 and HepG2 samples in the author repository once linked procedural sources are reviewed. Reads were not sampled."
+      ],
+      "verification": "25 native checks, direct private build, readout before seven open reactions, visible fixed sequence, one graph finding and zero pairing findings.",
+      "oligo_scraper": "Cached bundle scanned and matched source pointers checked in the selected original."
     }
   ],
   "linked_information": {

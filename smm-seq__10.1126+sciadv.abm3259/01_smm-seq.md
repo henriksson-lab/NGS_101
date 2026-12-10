@@ -58,4 +58,6 @@ NovaSeq paired-end 150-base acquisition.
 
 ## Selected SMM-seq preparation and readout
 
-The published Methods distinguish the pulse-RCA library and the undiluted conventional comparison. The pulse-RCA graph now accounts separately for the reported primer, polymerase, dNTP mix, solution components and cycle program. The selected full dumbbell and native indexing PCR remain unresolved. The normal human hepatocyte deposit DS2_L11 (SRX11966074/SRR15669412) confirms paired NovaSeq 6000 and a mean of 300 archived bases per spot. The archive mean cannot assign per-mate cycles or an index mask. [ENA experiment](https://www.ebi.ac.uk/ena/browser/view/SRX11966074) · [NCBI run](https://www.ncbi.nlm.nih.gov/sra/SRR15669412)
+The published Methods distinguish the pulse-RCA library and the undiluted conventional comparison. The pulse-RCA graph accounts separately for the primer, polymerase, dNTP mix, solution components and cycle program. The inferred selected duplex keeps a copied hairpin UMI and its adjacent genomic interval from the same RCA product. Exact dumbbell seals, occupied PCR primer sites and sample-index oligo orders remain open.
+
+The normal human hepatocyte deposit DS2_L11 (SRX11966074/SRR15669412) confirms NovaSeq 6000 and two fixed 150-base archived reads. The analysis uses UMI families to compare evidence across original strands. The positions of the UMI bases in the reads and the instrument index acquisition remain open. [ENA experiment](https://www.ebi.ac.uk/ena/browser/view/SRX11966074) · [NCBI run](https://www.ncbi.nlm.nih.gov/sra/SRR15669412)

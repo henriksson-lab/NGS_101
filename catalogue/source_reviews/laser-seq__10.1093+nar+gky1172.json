@@ -162,6 +162,21 @@
   "conclusion": "Source-qualified notes and incomplete protocol-local graph only. Ordinary deferred reading; no accepted absence claim or full-publication promotion.",
   "bounded_checks": [
     {
+      "round": "15520",
+      "reviewer": "checkpoint_15520_mixed_source_review",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Human K562 LASER-MaP preparation from size-selected RNA to the one-minute matched sequencing run.",
+      "locations": "Published PMC6326810 JATS in vivo K562 and library preparation Methods lines 64 and 76; official GEO GSM3108543 sample title, instrument and experiment link; original SRX3988466 XML, selected SRR7057440 read statistics. Prior original Table S1 ordering evidence reused.",
+      "findings": "The PCR mixture distinguishes the original spacer-bearing circle from the conditional two-primer duplex. The latter remains visible in the selected gel fraction and sequencing handoff. The structured readout gives the fixed 50-base HiSeq 2500 mate recorded in the matched archive. Directly supported graph inputs and operations were accounted for against the paper.",
+      "deferred": [
+        "Native circle-to-PCR occupancy, actual amplification boundaries and unnamed PCR supplies, plus relevant synthesis and exact Direct-Zol revision dependencies.",
+        "Actual run sequencing-primer register and index acquisition. No raw reads were sampled."
+      ],
+      "verification": "20 native checks, private build, structured readout before 6 open reactions, visible fixed sequence, 3 graph findings and zero pairing findings.",
+      "oligo_scraper": "Cached defining bundle scanned. Relevant sequence hits were checked against existing original source records."
+    },
+    {
       "round": "post-7240",
       "reviewer": "checkpoint_7240_source_reader",
       "date": "2026-12-06",

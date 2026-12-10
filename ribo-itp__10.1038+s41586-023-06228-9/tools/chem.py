@@ -3,8 +3,10 @@ from dataclasses import dataclass
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene, Segment, revcomp, feature
-from protocol_graph import Highlight,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from chemdraw import MolecularState, Scene, Segment, Workflow, feature, revcomp
+from protocol_graph import (DepositedReadLayout, Disposition, Highlight, InputRole as R,
+                            MaterialKind as K, ProtocolGraph, SequencingPlan, SourceItem,
+                            StepKind as S, Terminal)
 from pcr import PCRGeometry
 
 def scene(name,text):
@@ -89,11 +91,25 @@ def converted_footprint():
     return sc
 
 
-def amplified_footprint(template):
+def amplified_footprint(template, *, show_read_regions=False):
     converted = template.strands['first cDNA']
-    sc = Scene.duplex(converted.segs, label='INFERRED — duplex carrying the selected footprint copy')
+    regions = converted.segs
+    if show_read_regions:
+        # The guide's Read 1 direction is opposite to the first-copy orientation.
+        regions = [*regions[:-1],
+                   Segment('Complement of the four RT-derived read bases', 'N' * 4,
+                           placeholder=True, inferred=True),
+                   Segment('Complement of the 12-base read UMI', 'N' * 12,
+                           placeholder=True, inferred=True,
+                           feature=feature('riboitp.umi', 'umi', 'unknown')),
+                   Segment('Unassigned Read 1-side flank', 'XXXX',
+                           placeholder=True, inferred=True)]
+    sc = Scene.duplex(regions, label='INFERRED — duplex carrying the selected footprint copy')
     sc.note('top', 'The poly(A)-derived interval and footprint remain together. '
-                   'Primer, UMI and index boundaries in the full amplified ends remain open.')
+                   'Native primer contacts and exact index boundaries remain open.')
+    if show_read_regions:
+        sc.note('bottom', 'In the later guide, Read 1 enters from the UMI end, then crosses '
+                          'the RT-derived bases, the footprint and the tail.')
     return sc
 
 
@@ -260,7 +276,8 @@ def graph_for_mode(mode='single_cell_mnase'):
     cycles = g.input('pcr_cycle_count', 'Source 17 PCR cycles', K.CONDITION,
                      source=library_source)
     x = g.product('pcr_product', 'Amplified DNA and unseparated reaction companions',
-                  K.MOLECULAR, state=amplified_footprint(adjusted.state))
+                  K.MOLECULAR, state=amplified_footprint(adjusted.state,
+                                                       show_read_regions=selected_human_mnase))
     g.react('pcr', 'Amplify the selected cDNA aliquot for 17 cycles',
             S.PCR, ((adjusted, R.TEMPLATE), (forward, R.STRUCTURAL),
                     (reverse, R.STRUCTURAL), (polymerase, R.CATALYST),
@@ -356,7 +373,7 @@ def graph_for_mode(mode='single_cell_mnase'):
     sequencing_source = 'Published Ribo-ITP Methods, library preparation, PMC10307641'
     platform = 'Illumina HiSeq 2500' if selected_human_mnase else 'Illumina NovaSeq 6000'
     if selected_human_mnase:
-        sequencing_source = human_mnase_source + '; matched NCBI RunInfo for SRX20001809'
+        sequencing_source = human_mnase_source + '; matched original SRA XML for SRX20001809'
     device = g.input('sequencing_platform', platform, K.CONDITION, source=sequencing_source)
     x = g.product('sequencing_submission', 'Size-selected Ribo-ITP library submitted for sequencing',
                   K.LIBRARY, state=selected.state, source=sequencing_source)
@@ -371,10 +388,12 @@ def graph_for_mode(mode='single_cell_mnase'):
     if selected_human_mnase:
         g.sequence(x, SequencingPlan(
             acquired_roles=('Read 1',), read_uses={'Read 1': 'extract_then_include'},
-            limitation=limitation+' RunInfo for the exact GSM7182544 link SRX20001809 lists '
-                       'SRR24205228 as single-end on HiSeq 2500, with 101 mean bases per deposited '
-                       'spot. The article names NovaSeq 6000 at study scope. A deposited application '
-                       'read does not supply instrument cycles or index acquisition.'))
+            deposited_reads=tuple(DepositedReadLayout(run, (('Read 1', length),),
+                                   'https://www.ncbi.nlm.nih.gov/sra/' + run)
+                                  for run, length in (('SRR24205228', 101), ('SRR24205229', 60))),
+            limitation=limitation+' The two matched HiSeq 2500 runs for GSM7182544 contain fixed '
+                       '101-base and 60-base Read 1 sequences respectively. The article names '
+                       'NovaSeq 6000 at study scope. Instrument cycles and index acquisition remain open.'))
     elif mode == '100_cell_mnase':
         g.sequence(x, SequencingPlan(
             acquired_roles=('Read 1',), read_uses={'Read 1': 'extract_then_include'},
@@ -393,6 +412,8 @@ def graph_for_mode(mode='single_cell_mnase'):
 
 def protocol_graph():return graph_for_mode()
 def selftest():
+    from xml.etree import ElementTree
+
     from checks import Check,Source,have
     from storage import sources_root
     c=Check();marker=BlockedMarkerDNA(MARKERS[0][1]);r=SelectedRPF('ACGU')
@@ -430,9 +451,23 @@ def selftest():
       (g.sequencing['sequencing_submission'].acquired_roles,
        g.sequencing['sequencing_submission'].read_lengths),
       (('Read 1',), {}))
-    c('PCR retains the selected first-copy intervals',
-      g.materials['pcr_product'].state.strands['top'].segs,
-      g.materials['cdna_for_pcr'].state.strands['first cDNA'].segs)
+    archive = Source(p.path.parent / 'sra-SRR24205228-full.xml',
+                     'Original SRA XML for the GSM7182544 experiment')
+    if have(c, archive, label='Original SRA XML for both MNase runs'):
+        records = ElementTree.parse(archive.path).findall('.//RUN')
+        c('Both matched runs have one fixed archived read',
+          {run.attrib['accession']: [(int(read.attrib['average']), float(read.attrib['stdev']))
+                                    for read in run.findall('Statistics/Read')]
+           for run in records},
+          {layout.accession: [(length, 0) for _, length in layout.reads]
+           for layout in g.sequencing['sequencing_submission'].deposited_reads})
+    c('PCR retains the selected first-copy tail and footprint intervals',
+      tuple(g.materials['pcr_product'].state.strands['top'].segs[:3]),
+      tuple(g.materials['cdna_for_pcr'].state.strands['first cDNA'].segs[:3]))
+    library = g.materials['pcr_product'].state.strands['bottom']
+    c('Guide-compatible Read 1 orientation puts the twelve-base UMI before the four RT bases',
+      (library.segs[1].feature.role, len(library.segs[1].top), len(library.segs[2].top)),
+      ('umi', 12, 4))
     c('RT catalyst is produced from actual supply inventory',g.producer_of('rt_catalyst').id,'rt_inventory')
     c('RT consumes supplied nucleotide class','rt_nts' in tuple(z.material for z in g.steps['rt'].inputs),True)
     c('PCR consumes supplied polymerase and nucleotides',{'pcr_polymerase','pcr_nts'} <= {z.material for z in g.steps['pcr'].inputs},True)
@@ -447,35 +482,52 @@ PAGE_FILE = 'ribo-itp.html'
 
 def render_page():
     from chemdraw import workflow_from_protocol_graph, workflow_panel
-    from page import head, info, table
-    from protocol_views import sequencing_limitation
+    from page import head, info
+    from protocol_views import deposited_read_layouts, sequencing_limitation
+    from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
     endpoint = 'sequencing_submission'
+    plan = graph.sequencing[endpoint]
+    workflow = Workflow(MolecularState('Recovered selected RNA footprint',
+                                       tuple(graph.materials['dephosphorylate_product'].state.rows())),
+                        track_graph=False)
+    for product, label, note in (
+        ('poly_a_product', 'Add a poly(A) tail to the footprint',
+         'End repair provides a 3′ hydroxyl for tailing.'),
+        ('cdna_mix', 'Copy the footprint and template-switch',
+         'The inferred dT contact is anchored in the added poly(A) tail.'),
+        ('pcr_product', 'Amplify the selected cDNA aliquot',
+         'The footprint and the tail-derived interval remain together. Figure 3 of the later kit '
+         'guide places the UMI and RT-derived bases upstream of the footprint in Read 1.'),
+        ('sequencing_submission', 'Recover the size-selected library',
+         'The submitted replicate used the unique dual-index module and the 183–217 bp size window.'),
+    ):
+        state = graph.materials[product].state
+        workflow.react(label, state.rows() if isinstance(state, Scene) else state, note=note)
     return "\n".join((
         head('Ribo-ITP'), '<main class="wrap"><h1>Ribo-ITP</h1>',
         '<p><a href="01_chem.html">Research notes</a></p>',
         '<h2>Sequencing readout</h2>',
-        table(('Interval in Read 1', 'Use in the published analysis'), (
-            ('Bases 1–12', 'Extract the UMI.'),
-            ('Bases 13–16', 'Discard four bases introduced during reverse transcription.'),
-            ('Footprint followed by tail and 3′ sequence',
-             'Trim using <code>AAAAAAAAAACAAAAAAAAAA</code>, then retain 29–35 nt footprints.'),
-        )),
-        sequencing_limitation(graph.sequencing[endpoint]),
-        info('The later D-Plex v2 UDI schematic places Read 1 inward from the P5 side, '
-             'through UMI, template-switch motif, footprint and tail. The study’s exact '
-             'primer contacts remain open.'),
-        info('Selected single-cell MNase replicate GSM7182544. The author’s sample submission reports '
-             'D-Plex UDI and a 183–217 bp BluePippin window. Supplementary Table 7 in the main article '
+        read_spec_table((read_spec('Read 1', None,
+                                   'Extract the 12-base UMI, drop the next 4 bases, and retain '
+                                   'the footprint after 3′ trimming.', 'extract_then_include'),),
+                        'The selected K562 replicate has two HiSeq 2500 archive runs with fixed '
+                        '101- and 60-base reads. The study reports NovaSeq 6000 at study scope. '
+                        'The sequencing primer sites and index acquisition remain open.'),
+        '<h2>Convert the recovered footprints into a DNA library</h2>',
+        workflow_panel(workflow),
+        '<details><summary>Read processing, the two runs and source boundaries</summary>',
+        info('The study trims the reported 3′ motif <code>AAAAAAAAAACAAAAAAAAAA</code> and uses '
+             '29–35 nt footprints after processing.'),
+        deposited_read_layouts(plan),
+        sequencing_limitation(plan),
+        info('Supplementary Table 7 in the main article '
              'links to the MOESM9 workbook titled Supplementary Table 5. The model uses '
-             'the fluorescent DNA marker rows from that linked workbook. Full native '
-             'junction occupancy and individual indexes remain open. The Methods identify '
+             'the fluorescent DNA marker rows from that linked workbook. The Methods identify '
              'the buffer workbook MOESM8 as Supplementary Table 6, while the workbook calls '
              'itself Supplementary Table 4. The lysis step uses the workbook’s Ribo-ITP '
-             'working solution row, distinct from its monosome-isolation buffer.'),
-        '<h2>Convert the recovered footprints into a DNA library</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, endpoint, stop_steps={'itp'})),
+             'working solution row, distinct from its monosome-isolation buffer.'), '</details>',
         '<details><summary>Full single-cell preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, endpoint)), '</details>',
         '<details><summary>Analytical profile used for pooling</summary>',

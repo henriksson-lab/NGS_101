@@ -68,6 +68,20 @@
       ],
       "oligo_scraper": "Repeated /tmp/unlinked13-bind-scraper.log in closedpreflight; no unrelated/libraryprimer substitution.",
       "verification": "12focusedchecks/privatebuild/pairing checked bycoordinator; originalsourceitem+unassembledterminalclass preventpromotion."
+    },
+    {
+      "round": "15520",
+      "reviewer": "checkpoint_15520_dna_source_review",
+      "date": "2026-12-10",
+      "scope": "Baseline Zif268 amylose-resin analytical route from the selected 93-mer to a sequencing pool.",
+      "documents": 2,
+      "locations": "Published PMC2794170 Methods, Binding reactions, Output DNA normalization and quantification, Bioinformatics and Sequencing; Experimental design, Discussion and original Fig. 1 PDF page 3. Published supplement page 2 Table S1A rows ATG and CAT.",
+      "findings": "Keeps the ATG condition barcode from the starting molecule through duplex synthesis, capture, elution and production PCR. Shows independent barcoded populations in the final pool. The separate gel route uses its own CAT barcode. The readout separates barcode sorting and flank checks from the 21-base binding target.",
+      "deferred": [
+        "Full 93-mer, exact production primer orders, geometry and run-specific acquisition. The kit and source dependencies remain under review. Original lab read link is documented in the article. Reads were not sampled."
+      ],
+      "verification": "12 native checks, direct private build, structured readout before five open reactions, visible fixed sequence, one graph finding and zero pairing findings.",
+      "oligo_scraper": "Cached bundle scanned and matched source pointers checked in the selected original."
     }
   ],
   "linked_information": {

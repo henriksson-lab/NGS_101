@@ -4,22 +4,25 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 import illumina as il
-from chemdraw import Scene,Construct,Segment,complement_segments,feature,revcomp,workflow_from_protocol_graph,workflow_panel
+from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, complement_segments,
+                      feature, revcomp, workflow_from_protocol_graph, workflow_panel)
 from protocol_model import role
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
 from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from pcr import PCRGeometry, PCRStrandContact, StrandPCRGeometry
 from circular import CircularizationGeometry
-from page import head,info,table
+from page import head
 from protocol_views import sequencing_limitation
+from seqprimers import read_spec, read_spec_table
 PAGE_FILE='chem.html'
 TITLE='Stapleton synthetic long reads — source-specific barcode pairing'
 SOURCE='Published PMC4720449 DOI10.1371/journal.pone.0147229 Methods183–212,S13Table and S1Note;no BAsE/Loop kit recipe inheritance'
 TABLE='journal.pone.0147229_supp_pone.0147229.s030.docx.txt'
 LIMIT=('Private partial model. Complete dU/USER-cut, circle and biotin-bound products and final '
-       'sequencing-primer assembly remain unassembled. The human cDNA branch shows one inferred '
-       'Oligo 2-founded copy from the copied Oligo 13 tract. Single-tube and two-tube routes are '
+       'sequencing-primer assembly remain unassembled. The human cDNA branch retains an '
+       'Oligo 13 barcode region through the inferred Oligo 2 and Oligo 6 copies. '
+       'Single-tube and two-tube routes are '
        'separate source variants. The genomic dT-tail drawing models one inferred 3′ dT on each strand.')
 
 @dataclass(frozen=True)
@@ -74,6 +77,7 @@ RT12_SEQ='CCATTCATTAATGCACATAACTATTCCTGG'+'N'*16+'GATCGTCGGACTGTAGAACTCTGAAC'+'T
 RT12=PhysicalOligo('Oligo12 barcoded oligo-dT',RT12_SEQ,'CCATTCATTAATGCACATAACTATTCCTGG'+'N'*16+'GATCGTCGGACTGTAGAACTCTGAACT30VN')
 TSO13_SEQ='GCGGCCATTCATTAATGCACATAACTATTCCTGT'+'N'*16+'AGATCGGAAGAGCGTCGTGTAGG'+'TGGG'
 TSO13=PhysicalOligo('Oligo13 mixedDNA/rG/rG/LNAG',TSO13_SEQ,'GCGGCCATTCATTAATGCACATAACTATTCCTGT'+'N'*16+'AGATCGGAAGAGCGTCGTGTAGGTrGrG+G',ribo=(len(TSO13_SEQ)-3,len(TSO13_SEQ)-2),lna=(len(TSO13_SEQ)-1,))
+TSO13_READ_SITE = 'AGATCGGAAGAGCGTCGTGTAGG'  # S13 fixed DNA tract after the barcode.
 
 def barcode_adapter(alternate=False):
     return Construct([Segment('unassigned random3 window','N'*3,note='Source N3;not silently assigned a new identifier function'),
@@ -165,7 +169,12 @@ def variant_graph(variant):
     ol2 = g.input('oligo2', 'Physical dU-containing Oligo 2 selected variant', K.OLIGO,
                   state=oligo2_view, chemical_state=oligo2_order)
     if variant.startswith('rna'):
-        rna=g.input('rna','Source mRNA;upstream extraction outside graph',K.MOLECULAR,primary=True)
+        starting_rna = Scene()
+        starting_rna.strand('mRNA', (role('Human transcript'),
+                                    Segment('Poly(A) tail', 'AAAAAA', placeholder=True)),
+                            label='Polyadenylated human mRNA')
+        rna=g.input('rna','Source mRNA;upstream extraction outside graph',K.MOLECULAR,
+                    primary=True,state=starting_rna)
         rt=inp('rt12','Source barcoded oligo-dT Oligo12',K.OLIGO,RT12);tso=inp('tso13','Source mixed-sugar TSO Oligo13',K.OLIGO,TSO13)
         enzyme=inp('rt_reagents','SuperScript II in cited Picelli 2014 RT procedure; exact Stapleton formulation unassigned')
         rna_source = ('Stapleton et al., published mRNA Methods, PMC4720449 line 204; '
@@ -185,11 +194,12 @@ def variant_graph(variant):
                                           (tso,R.STRUCTURAL),(enzyme,R.CATALYST)),
                 (first_rna_copy,carried_tso,carried_rt), source=rna_source)
         switched = Scene()
-        tso_dna, tso_barcode, _ = carried_tso.state.strands['oligo'].segs
+        tso_dna, tso_barcode, tso_tail = carried_tso.state.strands['oligo'].segs
+        tso_site = Segment('Oligo 13 internal sequencing region', tso_tail.top[:len(TSO13_READ_SITE)])
         switched.strand('selected barcoded cDNA', [
             *first_rna_copy.state.strands['first cDNA'].segs,
             role('Switch junction and copied Oligo 13 terminal interval'),
-            *complement_segments((tso_dna, tso_barcode)),
+            *complement_segments((tso_dna, tso_barcode, tso_site)),
         ], label='INFERRED — selected cDNA with both source barcode intervals')
         switched.strand('other products', [role('Original RNA, complementary cDNA and co-present material')],
                         label='Cofractions and exact duplex occupancy unassigned')
@@ -203,8 +213,7 @@ def variant_graph(variant):
         g.declare_reviewed_scope(('rna_prime_and_copy',), rna_source)
 
     else:
-        sample = 'Source plant genomic DNA representative' if variant == 'dna_two_tube' else 'Source genomic DNA'
-        dna=g.input('dna',sample,K.MOLECULAR,primary=True)
+        dna=g.input('dna','Source genomic DNA',K.MOLECULAR,primary=True)
         shear=inp('gtube','Source g-TUBE about10kb',K.CONDITION);x=op('input_shear',dna,'Fragment genomic DNA',S.FRAGMENTATION,((shear,R.CONDITION),))
         repair=inp('input_end_repair','NEBNext End Repair Module')
         x=op('input_repair',x,'End repair',S.END_REPAIR,((repair,R.CATALYST),),state=genomic_end_state())
@@ -309,8 +318,20 @@ def variant_graph(variant):
     user=inp('user','USER enzyme37C30min');x=op('user_digest',x,'Remove dU-containing primer regions with USER;cleavage products remain',S.DIGESTION,((user,R.CATALYST),))
     frag=inp('fragmentase','Source double-stranded DNA fragmentase')
     bsa=inp('fragmentase_bsa','Actual BSA supplied before fragmentase',K.MOLECULAR)
-    fragments = Scene.duplex([Segment('Double-stranded fragment interior', 'N' * 24, placeholder=True)],
-                             label='Selected fragment of the long PCR product')
+    fragment_interior = Segment('Double-stranded fragment interior', 'N' * 24, placeholder=True)
+    if variant == 'rna_two_tube':
+        copies = pooled.state.strands['selected first extension'].segs
+        barcode = next(part for part in copies if part.feature
+                       and part.feature.id == 'stapleton.tso_barcode')
+        site = next(part for part in copies if part.top == TSO13_READ_SITE)
+        # A retained fragment can carry this sequencer region and its adjacent barcode.
+        # The sequence before the barcode and the location of both fragment ends stay open.
+        rna_interval = [Segment('Unresolved interval before the barcode', 'N' * 8, placeholder=True),
+                        barcode, site, fragment_interior]
+        fragments = Scene.duplex(rna_interval, label='INFERRED — fragment retaining the Oligo 13 barcode region')
+    else:
+        rna_interval = None
+        fragments = Scene.duplex([fragment_interior], label='Selected fragment of the long PCR product')
     fragments.note('top', 'Both breakpoints and end structures are unassigned.')
     x=op('random_break',x,'Fragment the USER-treated preparation',S.FRAGMENTATION,
          ((frag,R.CATALYST),(bsa,R.STRUCTURAL)), state=fragments)
@@ -325,8 +346,8 @@ def variant_graph(variant):
     biotin_dctp = inp('biotin_dctp', 'Source biotin-dCTP molecular supply', K.MOLECULAR)
     initial_fill = op('biotin_fill', x, 'Initial biotin-dCTP-only end treatment', S.END_REPAIR,
                       ((fill, R.CATALYST), (biotin_dctp, R.STRUCTURAL)), state=x.state)
-    repaired = Scene.duplex([Segment('Selected paired interior after end fill', 'N' * 24,
-                                     placeholder=True)],
+    repaired = Scene.duplex(rna_interval or [Segment('Selected paired interior after end fill', 'N' * 24,
+                                                     placeholder=True)],
                             label='Duplex after staged fill-in')
     repaired.note('top', 'Biotin-dC incorporation sites and the termini of individual products '
                   'are unassigned.')
@@ -336,21 +357,27 @@ def variant_graph(variant):
     g.declare_reviewed_scope((nick_buffer.id,), 'Published Methods: post-USER fragmentation and end repair')
     x = clean('fill_cleanup', x, '1× AMPure cleanup')
     ligase=inp('circle_ligase','T4DNAligase,1ng/uL,roomtemperature16–48h')
-    x=op('circularize',x,'Source intramolecular dsDNA circularization;heterogeneous products retained',S.CIRCULARIZATION,((ligase,R.CATALYST),),CircularizationGeometry.known('double-strand intramolecular ligation',statement='Published mainMethods specifies T4DNA ligase on preceding end-treated DNA;exact heterogeneous closure coordinates/unreacted molecules remain unassembled.'))
-    t5=inp('t5','T5exonuclease37C60min');x=op('t5_digest',x,'Digest accessible linear DNA;no complete purity assumed',S.DIGESTION,((t5,R.CATALYST),));x=clean('circle_column',x,'Zymo column purification')
-    covaris=inp('covaris','Covaris S2 to approximately 500 bp',K.CONDITION);x=op('circle_shear',x,'Fragment circular preparation',S.FRAGMENTATION,((covaris,R.CONDITION),))
+    circular_region = None
+    recovered_region = None
+    if rna_interval:
+        circular_region = Scene.duplex(rna_interval, label='INFERRED — retained interval within circular DNA')
+        circular_region.note('top', 'The circle closure and biotin positions are outside the verified region.')
+        recovered_region = Scene.duplex(rna_interval, label='INFERRED — sheared fragment carrying the barcode region')
+    x=op('circularize',x,'Source intramolecular dsDNA circularization;heterogeneous products retained',S.CIRCULARIZATION,((ligase,R.CATALYST),),CircularizationGeometry.known('double-strand intramolecular ligation',statement='Published mainMethods specifies T4DNA ligase on preceding end-treated DNA;exact heterogeneous closure coordinates/unreacted molecules remain unassembled.'),state=circular_region)
+    t5=inp('t5','T5exonuclease37C60min');x=op('t5_digest',x,'Digest accessible linear DNA;no complete purity assumed',S.DIGESTION,((t5,R.CATALYST),), state=circular_region);x=clean('circle_column',x,'Zymo column purification')
+    covaris=inp('covaris','Covaris S2 to approximately 500 bp',K.CONDITION);x=op('circle_shear',x,'Fragment circular preparation',S.FRAGMENTATION,((covaris,R.CONDITION),), state=recovered_region)
     bead_stock=inp('streptavidin_stock','Source Dynabeads M-280 streptavidin',K.MOLECULAR)
     beads=clean('streptavidin_prepare',bead_stock,'Prewash Dynabeads in B&W buffer',kind=K.SELECTION)
-    bound=g.product('bound','Retained biotin-DNA/bead complex',K.MOLECULAR);waste=g.product('unbound','UnboundDNA and source wash fractions',K.WASTE)
+    bound=g.product('bound','Retained biotin-DNA/bead complex',K.MOLECULAR,state=x.state);waste=g.product('unbound','UnboundDNA and source wash fractions',K.WASTE)
     g.react('capture','Source streptavidin capture and washes',S.AFFINITY_CAPTURE,((x,R.TEMPLATE),(beads,R.SELECTION)),(bound,waste));g.discard(waste,'Physical magnet/wash separation only;capture efficiency not predicted.')
     if variant.endswith('two_tube'):
-        main=g.product('main_beads','Remaining approximately85% bead-bound fraction',K.MOLECULAR);pair=g.product('pair_beads','Separate approximately15% bead-bound fraction',K.MOLECULAR)
+        main=g.product('main_beads','Remaining approximately85% bead-bound fraction',K.MOLECULAR,state=bound.state);pair=g.product('pair_beads','Separate approximately15% bead-bound fraction',K.MOLECULAR)
         g.react('pair_split','Move15% beads to separate pairing tube',S.SPLIT,((bound,R.TEMPLATE),),(main,pair))
     else:main=bound;pair=None
-    repair=inp('bead_repair_reagents','NEBNextEndRepair20C30min');main=op('bead_repair',main,'Bead-bound end repair',S.END_REPAIR,((repair,R.CATALYST),));main=clean('bead_repair_wash',main,'Magnet-retain beadDNA and wash')
+    repair=inp('bead_repair_reagents','NEBNextEndRepair20C30min');main=op('bead_repair',main,'Bead-bound end repair',S.END_REPAIR,((repair,R.CATALYST),),state=main.state);main=clean('bead_repair_wash',main,'Magnet-retain beadDNA and wash')
     atail=inp('a_tail_reagents','Klenow exo− polymerase')
     datp=inp('a_tail_datp','Source dATP supply for bead-bound DNA',K.MOLECULAR)
-    insert = Construct([Segment('Unassigned bead-bound duplex interval', 'XXXXXXXX', placeholder=True)])
+    insert = Construct(rna_interval or [Segment('Unassigned bead-bound duplex interval', 'XXXXXXXX', placeholder=True)])
     tailed = dA_tailed_scene(EndPreparedDuplex(insert, five_prime_phosphate=False),
                              label='Selected dA-tailed bead-bound DNA')
     main = op('a_tail', main, 'Bead-bound dA tailing', S.TAILING,
@@ -380,7 +407,7 @@ def variant_graph(variant):
                   'The complete sealed products remain unresolved.',
     )
     adapted_end = None
-    if variant == 'dna_two_tube':
+    if variant == 'dna_two_tube' or rna_interval:
         adapted_end = Scene()
         adapter_arm = Segment('Oligo 4 5′-phosphorylated arm', OL4.sequence, inferred=True)
         recipient = main.state.strands['top'].segs
@@ -394,7 +421,9 @@ def variant_graph(variant):
                   geometry=geometry, state=adapted_end)
     main = clean('main_ligation_wash', main, 'Magnet-retain bead DNA and wash')
     five=inp('oligo5','Source mainPCRindex primer;index6 not assigned',K.OLIGO,state=index_primer())
-    six=inp('oligo6','Source Oligo6 with terminalPS bond',K.OLIGO,state=OL6)
+    six_order = Construct([Segment('Oligo 6 order', OL6.sequence)], name=OL6.name)
+    six = g.input('oligo6', 'Source Oligo 6 with terminal PS bond', K.OLIGO,
+                  state=OL6.as_scene(), chemical_state=six_order)
     primers=(five,six)
     if variant.endswith('single_tube'):
         ten=inp('oligo10','Additional source single-tube pairing primerOligo10',K.OLIGO,state=OL10);primers+=(ten,)
@@ -403,7 +432,17 @@ def variant_graph(variant):
         label='Selected main library duplex',
     )
     primer_geometry = None
-    if adapted_end is not None:
+    if rna_interval:
+        primer_geometry = StrandPCRGeometry(
+            main.state,
+            (PCRStrandContact('Oligo 4-bearing strand', six.id, six_order, len(TSO13_READ_SITE)),),
+            'INFERRED — Oligo 6 contacts the internal Oligo 13 tract and copies toward the '
+            'adjacent molecule barcode. The complete reciprocal PCR product remains open.',
+        )
+        founder, = primer_geometry.bindings()
+        indexed_duplex.strand('selected first extension', founder.product().segments,
+                              label='INFERRED — Oligo 6-founded copy retaining the Oligo 13 barcode')
+    elif adapted_end is not None:
         primer_geometry = StrandPCRGeometry(
             main.state, (PCRStrandContact('Oligo 4-bearing strand', five.id, five.state,
                                           len(OL4.sequence)),),
@@ -538,22 +577,47 @@ def protocol_graph():return variant_graph('dna_two_tube')
 
 def render_page():
     rna = variant_graph('rna_two_tube')
+    start = rna.materials['rna']
+    workflow = Workflow(MolecularState('Human mRNA', tuple(start.state.rows())), track_graph=False)
+    for key, action, note in (
+        ('rna_first_copy', 'Copy human mRNA from the barcoded oligo-dT primer',
+         'Oligo 12 contributes a 16-base molecule barcode to the first strand.'),
+        ('rna_front_product', 'Copy the second barcode during template switching',
+         'Oligo 13 contributes its barcode and an internal priming region at the other end.'),
+        ('long_pcr_product', 'Amplify the cDNA from its primer-derived ends',
+         'The inferred Oligo 2-founded copy retains both original barcode intervals.'),
+        ('circularize_product', 'Circularize the end-treated DNA',
+         'One selected interval retains the Oligo 13 barcode and its adjacent internal priming site. '
+         'Exact fragmentation and closure positions remain open.'),
+        ('bound', 'Retain the tagged fragment after shearing',
+         'Streptavidin captures fragments with biotin introduced during end repair.'),
+        ('main_ligation_product', 'Attach an asymmetric adapter to the main-library fraction',
+         'The selected adapted strand still carries the internal Oligo 13 region.'),
+        ('main_loading', 'Copy the retained barcode into the main sequencing library',
+         'Oligo 6 primes from the internal region. The separately indexed pairing library follows its own route.'),
+    ):
+        output = rna.materials[key]
+        workflow.react(action, output.state.rows(), name=action, note=note)
     parts = [
         head(TITLE), '<main class="wrap"><h1>'+TITLE+'</h1>',
         '<p><a href="01_stapleton.html">Research notes</a></p>',
         '<h2>Sequencing readout</h2>',
-        table(('Component', 'Reported use'), (
-            ('Short cDNA reads', 'Group reads by molecule barcode and assemble each group to recover transcript sequence and splice junctions.'),
-            ('Molecule barcode', 'Associates reads derived from the same starting cDNA.'),
-        )),
-        sequencing_limitation(rna.sequencing['run_pool']), info(LIMIT),
-        '<h2>Barcode installation on human cDNA</h2>',
-        workflow_panel(workflow_from_protocol_graph(rna, 'rna_front_product')),
+        read_spec_table((read_spec('Sequencing output', None,
+                                   'Barcoded cDNA fragments support assembly of transcript sequence '
+                                   'and joint splice junctions. A separately indexed library connects barcode pairs.',
+                                   'extract_then_include'),),
+                        'Human mRNA experiment. The paper does not assign that arm a specific platform, '
+                        'read cycle count or index acquisition mask.'),
+        '<h2>From barcoded human cDNA to the main library</h2>',
+        workflow_panel(workflow),
         '<details><summary>Full human cDNA library and barcode pairing</summary>',
-        workflow_panel(workflow_from_protocol_graph(rna, 'run_pool')), '</details>',
+        sequencing_limitation(rna.sequencing['run_pool']),
+        workflow_panel(workflow_from_protocol_graph(rna, 'run_pool')),
+        workflow_panel(workflow_from_protocol_graph(rna, 'pair_loading', stop_steps={'pair_split'}),
+                       reference=True), '</details>',
     ]
     for variant, label in (
-        ('dna_two_tube', 'Plant genomic DNA, two-tube barcode pairing'),
+        ('dna_two_tube', 'Genomic DNA, two-tube barcode pairing'),
         ('dna_single_tube', 'Genomic DNA, single-tube barcode pairing'),
     ):
         graph = variant_graph(variant)
@@ -589,6 +653,14 @@ def selftest():
     c('RNA cDNA enters common library quantification',rna.steps['reserve_complexity_sample'].inputs[0].material,'rna_front_product')
     tso_state=rna.materials['tso13'].state.source_physical_oligo
     c('RNA TSO retains twoRNA and oneLNA residues',(len(tso_state.ribo),len(tso_state.lna)),(2,1))
+    main_template = rna.materials['main_ligation_wash_kept'].state
+    expected_contact, = rna.steps['main_pcr'].geometry.bindings()
+    copied_barcode = [p for p in rna.materials['main_loading'].state.strands['selected first extension'].segs
+                      if p.feature and p.feature.id == 'stapleton.tso_barcode']
+    c('Oligo 6 copies the retained barcode from the actual washed input',
+      (rna.steps['main_pcr'].geometry.template is main_template,
+       expected_contact.anneal_nt, [len(part) for part in copied_barcode]),
+      (True, len(TSO13_READ_SITE), [16]))
     p=sources_root()/Path(__file__).resolve().parents[1].name/TABLE
     if p.exists():
         source=''.join(p.read_text().split()).upper()

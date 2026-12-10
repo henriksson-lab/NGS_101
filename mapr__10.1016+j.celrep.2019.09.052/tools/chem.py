@@ -4,13 +4,14 @@ from pathlib import Path
 import sys
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
-from chemdraw import Scene, Segment, Construct, feature, revcomp, oligo, panel, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Scene, Segment, Construct, MolecularState, Workflow, workflow_from_protocol_graph, workflow_panel
 from protocol_model import role, molecule
 from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, SourceItem, SequencingPlan, DepositedReadLayout, Terminal, Disposition
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
 from pcr import PCRGeometry
 from endprep import EndPreparedDuplex, blunt_duplex_scene, dA_tailed_scene
 from page import head, info
+from seqprimers import read_spec, read_spec_table
 
 def mixture(*species):
     sc = Scene()
@@ -31,24 +32,51 @@ def end_boundary(label):
     return AdapterLigationGeometry('unavailable', 'unavailable', (sc,), label + '; no source-absence claim.')
 
 def render_page():
-    import html
     g = protocol_graph()
-    parts = [head(TITLE), '<main class="wrap"><h1>' + html.escape(TITLE) + '</h1>',
-             '<p><a href="' + NOTES + '">Research notes</a></p>', info(SOURCE),
-             '<h2>Sequencing readout</h2>', info(READOUT),
-             info('Private incomplete model. ' + CAVEAT),
-             '<h2>From recovered MapR DNA to the sequencing library</h2>']
-    for label, terminal in PREVIEWS:
-        parts.extend([
-            workflow_panel(workflow_from_protocol_graph(
-                g, terminal, stop_steps=frozenset({'redissolve_pellet'}))),
-            '<details><summary>' + html.escape(label) + '</summary>',
-            workflow_panel(workflow_from_protocol_graph(g, terminal)), '</details>',
-        ])
-    parts.append('</main>')
-    return '\n'.join(parts)
+    endpoint = 'nextseq_library'
+    plan = g.sequencing[endpoint]
+    deposit, = plan.deposited_reads
+    recovered = g.materials['library_input']
+    route = Workflow(MolecularState('Recovered HEK293 MapR DNA', tuple(recovered.state.rows())),
+                     track_graph=False)
+    for key, title, caption in (
+        ('end_repair_product', 'Make a blunt genomic duplex',
+         'End-It repair supplies the duplex for tailing. Its genomic insert remains variable.'),
+        ('a_tail_product', 'Add a 3′ dA tail at each end',
+         'The inferred duplex presents the two source-described tailing sites.'),
+        ('adapter_ligation_product', 'Add custom adapter arms',
+         'The ligation product retains the same genomic duplex. Junctions and adapter strands remain open.'),
+        ('size_select', 'Retain the larger adapter-bearing fragments',
+         'The SPRI fraction above 150 bp continues to PCR.'),
+        ('lm_pcr_product', 'Amplify the retained library',
+         'Q5 ligation-mediated PCR uses custom barcoded Illumina primers. Exact primer contacts and barcode members remain open.'),
+    ):
+        output = g.materials[key]
+        route.react(title, output.state.rows(), name=title, note=caption)
+    return '\n'.join((
+        head(TITLE), '<main class="wrap"><h1>MapR</h1>',
+        f'<p><a href="{NOTES}">Research notes</a></p>',
+        '<p>The HEK293 MapR library profiles genomic fragments released near native R-loops.</p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        read_spec_table(tuple(
+            read_spec(role, f'{length} deposited bases', plan.read_uses[role], 'include')
+            for role, length in deposit.reads
+        ), 'The matched NextSeq 500 run stores 38 fixed bases from each fragment end. '
+           'Original cycles, trimming, custom oligos and index acquisitions remain open.'),
+        '<h2>From recovered MapR DNA to the sequencing library</h2>',
+        '<p>The short and detailed methods give different RNA- and protein-removal reagent amounts. '
+        'The source wording is recorded below.</p>',
+        workflow_panel(route),
+        '<details><summary>Full MapR recovery and library workflow</summary>',
+        workflow_panel(workflow_from_protocol_graph(g, endpoint)), '</details>',
+        '<details><summary>Source wording and matched HEK293 archive</summary>',
+        info(SOURCE), info(CAVEAT), info(READOUT),
+        f'<p><a href="{deposit.source_url}">Matched run SRR7942338</a></p></details>',
+        '</main>',
+    ))
 
 def selftest():
+    import xml.etree.ElementTree as ET
     from checks import Check
     c = Check(); g = protocol_graph()
     c('Pending source/assembly boundary prevents finished publication', bool(g.publication_problems()))
@@ -63,6 +91,20 @@ def selftest():
         text=src.path.read_text()
         c('Detailed printed RNaseA token remains source-qualified','5 0μg RNaseA' in text)
         c('Detailed proteinase stock mass differs from short5microgram method','2.5 μL Proteinase K (20 mg/ml)' in text and '5 μg proteinase K' in text)
+    start = g.materials['a_tail_product'].state.strands['top'].segs[0]
+    c('Recovered insert remains the prior tailed genomic interval',
+      g.materials['nextseq_library'].state.strands['fragment'].segs[1], start)
+    archive = Source(src.path.parent / 'sra-SRX4776621-full.xml', 'Official SRA XML for SRX4776621')
+    if have(c, archive, label='Matched HEK293 MapR archive'):
+        doc = ET.parse(archive.path)
+        c('Archive instrument and sample identity',
+          (doc.findtext('.//EXPERIMENT/TITLE').split(':', 1)[0], doc.findtext('.//INSTRUMENT_MODEL')),
+          ('GSM3406753', 'NextSeq 500'))
+        deposit, = g.sequencing['nextseq_library'].deposited_reads
+        mates = doc.findall(f".//RUN[@accession='{deposit.accession}']/Statistics/Read")
+        c('Matched archive holds two fixed 38-base mates',
+          [(mate.get('average'), mate.get('stdev')) for mate in mates],
+          [(str(length), '0') for _, length in deposit.reads])
     c.report()
 
 def unassembled(label):
@@ -81,12 +123,13 @@ def ligate(g,ident,label,x,adapter_label):
     adapter=g.input(ident+'_adapter',adapter_label,K.ADAPTER,state=adapter_scene)
     enzyme=g.input(ident+'_enzyme','source T4DNA ligase',K.CATALYST)
     adapted = Scene()
+    insert, _ = x.state.strands['top'].segs
+    partner, _ = x.state.strands['bottom'].segs
     adapted.strand('fragment', (
-        role('custom adapter-derived end'), Segment('MapR genomic fragment', 'XXXX', placeholder=True),
-        role('opposite custom adapter-derived end'),
+        role('custom adapter-derived end'), insert, role('opposite custom adapter-derived end'),
     ), label='Representative adapter-bearing fragment')
-    adapted.anneal('insert_complement', (Segment('genomic complement', 'xxxx', placeholder=True),),
-                   to='fragment', pair=('genomic complement', 'MapR genomic fragment'))
+    adapted.anneal('insert_complement', (partner,), to='fragment',
+                   pair=(partner.name, insert.name))
     adapted.note('fragment', 'The genomic region is paired. Exact adapter strands and junctions are unassigned.')
     out=g.product(ident+'_product',label,K.MOLECULAR,state=adapted)
     geometry=AdapterLigationGeometry('unavailable','unavailable',(x.state, adapter_scene), 'The end-repaired and dA-tailed DNA is shown. Exact custom adapter ends and sealed junctions remain unresolved.')
@@ -109,13 +152,13 @@ SOURCE='<a href="https://doi.org/10.1016/j.celrep.2019.09.052">Defining article<
 CAVEAT='Selected original2019 detailed MapR branch, not RHΔCUT&RUN control or later2020 revision. Short Methods162 specify5µgRNaseA and5µgProteinaseK, whereas Step-by-Step214/220 print ambiguous RNaseA token5 0µg and2.5µl20mg/mlProteinaseK(50µg); both values remain visible, detailed branch selected without claiming correction. The cited CUT&RUN extraction scope was checked separately from the native MapR library. The exact MapR adapter and primer assignments remain open.'
 READOUT = (
     'The paper identifies NextSeq 500. The matched HEK293 MapR replicate 3 '
-    '(GSM3406753, SRR7942338) was deposited as paired reads. The first 10,000 '
-    'spots contain 38 bases per mate. The mates read the ends of recovered genomic DNA '
+    '(GSM3406753, SRR7942338) was deposited as paired reads. Official SRA statistics '
+    'record two fixed 38-base mates. A prior check of the first 10,000 spots agrees. '
+    'The mates read the ends of recovered genomic DNA '
     'fragments, and the analysis uses their mapped density to identify enriched regions. '
     'Original cycle counts, pre-deposit '
     'trimming, index reads and custom adapter assignments remain open.'
 )
-PREVIEWS=(("Source-qualified operation graph","nextseq_library"),)
 
 @dataclass(frozen=True)
 class HybridPopulation:
@@ -252,6 +295,8 @@ def protocol_graph():
     g.declare_reviewed_scope((sequencer.id, 'submit_library', submission.id), acquisition_source)
     g.sequence(submission, SequencingPlan(
         acquisition='unspecified', limitation=READOUT,
+        read_uses={'Read 1': 'Map one end of the recovered genomic fragment.',
+                   'Read 2': 'Map the opposite end for the genomic enrichment profile.'},
         deposited_reads=(DepositedReadLayout(
             'SRR7942338', (('Read 1', 38), ('Read 2', 38)),
             'https://www.ncbi.nlm.nih.gov/sra/SRR7942338',

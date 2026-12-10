@@ -3,10 +3,10 @@ from dataclasses import replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,revcomp,feature
+from chemdraw import Construct, Scene, Segment, complement_segments, feature
 from protocol_graph import DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry
+from pcr import PCRStrandContact, StrandPCRGeometry
 from illumina import P7, TRUSEQ_READ2
 class B:
     def __init__(self,title,authority,start,kind=K.BIOLOGICAL):
@@ -41,19 +41,6 @@ def corrected_index_parts():
     ]
 
 
-def corrected_index_contact():
-    adapter_b = Segment('Corrected Adaptor B', CORRECTED_B)
-    landing = Segment('Index primer 3′ footprint', CORRECTED_INDEX_BODY[-len(CORRECTED_B):])
-    prefix = corrected_index_parts()[:-1]
-    flank = Segment('Remaining index primer body', CORRECTED_INDEX_BODY[:-len(CORRECTED_B)])
-    view = Scene()
-    view.strand('B', [adapter_b], mod5='P')
-    view.anneal('indexed primer', [*prefix, flank, landing], to='B',
-                pair=(landing.name, adapter_b.name),
-                unpaired=tuple(part.name for part in (*prefix, flank)))
-    return view
-
-
 def protocol_graph():
     b=B('DAP-seq nativeDNA associated-manuscript coarse preparation',AUTHORITY,'SourceyoungArabidopsisleaves; nativeDNAmodificationpositionsunassigned');g=b.g
     b.op('extract','SourceextractgDNAfromyoungArabidopsisleaves',S.EXTRACTION,(b.stock('extraction_preparation','ActualsourcegDNAextractionstock, exactformulation/internalphysicalfatesunassembled',K.MOLECULAR,R.STRUCTURAL),b.cond('extraction_conditions','SourcegenomicDNAextractionconditionsunassembled')))
@@ -67,8 +54,16 @@ def protocol_graph():
     adapter_inventory.strand('B', [Segment('Corrected Adaptor B', CORRECTED_B)], mod5='P')
     adapter = g.input('truncated_truseq','Truncated TruSeq stock with corrected Adaptor B',
                       K.ADAPTER,state=adapter_inventory,source=CORRECTION)
-    adapted = Scene.duplex([insert], label='Internal duplex interval of the adapted DNA library')
-    adapted.note('top', 'The ordered adaptor strands and sealed junctions remain outside this interval.')
+    adapted = Scene()
+    attached = Segment('Ligated Adaptor B', CORRECTED_B, inferred=True)
+    adapted.strand('B-bearing strand', (insert, attached),
+                   label='INFERRED — selected genomic strand carrying Adaptor B')
+    opposite_insert, = complement_segments([insert])
+    adapted.anneal('opposite interval', (opposite_insert,), to='B-bearing strand',
+                   pair=(opposite_insert.name, insert.name),
+                   label='Paired genomic interval; adaptor continuation unresolved')
+    adapted.junction('B-bearing strand', insert.name, attached.name,
+                     'Inferred use of the 5′ phosphate to attach Adaptor B')
     geometry = AdapterLigationGeometry.unavailable(
         'The corrected Adaptor B order and 5′ phosphate are shown. The opposite strand, '
         'ligating register and occupied native junction remain open.', b.x.state, adapter_inventory)
@@ -92,34 +87,32 @@ def protocol_graph():
     pcr_source = 'Associated PMC4907330 DAP-seq Methods Summary, line 148'
     forward = g.input('indexed_forward', 'Forward priming role; order and packaging unassigned',
                       K.OLIGO, source=pcr_source)
+    primer = Construct(corrected_index_parts(), name='Corrected index primer')
     corrected_index = Scene()
-    corrected_index.strand('index primer', corrected_index_parts())
+    corrected_index.strand('index primer', primer.segments)
     reverse = g.input('indexed_reverse', 'Corrected TruSeq index primer family', K.OLIGO,
-                      state=corrected_index, source=CORRECTION)
+                      state=corrected_index, chemical_state=primer, source=CORRECTION)
     polymerase = g.input('indexed_polymerase', 'PCR catalyst; identity and packaging unassigned',
                          K.CATALYST, source=pcr_source)
-    indexed_view = Scene.duplex(
-        [replace(part, inferred=True) for part in corrected_index_parts()] + [
-            *eluted.state.strands['top'].segs,
-            Segment('Opposite library arm', 'X' * 8, placeholder=True),
-        ],
-        label='INFERRED — product interval with the corrected primer-derived arm')
-    indexed_view.note('top', 'The selected sample index, first founding contact and opposite '
-                      'primer remain open. The drawn primer-derived arm represents the '
-                      'reported indexed PCR family in a copied product.')
+    geometry = StrandPCRGeometry(
+        eluted.state,
+        (PCRStrandContact('B-bearing strand', reverse.id, primer, len(CORRECTED_B)),),
+        'INFERRED — the corrected index primer contacts Adaptor B on the selected eluted strand. '
+        'Its 3′ end faces the insert. The opposite primer and native ligation occupancy remain open.',
+    )
+    founder, = geometry.bindings()
+    indexed_view = Scene()
+    indexed_view.strand('indexed first copy', [replace(part, inferred=True)
+                                               for part in founder.product()],
+                        label='INFERRED — first copy from the corrected index primer')
     b.x = g.product('index_pcr_product', 'Indexed capture amplicons and reaction companions',
                     K.MOLECULAR, state=indexed_view, inferred=True)
     g.react('index_pcr', 'Amplify the recovered DNA with indexed TruSeq primers', S.PCR,
          ((eluted, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
           (polymerase, R.CATALYST)), (b.x,), source=pcr_source,
-         geometry=PCRGeometry.unavailable(eluted.state,
-             reason='The corrigendum establishes the index primer family and Adaptor B. '
-                    'Their conditional contact is shown separately. The complete native duplex, '
-                    'opposite primer and occupied sites remain open.'))
-    g.annotate(DetailView('index_pcr','INFERRED — corrected TruSeq index primer contact',
-                          'The corrected index primer’s terminal bases pair with phosphorylated '
-                          'Adaptor B. This local reference leaves the actual eluted fragment and '
-                          'selected index open.', state=corrected_index_contact()))
+         geometry=geometry)
+    g.annotate(DetailView('index_pcr', 'INFERRED — corrected TruSeq index primer contact',
+                          geometry.statement, state=founder.rows()))
     run_source = 'Associated PMC4907330 DAP-seq Methods Summary, line 148'
     device = g.input('hiseq_2500', 'Illumina HiSeq 2500', K.CONDITION, source=run_source)
     lib = g.product('library', 'Native Arabidopsis DNA capture library submitted for sequencing',
@@ -153,22 +146,46 @@ PAGE_FILE = 'dap-seq.html'
 
 
 def render_page():
-    from chemdraw import workflow_from_protocol_graph, workflow_panel
-    from page import head, info
+    from chemdraw import MolecularState, Workflow, workflow_from_protocol_graph, workflow_panel
+    from page import head
     from protocol_views import render_annotations
     from protocol_graph import AnnotationSlot
+    from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
     title = 'Native Arabidopsis DAP-seq library preparation'
-    workflow = workflow_from_protocol_graph(graph, 'library')
+    start = graph.materials['fragment_product']
+    workflow = Workflow(MolecularState(start.label, tuple(start.state.rows())), track_graph=False)
+    for key, action, note in (
+        ('adapter_ligate_product', 'Attach truncated TruSeq adapters',
+         'The corrected 5′ phosphate supports ligation of Adaptor B to the selected strand. '
+         'The opposite adapter strand remains unresolved.'),
+        ('dna_bound', 'Retain DNA bound by the transcription factor',
+         'The selected DNA stays with the affinity fraction.'),
+        ('elute_product', 'Release the captured DNA',
+         'The recovered DNA carries the same insert and adapter region into PCR.'),
+        ('library', 'Copy the captured insert from the indexed primer',
+         'The inferred first copy retains the genomic interval and acquires a six-base sample index. '
+         'The second priming site and final duplex remain open.'),
+    ):
+        output = graph.materials[key]
+        workflow.react(action, output.state.rows(), name=action, note=note)
     return '\n'.join((
         head(title),
         '<main class="wrap"><h1>' + title + '</h1>',
         '<p><a href="01_dap-seq.html">Research notes</a></p>',
-        info('Private preview. INFERRED — the corrigendum supports the primer-derived arm. '
-             'Native adaptor contacts and the opposite primer remain open.'),
+        '<h2>Sequencing readout</h2>',
+        read_spec_table((read_spec('Read 1', 100, 'Genomic sequence from the selected affinity fraction',
+                                   'include'),),
+                        'HiSeq 2500 single-end sequencing. The native read primer and index '
+                        'acquisition remain open.'),
+        '<h2>From native DNA to the indexed capture library</h2>',
         workflow_panel(workflow),
+        '<details><summary>Full affinity capture and library preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'library')), '</details>',
+        '<details><summary>Corrected index primer at the Adaptor B region</summary>',
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        '</details>',
         '</main>',
     ))
 
@@ -183,6 +200,12 @@ def selftest():
     c('ElutionuseswashedboundDNA',g.steps['elute'].inputs[0].material,'dna_wash_kept')
     c('Indexing references the physical eluate', g.steps['index_pcr'].geometry.template is
       g.materials['elute_product'].state, True)
+    founder, = g.steps['index_pcr'].geometry.bindings()
+    c('Indexed first copy follows the genomic insert and keeps the sample index',
+      (founder.site()[1] - founder.site()[0], sum(bool(feature) for feature in founder.product().feature_axis()),
+       founder.product().top() == ''.join(
+           part.top for part in g.materials['library'].state.strands['indexed first copy'].segs)),
+      (len(CORRECTED_B), 6, True))
     c('ProteinpreparationnotprimaryDNAtemplate',g.materials['tf_expression_preparation'].primary,False)
     p=sources_root()/Path(__file__).resolve().parents[1].name/'j.cell.2016.04.038_PMC4907330.xml.txt'
     if have(c,Source(p,'https://doi.org/10.1016/j.cell.2016.04.038')):

@@ -3,10 +3,14 @@ from dataclasses import dataclass,replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, workflow_from_protocol_graph, workflow_panel
+from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow,
+                      workflow_from_protocol_graph, workflow_panel)
 from adapter_ligation import reported_adapter_end
 from endprep import EndPreparedDuplex, dA_tailed_scene, ligation_product_scene
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import (DepositedReadLayout, Disposition, InputRole as R, MaterialKind as K,
+                            ProtocolGraph, SequencingPlan, SourceItem, StepKind as S, Terminal)
+from protocol_views import deposited_read_layouts, sequencing_limitation
+from seqprimers import read_spec, read_spec_table
 
 PAGE_FILE = 'halo-seq.html'
 TITLE = 'Halo-seq — input and pulldown libraries'
@@ -190,6 +194,8 @@ def add_library(g, current, *, prefix, stock_description):
     library_input=g.product(prefix + 'rna_100ng', f'100 ng RNA for library preparation {stock_description}', K.MOLECULAR, state=current.state)
     untransferred=g.product(prefix + 'rna_untransferred', f'Untransferred RNA {stock_description}', K.MOLECULAR, state=current.state)
     g.react(prefix + 'library_input_allocation','Actual100ng RNA library-input allocation',S.SPLIT,((current,R.TEMPLATE),),(library_input,untransferred))
+    g.declare_reviewed_scope((prefix + 'library_input_allocation',),
+                             'Published PMC8887463 Methods lines 107–109, RNAseq library input.')
     g.mark_terminal(Terminal(untransferred.id,Disposition.UNRESOLVED,'No total eluate RNA mass, volume allocation or subsequent stock fate inferred.'))
     depletion_source = ('The defining RNAseq Methods report rRNA depletion. KR1351 is '
                         'a comparison for possible placement before fragmentation.')
@@ -208,8 +214,13 @@ def add_library(g, current, *, prefix, stock_description):
                             'KAPA fragmentation; later author protocol reports 3 minutes, '
                             'original study fragmentation setting unassigned',
                             K.CONDITION, inferred=True, source=HYPERPREP_REFERENCE)
+    insert = Construct([Segment('RNA-derived paired cDNA; sequence unassigned', 'XXXX',
+                                placeholder=True, inferred=True)])
+    rna_region = Segment('Selected fragmented RNA', 'X' * len(insert), placeholder=True, inferred=True)
+    fragmented_state = Scene()
+    fragmented_state.strand('RNA template', (rna_region,))
     fragmented = g.product(prefix + 'fragmented_rna', 'RNA fragments in the kit reference route',
-                           K.MOLECULAR, inferred=True)
+                           K.MOLECULAR, inferred=True, state=fragmented_state)
     g.react(prefix + 'kit_handoff', 'INFERRED — fragment RNA in the named kit family',
             S.FRAGMENTATION, ((current, R.TEMPLATE), (fragmentation, R.CONDITION)),
             (fragmented,), source=HYPERPREP_REFERENCE)
@@ -217,8 +228,14 @@ def add_library(g, current, *, prefix, stock_description):
                      K.OLIGO, inferred=True, source=HYPERPREP_REFERENCE)
     rt = g.input(prefix + 'kapa_rt', 'KAPA reverse transcriptase role',
                  K.CATALYST, inferred=True, source=HYPERPREP_REFERENCE)
+    first_strand = Scene()
+    first_strand.strand('RNA template', (rna_region,))
+    first_strand.anneal('First-strand cDNA', insert.segments, to='RNA template',
+                        pair=(insert.segments[0].name, rna_region.name),
+                        label='INFERRED — RNA–cDNA hybrid')
+    first_strand.note('First-strand cDNA', 'The selected interval has unspecified width and sequence.')
     copied = g.product(prefix + 'first_cdna', 'RNA–first-strand cDNA hybrids and reaction companions',
-                       K.MOLECULAR, inferred=True)
+                       K.MOLECULAR, inferred=True, state=first_strand)
     g.react(prefix + 'first_strand', 'INFERRED — synthesize first-strand cDNA by random priming',
             S.REVERSE_TRANSCRIPTION, ((fragmented, R.TEMPLATE), (primer, R.STRUCTURAL),
                                       (rt, R.CATALYST)), (copied,), source=HYPERPREP_REFERENCE)
@@ -226,13 +243,11 @@ def add_library(g, current, *, prefix, stock_description):
     heat = g.input(prefix + 'first_strand_heat', 'Reference 70 °C for 15 minutes, then cool on ice',
                    K.CONDITION, inferred=True, source=rt_stop_source)
     stopped = g.product(prefix + 'first_strand_stopped', 'Reference heat-stopped first-strand preparation',
-                        K.MOLECULAR, inferred=True)
+                        K.MOLECULAR, inferred=True, state=copied.state)
     g.react(prefix + 'first_strand_stop', 'INFERRED — heat-inactivate first-strand enzyme before second-strand synthesis',
             S.THERMAL_TREATMENT, ((copied,R.TEMPLATE),(heat,R.CONDITION)), (stopped,),
             source=rt_stop_source)
     g.declare_reviewed_scope((heat.id,prefix + 'first_strand_stop'),rt_stop_source)
-    insert = Construct([Segment('RNA-derived paired cDNA; sequence unassigned', 'XXXX',
-                                placeholder=True, inferred=True)])
     end_prep = EndPreparedDuplex(insert, five_prime_phosphate=False, overhang_inferred=True)
     tailed = dA_tailed_scene(end_prep, 'INFERRED — conditional RNA-derived cDNA duplex')
     tailed.note('bottom', 'In both kit guides, this second strand contains dU at variable positions.')
@@ -337,10 +352,18 @@ def add_library(g, current, *, prefix, stock_description):
                 pre.state, reason='The matching-family guides support a local adapter junction. '
                 'Study-specific adapter stock, primer identities and binding sites remain open.'))
     g.declare_reviewed_scope(
-        (prefix + suffix for suffix in ('ligation', 'ligated_cdna', 'pre_pcr_cleanup',
-                                        'pre_pcr', 'pcr_primer_mix', 'prepare_amplification_mix',
-                                        'pcr_ready_mix', 'pcr_ready_mix_inventory')),
-        HYPERPREP_REFERENCE,
+        (prefix + suffix for suffix in (
+            'kapa_fragmentation', 'kit_handoff', 'random_rt_primer', 'kapa_rt', 'first_strand',
+            'second_strand_tail_mix', 'strand_marking_buffer', 'second_strand_tail',
+            'adapter', 'ligase', 'ligation', 'ligated_cdna', 'ligation_cleanup',
+            'pre_pcr_cleanup', 'pre_pcr',
+        )), HYPERPREP_REFERENCE,
+    )
+    g.declare_reviewed_scope(
+        (prefix + suffix for suffix in (
+            'pcr_primer_mix', 'prepare_amplification_mix', 'pcr_ready_mix',
+            'pcr_ready_mix_inventory', 'pcr',
+        )), amplification_reference + ' The defining article specifies 14 PCR cycles.',
     )
     cleanup_source = 'KAPA RNA HyperPrep KR1350 step 9 and KR1351 step 13; study revision unassigned.'
     beads = g.input(prefix + 'post_pcr_beads', 'KAPA Pure Beads, 1× reference cleanup',
@@ -364,17 +387,18 @@ def add_library(g, current, *, prefix, stock_description):
             changes_molecule=False, source=acquisition_source)
     g.declare_reviewed_scope((device.id, prefix + 'submit_library', submission.id),
                              acquisition_source)
-    run_example = ('GSM5251730 / SRR14267817 for H2B input' if prefix
-                   else 'GSM5251734 / SRR14267821 for H2B pulldown')
+    run = 'SRR14267817' if prefix else 'SRR14267821'
+    deposited = DepositedReadLayout(run, (('Read 1', 151), ('Read 2', 151)),
+                                    'https://www.ncbi.nlm.nih.gov/sra/' + run)
     g.sequence(submission, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
         read_lengths={'Read 1': 150, 'Read 2': 150},
         read_uses={'Read 1': 'Quantify transcripts in each input or pulldown library',
                    'Read 2': 'Quantify transcripts in each input or pulldown library'},
+        deposited_reads=(deposited,),
         limitation='Published NovaSeq paired-end acquisition. Input and pulldown remain '
                    'distinct for the enrichment comparison. The Methods report 150 bases per mate. '
-                   + run_example + ' lists 302 deposited bases per spot on average. '
-                   'The aggregate archive count leaves each deposited mate length and the '
-                   'instrument cycle mask unassigned. Exact loading and primer/index geometry '
+                   'The matched H2B run stores two 151-base reads. The as-run cycle mask, '
+                   'file processing, exact loading and primer/index geometry '
                    'remain open. The follow-up '
                    'Current Protocols example gives KK8541 as one possible kit and '
                    'does not identify the original study kit or adapter and index stocks.'))
@@ -383,28 +407,55 @@ def render_page():
     from page import head, info
 
     graph = protocol_graph()
+    start = graph.materials['fragmented_rna'].state
+    workflow = Workflow(MolecularState('Fragment from the pulldown RNA', tuple(start.rows())),
+                        track_graph=False)
+    for product, label, note in (
+        ('first_cdna', 'Copy a selected RNA fragment into cDNA',
+         'A random primer initiates the first strand in the kit-family reference.'),
+        ('tailed_cdna', 'Make and A-tail the complementary strand',
+         'The guide marks that second strand with dU. The exact study-kit edition remains open.'),
+        ('ligated_cdna', 'Add compatible DNA adapters',
+         'The guide-compatible junctions pair the cDNA dA ends with adapter dT ends.'),
+        ('loaded_library', 'Copy and recover the selected library duplex',
+         'The reference PCR copies the unmarked original strand. The retained library carries both adapter junctions.'),
+    ):
+        state = graph.materials[product].state
+        workflow.react(label, state.rows(), note=note)
     return '\n'.join((
         head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
         '<p><a href="01_halo_seq.html">Research notes</a></p>',
-        info('Private schematic. Inferred cDNA and adapter ends reflect the two candidate KAPA '
-             'manuals. The deposited libraries’ depletion method, adapter sequences and occupied '
-             'primers remain unassigned.'),
-        info('The inferred Direct-zol column stages follow the MiniPrep family guide. The study '
-             'reports a 10 µL water elution, and its exact kit revision and DNase use remain open.'),
-        '<h2>Pulldown library</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'loaded_library')),
-        info(graph.sequencing['loaded_library'].limitation),
-        '<h2>Pre-enrichment input library</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'input_loaded_library')),
-        info(graph.sequencing['input_loaded_library'].limitation),
-        '<h2>RNA dot blot</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'rna_blot')),
+        '<h2>Sequencing readout</h2>',
+        read_spec_table(tuple(read_spec(role, 150,
+                                       'Transcript mate used to compare pulldown and input abundances.',
+                                       'include') for role in graph.sequencing['loaded_library'].acquired_roles),
+                        'The Methods report 150 bases per mate. The matching H2B input and '
+                        'pulldown archives each store 151 bases per mate. Study-specific '
+                        'sequencing primer and index geometry remain open.'),
+        '<h2>Make a library from the pulldown RNA</h2>',
+        workflow_panel(workflow),
+        '<details><summary>Full pulldown preparation and library recovery</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'loaded_library')), '</details>',
+        '<details><summary>Pre-enrichment input library</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'input_loaded_library')), '</details>',
+        '<details><summary>RNA dot blot</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'rna_blot'), reference=True), '</details>',
+        '<details><summary>Matched archives and kit limitations</summary>',
+        deposited_read_layouts(graph.sequencing['loaded_library'], 'H2B pulldown'),
+        deposited_read_layouts(graph.sequencing['input_loaded_library'], 'H2B input'),
+        sequencing_limitation(graph.sequencing['loaded_library']),
+        info('The study reports a Direct-zol eluate. The column stages follow the MiniPrep family '
+             'guide and the exact study revision and DNase use remain open.'), '</details>',
         '</main>',
     ))
 
 
 def selftest():
-    from checks import Check
+    from xml.etree import ElementTree
+
+    from checks import Check, Source, have
+    from storage import sources_root
+
     c=Check();x=SelectedRNA('ACGU').alkynylate_selected({1,2});y=x.click_selected({2})
     c('alkynylation and click preserve physicalRNAnucleotidepositions',y.sequence,'ACGU')
     c('click converts only selected currentalkyne into biotinadduct',y.marks,('native','alkynylated','clicked_biotin','native'))
@@ -427,6 +478,21 @@ def selftest():
     c('Input and pulldown produce separate sequencing libraries',
       {key for key, terminal in g.terminals.items() if terminal.disposition == Disposition.SEQUENCING},
       {'input_loaded_library', 'loaded_library'})
+    c('Each selected fragment becomes the conditional first-strand template',
+      tuple(g.materials[prefix + 'first_cdna'].state.strands['RNA template'].segs
+            for prefix in ('', 'input_')),
+      tuple(g.materials[prefix + 'fragmented_rna'].state.strands['RNA template'].segs
+            for prefix in ('', 'input_')))
+    source_folder = sources_root() / Path(__file__).resolve().parents[1].name
+    for endpoint in ('loaded_library', 'input_loaded_library'):
+        layout, = g.sequencing[endpoint].deposited_reads
+        archive = Source(source_folder / f'sra-{layout.accession}-full.xml', layout.source_url)
+        if have(c, archive, label='Original SRA XML ' + layout.accession):
+            run = ElementTree.parse(archive.path).find(f".//RUN[@accession='{layout.accession}']")
+            c('Deposited mate lengths ' + layout.accession,
+              [(int(read.attrib['average']), float(read.attrib['stdev']))
+               for read in run.findall('Statistics/Read')],
+              [(length, 0) for _, length in layout.reads])
     c('Untransferred RNA stock has explicit unresolved fate',g.terminals['rna_untransferred'].disposition,Disposition.UNRESOLVED)
     c('historicalkit/readboundariespreventpublication',bool(protocol_graph().publication_problems()),True);c.report()
 if __name__=='__main__':selftest()

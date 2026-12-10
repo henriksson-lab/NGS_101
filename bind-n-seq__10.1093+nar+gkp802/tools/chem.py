@@ -1,9 +1,10 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, feature, workflow_from_protocol_graph, workflow_panel
+from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, feature,
+                      workflow_from_protocol_graph, workflow_panel)
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan
-from page import head,info
+from page import head
 import seqprimers as sp
 from pcr import PCRGeometry
 PAGE_FILE='chem.html'
@@ -44,18 +45,33 @@ def split(g,key,x,labels):
 
 def render_page():
     graph = protocol_graph()
+    start = graph.materials['ss_template']
+    retained = Workflow(MolecularState(start.label, tuple(start.state.rows())), track_graph=False)
+    for key, action, note in (
+        ('second_strand_product', 'Copy the synthetic binding substrate',
+         'Second-strand synthesis preserves the condition barcode next to the randomized binding target.'),
+        ('resin_capture_product', 'Retain the protein–DNA fraction',
+         'Amylose retains protein-associated DNA. The selected duplex keeps its barcode and binding region.'),
+        ('eluate_repeat', 'Recover retained DNA in the eluate',
+         'Maltose releases the retained fraction. Supernatant transfer separates it from the pelleted resin.'),
+        ('normalized', 'Amplify the recovered barcoded DNA',
+         'The concentration measurement sets the production cycle count. Whole production primer orders remain open.'),
+        (ENDPOINT, 'Pool libraries from different binding conditions',
+         'Distinct barcodes preserve condition identity during sequencing and sorting.'),
+    ):
+        output = graph.materials[key]
+        retained.react(action, output.state.rows(), name=action, note=note)
     return '\n'.join((
         head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
         '<p><a href="01_chem.html">Research notes</a></p>',
-        info('Private preview of the resin recovery route.'),
         '<h2>Sequencing readout</h2>',
         sp.read_spec_table(
             (sp.read_spec('Sequencing output', None,
-                          'AA leader, three-base condition barcode and 21-base randomized DNA region',
+                          'AA and flank B verify usable reads. Extract the three-base condition barcode '
+                          'to recover the 21-base binding target for each condition.',
                           'extract_then_include'),), READOUT),
-        '<h2>Prepare the recovered DNA for sequencing</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, ENDPOINT,
-                                                    stop_steps={'qc_allocate'})),
+        '<h2>From the barcoded binding substrate to the pool</h2>',
+        workflow_panel(retained),
         '<details><summary>Full resin preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, ENDPOINT)), '</details>',
         '<details><summary>Separate quantitative PCR</summary>',
@@ -79,7 +95,7 @@ TARGET_LENGTH = 93  # Defining Methods, Binding reactions.
 
 @dataclass(frozen=True)
 class SourceTarget:
-    barcode:str='AAC'
+    barcode:str='ATG'
     def __post_init__(self):
         if len(self.barcode)!=3 or set(self.barcode)-set('ACGT'):raise ValueError('Source3ntbarcode required')
     def encoded_region(self):
@@ -88,7 +104,7 @@ class SourceTarget:
 def branch_graph(branch='resin'):
     if branch not in {'resin','gel'}:raise ValueError('Published resin or gel enrichment branch required')
     g=ProtocolGraph(TITLE+' ('+branch+')',authority=SOURCE);op,clean=operations(g)
-    encoded = SourceTarget().encoded_region()
+    encoded = SourceTarget('ATG' if branch == 'resin' else 'CAT').encoded_region()
     flank_length = TARGET_LENGTH - sum(map(len, encoded))
     if flank_length <= 0:
         raise ValueError('The source target must leave room for both primer-binding regions')
@@ -111,7 +127,7 @@ def branch_graph(branch='resin'):
                   K.MOLECULAR, state=view)
     g.react('second_strand', 'Copy the synthetic single-stranded binding library',
             S.EXTENSION, ((dna,R.TEMPLATE),(rp,R.STRUCTURAL),(supply,R.CATALYST)),(x,))
-    protein=g.input('binding_protein','Source purifiedMBP-zincfingerDBD;actualconcentration/saltcondition unassigned',K.MOLECULAR)
+    protein=g.input('binding_protein','Source purified MBP-tagged Zif268 binding domain',K.MOLECULAR)
     x=join(g,'binding',(x,protein),'Source50µL protein/DNA equilibrium incubation23°C2h;herringDNA/Zn/DTT/BSA/KClconditions')
     if branch=='resin':
         resin = g.input('amylose', '50 µL packed amylose resin', K.MOLECULAR)
@@ -188,8 +204,12 @@ def branch_graph(branch='resin'):
     sequencing_source = 'Published Bind-n-Seq, Sequencing and Results: Experimental design'
     others = g.input('other_barcoded_libraries', 'Normalized DNA libraries from other barcoded experiments',
                      K.LIBRARY, source=sequencing_source)
+    pool = Scene.duplex(region, label='Representative Zif268 sample from the pooled libraries')
+    pool.strand('other experiments',
+                [Segment('Other barcoded DNA libraries', '[distinct barcode groups]', placeholder=True)],
+                label='Independent DNA library populations')
     x = g.product('pool_product', 'Physical pool of normalized barcoded sequencing libraries',
-                  K.LIBRARY, state=normalized.state)
+                  K.LIBRARY, state=pool)
     g.react('pool', 'Pool DNA from different barcoded experiments', S.POOL,
             ((normalized, R.TEMPLATE), (others, R.TEMPLATE)), (x,), changes_molecule=False,
             source=sequencing_source)

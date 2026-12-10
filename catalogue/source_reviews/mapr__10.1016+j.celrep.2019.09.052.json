@@ -42,6 +42,21 @@
   "conclusion": "Capped first source/model pass; no completed two-reader missing-information review.",
   "bounded_checks": [
     {
+      "round": "15520",
+      "reviewer": "checkpoint_15520_mixed_source_review",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Recovered R-loop-associated genomic fraction and the matched HEK293 MapR replicate 3.",
+      "locations": "Associated NIHMS manuscript PMC6870988 JATS, Library Preparation and Sequencing line 168, detailed recovery and 7-µL library allocation lines 220–244, read mapping section; original GEO GSM3406753 accession, sample title and instrument; original SRX4776621 XML, selected SRR7942338 read statistics.",
+      "findings": "The same paired genomic interval continues from the dA-tailed duplex through custom adapter ligation, SPRI selection and Q5 PCR to submission. The readout reports the two fixed 38-base mates from the selected NextSeq 500 archive. The default workflow distinguishes source methods with different removal reagent amounts.",
+      "deferred": [
+        "Original MapR custom adapter and primer sequences, exact ligation and PCR geometry, native index roles, programmed cycles and pre-deposit trimming. Library construction details remain a graph source hold.",
+        "Native visible sequence still falls below the public minimum. No new read sampling was performed."
+      ],
+      "verification": "10 native checks, private build, structured readout before 5 open reactions, 1 graph source hold, zero pairing findings; visible sequence gate still fails.",
+      "oligo_scraper": "Cached defining bundle scanned. Relevant sequence hits were checked against existing original source records."
+    },
+    {
       "round": "2026-10-29-ngs-expansion-09",
       "reviewer": "expansion_dna_round09",
       "date": "2026-10-29",

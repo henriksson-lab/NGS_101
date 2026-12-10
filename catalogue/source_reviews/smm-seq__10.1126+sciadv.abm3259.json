@@ -101,6 +101,21 @@
       "deferred": [
         "Native complete ligation products, RCA occupancy and exact sample indexing remain unassigned."
       ]
+    },
+    {
+      "round": "15520",
+      "reviewer": "root",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Native normal human hepatocyte pulse-RCA route and its matched archive.",
+      "locations": "Published PMC8993124 PDF Figure 1A and JATS Results lines 76–86, Methods lines 134–146; original SRA XML for SRR15669412, sample DS2_L11, platform and per-read statistics.",
+      "oligo_scraper": "Six candidates in two representations of the defining source; whole hairpin and RCA primer checked with the module native suite.",
+      "findings": "Traces the source-ordered UMI windows from a conditional sealed dumbbell into alternating RCA strands and retains one copied UMI and adjacent genomic interval through indexing PCR, recovery and submission. A source-declared readout precedes five connected reaction panels. The matched archive stores fixed 150-base mates on NovaSeq 6000.",
+      "deferred": [
+        "Exact sealed junctions, historical kit and predecessor source review, physical PCR primer sites and oligo orders, exact UMI and index cycles, and the reported pulse program discrepancy.",
+        "Read analysis remains pending until the relevant linked methods are reviewed."
+      ],
+      "verification": "12 native checks, private build, visible source sequence, 6 graph findings and zero pairing findings."
     }
   ],
   "independent_implementation_review": {

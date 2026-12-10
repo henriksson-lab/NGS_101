@@ -3,12 +3,13 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from dataclasses import dataclass
-from chemdraw import Construct, Scene, Segment, feature, panel, revcomp, workflow_from_protocol_graph, workflow_panel, complement_segments
+from chemdraw import Construct, MolecularState, Scene, Segment, Workflow, feature, revcomp, workflow_from_protocol_graph, workflow_panel, complement_segments
 from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem
 from protocol_model import role
 from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, StrandPCRGeometry
 from protocol_views import render_annotations
 from page import head,info
+from seqprimers import read_spec, read_spec_table
 PAGE_FILE='chem.html'
 
 def unknown(label):return Construct([Segment(label,'[unassembled]',placeholder=True)])
@@ -29,14 +30,46 @@ def aliquot(g,key,x,label):
 
 def render_page():
     g=protocol_graph()
+    start = g.materials['lysate']
+    route = Workflow(MolecularState('Cell lysate with genomic DNA and RNA', tuple(start.state.rows())),
+                     track_graph=False)
+    for key, title, caption in (
+        ('mixed', 'Copy RNA alongside the original genomic DNA',
+         'Reverse transcription yields RNA/cDNA hybrids. The represented random primer adds the SMART handle.'),
+        ('cdna_gel', 'Separate the hybrids from genomic DNA',
+         'Collect the RNA/cDNA fraction at the high-density interface. The genomic fraction has a separate library route.'),
+        ('cdna_purified_kept', 'Amplify and recover cDNA',
+         'The selected duplex retains the SMART-tagged interval. The first PCR contacts on the recovered hybrid remain open.'),
+        ('transcript_xt_tagged', 'Tag both ends of a cDNA fragment',
+         'A selected Nextera XT pair contributes distinct S5 and S7 handles at opposite ends.'),
+        ('transcript_xt_extended', 'Fill the tagged DNA ends',
+         'The inferred duplex presents the terminal tracts for the two index primer families.'),
+        ('transcript_xt_indexed', 'Copy the library with two sample indexes',
+         'The inferred PCR product carries one symbolic N7XX and one S5XX member.'),
+    ):
+        output = g.materials[key]
+        route.react(title, output.state.rows(), name=title, note=caption)
+    plan = g.sequencing['transcript_loaded']
     return '\n'.join([head(TITLE),'<main class="wrap"><h1>'+TITLE+'</h1>',
         '<p class="research-notes"><a href="'+NOTE+'">Research notes</a></p>',
-        info(LIMIT),
-        info(f'Both fractions follow the tagmentation, indexing and cleanup stages of the cited <a href="{XT_URL}">Nextera XT Rev. E guide</a>. The study specifies half-volume reactions for the purified cDNA branch and reports half-volume reactions as a reagent-saving option for the genomic branch.'),
-        info(f'<a href="{ESI}">Published supplementary sequencing methods</a> report MiSeq v3, at least 50 Read 1 cycles and two 8-cycle index reads.'),detail(),
-        ''.join(f'<h2>{label}</h2>' + workflow_panel(workflow_from_protocol_graph(g, endpoint))
+        '<p>The gel separates genomic DNA from RNA/cDNA hybrids. Each fraction yields a separate Nextera XT library.</p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        read_spec_table((
+            read_spec('Read 1', 'At least 50', 'Read the genomic or cDNA insert in the corresponding library.', 'include'),
+            read_spec('Index 1 (i7)', plan.read_lengths['Index 1 (i7)'], 'N7XX sample index.', 'demultiplex'),
+            read_spec('Index 2 (i5)', plan.read_lengths['Index 2 (i5)'], 'S5XX sample index.', 'demultiplex'),
+        ), 'The supplement reports MiSeq v3 and both index reads. Exact cycles beyond the Read 1 minimum, '
+           'any additional read, and selected members remain open. The Nextera XT terminal pair is '
+           'inferred, and the initiating SMART PCR contact on the recovered hybrid remains open.'),
+        '<h2>From the RNA/cDNA fraction to the transcript library</h2>',
+        workflow_panel(route),
+        ''.join(f'<details><summary>Full {label.lower()} workflow</summary>'
+                + workflow_panel(workflow_from_protocol_graph(g, endpoint)) + '</details>'
                 for label, endpoint in ENDPOINTS),
-        render_annotations(g, AnnotationSlot.AFTER_WORKFLOW), '</main>'])
+        '<details><summary>SMART primer contacts and Nextera XT sources</summary>',
+        info(LIMIT),
+        info(f'<a href="{XT_URL}">Nextera XT Rev. E guide</a> · <a href="{ESI}">Published supporting information</a>'),
+        render_annotations(g, AnnotationSlot.AFTER_WORKFLOW), '</details></main>'])
 
 def selftest():
     from checks import Check
@@ -45,6 +78,9 @@ def selftest():
     c('Native SMART amplification source remains required', g.publication_problems(),
       ["authoritative source item 'native_smart_amplification' is not accounted for"])
     c('Private preview has no completion marker','data-protocol-complete=' in render_page(),False)
+    c('The random-primed copy continues from reverse transcription into the hybrid gel fraction',
+      g.materials['cdna_gel'].state.strands['population'].segs,
+      g.materials['mixed'].state.strands['local cDNA'].segs)
     p=sources_root()/Path(__file__).resolve().parents[1].name/SOURCE_FILE
     if p.exists():
         source=''.join(p.read_text().split()).upper()
@@ -185,17 +221,17 @@ class GelFraction:
     def __post_init__(self):
         expected={'genomic DNA':'low-density loading boundary','RNA/cDNA hybrids':'high-density interface'}
         if self.population not in expected or self.position!=expected[self.population]:raise ValueError('Only the two source-described retention populations/positions are represented')
-    def scene(self):
+    def scene(self, *, primed_cdna=None):
         sc = Scene()
         top = Segment('Selected paired interval', 'X' * 12, placeholder=True,
                       note='Schematic span; actual sequence and length are unassigned.')
         if self.population == 'RNA/cDNA hybrids':
-            handle, random_hexamer = random_primer_segments()
-            partner = complement_segments((random_hexamer, top))
-            sc.strand('population', [handle, random_hexamer, top],
+            handle, random_hexamer, copied = primed_cdna
+            partner = complement_segments((random_hexamer, copied))
+            sc.strand('population', [handle, random_hexamer, copied],
                       label='INFERRED — random-primed cDNA in the recovered hybrid fraction')
             sc.anneal('paired strand', partner, to='population',
-                      pair=(partner[0].name, top.name),
+                      pair=(partner[0].name, copied.name),
                       label='RNA paired to the representative first-strand cDNA')
             sc.note('population', 'The source SMART-tagged hexamer contributes the 5′ DNA handle. '
                     'This representative retains its pairing to RNA; copying and primer occupancy '
@@ -215,18 +251,26 @@ def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE)
     cells=g.input('cells','100–1000 intact cells in source diluted SMART-Seqv4 lysis buffer',K.BIOLOGICAL,primary=True)
     lys=g.input('lysis','SMART-Seqv4 lysis/RNase inhibitor;72°C3min',K.CONDITION)
-    lysate=g.product('lysate','Coexisting genomic DNA and cellular RNA after lysis',K.MOLECULAR)
+    genomic_pair = Segment('Independent genomic DNA interval', 'N' * 12, placeholder=True)
+    genomic_partner, = complement_segments((genomic_pair,))
+    lysate_view = Scene.duplex((genomic_pair,), label='Genomic DNA in the cell lysate')
+    lysate_view.strand('cellular RNA', (role('cellular RNA population'),))
+    lysate=g.product('lysate','Coexisting genomic DNA and cellular RNA after lysis',K.MOLECULAR,
+                     state=lysate_view)
     g.react('lyse','Lyse cells while limiting genomic DNA shearing',S.GENERIC,((cells,R.TEMPLATE),(lys,R.CONDITION)),(lysate,),changes_molecule=False,reason='Physical cell lysis; no purification or DNA amplification is inferred')
     primer = g.input('rt_primers', '3′ SMART-Seq CDS Primer II A', K.OLIGO)
     random_primer = g.input('random_rt_primer', 'Source random hexamer with SMART handle',
                             K.OLIGO, state=Construct(random_primer_segments()))
     rt_scene = Scene()
-    rt_scene.strand('local cDNA', [*random_primer_segments(),
-                                  Segment('Unknown copied transcript', 'N', placeholder=True,
-                                          inferred=True)],
+    primed_cdna = (*random_primer_segments(),
+                   Segment('Unknown copied transcript', 'N' * 12, placeholder=True,
+                           inferred=True))
+    rt_scene.strand('local cDNA', primed_cdna,
                     label='INFERRED — cDNA from the random-primed subpopulation')
-    genomic_pair = Segment('Independent genomic DNA interval', 'N' * 12, placeholder=True)
-    genomic_partner, = complement_segments((genomic_pair,))
+    rna_partner = complement_segments(primed_cdna[1:])
+    rt_scene.anneal('template RNA', rna_partner, to='local cDNA',
+                    pair=(rna_partner[0].name, primed_cdna[-1].name),
+                    label='RNA paired to the representative first-strand cDNA')
     rt_scene.strand('genomic DNA', (genomic_pair,), label='Genomic DNA retained in the same lysate')
     rt_scene.anneal('genomic DNA partner', (genomic_partner,), to='genomic DNA',
                     pair=(genomic_partner.name, genomic_pair.name))
@@ -255,7 +299,8 @@ def protocol_graph():
     g.declare_reviewed_scope((stop.id, 'rt_stop', dye.id, 'prepare_gel_loading'), SOURCE)
     gel=g.input('gel_device','Source4%T/3%C low-density and30%T/5%C high-density polyacrylamide layers;210V30min',K.SELECTION)
     gdna=g.product('gdna_gel','Excised genomic-DNA-containing gel region',K.MOLECULAR,state=G.scene(),chemical_state=G)
-    cdna=g.product('cdna_gel','Separate excised RNA/cDNA-hybrid gel region',K.MOLECULAR,state=C.scene(),chemical_state=C)
+    cdna=g.product('cdna_gel','Separate excised RNA/cDNA-hybrid gel region',K.MOLECULAR,
+                   state=C.scene(primed_cdna=mixed.state.strands['local cDNA'].segs),chemical_state=C)
     rejected=g.product('gel_reject','Uncollected gel/buffer regions',K.WASTE)
     g.react('separate','Electrophorese then excise two spatially distinct source fractions',S.SELECTION,((loaded,R.TEMPLATE),(gel,R.SELECTION)),(gdna,cdna,rejected));g.discard(rejected,'Physical gel-region collection boundary; retained fractions are not assumed pure')
     recovered={}
@@ -437,7 +482,6 @@ def protocol_graph():
     return g
 
 
-def detail():return panel(G.scene().rows(),caption='Genomic fraction')+panel(C.scene().rows(),caption='Separate transcript-derived fraction; no shared molecule is implied')
 def source_checks(c,g):
     c('The stopped reaction goes through loading preparation before fractionation',
       (g.steps['rt_stop'].inputs[0].material, g.steps['prepare_gel_loading'].inputs[0].material,

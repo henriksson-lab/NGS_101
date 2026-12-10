@@ -76,6 +76,21 @@
   ],
   "bounded_checks": [
     {
+      "round": "15520",
+      "reviewer": "checkpoint_15520_mixed_source_review",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Mammalian Gel-seq transcript branch from lysate through independent dual-indexed library; compared the retained genomic branch.",
+      "locations": "Published institutional VOR qt4120h56x PDF Experimental pp. 2622–2624, reverse transcription, gel recovery, branch-specific PCR and purification; cited January 2015 Nextera XT 15031942 Rev. E guide, pp. 8–16 and Amplify NTA. Reused the earlier direct ESI sequencing review. Its public PDF URL returned HTTP 404 in this pass.",
+      "findings": "The inferred random-primed first strand and its RNA partner remain paired across reverse transcription and gel recovery. Six visible reactions use the graph states from lysate to indexed cDNA library. The separate genomic route and both complete preparations remain available in closed sections. The readout shows the source minimum Read 1 cycles and both reported eight-cycle index reads.",
+      "deferred": [
+        "Native Primer II A identity and initiating PCR contacts on the recovered hybrid, exact study index members and complete run layout.",
+        "Published ESI retrieval retry, exact SMART-Seq precursor TSO/kit occupancy and any matching public sample when those dependencies permit a raw-read check."
+      ],
+      "verification": "10 native checks, private build, structured readout before 6 open reactions, visible fixed sequence, 1 graph source hold and zero pairing findings.",
+      "oligo_scraper": "Cached defining bundle scanned. Relevant sequence hits were checked against existing original source records."
+    },
+    {
       "round": "post-7180",
       "reviewer": "checkpoint_7180_source_reader",
       "date": "2026-12-06",

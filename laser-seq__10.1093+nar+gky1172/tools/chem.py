@@ -3,13 +3,13 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, revcomp, feature, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, MolecularState, Scene, Segment, Workflow, revcomp, feature, workflow_from_protocol_graph, workflow_panel
 from page import head, info
-from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan, Terminal, Disposition, DetailView, AnnotationSlot
+from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan, DepositedReadLayout, Terminal, Disposition, DetailView, AnnotationSlot
 from pcr import PCRGeometry, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_views import render_annotations, sequencing_limitation
 from illumina import TRUSEQ_READ1
-from seqprimers import TRUSEQ, locate
+from seqprimers import TRUSEQ, locate, read_spec, read_spec_table
 
 def clean(g,key,x,label):
     condition=g.input(key+'_condition',label,K.CONDITION)
@@ -35,6 +35,8 @@ from adapter_ligation import AdapterLigationGeometry
 from circular import CircularizationGeometry, circularize_ssdna
 from illumina import P5,P7
 SOURCE='Zinshteyn et al. DOI10.1093/nar/gky1172; published PMC6326810 Methods58–80 and original SupplementaryTableS1; final issue2019/online2018.'
+K562_DEPOSIT = DepositedReadLayout(
+    'SRR7057440', (('Read 1', 50),), 'https://www.ncbi.nlm.nih.gov/sra/SRR7057440')
 LINKER_BODY='CACTCGGGCACCAAGGA'
 REVERSE_ARM = 'GTGACTGGAGTTCAGACGTGTGCTCTTCCG'
 INDEX = feature('laser.pcr_sample', 'sample_index', 'whitelist',
@@ -315,7 +317,6 @@ def graph_for_branch(branch='map',rt='ssii',sample='ecoli'):
     f_retained=g.product('pcr_forward','Same sourceforwardprimer inactualPCRpreparation',K.OLIGO,state=f.state);r_retained=g.product('pcr_reverse','Same source reverse-primer family contribution',K.OLIGO,state=r.state)
     poly=g.product('pcr_enzyme','ActualPCRcatalyticfunction; identity/addedversuscarriedprovenanceunassembled',K.CATALYST);pcr_nt=g.product('pcr_nt','ActualPCRnucleotides; dose/sourceprovenanceunassembled',K.MOLECULAR)
     g.react('pcr_components','ActualsourcePCRpreparation inventory, notassertedcommercialpremixorfreshenzymedose',S.GENERIC,((stopped,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(supplies,R.STRUCTURAL)),(target,f_retained,r_retained,poly,pcr_nt),changes_molecule=False)
-    amp=g.product('amp','Source PCR product mixture plus spacer-bearing circular templates/remnants; no spacer-erased ordinary DNA circle substituted',K.LIBRARY)
     limitation = ('The two C18 spacers remain on the original circle. '
                   'The reverse primer requires a first copy extending across the ligation '
                   'junction. Whole PCR products remain unresolved.')
@@ -326,6 +327,15 @@ def graph_for_branch(branch='map',rt='ssii',sample='ecoli'):
         )
     else:
         pcr_geometry = PCRGeometry.unavailable(target.state, reason=limitation)
+    reverse_contact = reverse_contact_on_copy(target.chemical_state)
+    selected_duplex = conditional_pcr_duplex(reverse_contact)
+    pcr_mix = conditional_pcr_duplex(reverse_contact)
+    pcr_mix.strand('remaining circle template class',
+                   target.chemical_state.scene().strands['backbone'].segs,
+                   label='Original circular cDNA opened for display')
+    amp=g.product('amp','PCR product mixture with a conditional copied duplex and the '
+                  'original spacer-bearing circular template class',K.LIBRARY,state=pcr_mix,
+                  inferred=True)
     g.react('pcr', 'Source 8–12-cycle PCR', S.PCR,
             ((target,R.TEMPLATE),(f_retained,R.STRUCTURAL),(r_retained,R.STRUCTURAL),
              (poly,R.CATALYST),(pcr_nt,R.STRUCTURAL)), (amp,), geometry=pcr_geometry)
@@ -335,12 +345,16 @@ def graph_for_branch(branch='map',rt='ssii',sample='ecoli'):
             'The Table S1 forward primer pairs locally on the original circle. '
             'The reverse view is conditional on copying across the ligation junction.',
             state=target.chemical_state.scene(forward_pcr=True)))
-    reverse_contact = reverse_contact_on_copy(target.chemical_state)
     g.annotate(DetailView(
         'pcr', 'INFERRED — Reverse primer on a conditional oBZ287 copy',
         reverse_contact.statement, state=reverse_contact.rows()))
-    amp=clean(g,'final_gel',amp,'Source finalPCR gel purification')
-    selected_duplex = conditional_pcr_duplex(reverse_contact)
+    final_gel = g.input('final_gel_condition', 'Source final PCR gel purification', K.SELECTION)
+    gel_product = g.product('final_gel_kept', 'Gel-purified PCR library with conditional '
+                            'selected duplex', K.LIBRARY, state=selected_duplex, inferred=True)
+    gel_remainder = g.product('final_gel_rest', 'Other gel fractions', K.WASTE)
+    g.react('final_gel', 'Retain the source-selected PCR gel fraction', S.SELECTION,
+            ((amp, R.TEMPLATE), (final_gel, R.SELECTION)), (gel_product, gel_remainder))
+    g.discard(gel_remainder, 'Gel fractions outside the source selection.')
     g.annotate(DetailView(
         'final_gel', 'INFERRED — selected spacer-free library duplex',
         'The two Table S1 primers bound this reference product if the forward copy reaches '
@@ -361,13 +375,18 @@ def graph_for_branch(branch='map',rt='ssii',sample='ecoli'):
         read_contact.statement + ' The reported trimming motif is at the far side of the '
         'insert in this read orientation. The actual run primer remains open.',
         state=read_contact.rows()))
-    loaded=g.product('loading_selected','Actualsource selectedsequencinglibrary contribution; amountunassigned',K.LIBRARY);remaining=g.product('loading_remainder','UntransferredfinalDNAstock; amount/fateunassigned',K.LIBRARY)
-    g.react('loading','Source selectedlibrary contribution, noentirestockconsumptionassumption',S.SPLIT,((amp,R.TEMPLATE),),(loaded,remaining));g.mark_terminal(Terminal(remaining.id,Disposition.UNRESOLVED,'UntransferredsourceDNAstock.'))
+    loaded=g.product('loading_selected','Selected library contribution; amount unassigned',
+                     K.LIBRARY, state=gel_product.state)
+    remaining=g.product('loading_remainder','Untransferred final DNA stock; fate unassigned',
+                        K.LIBRARY, state=gel_product.state)
+    g.react('loading','Source selected library contribution',S.SPLIT,
+            ((gel_product,R.TEMPLATE),),(loaded,remaining))
+    g.mark_terminal(Terminal(remaining.id,Disposition.UNRESOLVED,'Untransferred source DNA stock.'))
     acquisition = ('Published Library preparation Methods, HiSeq 2500 single-end 50 bp. '
                    'Exact sequencing-primer landing and circle-to-PCR topology remain unresolved.')
     if sample == 'k562' and branch == 'map':
         acquisition += (' The one-minute K562 NAz sample GSM3108543 links SRX3988466/SRR7057440. '
-                        'RunInfo lists HiSeq 2500 single-end and a mean of 50 bases per deposited spot.')
+                        'Official SRA XML lists HiSeq 2500 single-end with a fixed deposited length of 50 bases.')
     run_source = 'Published LASER-seq Library preparation Methods, PMC6326810 PDF text lines 725–726'
     hiseq = g.input('hiseq_2500', 'Illumina HiSeq 2500', K.CONDITION, source=run_source)
     submitted = g.product('sequencing_input', 'Selected library presented for HiSeq acquisition',
@@ -382,9 +401,31 @@ def graph_for_branch(branch='map',rt='ssii',sample='ecoli'):
     else:
         read_use += 'Align trimmed reads and count 5′ ends, ignoring soft-clipped bases.'
     g.sequence(submitted, SequencingPlan(acquired_roles=('Read 1',), read_lengths={'Read 1': 50},
-                                        read_uses={'Read 1': read_use}, limitation=acquisition))
+                                        read_uses={'Read 1': read_use}, limitation=acquisition,
+                                        deposited_reads=(K562_DEPOSIT,) if (sample, branch) == ('k562', 'map') else ()))
     g.declare_reviewed_scope(('final_gel_condition', 'final_gel', 'loading', loaded.id),
                              'Published Methods, Library preparation, PMC6326810 PDF p. 47')
+    if sample == 'k562':
+        g.declare_reviewed_scope(
+            ('rna_source', 'photochemistry', 'photochemistry_reagent',
+             'photochemistry_conditions', 'trizol', 'trizol_lysis'),
+            'Published PMC6326810 line 64, in vivo treatment of K562 cells')
+        g.declare_reviewed_scope(
+            ('fragment', 'fragment_conditions', 'fragment_reagent', 'quench',
+             'quench_conditions', 'quench_reagent', 'rna_ethanol', 'rna_ethanol_carrier',
+             'rna_ethanol_condition', 'rna_gel_elution', 'rna_gel_elution_condition',
+             'rna_isopropanol', 'rna_isopropanol_carrier', 'rna_isopropanol_condition',
+             'rna_size', 'rna_size_condition', 'pnk', 'pnk_reagent', 'ligate3', 'linker',
+             'rnl2', 'lig_cleanup', 'lig_cleanup_carrier', 'lig_cleanup_condition',
+             'rt', 'rt_anneal', 'rt_anneal_buffer', 'rt_anneal_temperature', 'rt_components',
+             'rt_primer', 'rt_supplies', 'alkaline', 'alkaline_conditions', 'alkaline_reagent',
+             'cdna_precipitation', 'cdna_precipitation_carrier', 'cdna_precipitation_condition',
+             'cdna_size', 'cdna_size_condition', 'cdna_gel_elution',
+             'cdna_gel_elution_carrier', 'cdna_gel_elution_condition', 'circle',
+             'circle_components', 'circle_stock', 'pcr', 'pcr_f', 'pcr_r'),
+            'Published PMC6326810 line 76, library preparation, and the previously checked '
+            'Table S1 linker, RT and PCR orders. Scope covers the reported preparations, '
+            'without assigning exact occupied PCR sites or unnamed PCR reagent stock.')
     g.add_source_item(SourceItem(
         'predecessors', 'Cited library precedents and outstanding synthesis review',
         'Methods reference 31 supports the circular cDNA design. References 22 and 23 use '
@@ -403,20 +444,51 @@ PAGE_FILE = 'laser-seq.html'
 def render_page():
     graph = protocol_graph()
     plan = graph.sequencing['sequencing_input']
+    start = graph.materials['pnk_product']
+    route = Workflow(MolecularState('Size-selected K562 RNA after end preparation',
+                                    tuple(start.state.rows())), track_graph=False)
+    for key, title, caption in (
+        ('ligated', 'Join the linker to the RNA 3′ end',
+         'The activated oBZ191 linker retains its terminal ddC block.'),
+        ('cdna', 'Copy the linked RNA',
+         'oBZ192 contributes two non-nucleotide C18 spacers to the extended cDNA.'),
+        ('cdna_size_kept', 'Retain the full-length cDNA class',
+         'The original RNA is hydrolyzed before the LASER-MaP gel selection.'),
+        ('circle_material', 'Close the cDNA circle',
+         'Joining the cDNA ends keeps the two C18 spacers on the original circle.'),
+        ('amp', 'Amplify through the ligation junction',
+         'The forward contact is checked on the retained circle. If copying reaches the reverse '
+         'site and back to the forward end, the amplified duplex spans the insert without either spacer.'),
+        ('final_gel_kept', 'Recover the PCR library',
+         'The selected duplex is conditional. The native insert boundaries and acquired index roles remain open.'),
+    ):
+        output = graph.materials[key]
+        route.react(title, output.state.rows(), name=title, note=caption)
     return "\n".join((
         head('LASER-Seq'), '<main class="wrap"><h1>LASER-Seq</h1>',
-        info('Private preview of the native K562 LASER-MaP branch. The source establishes the genome-wide library endpoint and single-end read acquisition. The exact finishing-primer register and spacer-bearing circle amplification remain open.'),
-        info(SOURCE),
-        workflow_panel(workflow_from_protocol_graph(graph, 'sequencing_input')),
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
-        '<h2>Reported acquisition and processing</h2>',
-        info(f'Read 1, {plan.read_lengths["Read 1"]} bases. {plan.read_uses["Read 1"]}'),
-        sequencing_limitation(plan),
+        '<p><a href="01_laser_seq.html">Research notes</a></p>',
+        '<p>The K562 LASER-MaP library uses changes in copied RNA to report nucleotide accessibility.</p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        read_spec_table((read_spec('Read 1', plan.read_lengths['Read 1'],
+                        'Read the RNA-derived insert and count mutations and coverage after trimming.',
+                        'include'),),
+                        'The matched HiSeq 2500 run deposits a single fixed 50-base read. Its native '
+                        'sequencing-primer contact remains open.'),
+        '<h2>From the RNA fragment to the selected library</h2>',
+        workflow_panel(route),
+        '<details><summary>Full K562 library workflow</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'sequencing_input')), '</details>',
+        '<details><summary>Circle and sequencing primer contacts</summary>',
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW), '</details>',
+        '<details><summary>Matched K562 archive and read processing</summary>',
+        info(SOURCE), sequencing_limitation(plan),
+        f'<p><a href="{K562_DEPOSIT.source_url}">Matched run SRR7057440</a></p>', '</details>',
         "</main>",
     ))
 
 
 def selftest():
+    import xml.etree.ElementTree as ET
     from checks import Check
     c=Check();p=rt_primer();circle=p.extend_selected().close()
     c('RT and closure preserve both ordered non-nucleotide nodes',[(n.name,n.code) for n in circle.nodes if isinstance(n,Spacer)],[('spacer1','/iSP18/'),('spacer2','/iSp18/')])
@@ -436,6 +508,9 @@ def selftest():
     c('Circle consumesactualATP component',g.steps['circle'].inputs[2].material,'circle_atp')
     c('ActualotherEcoliRTbranchretained',graph_for_branch(sample='ecoli').terminals['rt_other'].disposition,Disposition.UNRESOLVED)
     c('FinalDNAstockremainderretained',g.terminals['loading_remainder'].disposition,Disposition.UNRESOLVED)
+    insert = g.materials['amp'].state.strands['top'].segs
+    c('Conditional amplified insert is visible at the sequencing handoff',
+      g.materials['sequencing_input'].state.strands['top'].segs, insert)
     c('both RT readout branches stay source/library incomplete',all(graph_for_branch(b).publication_problems() for b in ('map','stop')),True)
     from checks import Source,have
     from storage import sources_root
@@ -449,5 +524,15 @@ def selftest():
                                     and member.startswith(P7) and member.endswith(REVERSE_ARM)
                                     for member in members),True)
         c('original TableS1 prints nucleotide ddC with preadenylated linker','/preA/'+LINKER_BODY+'/ddC/' in source.path.read_text(),True)
+    archive = Source(source.path.parent / 'sra-SRX3988466-full.xml', 'Official SRA XML for SRX3988466')
+    if have(c, archive, label='Matched K562 archive'):
+        doc = ET.parse(archive.path)
+        c('Archive instrument and sample identity',
+          (doc.findtext('.//EXPERIMENT/TITLE').split(':', 1)[0], doc.findtext('.//INSTRUMENT_MODEL')),
+          ('GSM3108543', 'Illumina HiSeq 2500'))
+        mates = doc.findall(f".//RUN[@accession='{K562_DEPOSIT.accession}']/Statistics/Read")
+        c('Matched archive holds one fixed 50-base read',
+          [(mate.get('average'), mate.get('stdev')) for mate in mates],
+          [(str(length), '0') for _, length in K562_DEPOSIT.reads])
     c.report()
 if __name__=='__main__':selftest()

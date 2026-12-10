@@ -398,6 +398,20 @@
       "deferred": [
         "The published experimental kit edition, depletion allocation, exact index pack and occupied sites remain unresolved."
       ]
+    },
+    {
+      "round": "15520",
+      "reviewer": "checkpoint_15520_rna_reader",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected human H2B downstream comparative RNA library, after pulldown or input allocation.",
+      "locations": "Published PMC8887463 Methods lines 107–115; KAPA RNA HyperPrep KR1350 v1.16 Product Description and Process Workflow; GSE172281 matched H2B archive records for SRR14267821 and SRR14267817.",
+      "oligo_scraper": "Searched the cached defining source bundle before reviewing the relevant original sections.",
+      "findings": "Makes a conditional first-strand RNA–cDNA region and preserves it through A-tailed cDNA and adapter junctions. Four reactions lead from the pulldown RNA fragment to the selected recovered duplex. The Methods report paired 150-base reads, whereas each matched H2B archive stores fixed 151-base mates. The readout comes before the workflow and the input preparation and assay are folded.",
+      "deferred": [
+        "Exact depletion implementation, original vendor kit and adapter revision, occupied primer sites, study indexes and run configuration. Only the local dA/dT junction is sequence-supported. No reads were sampled."
+      ],
+      "verification": "16 native checks, direct private build, six graph findings and zero pairing findings. The fixed-sequence gate still fails."
     }
   ],
   "unlinked_page_adjudication": {

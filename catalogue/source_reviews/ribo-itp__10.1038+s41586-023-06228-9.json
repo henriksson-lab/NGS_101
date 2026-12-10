@@ -711,6 +711,20 @@
       ],
       "oligo_scraper": "Prior checkpoint 13660 defining-bundle scraper verified during this follow-up; no new native sequence attributed to this library.",
       "verification": "21 native checks, direct build, visible sequence and pairing pass. Existing D-Plex assembly source hold remains."
+    },
+    {
+      "round": "15520",
+      "reviewer": "checkpoint_15520_rna_reader",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected human K562 single-cell MNase replicate GSM7182544 and its D-Plex UDI library.",
+      "locations": "Published PMC10307641 library and analysis Methods lines 244–260; Diagenode C05030001 V2 03_2024 Figure 3; original SRA XML for SRX20001809 containing SRR24205228 and SRR24205229.",
+      "oligo_scraper": "Searched the cached defining source bundle before reviewing the relevant original sections.",
+      "findings": "Four reactions follow the selected RNA footprint through tailing, first-strand cDNA, amplification and recovery. The conditional amplified duplex places the read UMI and four RT-derived bases on the complement, ahead of the same copied footprint and tail as in the actual cDNA input. The readout distinguishes the reported analysis sequence from two matched HiSeq 2500 archive reads of 101 and 60 bases.",
+      "deferred": [
+        "Historical D-Plex core revision, occupied contacts, exact index members, study acquisition mask and underlying template-switch oligo. The later guide supplies a conditional read orientation. No reads were sampled."
+      ],
+      "verification": "23 native checks, direct private build, one authoritative graph finding, visible fixed sequence and zero pairing findings."
     }
   ],
   "unlinked_page_adjudication": {

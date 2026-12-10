@@ -1,25 +1,29 @@
 """Published selected preparation; private partial molecular model, not a complete audit."""
 from pathlib import Path
+from dataclasses import replace
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,DetailView
-from chemdraw import Scene,Segment,bases_pair,complement_segments,revcomp
+from protocol_graph import (DepositedReadLayout, DetailView, Disposition, InputRole as R,
+                            MaterialKind as K, ProtocolGraph, SequencingPlan, SourceItem,
+                            StepKind as S, Terminal)
+from chemdraw import Construct, Scene, Segment, bases_pair, complement_segments, revcomp
 from adapter_ligation import AdapterLigationGeometry
+from circular import circularize_ssdna
 from pcr import PCRGeometry
-from protocol_model import closed_circle, role
+from protocol_model import role
 
 TITLE='SMM-seq selected pulse-RCA route'
 AUTHORITY='PublishedPMC8993124 main76/82/134–140;originalPDFp4verified; the local adapter end is inferred from the filled hairpin and the NEB HpyCH4III cut rule; publishedSI tablesS1–S3/FigS1–S4captions.2originals;historicalkits/predecessorsdeferred.'
 INITIAL='Quick-gDNA-extracted genomic DNA from the published healthy-donor human hepatocyte route'
-READOUT = ('The Methods report paired 150-base reads on NovaSeq. The normal human '
-           'hepatocyte L11 record SRR15669412 is paired on NovaSeq 6000 and averages '
-           '300 deposited bases per spot. The archive mean leaves the mate cycle mask '
-           'and index acquisition unassigned. The analysis groups read pairs into UMI '
-           'families and compares evidence from both original strands.')
+L11_DEPOSIT = DepositedReadLayout(
+    'SRR15669412', (('Read 1', 150), ('Read 2', 150)),
+    'https://www.ncbi.nlm.nih.gov/sra/SRR15669412',
+)
+READOUT = ('The analysis groups read pairs into UMI families and compares evidence '
+           'from both original strands. The six-base hairpin UMI is distinct from '
+           'the sample indexes added by PCR. Native primer placement, UMI cycles '
+           'and instrument index acquisition remain open.')
 DEFERRED='HistoricalNEB/Bioroncomponentoriginals;full hairpin cleavage population, dumbbell junctions and RCA/PCR geometry; sourcepulsegoto3vsnarrativedenaturationdifference preserved, notsilentlyfixed.'
-
-def inventory_state(label):return None
-def inventory_chemistry(label):return None
 
 from illumina import NEBNEXT_ARM_READ2,TRUSEQ_READ1
 from chemdraw import feature
@@ -70,21 +74,28 @@ def rca_contact():
                  pair=('P5-RCA', 'Source hairpin primer site'))
     return scene
 
-def concatemer_scene():
-    """Representative interval of one single-stranded RCA product (Fig. 1A)."""
+def hairpin_interval(end, cut_end):
+    """Ordered-arm window next to the retained cut end of one hairpin."""
+    cut = cut_end.strands['ordered arm'].segs[0]
+    ordered = hairpin_sequence()
+    return (
+        replace(cut, name=f'{end} hairpin cut-end bases'),
+        Segment(f'{end} hairpin UMI', ordered[11:17], placeholder=True,
+                feature=feature(f'{end.lower()}_smm_uid', 'umi', 'random')),
+        Segment(f'{end} stem interval after the UMI', ordered[17:30], inferred=True),
+        role(f'{end} hairpin loop with dU and filled arm'),
+    )
+
+
+def concatemer_scene(circle):
+    """Show one selected traversal bracketed by the repeated adapter region."""
+    unit = tuple(replace(part, inferred=True) for part in complement_segments(circle.linear.segments))
+    repeated = tuple(replace(part, name='Next ' + part.name) for part in unit)
     scene = Scene()
-    native_site = rca_contact().strands['hairpin interval'].segs[0]
-    scene.strand('concatemer', [
-        Segment('Local DNA copy of the source hairpin site', revcomp(native_site.top),
-                inferred=True, note='This complement copies the source dU as A.'),
-        Segment('Remaining first adapter spacer', '[remaining adapter bases]', placeholder=True),
-        Segment('original top-strand copy', '[top-strand copy]', placeholder=True),
-        Segment('second adapter copy', '[adapter spacer]', placeholder=True),
-        Segment('original bottom-strand copy', '[bottom-strand copy]', placeholder=True),
-        Segment('next adapter copy', '[adapter spacer]', placeholder=True),
-    ], label='INFERRED — regional single-stranded RCA concatemer')
-    scene.note('concatemer', 'The shown fixed bases derive from one copied hairpin interval. '
-               'The exact PCR primer landing sites and the other spacers remain open.')
+    scene.strand('concatemer', [*unit, *repeated],
+                 label='INFERRED — regional single-stranded RCA concatemer')
+    scene.note('concatemer', 'RCA alternates copies of the original strands. The repeated '
+               'hairpin intervals carry copied UMIs. The exact PCR contacts remain open.')
     return scene
 
 def protocol_graph():
@@ -111,12 +122,13 @@ def protocol_graph():
     def qc(key,label):
         nonlocal x
         y=g.product(key+'_retained','Production preparation retained after independent analytical allocation',K.MOLECULAR,state=x.state);q=g.product(key+'_assay',label,K.QC,state=x.state);g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(y,q));g.mark_terminal(Terminal(q.id,Disposition.QC,'Analytical aliquot; not returned to production.'));x=y
-    qc('input_quant','SourceQubit extractedDNAQC')
-    op('digest','AluI/MluCIdouble digest37Covernight',S.DIGESTION,'SourceAluI/MluCI','Source restriction fragments and unprocessed DNA; genomic cleavage coordinates unassembled')
-    clean('digest_clean','Source1.5xAMPure')
-    tailed = Scene()
     insert = Segment("genomic insert", "N" * 24, placeholder=True)
     tail = Segment("3′ dA", "A", inferred=True)
+    fragments = Scene.duplex([insert], label='Selected genomic restriction fragment')
+    qc('input_quant','SourceQubit extractedDNAQC')
+    op('digest','AluI/MluCIdouble digest37Covernight',S.DIGESTION,'SourceAluI/MluCI','Source restriction fragments and unprocessed DNA; genomic cleavage coordinates unassembled',state=fragments)
+    clean('digest_clean','Source1.5xAMPure')
+    tailed = Scene()
     tailed.strand("genomic strand", [insert, tail])
     tailed.anneal("reciprocal genomic strand", [insert, tail], to="genomic strand",
                   pair=(insert.name, insert.name), unpaired=(tail.name,))
@@ -164,14 +176,16 @@ def protocol_graph():
             ((fold, R.TEMPLATE), (enzyme, R.CATALYST), (dntps, R.STRUCTURAL),
              (fill_condition, R.CONDITION)), (filled,))
     c=g.input('hp_workup','SourceQIAquickNucleotideRemoval workup; finalelute100ulEB',K.CONDITION);pre=g.product('hp_preclean','Sourcephysicallyrecoveredfilledhairpin',K.MOLECULAR,state=filled.state,inferred=True);firstw=g.product('hp_first_waste','FirstNucleotideRemovalphysicalfractions',K.WASTE);g.react('hairpin_first_cleanup','SourcecleanupbeforeHpyCH4III',S.CLEANUP,((filled,R.TEMPLATE),(c,R.CONDITION)),(pre,firstw));g.discard(firstw,'Actualfirstadapterworkup.');e=g.input('hp_hpy','SourceHpyCH4III10U',K.CATALYST);cut=g.product('cut_hp_mix','Source cut adapter mixture, with selected fixed-site end shown',K.MOLECULAR,state=cut_end);g.react('hairpin_cut','INFERRED end — cut the filled hairpin with HpyCH4III',S.DIGESTION,((pre,R.TEMPLATE),(e,R.CATALYST)),(cut,));ready=g.product('ready_hp','Source recovered adapter preparation',K.ADAPTER,state=cut_end);w=g.product('hp_waste','SourceNucleotideRemovalphysicalfractions',K.WASTE);g.react('hairpin_workup','INFERRED end — recover the cut hairpin preparation',S.CLEANUP,((cut,R.TEMPLATE),(c,R.CONDITION)),(ready,w));g.discard(w,'Actualphysicalworkup; no perfectadapterpurityasserted.')
-    dumbbell = closed_circle(
-        'Selected SMM-seq dumbbell backbone (Fig. 1A)',
-        (role('first hairpin with intact dU'), role('one original insert strand'),
-         role('second hairpin with intact dU'), role('other original insert strand')),
-        closure_label='Selected backbone path; terminal bases and paired registers unassigned')
+    backbone = Construct((
+        *hairpin_interval('Left', cut_end),
+        replace(insert, name='Selected original genomic strand'), replace(tail, name='Selected strand dA'),
+        *hairpin_interval('Right', cut_end),
+        replace(insert, name='Opposite original genomic strand'), replace(tail, name='Opposite strand dA'),
+    ), name='INFERRED — selected sealed dumbbell from Fig. 1A')
+    dumbbell = circularize_ssdna(backbone, five_prime_phosphate=True)
     enzyme=g.input('ligation_enzyme','HistoricalNEBNextUltraIIligase',K.CATALYST)
     y=g.product('ligated','Source dumbbell-like constructs with intact dU, plus partial and unligated products',
-                K.MOLECULAR,state=dumbbell)
+                K.MOLECULAR,state=dumbbell,inferred=True)
     g.react('ligation','INFERRED ends — ligate P5_HP6N hairpins to genomic DNA',S.LIGATION,
             ((x,R.TEMPLATE),(ready,R.STRUCTURAL),(enzyme,R.CATALYST)),(y,),
             geometry=AdapterLigationGeometry.known(
@@ -203,7 +217,7 @@ def protocol_graph():
     program = g.input('pulse_rca_program', 'Source Methods cycle program including return to step 3',
                       K.CONDITION, source=rca_source)
     rca_product = g.product('pulse_rca_product', 'Pulse-RCA mixture with concatemer copies and retained material',
-                            K.MOLECULAR, state=concatemer_scene(), inferred=True, source=rca_source)
+                            K.MOLECULAR, state=concatemer_scene(x.state), inferred=True, source=rca_source)
     g.react('pulse_rca', 'Copy the selected templates in the pulse-RCA reaction', S.EXTENSION,
             ((x, R.TEMPLATE), (rca_primer, R.STRUCTURAL), (polymerase, R.CATALYST),
              (nucleotides, R.NUCLEOTIDES), (medium, R.CONDITION), (program, R.CONDITION)),
@@ -212,10 +226,15 @@ def protocol_graph():
                               program.id, 'pulse_rca'), rca_source)
     x = rca_product
     clean('rca_clean','Source1.5xAMPure/elute23ulTE')
+    copied_parts = x.state.strands['concatemer'].segs
+    names = [part.name for part in copied_parts]
+    start = names.index("Right stem interval after the UMI'")
+    end = names.index("Selected original genomic strand'") + 1
     amplified = Scene.duplex([
-        Segment('Individual amplified RCA interval and unassigned index ends',
-                'XXXXXXXX', placeholder=True),
-    ], label='Selected amplified duplex; full structure remains unresolved')
+        Segment('PCR-added end; sample index and exact boundary open', 'XXXX', placeholder=True),
+        *copied_parts[start:end],
+        Segment('Opposite PCR-added end and index; exact boundary open', 'XXXX', placeholder=True),
+    ], label='INFERRED — selected amplified original-strand copy with its copied UMI')
     op('pcr', 'Amplify the recovered RCA preparation: 98 °C for 30 s, then cycles of '
        '98 °C for 10 s and 65 °C for 75 s (eight returns to the denaturation step), '
        'with a final 65 °C hold for 5 min',
@@ -240,20 +259,35 @@ def protocol_graph():
                      state=x.state, source=run_source)
     g.react('pool_samples', 'Pool the quantified sample libraries', S.POOL,
             ((x, R.TEMPLATE), (others, R.TEMPLATE)), (pool,), source=run_source)
-    novaseq = g.input('novaseq', 'Illumina NovaSeq', K.CONDITION, source=run_source)
+    archive_source = 'Original SRA XML for SRR15669412, normal human hepatocyte L11'
+    novaseq = g.input('novaseq', 'Illumina NovaSeq 6000 for the matched L11 sample',
+                      K.CONDITION, source=archive_source)
     library = g.product('library', 'Library pool submitted to NovaSeq', K.LIBRARY,
                         state=pool.state, source=run_source)
     g.react('loading', 'Submit the pooled libraries for NovaSeq acquisition', S.GENERIC,
             ((pool, R.TEMPLATE), (novaseq, R.CONDITION)), (library,),
             changes_molecule=False, source=run_source)
-    g.declare_reviewed_scope((novaseq.id, 'pool_samples', pool.id, 'loading', library.id),
+    g.declare_reviewed_scope((novaseq.id,), archive_source)
+    g.declare_reviewed_scope(('pool_samples', pool.id, 'loading', library.id, others.id),
                              run_source)
     read_use = ('Trim adapters and low-quality bases, then align to the human reference. '
                 'Retain read families for strand-aware variant analysis.')
     g.sequence(library, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
                                        read_lengths={'Read 1': 150, 'Read 2': 150},
                                        read_uses={'Read 1': read_use, 'Read 2': read_use},
+                                       deposited_reads=(L11_DEPOSIT,),
                                        limitation=READOUT))
+    g.declare_reviewed_scope((
+        'digest', 'digest_stock', 'digest_clean', 'digest_clean_condition', 'endprep',
+        'endprep_stock', 'fold_conditions', 'hairpin_cut', 'hairpin_fill',
+        'hairpin_first_cleanup', 'hairpin_fold', hp.id, 'hairpin_workup', 'hp_dntp',
+        'hp_fill_conditions', 'hp_hpy', 'hp_klenow', 'hp_workup', 'ligation',
+        'ligation_enzyme', 'size', 'size_condition', 'qubit', 'bioanalyzer',
+    ), 'Published PMC8993124 Fig. 1A and Methods line 136; named steps and materials.')
+    g.declare_reviewed_scope((
+        'dilute', 'dilute_stock', 'rca_input', 'rca_clean', 'rca_clean_condition',
+        'pcr', 'pcr_stock', 'pcr_clean', 'pcr_clean_condition', 'final_quant',
+    ), run_source)
     g.add_source_item(SourceItem('pending',DEFERRED,'Selected original sections read; linked-source/whole molecular geometry review incomplete. No accepted absence claim.'))
     return g
 
@@ -261,30 +295,60 @@ def protocol_graph():
 PAGE_FILE = 'smm-seq.html'
 
 
+def retained_route(graph):
+    from chemdraw import MolecularState, Workflow, workflow_panel
+
+    start = graph.materials['digest_clean_kept']
+    workflow = Workflow(MolecularState('Recovered hepatocyte DNA fragments', tuple(start.state.rows())),
+                        track_graph=False)
+    for key, title, caption in (
+        ('endprep_product', 'Prepare both genomic ends for the hairpins',
+         'End repair and dA tailing give the duplex a 3′ dA at each end.'),
+        ('ligated', 'Join the hairpins to both ends',
+         'Each hairpin contributes a six-base UMI. The successful seal gives one continuous '
+         'backbone through both original genomic strands.'),
+        ('pulse_rca_product', 'Copy successive passes around the dumbbell',
+         'The copied strand alternates between the two genomic strands. Copied hairpin regions '
+         'carry the UMI sequence into each repeat.'),
+        ('pcr_product', 'Amplify individual original-strand copies',
+         'The selected duplex retains a copied hairpin UMI and one genomic strand’s '
+         'sequence. The indexing PCR adds sample indexes at unresolved junctions.'),
+        ('library', 'Recover the selected library for sequencing',
+         'The sequenced pool includes this library and independent sample libraries. '
+         'The drawn duplex follows the selected hepatocyte sample.'),
+    ):
+        output = graph.materials[key]
+        workflow.react(title, output.state.rows(), name=title, note=caption)
+    return workflow_panel(workflow)
+
+
 def render_page():
     from chemdraw import workflow_from_protocol_graph, workflow_panel
-    from page import head, info
+    from page import head
     from protocol_graph import AnnotationSlot
-    from protocol_views import render_annotations
-    from seqprimers import unresolved_read_content_table
+    from protocol_views import deposited_read_layouts, render_annotations
+    from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
     terminal = "library"
     plan = graph.sequencing[terminal]
     return "\n".join((
         head('SMM-seq'), '<main class="wrap"><h1>SMM-seq</h1>',
-        '<h2>Sequencing readout</h2>',
-        unresolved_read_content_table(
-            None, plan.limitation, read_lengths=plan.read_lengths,
-            acquired_roles=plan.acquired_roles, declared_only=True,
-            read_uses=plan.read_uses, read_length_basis=plan.read_length_basis,
-        ),
-        info('Private pulse-RCA preview. The published adapter supports the local comparison. '
-             'The full dumbbell seals and occupied PCR contacts remain open. '
-             'The Results describe repeated denaturation in pulse-RCA. The written Methods '
-             'return to the annealing step. The exact cycle history remains open.'),
+        '<p><a href="01_smm-seq.html">Research notes</a></p>',
+        '<p>SMM-seq looks for rare variants by comparing copies of both original DNA strands.</p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        read_spec_table(tuple(
+            read_spec(read, plan.read_lengths[read],
+                      'One genomic mate used for alignment and strand-family comparison', 'include')
+            for read in plan.acquired_roles
+        ), 'The matched human hepatocyte L11 archive records two fixed 150-base reads on NovaSeq 6000.'),
+        '<p>' + plan.limitation + '</p>',
+        '<p>The Results describe repeated denaturation during pulse-RCA. The Methods loop '
+        'returns to annealing, leaving the intended cycle history open.</p>',
         '<h2>From the recovered genomic fragments to the SMM library</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, terminal, stop_steps={'digest_clean'})),
+        retained_route(graph),
+        '<details><summary>Matched L11 sequencing archive</summary>',
+        deposited_read_layouts(plan), '</details>',
         '<details><summary>Full retained preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, terminal)),
         '</details>',
@@ -299,6 +363,8 @@ def render_page():
 
 
 def selftest():
+    import xml.etree.ElementTree as ET
+
     from checks import Check
     c=Check();g=protocol_graph()
     c('PulseRCAreceivesselecteddilutionaliquot',g.steps['pulse_rca'].inputs[0].material,'rca_input_used')
@@ -313,6 +379,26 @@ def selftest():
     src=Source(sources_root()/'smm-seq__10.1126+sciadv.abm3259'/'sciadv.abm3259_PMC8993124.xml.txt','Publishedmain136/fullhairpin')
     if have(c,src,label='Publishedwholehairpin'):
         t=src.path.read_text();raw=t.split('5′-TCTTC',1)[1].split('-3′',1)[0];raw='TCTTC'+raw;raw=re.sub(r'\s+','',raw).replace('/ideoxyU/','U');c('Wholemodifiedhairpin source transcription',hairpin_sequence(),raw)
+    repeat = g.materials['pulse_rca_product'].state.strands['concatemer'].segs
+    c('Each RCA traversal preserves both adapter UMI intervals',
+      [part.feature.id for part in repeat if part.feature],
+      ['right_smm_uid', 'left_smm_uid', 'right_smm_uid', 'left_smm_uid'])
+    library = g.materials['library'].state.strands['top'].segs
+    core = library[1:-1]
+    start = repeat.index(core[0])
+    c('Selected sequenced duplex retains the same contiguous insert and UMI interval',
+      core, repeat[start:start + len(core)])
+    archive = Source(src.path.parent / 'sra-SRR15669412-full.xml',
+                     'Original SRA XML for the matched L11 sample')
+    if have(c, archive, label='Matched L11 SRA record'):
+        record = ET.parse(archive.path)
+        c('L11 sample and instrument recorded in the matched archive',
+          (record.find('.//SAMPLE').get('alias'), record.findtext('.//PLATFORM/*/INSTRUMENT_MODEL')),
+          ('DS2_L11', 'Illumina NovaSeq 6000'))
+        reads = record.findall(f".//RUN[@accession='{L11_DEPOSIT.accession}']/Statistics/Read")
+        c('Matched archive stores fixed 150-base mates',
+          [(read.get('average'), read.get('stdev')) for read in reads],
+          [(str(length), '0') for _, length in L11_DEPOSIT.reads])
     c('Private partial model cannot be publicly promoted',bool(g.publication_problems()),True)
     c.report()
 if __name__=='__main__':selftest()
