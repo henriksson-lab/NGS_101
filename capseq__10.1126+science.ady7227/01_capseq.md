@@ -200,3 +200,16 @@ inspection. No public sequencing reads were sampled.
 ### Archive and source scope at checkpoint 13440
 
 The [CapSeq white-blood-cell run record](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX27885710) reports six paired NextSeq 2000 runs, SRR32577150–SRR32577155, each with a mean of 123 deposited bases per spot. GEO reports the order and lengths of cell barcodes and UMI in reassembled Read 1. The mate split, acquired cycles, and index placement remain open. The official supplementary Methods PDF and Tables S1–S26 ZIP both returned HTTP 403. No reads were sampled.
+
+### Per-mate layout in the deposited library
+
+The experiment record SRX27885710 identifies six runs from the selected
+GSM8830586 white-blood-cell library. Each run stores fixed lengths of
+34 bases for Read 1 and 89 bases for Read 2. Read 1 corresponds to the
+cell-identifier read used in the submitter's processing, and the second
+mate's transcript role is inferred from that processing and the
+gene-count analysis. The 34 stored bases match the reported combined
+barcode and UMI width. The archived lengths leave the original linker
+positions, instrument settings and Table S25 primer contacts unresolved.
+[GEO sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM8830586) ·
+[SRA experiment](https://www.ncbi.nlm.nih.gov/sra/SRX27885710)

@@ -82,3 +82,13 @@ TARGET-seq+ is a later named optimization incorporating Smart-seq3 features. It 
 ## Genotyping PCR2 precursor
 
 The PCR1 product supplied to PCR2 includes a duplex with a CS1 tag from the forward primer and a CS2 tag from the reverse primer. The model derives the opposite strand and marks the complementary binding region for each corresponding PCR2 primer. The target segment remains unresolved for an unselected cell or amplicon. The exact ordered Access Array barcoding primer molecules and index placement remain open. [Published paper and supplement](https://doi.org/10.1016/j.molcel.2019.01.009)
+
+### Contacts in the genotyping index PCR
+
+The first target-specific PCR leaves complementary CS1 and CS2 sites.
+The representative index PCR checks both contacts on that product.
+The published Access Array comparison shows compatible PE1 and PE2 arms,
+and the study specifies a ten-base single-direction well index. The
+diagram places that index on the CS2 side. The actual well-index
+member and historical index sequencing primer mix remain open.
+[Published TARGET-seq](https://pmc.ncbi.nlm.nih.gov/articles/PMC6436961/) · [Published Access Array arm comparison, p. 3](https://doi.org/10.1038/sdata.2017.120)

@@ -72,6 +72,33 @@
         "finding": "The manufacturer orders spin-column binding, washing, on-column desulphonation, further washes and elution. BisMapR specifies its own non-denaturing conversion and 20 µL elution. Only the column retention and reaction order are adopted from this reference."
       },
       "pass_2": null
+    },
+    {
+      "id": "geo_gse160578",
+      "role": "linked_material",
+      "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE160578",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Study-named GEO family SOFT records GSM4875571 and GSM4875572. Audit matched the native mESC BisMapR replicates by preparation label.",
+      "discovered_from": "article"
+    },
+    {
+      "id": "archive_srx9411832",
+      "role": "linked_material",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX9411832&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "SRA experiment title, NextSeq 500 instrument and per-mate variable length statistics.",
+      "discovered_from": "geo_gse160578"
+    },
+    {
+      "id": "archive_srx9411833",
+      "role": "linked_material",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX9411833&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "SRA experiment title, NextSeq 500 instrument and per-mate variable length statistics.",
+      "discovered_from": "geo_gse160578"
     }
   ],
   "linked_information": {
@@ -152,6 +179,21 @@
       "deferred": [
         "The study’s historic E7600 version, physical termini and selected index primer remain unresolved."
       ]
+    },
+    {
+      "round": "15260",
+      "reviewer": "audit_15260_library",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Native analytical library and first reading.",
+      "locations": "Published eLife v1 Methods, Library preparation and Data processing. Existing current E7600 v6.0 manual pp. 2–3. GEO GSE160578 and SRA replicate mate-length metadata.",
+      "findings": "Completed adapter family comparator and assigned both genomic mates. Archive distinguishes the two native BisMapR libraries from controls and verifies mean mate length around 37.5 bases.",
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence was checked against the listed originals.",
+      "deferred": [
+        "Historical stock and UDG-mediated opening after uracil excision, native PCR contacts and index cycle mask remain open.",
+        "No raw reads were sampled."
+      ],
+      "verification": "8 native checks, direct build, visible sequence and zero pairing findings. One graph source hold."
     }
   ],
   "checkpoint_6400_retained_geometry": {

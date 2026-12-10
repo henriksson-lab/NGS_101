@@ -147,6 +147,21 @@
       "discovered_from": "preprint",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "geo_sra_srx27885710",
+      "role": "linked_material",
+      "locator": "https://www.ncbi.nlm.nih.gov/sra/SRX27885710",
+      "relevance": "relevant",
+      "availability": "read",
+      "discovered_from": "geo_library",
+      "pass_1": {
+        "locations": "Run statistics for SRR32577150–55 in SRX27885710.",
+        "reviewer": "checkpoint_15260_rna",
+        "date": "2026-12-10",
+        "finding": "All six run statistics list mate spans of 34 and 89 with zero standard deviation."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -258,6 +273,20 @@
         "Published Science Methods and supplement originals, plus exact oligo-table body and physical contacts."
       ],
       "verification": "4 checks passed. Source review schema validated."
+    },
+    {
+      "round": "15260",
+      "reviewer": "checkpoint_15260_rna",
+      "documents": 2,
+      "scope": "Selected endogenous human RNA downstream analytical library and acquisition",
+      "findings": "Verify fixed 34 and 89 deposited bases for both mates across six NextSeq 2000 runs. Scope raw-cycle and linker positions separately. Transcript mate function is inferred from the submitted analysis.",
+      "deferred": [
+        "Published Science supplement and Tables S21–S25 remain inaccessible to this review. Exact index acquisition, native linker geometry and full capsule to cDNA story remain open. No reads sampled."
+      ],
+      "verification": "5 native checks, direct build, visible reaction sequence, zero problematic duplexes, one retained graph source hold.",
+      "locations": "Deposited GSM8830586 library and processing description and exact SRA XML for SRX27885710, six runs.",
+      "date": "2026-12-10",
+      "oligo_scraper": "Ran bundle scraper; reviewed each displayed sequence in the named original."
     }
   ],
   "unlinked_page_adjudication": {

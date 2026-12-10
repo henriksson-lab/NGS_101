@@ -421,6 +421,20 @@
         "Exact native DNA gap-fill product and study-specific P5/i7 orders remain open."
       ],
       "verification": "Scoped tests of PCR reagent input lineage, rendered pages and source checks."
+    },
+    {
+      "round": "15260",
+      "reviewer": "audit_15260",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Retained RNA-derived spatial identifiers after Nextera XT",
+      "locations": "Published PMC10076218 Methods lines 278–284 and preprocessing lines 296–298; published Supplementary Table 4, RT and amplification primer orders.",
+      "findings": "Preserved a continuous B-to-UMI interval through the selected RNA-derived tagmented fragment and indexed copy. The illustrated fragment is conditional. Other fragments remain independent.",
+      "deferred": [
+        "Exact insertion/cut and gap coordinates, native adapter and primer landing and index acquisition remain open. No reads were sampled."
+      ],
+      "verification": "13 native checks, direct graph publication, source schema, preview and pairing passed.",
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the named originals."
     }
   ],
   "checkpoint_5740_scope": "Preserved separate genomic and RNA-derived read use. Physical index acquisition remains unresolved. The legacy exact renderer may label undeclared index roles as not acquired despite this limit.",

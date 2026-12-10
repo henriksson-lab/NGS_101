@@ -152,6 +152,21 @@
         "finding": "The institution’s alternate first-party route confirms the native-mammalian transcriptome output and points back to the exact version of record. It exposes an abstract and overview rather than the missing library-preparation Methods. No downstream physical library or platform is established by this route."
       },
       "pass_2": null
+    },
+    {
+      "id": "mt_nd1_reference",
+      "role": "linked_material",
+      "locator": "https://www.ncbi.nlm.nih.gov/nuccore/NC_012920.1",
+      "relevance": "relevant",
+      "availability": "read",
+      "discovered_from": "source_5",
+      "pass_1": {
+        "locations": "Human mitochondrial positions 4180–4199 within MT-ND1.",
+        "reviewer": "checkpoint_15260_rna",
+        "date": "2026-12-10",
+        "finding": "Reference positions 4180–4199 belong to MT-ND1, which appears in the published sequencing workbook."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -250,6 +265,20 @@
       ],
       "verification": "all 6 checks passed; visible sequence gate fails; publication graph blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "15260",
+      "reviewer": "checkpoint_15260_rna",
+      "documents": 3,
+      "scope": "Selected endogenous human RNA downstream analytical library and acquisition",
+      "findings": "Bind the representative reference window to a transcript in the published sequencing workbook. Preserve that interval into the duplex library, keep the qPCR branch separate, and identify replicate index assignment as an acquisition condition.",
+      "deferred": [
+        "Main Methods, native adapter orders, physical read placement and exact sequencing read/index assignments remain open. Reporting Summary points to processed source data and no exact run accession was established. No reads sampled."
+      ],
+      "verification": "7 native checks, direct build, visible reaction sequence, zero problematic duplexes, one retained graph source hold.",
+      "locations": "Published MOESM15 Figure 16 and Table 3, published MOESM18 sheet A-Mito enriched RNAs, MOESM16 Reporting Summary and exact reference NC_012920.1.",
+      "date": "2026-12-10",
+      "oligo_scraper": "Ran bundle scraper; reviewed each displayed sequence in the named original."
     }
   ],
   "checkpoint_3600": {

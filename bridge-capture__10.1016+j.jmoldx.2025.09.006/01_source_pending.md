@@ -54,3 +54,23 @@ The Data Availability statement excludes human-specimen raw sequence
 from public release. The selected oligo orders and native read layout
 remain unresolved. No reads were sampled.
 [Published article, Preparation of Bridge Capture Probe Panels and Data Availability](https://www.utupub.fi/server/api/core/bitstreams/6bbeffb8-e775-4846-aad2-c31f903b86d0/content)
+
+### Representative captured codon and readout
+
+Figure 2 reports KRAS p.Gly13Asp in the specimen 1 comparison. Human
+RefSeq NM_004985.5 places codon 13 at c.37–39, and ClinVar maps the reported
+substitution to c.38G>A. The schematic chooses the coding-oriented GAC
+interval for the selected capture strand. Its complementary GTC interval
+and the two source probe UMI intervals persist through copying, restriction
+release and indexing. This is a representative orientation for the
+reported target. The study probe positions and cut register remain open.
+[Published article](https://www.jmdjournal.org/article/S1525-1578%2825%2900249-1/pdf) ·
+[Human KRAS RefSeq](https://www.ncbi.nlm.nih.gov/nuccore/NM_004985.5) ·
+[ClinVar 12580](https://www.ncbi.nlm.nih.gov/clinvar/variation/12580/)
+
+The article reports two 151-base NextSeq 550 reads for this technology
+comparison. The processing section describes merging the mates before
+UMI-based error correction. The exact UMI coverage by each mate and the
+index cycle mask are unresolved. The original paper restricts public
+sharing of the human-specimen reads. No raw reads were sampled.
+[Published technology comparison, bioinformatics and data availability](https://www.jmdjournal.org/article/S1525-1578%2825%2900249-1/pdf)

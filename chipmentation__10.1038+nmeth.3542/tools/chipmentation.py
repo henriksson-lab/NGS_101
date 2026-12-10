@@ -79,12 +79,18 @@ def conditional_atac_product(geometry):
 FINAL_LIBRARY=Construct([
     role('forward primer upstream region'),
     Segment('ATAC forward primer-derived region', ATAC_FORWARD_END, inferred=True),
+    Segment('remaining forward mosaic end', nx.ME[len(ATAC_FORWARD_END) - len(nx.S5):],
+            inferred=True),
     Segment('ChIP-selected DNA copy', 'XXX...XXX', placeholder=True),
+    Segment('remaining opposite mosaic end',
+            revcomp(nx.ME[len(ATAC_REVERSE_END) - len(nx.S7):]), inferred=True),
     Segment('opposite ATAC reverse primer-derived region', revcomp(ATAC_REVERSE_END), inferred=True),
     role('native index-bearing end', molecular_feature=SAMPLE),
 ],name='representative ChIPmentation daughter library')
 SEQ_PRIMERS=()
-FINAL_CAPTION='INFERRED — representative daughter with the common regions of the cited ATAC-seq primers and unresolved study index assignments.'
+FINAL_CAPTION=('INFERRED — representative S5/S7 daughter from the cited ATAC primer family. '
+               'The copied mosaic-end intervals and primer-derived regions are distinct. '
+               'The native insert, end registers and index remain open.')
 SEQUENCING_ENDING = (
     "The selected K562 H3K4me1 replicate 1 deposit, GSM1782725 / SRR2085879, reports "
     "a single 50-base HiSeq 2000 read (Supplementary Table 2 ID 25). IDs 26 and 27 "
@@ -132,8 +138,8 @@ def daughter_scene(template):
  parent_strand = template.strands['A']
  retained_insert = next(part for part in parent_strand.segs
                         if part.placeholder and not part.is_role_token())
- parts = list(FINAL_LIBRARY)
- parts[2] = replace(retained_insert, name=parts[2].name)
+ parts = [replace(retained_insert, name=part.name) if part.name == 'ChIP-selected DNA copy' else part
+          for part in FINAL_LIBRARY]
  sc = Scene.duplex(parts, label='INFERRED representative daughter library',
                    unpaired=tuple(p.name+"'" for p in FINAL_LIBRARY if p.is_role_token()))
  original_mate = template.strands['B']

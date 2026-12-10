@@ -3,11 +3,12 @@ from dataclasses import dataclass,replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene, Segment, oligo, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Scene, Segment, oligo, revcomp, workflow_from_protocol_graph, workflow_panel
 from page import head, info
 from protocol_model import role
 from protocol_graph import (AnnotationSlot, DetailView, ProtocolGraph, MaterialKind as K,
-                            InputRole as R, StepKind as S, Terminal, Disposition, SourceItem, SequencingPlan)
+                            InputRole as R, StepKind as S, Terminal, Disposition, SourceCoverage,
+                            SourceItem, SequencingPlan)
 from protocol_views import render_annotations
 from pcr import PCRGeometry
 
@@ -58,6 +59,9 @@ MTND1_ORDERS = (
     ('MTND1 forward', 'CGATTCCGCTACGACCAACT'),
     ('MTND1 reverse', 'GGAATGCTGGAGATTGTAATGGG'),
 )
+MTND1_WINDOW = 'AACTTCCTACCACTCACCCT'
+MTND1_SOURCE = ('Source Data Figure 2, sheet A-Mito enriched RNAs, MT-ND1; '
+                'NC_012920.1 positions 4180–4199')
 
 
 def rt_qpcr_orders():
@@ -67,22 +71,33 @@ def rt_qpcr_orders():
 
 
 def render_page():
+    from seqprimers import unresolved_read_content_table
+
     graph = protocol_graph()
+    acquisition = graph.sequencing['library_for_ngs']
     return '\n'.join((
         head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
         '<p><a href="01_cap_seq.html">Research notes</a></p>',
-        info('Private preview of the route shown in Supplementary Figure 16. INFERRED — '
-             'G denotes the original residue at one selected labeling site. Its exact '
-             'modified structure and the study RT primer remain open. The fragment-end '
-             'detail is conditional on use of the listed magnesium fragmentation module.'),
+        '<h2>Sequencing readout</h2>',
+        '<p>The mitochondrial-matrix sequencing analysis compares transcript abundance across '
+        'conditions. MT-ND1 appears in the published output. The diagrams follow an internal '
+        'MT-ND1 reference interval as one illustrative molecule. Read and index cycles remain open.</p>',
+        unresolved_read_content_table(acquisition.library, acquisition.limitation,
+                                      acquisition.read_lengths, acquisition.acquired_roles,
+                                      declared_only=True, read_uses=acquisition.read_uses),
+        '<h2>From the recovered RNA to the library</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'library_for_ngs', stop_steps={'capture'})),
+        '<details><summary>Full fragment recovery and library workflow</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'library_for_ngs')),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
-        info(graph.sequencing['library_for_ngs'].limitation),
+        '</details>',
+        '<details><summary>Independent MT-ND1 qPCR assay</summary>',
         '<h2>RT-qPCR validation primers</h2>',
         info('Supplementary Figure 20 reports MTND1 as an RT-qPCR target. '
              'Table 3 supplies the amplification primers for that assay. '
              'The sequencing library primer and physical contacts remain unassigned.'),
         *rt_qpcr_orders(),
+        '</details>',
         '</main>',
     ))
 
@@ -124,10 +139,13 @@ def protocol_graph():
     primer=g.input('rt_primer','Source RT primer, exact body/member/end unreviewed',K.OLIGO);rt=g.input('rt_enzyme','Source RT enzyme/recipe unreviewed',K.CATALYST)
     copied = selected_fragment('Original RNA remains in the source reaction view. The G-origin '
                                'marker makes no claim about polymerase read-through or base call.')
-    cdna_insert = Segment('Selected RNA-derived cDNA interval', 'X' * 24,
-                          placeholder=True, inferred=True)
+    cdna_insert = Segment('Illustrative internal MT-ND1 cDNA interval', revcomp(MTND1_WINDOW),
+                          inferred=True, note=MTND1_SOURCE)
     copied.strand('cDNA class', (cdna_insert,), mod3='OH',
                   label='INFERRED — newly copied cDNA with a 3′ hydroxyl')
+    copied.blank(before='cDNA class')
+    copied.note('cDNA class', 'Reference window. Its fragment boundaries, RT primer and '
+                              'position relative to the labeling site remain open.')
     cdna=g.product('cdna','Source RNA-derived cDNA plus original RNA/adduct/reagent remnants; copying outcomes unassigned',
                    K.MOLECULAR, state=copied, inferred=True)
     g.react('rt','INFERRED — copy RNA from the retained formamide eluate',S.REVERSE_TRANSCRIPTION,((eluate,R.TEMPLATE),(primer,R.STRUCTURAL),(rt,R.CATALYST)),(cdna,))
@@ -198,10 +216,14 @@ def protocol_graph():
         'replicate_indexes', 'Published Reporting Summary, Research design: Randomization',
         'Library indexes were alternated between biological replicates. '
         'The source does not assign members or place the indices physically.'))
+    g.cover_source_item(SourceCoverage('replicate_indexes', 'modelled', index_context.id))
     g.declare_reviewed_scope(('cells','photo_label_reagent','photo_label_conditions','photo_label','extract_reagent','extract','fragment_reagent','fragment','click_reagent','click_conditions','click','beads','capture','formamide','elute'),SOURCE)
-    g.declare_reviewed_scope(('rt', 'cdna', 'library_boundary', 'library'),
+    g.declare_reviewed_scope(('rt', 'rt_primer', 'rt_enzyme', 'cdna', 'ngs_reagents',
+                              'library_boundary', 'library'),
                              'Published Supplementary Figure 16, recovered RNA to RT and NGS. '
-                             'The library boundary identifies continuation only.')
+                             'Primer, enzyme and library reagents identify functional roles. Exact stocks remain open.')
+    g.declare_reviewed_scope(('allocate_cdna_routes', 'mtnd1_assay', 'mtnd1_forward',
+                              'mtnd1_reverse', 'mtnd1_qpcr_mix'), validation_source)
     g.add_source_item(SourceItem('unreviewed_main','Defining main Methods and full original library/readout geometry','https://doi.org/10.1038/s41589-019-0368-5'))
     return g
 
@@ -215,5 +237,8 @@ def selftest():
     c('click cannot bypass supplied alkynyl substrate',bad,True)
     c('oxidation alone does not assert all sites acquired PA',o.marks[2],'oxidized_class')
     g=protocol_graph();c('published fragment-before-click order retained',g.steps['click'].inputs[0].material,'fragment_product')
+    copied = g.materials['cdna'].state.strands['cDNA class'].segs[0]
+    c('Internal MT-ND1 cDNA interval remains in the retained library',
+      g.materials['library_for_ngs'].state.strands['top'].segs[1], copied)
     c('source geometry boundary prevents finished publication',bool(g.publication_problems()),True);c.report()
 if __name__=='__main__':selftest()

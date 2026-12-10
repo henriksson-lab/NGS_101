@@ -156,3 +156,17 @@ author manuscript's study-wide 25–55-base range remains distinct from
 these spans, and the descriptor leaves the instrument cycle mask and
 native primer assignments open. No reads were sampled.
 [ENA run descriptor](https://www.ebi.ac.uk/ena/browser/api/xml/SRR9966659)
+
+### Endogenous helix 45 window
+
+The founding experiment reports human 18S helix 45 in the HeLa total-RNA
+comparison. Ito et al. identify the modified residue as C1842. The
+diagram follows a ten-base window at positions 1837–1846 of human
+18S reference NR_003286.4 through the selected RNA and retained cDNA
+states. The reduced RNA retains a cytidine-derived residue at C1842.
+The illustrated DNA copy uses A there and gives T in the RNA-reference
+orientation. The window does not specify native fragment ends, adapter
+orders, or the boundaries of reads in the archive.
+[Founding Figure 1c/d](https://pmc.ncbi.nlm.nih.gov/articles/PMC8130014/) ·
+[Helix 45 C1842, Figure 1A](https://pmc.ncbi.nlm.nih.gov/articles/PMC4276842/) ·
+[Human 18S reference NR_003286.4](https://www.ncbi.nlm.nih.gov/nuccore/NR_003286.4)

@@ -536,6 +536,20 @@
         "Transcriptome Nextera index-kit execution, exact ends, and executed index acquisition."
       ],
       "verification": "Five local source assertions passed. Source guard checked two exact inputs and used the existing independently tested oligo(dT) exemption. Closed first view and pairing passed."
+    },
+    {
+      "round": "15260",
+      "reviewer": "audit_15260",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Analytical genotyping library index PCR",
+      "locations": "Published PMC6436961 STAR Methods, Targeted NGS Single-Cell Genotyping, Key Resources and Table S2B; published Scientific Data 2017 DOI 10.1038/sdata.2017.120 p. 3.",
+      "findings": "Checked both CS1 and CS2 contacts on the selected first-PCR target duplex. The matched Access Array PE architecture supplies inferred family tails. The barcode remains on the CS2 primer side of the indexed library.",
+      "deferred": [
+        "Historical ordered primer extremes, exact well barcode member and the index sequencing primer mix remain open. No reads were sampled."
+      ],
+      "verification": "Five native checks, direct graph publication, source schema, preview and pairing passed.",
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the named originals."
     }
   ],
   "checkpoint_5540_scope": "Native downstream amplicon readout only. The original source fixes the two CS species roles. The direct 100-3770 vendor link resolves to a Salesforce access page, and Mendeley public version 1 metadata establishes file roles but the scripts themselves remain uninspected."

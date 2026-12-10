@@ -53,6 +53,8 @@ def render() -> str:
         'H3K4me1 runs as IDs 26 and 27.</p>',
         info(M.READ_SPECS_NOTE), '</details>',
         '<details><summary>Cited ATAC primer orders and conditional library reconstruction</summary>',
+        sp.diagram(plan.library, (sp.NEXTERA["R1"],),
+                   caption="INFERRED — compatible Read 1 entry after the full forward mosaic end"),
         AnnotationSlot.AFTER_WORKFLOW, '</details>',
         '</div>',
     ), collapse_detail_views=True)

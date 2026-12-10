@@ -447,6 +447,20 @@
       "deferred": [
         "Native loaded transposome arms, nick-translation and PCR register, selected index and acquired index cycles. No raw reads analyzed in this pass."
       ]
+    },
+    {
+      "round": "15260",
+      "reviewer": "audit_15260",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Mosaic-end continuity for the selected analytical daughter",
+      "locations": "Published PMC4589892 Amplification and sequencing and Supplementary Table 2 entries 25–27; cited Buenrostro PMC3959825, source ATAC primer family.",
+      "findings": "The representative amplified daughter retains the mosaic-end bases outside the copied primer footprints around the unknown ChIP-selected insert. The page labels copied and primer-derived regions.",
+      "deferred": [
+        "Native first-copy ends, sequence of the retained insert, index member and full primer order remain open. No reads were sampled."
+      ],
+      "verification": "13 native checks, direct graph publication, source schema, preview and pairing passed.",
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the named originals."
     }
   ],
   "checkpoint_5200_scope": "Preserve the native bead-bound branch and do not transfer the commercial full-library recipe or claim a verified historical loaded adapter.",

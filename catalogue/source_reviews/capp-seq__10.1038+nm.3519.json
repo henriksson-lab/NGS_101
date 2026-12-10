@@ -23,7 +23,7 @@
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC4016134.1/PMC4016134.1.xml",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Author manuscript Methods128\u2013146; selected plasmaDNA library/capture branch"
+      "inspection_scope": "Author manuscript Methods128–146; selected plasmaDNA library/capture branch"
     },
     {
       "id": "source2",
@@ -31,7 +31,7 @@
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC4016134.1/NIHMS538716-supplement-1.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Associated SI A3/A4text1683\u20131716 and diagnostic primer source1731\u20131745; historicalqualified"
+      "inspection_scope": "Associated SI A3/A4text1683–1716 and diagnostic primer source1731–1745; historicalqualified"
     },
     {
       "id": "source3",
@@ -39,7 +39,15 @@
       "locator": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnm.3519/MediaObjects/41591_2014_BFnm3519_MOESM16_ESM.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Published SI A3text1707\u20131735 controls inspected optimization; other SIsections unreviewed"
+      "inspection_scope": "Published SI A3text1707–1735 controls inspected optimization; other SIsections unreviewed"
+    },
+    {
+      "id": "roche_truseq_technical_note",
+      "role": "vendor",
+      "locator": "https://www.seqanswers.com/filedata/fetch?id=303798#page=8",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Browser-rendered original Roche technical note supplement for NimbleGen SeqCap EZ and Illumina TruSeq, pp. 3–4 and post-capture LM-PCR. Both backbone orders and shared completed family arms. Exact PDF byte retrieval returned 403."
     }
   ],
   "bounded_checks": [
@@ -49,7 +57,7 @@
       "date": "2026-10-30",
       "documents": 3,
       "scope": "Capped selected-original chemistry pass; ordinary unread scope remains; not absence audit",
-      "locations": "Author manuscript Methods128\u2013146; selected plasmaDNA library/capture branch; Associated SI A3/A4text1683\u20131716 and diagnostic primer source1731\u20131745; historicalqualified; Published SI A3text1707\u20131735 controls inspected optimization; other SIsections unreviewed",
+      "locations": "Author manuscript Methods128–146; selected plasmaDNA library/capture branch; Associated SI A3/A4text1683–1716 and diagnostic primer source1731–1745; historicalqualified; Published SI A3text1707–1735 controls inspected optimization; other SIsections unreviewed",
       "findings": "Actual source-qualified wet preparation positive; private incomplete local graph retains physical fractions, analytical aliquots, source alternatives and unassembled geometry.",
       "deferred": [
         "Full final-version molecular/end/read geometry and remaining source scopes",
@@ -71,6 +79,21 @@
       ],
       "verification": "all 7 checks passed; graph-only, no private renderer; publication blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
+    },
+    {
+      "round": "15260",
+      "reviewer": "audit_15260_library",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Native analytical library and first reading.",
+      "locations": "Associated PMC4016134 Methods 138–146, published supplementary A3, and period Roche SeqCap/TruSeq technical note pp. 3–4 and post-capture LM-PCR.",
+      "findings": "Placed the reported human plasma pair and carried a reference TruSeq duplex into each captured PCR allocation. Computed both period Roche backbone contacts on that retained product.",
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence was checked against the listed originals.",
+      "deferred": [
+        "Final main comparability, exact KAPA and probe kit details, study primer stock and index acquisition remain open.",
+        "No raw reads were sampled."
+      ],
+      "verification": "8 native checks, direct build, visible sequence and zero pairing findings. One graph source hold."
     }
   ],
   "linked_information": {
@@ -82,13 +105,13 @@
     "Full final main comparison where only associated main read",
     "Full historical kit/adapter/probe/end/read geometry and sample assignments",
     "Other originals/sections explicitly outside this capped pass",
-    "Exact4\u20136postcapturePCRcount is caller-selected documented range,not sample assignment;default4referencebranch explicitly scoped."
+    "Exact4–6postcapturePCRcount is caller-selected documented range,not sample assignment;default4referencebranch explicitly scoped."
   ],
   "independent_implementation_recheck": {
     "reviewer": "coordinator_round21",
     "date": "2026-10-30",
     "scope": "Independent selected original Methods and private model critical review only; not complete source review or two-reader absence audit",
-    "finding": "MAESTRO AM163\u2013205 selectedcapture/versionboundaries;TAm main420\u2013439/SI2590\u20132663 andoriginal renderedTableS2/FigS1,sourcePE/index/cycleconflicts preserved;CAPPAM125\u2013150 andassociatedSI A3/A4sourcebranch/optimization consistent. TAmharvest1ulthen99ulwater once corrected. MAESTROconditionalextraPCRKAPAprimersnotimplicitlyassignedtopostcapturePCR. Fullgeometryunassembled."
+    "finding": "MAESTRO AM163–205 selectedcapture/versionboundaries;TAm main420–439/SI2590–2663 andoriginal renderedTableS2/FigS1,sourcePE/index/cycleconflicts preserved;CAPPAM125–150 andassociatedSI A3/A4sourcebranch/optimization consistent. TAmharvest1ulthen99ulwater once corrected. MAESTROconditionalextraPCRKAPAprimersnotimplicitlyassignedtopostcapturePCR. Fullgeometryunassembled."
   },
   "postcapture_readymix_review": {
     "locator": "Associated defining PMC4016134 Methods lines 138, 146; published Supplementary Methods A3/A4, pp. 12–13",

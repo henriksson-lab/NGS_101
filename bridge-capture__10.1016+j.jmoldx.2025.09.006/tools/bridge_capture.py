@@ -4,12 +4,13 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
-from chemdraw import Segment, Scene, feature, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Segment, Scene, feature, revcomp, workflow_from_protocol_graph, workflow_panel
 from page import head, info
 from pcr import PCRGeometry
 from protocol_graph import (InputRole as R, MaterialKind as K, ProtocolGraph,
                             Disposition, SequencingPlan, SourceItem, StepKind as S, Terminal)
 from protocol_model import Drawing, closed_circle, molecule, role
+from seqprimers import read_spec, read_spec_table
 
 
 PAGE_FILE = "bridge-capture.html"
@@ -20,6 +21,8 @@ PATENT = "US11486003B2, description of Figure 2B, limited to the two gap templat
 PCR_LIMIT = ("The PCR input is the restriction-released copy of the human capture unit. "
              "Its bridge-derived ends and probe-carried primer regions remain unresolved "
              "at base level, so the dual-index primer footprints cannot be located.")
+KRAS_REGION = "Adamusová et al. Figure 2 and Results, colorectal specimen 1; human RefSeq NM_004985.5 c.37–39 and ClinVar 12580"
+KRAS_CODON = "GAC"
 
 
 def probe(name):
@@ -34,10 +37,14 @@ def probe(name):
 def protocol_graph():
     g = ProtocolGraph(TITLE, authority=SOURCE)
     left_parts, right_parts = probe("left"), probe("right")
-    target = Segment("Human genomic target (schematic span)", "X" * 24, placeholder=True)
+    target = Segment("KRAS p.Gly13Asp coding-oriented codon", KRAS_CODON, inferred=True)
     genome = g.input("human_dna", "Fragmented human genomic DNA", K.MOLECULAR,
-                     state=Scene.duplex((target,), label="Human target-containing fragment"),
-                     primary=True)
+                     state=Scene.duplex((
+                         Segment("Unknown flanking sequence", "X" * 10, placeholder=True),
+                         target,
+                         Segment("Other unknown flanking sequence", "X" * 10, placeholder=True),
+                     ), label="INFERRED — representative specimen 1 target interval"),
+                     primary=True, source=KRAS_REGION)
     left = g.input("left_probe", "Left target probe", K.OLIGO,
                    state=molecule("Left probe", left_parts))
     right = g.input("right_probe", "Right target probe", K.OLIGO,
@@ -67,7 +74,7 @@ def protocol_graph():
             source=SOURCE + "; " + PATENT,
             reason="Exact probe sequence, gap lengths and annealing contacts remain unassigned.")
     ligase = g.input("ligase", "DNA ligase", K.CATALYST)
-    circle_parts = (*left_parts, role("copied genomic gap"), *right_parts,
+    circle_parts = (*left_parts, role("unplaced genomic gap flanks"), target, *right_parts,
                     role("copied bridge gap"))
     circle_state = closed_circle("Capture strand", circle_parts)
     bridge_primed_state = Drawing((*circle_state.rows(), *bridge_state.rows()))
@@ -85,21 +92,31 @@ def protocol_graph():
     g.discard(digested, "Linear digestion products are outside the amplified capture route.")
 
     rca_pol = g.input("rca_polymerase", "Rolling-circle DNA polymerase", K.CATALYST)
+    # RCA reads the capture circle in its complementary orientation. Keep one
+    # traversal expanded so the same two UMI intervals can be followed to PCR.
+    copied_circle_parts = tuple(
+        Segment("Complementary KRAS codon", revcomp(part.top), inferred=True)
+        if part is target else
+        role(f"copy of {part.name}", molecular_feature=part.feature, inferred=True)
+        for part in reversed(circle_parts)
+    )
+    concatemer_view = molecule("INFERRED repeat layout", (
+        role("earlier capture-unit copies"),
+        *copied_circle_parts,
+        role("later capture-unit copies"),
+    ))
     concatemer = g.product("concatemer", "Single-stranded concatemer of capture-unit copies",
-                           K.MOLECULAR, state=molecule("Repeated capture units",
-                                                      (role("successive capture-unit copies"),)))
+                           K.MOLECULAR, state=concatemer_view)
     g.react("copy_circle", "Extend from the bridge around the circle repeatedly", S.EXTENSION,
             ((cleaned_circle, R.TEMPLATE), (rca_pol, R.CATALYST)), (concatemer,),
             source=SOURCE + "; Figure 1B step 4 and Results (page 56)",
             reason="The original bridge oligomer primes from its own 3′ end within the retained "
                    "construct. The precise contact and exonuclease protection are unassigned.")
     enzyme = g.input("restriction_enzyme", "Study restriction endonuclease", K.CATALYST)
-    # RCA reads the capture circle in its complementary orientation.
-    # Cleavage is within the copied bridge region; the exact register is open.
+    # Cleavage is within the copied bridge region. The cut register is open.
     monomer_parts = (
         role("bridge-derived terminal interval", inferred=True),
-        *(role(f"copy of {part.name}", molecular_feature=part.feature, inferred=True)
-          for part in reversed(circle_parts[:-1])),
+        *copied_circle_parts[1:],
         role("opposite bridge-derived terminal interval", inferred=True),
     )
     monomer_view = molecule("INFERRED released capture-unit copy", monomer_parts)
@@ -111,21 +128,29 @@ def protocol_graph():
     forward = g.input("forward", "Forward dual-index PCR primer contribution", K.OLIGO)
     reverse = g.input("reverse", "Reverse dual-index PCR primer contribution", K.OLIGO)
     pcr_pol = g.input("pcr_polymerase", "Index PCR DNA polymerase", K.CATALYST)
-    indexed = g.product("indexed", "Adapter-bearing dual-index PCR product", K.LIBRARY)
+    indexed_view = molecule("INFERRED single-strand view of the indexed copy", (
+        role("first adapter and sample-index region", inferred=True),
+        *monomer_parts,
+        role("second adapter and sample-index region", inferred=True),
+    ))
+    indexed = g.product("indexed", "Adapter-bearing dual-index PCR product", K.LIBRARY,
+                        state=indexed_view, inferred=True)
     g.react("index", "Add sequencing adapters and sample indexes to the released units", S.PCR,
             ((monomers, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
              (pcr_pol, R.CATALYST)), (indexed,),
             geometry=PCRGeometry.unavailable(monomers.state, reason=PCR_LIMIT), source=SOURCE)
     beads = g.input("beads", "0.9× AMPure XP cleanup", K.SELECTION)
-    library = g.product("library", "Purified Bridge Capture library", K.LIBRARY)
+    library = g.product("library", "Purified Bridge Capture library", K.LIBRARY, state=indexed.state)
     cleanup_waste = g.product("cleanup_waste", "Material removed by bead cleanup", K.WASTE)
     g.react("clean_library", "Purify the indexed libraries before pooling", S.CLEANUP,
             ((indexed, R.TEMPLATE), (beads, R.SELECTION)), (library, cleanup_waste),
             changes_molecule=False)
     g.discard(cleanup_waste, "Removed by AMPure XP library purification.")
     qubit = g.input("qubit_assay", "Qubit dsDNA HS analytical assay", K.CONDITION)
-    qc_sample = g.product("qc_aliquot", "Library aliquot for Qubit quantification", K.LIBRARY)
-    available = g.product("sequencing_stock", "Purified library stock after the QC aliquot", K.LIBRARY)
+    qc_sample = g.product("qc_aliquot", "Library aliquot for Qubit quantification", K.LIBRARY,
+                          state=library.state)
+    available = g.product("sequencing_stock", "Purified library stock after the QC aliquot",
+                          K.LIBRARY, state=library.state)
     g.react("sample_for_qc", "Take an aliquot for library quantification", S.SPLIT,
             ((library, R.TEMPLATE),), (available, qc_sample))
     measured = g.product("qubit_result", "Qubit analytical material", K.QC)
@@ -135,13 +160,16 @@ def protocol_graph():
     g.mark_terminal(Terminal(measured.id, Disposition.QC, "Analytical material stays outside the library stock."))
     other_libraries = g.input("other_indexed_libraries", "Other purified libraries in the sequencing pool",
                               K.LIBRARY)
-    pooled = g.product("sequencing_pool", "Pool of separately indexed libraries for NextSeq", K.LIBRARY)
+    pooled = g.product("sequencing_pool", "Pool of separately indexed libraries for NextSeq",
+                       K.LIBRARY, state=available.state)
     g.react("pool_libraries", "Pool the purified, quantified libraries for NextSeq",
             S.POOL, ((available, R.TEMPLATE), (other_libraries, R.TEMPLATE)), (pooled,),
             changes_molecule=False, source=SOURCE)
     g.sequence(pooled, SequencingPlan(
         acquired_roles=("Read 1", "Read 2"),
         read_lengths={"Read 1": 151, "Read 2": 151},
+        read_uses={"Read 1": "Merge with Read 2 before target-specific analysis",
+                   "Read 2": "Merge with Read 1 before target-specific analysis"},
         limitation=PCR_LIMIT + " The technology comparison used NextSeq 550. The "
          "interlaboratory comparison used separately prepared libraries and MiSeq 2 × 300 bp. "
         "The article restricts public access to the human-specimen raw reads.",
@@ -171,13 +199,28 @@ def render_page():
         info(f'<a href="{PAPER}">Adamusová et al. (2026)</a>. This working trace covers the '
              'study’s endogenous human DNA workflow. The drawings show the capture circle '
              'and the path to the indexed library. The released monomer layout is inferred from the source topology. Exact kit oligos remain open.'),
-        '<h2>Assemble the capture probes</h2>',
+        '<h2>Sequencing readout</h2>',
+        '<p>The technology comparison used two 151-base NextSeq 550 mates. The analysis merges '
+        'the mates before UMI-based error correction. '
+        'The monomer carries two probe UMIs. The indexing PCR adds the sample indexes.</p>',
+        '<h2>Copy, release and index the captured human DNA</h2>',
+        '<p>The inferred drawing follows the reported KRAS p.Gly13Asp codon in specimen 1. '
+        'Its orientation is chosen for illustration. The study probe sites and gap boundaries remain open.</p>',
+        workflow_panel(workflow_from_protocol_graph(graph, "indexed", stop_steps={"seal"})),
+        '<details><summary>Mate assignments and acquisition scope</summary>',
+        read_spec_table(tuple(read_spec(role, 151, "Merge the captured target with its mate", "include")
+                              for role in ("Read 1", "Read 2")),
+                        graph.sequencing["sequencing_pool"].limitation),
+        '</details>',
+        '<details><summary>Probe preparation and capture-circle formation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, "panel")),
-        '<h2>Capture, index and pool the libraries</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, "sequencing_pool")),
-        '<h2>Measure the separate analytical aliquot</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, "circle")),
+        '</details>',
+        '<details><summary>Library cleanup, quantification and pooling</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, "sequencing_pool", stop_steps={"index"})),
         workflow_panel(workflow_from_protocol_graph(graph, "qubit_result",
                                                    stop_steps={"sample_for_qc"})),
+        '</details>',
         "</div>",
     ))
 
@@ -189,6 +232,11 @@ def selftest():
     graph = protocol_graph()
     check("restriction releases the direct input to index PCR",
           graph.steps["index"].inputs[0].material, "monomers")
+    library = graph.materials["sequencing_pool"].state
+    monomer = graph.materials["monomers"].state
+    check("the retained indexed strand preserves the released monomer",
+          next(iter(library.strands.values())).segs[1:-1],
+          next(iter(monomer.strands.values())).segs)
     check("the private trace renders the distinct gap and seal operations",
           all(action in render_page() for action in ("Copy the genomic target gap",
                                                     "Seal the two joins")), True)

@@ -9,13 +9,16 @@ from chemdraw import Construct, Scene, Segment, panel, revcomp, workflow_from_pr
 from endprep import dA_tailed_scene, repair_and_dA_tail
 from pcr import PCRGeometry
 from protocol_graph import (
-    Disposition, InputRole as R, MaterialKind as K, ProtocolGraph, SequencingPlan, SourceItem, StepKind as S, Terminal,
+    DepositedReadLayout, Disposition, InputRole as R, MaterialKind as K, ProtocolGraph,
+    SequencingPlan, SourceItem, StepKind as S, Terminal,
 )
 from protocol_handoff import declare_input_origin
 
 PAGE_FILE = "capseq.html"
 GEO = "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM8830586"
-RUNINFO = "https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX27885710"
+ARCHIVE = "https://www.ncbi.nlm.nih.gov/sra/SRX27885710"
+ARCHIVED_MATES = (("Read 1", 34), ("Read 2", 89))
+ARCHIVED_RUNS = tuple("SRR" + str(number) for number in range(32577150, 32577156))
 GUIDE = "NEBNext Ultra II FS DNA Library Prep E7805/E6177, vendor workflow Figure 1"
 FORWARD = "GATCGGAAGAGCACACGTCTGAACTCCAGTCAC"
 REVERSE = "GCTCTTCCGATCT"
@@ -231,16 +234,20 @@ def protocol_graph():
         "production remain unreviewed."))
     graph.sequence(library, SequencingPlan(
         acquired_roles=("Read 1", "Read 2"),
-        read_uses={"Read 1": "extract", "Read 2": "undetermined"},
-        limitation="NCBI lists six paired NextSeq 2000 runs, SRR32577150–SRR32577155, each "
-                   "with a mean of 123 deposited bases per spot. The archive summary leaves the "
-                   "mate split, acquired cycles, index payload and exact primers unassigned.",
+        read_uses={"Read 1": "extract", "Read 2": "include"},
+        deposited_reads=tuple(DepositedReadLayout(
+            run, ARCHIVED_MATES, f"https://www.ncbi.nlm.nih.gov/sra/{run}"
+        ) for run in ARCHIVED_RUNS),
+        limitation="All six SRX27885710 NextSeq 2000 runs store 34 bases in Read 1 and 89 in "
+                   "Read 2. These spans describe the deposit. Instrument cycles, the original "
+                   "linker boundaries, index acquisition and exact primer contacts remain open.",
     ))
     return graph
 
 
 def render_page():
     from page import head, info
+    from protocol_views import deposited_read_layouts
     from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
@@ -251,19 +258,24 @@ def render_page():
         '<main class="wrap"><h1>CapSeq</h1>',
         '<p><a href="01_capseq.html">Research notes</a></p>',
         '<h2>Sequencing readout</h2>',
+        '<p>The first mate supplies the cell barcodes and UMI. The transcript role of the '
+        'second mate is inferred from this layout and the deposited gene-count analysis.</p>',
         read_spec_table((
-            read_spec("Read 1", "unassigned", "Processed cell barcodes and UMI", plan.read_uses["Read 1"]),
-            read_spec("Read 2", "unassigned", "Paired output", plan.read_uses["Read 2"]),
+            read_spec("Read 1", 34, "Deposited cell-barcode and UMI read", plan.read_uses["Read 1"]),
+            read_spec("Read 2", 89, "Deposited transcript read", plan.read_uses["Read 2"]),
         ), plan.limitation),
         info('After removing the linker intervals, the depositor reassembles Read 1 as '
              'BC3 (8 bases), BC2 (10), BC1 (8), and UMI (8). These are processed positions. '
-             f'<a href="{GEO}">GEO sample</a> · <a href="{RUNINFO}">NCBI run summary</a>.'),
+             f'<a href="{GEO}">GEO sample</a> · <a href="{ARCHIVE}">SRA experiment and six runs</a>.'),
         info("Private preview of the deposited human white-blood-cell cDNA preparation. "
              "The ligation product illustrates one fully joined end. Complete dual-end "
              "molecules and Table S25 primer contacts remain unresolved."),
         "<h2>cDNA library preparation</h2>",
         workflow_panel(workflow_from_protocol_graph(graph, "after_pcr_retained",
                                                     stop_steps={"before_ligation_select_low"})),
+        '<details><summary>Deposited mate lengths by run</summary>',
+        deposited_read_layouts(plan),
+        '</details>',
         '<details><summary>Full cDNA preparation, adapter assembly and patent comparison</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, "after_pcr_retained")),
         workflow_panel(workflow_from_protocol_graph(graph, "adapter")),
@@ -287,6 +299,9 @@ def selftest():
            graph.producer_of("adapter").id, "allocate_adapter")
     checks("Unused adapter stock stays outside ligation",
            graph.terminals["adapter_remainder"].disposition, Disposition.UNRESOLVED)
+    checks("Each matched run records both deposited read lengths",
+           tuple(run.reads for run in graph.sequencing["after_pcr_retained"].deposited_reads),
+           (ARCHIVED_MATES,) * len(ARCHIVED_RUNS))
     source = Source(sources_root() / Path(__file__).resolve().parents[1].name /
                     "geo-GSM8830586-self-quick.txt", GEO)
     if have(checks, source):

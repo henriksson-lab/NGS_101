@@ -20,6 +20,9 @@ SOURCE='Sas-Chen et al.2020 DOI10.1038/s41586-020-2418-2; accepted manuscript PM
 
 FASTAP_SOURCE = ('Associated manuscript PMC8130014, library Methods line 228; Thermo Scientific '
                  'FastAP product information MAN0012876, pp. 1–2 (terminal specificity)')
+HELIX_45 = ('GUUUC', 'GUAG')
+HELIX_45_SOURCE = ('Sas-Chen et al. Figure 1c/d, measured human helix 45; Ito et al. '
+                   'PMC4276842, Figure 1A, C1842; RefSeq NR_003286.4 positions 1837–1846')
 
 
 @dataclass(frozen=True)
@@ -57,26 +60,51 @@ def spike1_window(residue):
     return sc
 
 
+def helix_45_parts(residue):
+    upstream, downstream = HELIX_45
+    return (
+        Segment('18S 5′ reference flank', upstream),
+        Segment('C1842 chemical form', 'C', note=residue),
+        Segment('18S 3′ reference flank', downstream),
+    )
+
+
+def helix_45_window(residue):
+    view = Scene()
+    view.strand('RNA', helix_45_parts(residue), label='Selected human 18S helix 45 interval')
+    return view
+
+
+def helix_45_copy(base):
+    upstream, downstream = HELIX_45
+    return (
+        Segment('Copy of 18S 3′ reference flank', revcomp(downstream.replace('U', 'T'))),
+        Segment('First-copy base opposite C1842', base),
+        Segment('Copy of 18S 5′ reference flank', revcomp(upstream.replace('U', 'T'))),
+    )
+
+
 def graph_for_control(control='reduced', *, spike_reference=False):
     if control not in {'reduced','alkali_then_reduced','mock'}:raise ValueError('source chemical-control branches only')
     g=ProtocolGraph('ac4C-seq — '+control+' RNA/copying boundary',authority=SOURCE,representation='published_instance')
     site=Site()
     label = ('Published synthetic ac4C_spike1 RNA (Supplementary Table 1a)'
-             if spike_reference else 'Source RNA containing a selected ac4C site')
+             if spike_reference else 'Representative human 18S rRNA containing ac4C at C1842')
+    rna_window = spike1_window if spike_reference else helix_45_window
     prior=g.input('rna',label,K.MOLECULAR,primary=True,chemical_state=site,
-                  state=spike1_window(site.residue) if spike_reference else None)
+                  state=rna_window(site.residue))
     scope=['rna']
     if control=='alkali_then_reduced':
         alk=g.input('alkali','Source mild-alkali pretreatment; sequencing conditions in unreviewed SI',K.CONDITION,inferred=True)
         site=site.deacetylate();out=g.product('deacetylated','Selected RNA ac4C→C path plus acetyl-derived reaction products; no physical removal yet',K.MOLECULAR,chemical_state=site,
-                                            state=spike1_window(site.residue) if spike_reference else None)
+                                            state=rna_window(site.residue))
         g.react('deacetylate','Source deacetylation control; complete conversion not predicted',S.CHEMICAL_CONVERSION,((prior,R.TEMPLATE),(alk,R.CONDITION)),(out,));prior=out;scope+=['deacetylate']
     condition=g.input('reduction_condition','AcidicNaCNBH3' if control!='mock' else 'Source mock chemical treatment; sequencing branch buffer/workup unreviewed',K.CONDITION)
     if control!='mock':site=site.reduce_selected()
     reduction_reagent=None
     if control!='mock':reduction_reagent=g.input('reduction_reagent','Source NaCNBH3 molecular reductant; actual NGS dose/acidity/workup remain unreviewed, no validation dose imported',K.MOLECULAR);scope+=['reduction_reagent']
     changed=g.product('treated','Selected RNA residue '+site.residue+'; free reagents/other products retained, rates unassigned',K.MOLECULAR,chemical_state=site,
-                      state=spike1_window(site.residue) if spike_reference else None)
+                      state=rna_window(site.residue))
     g.react('treat','Source reduction/mock chemistry; validation timing not substituted for NGS branch',S.CHEMICAL_CONVERSION,((prior,R.TEMPLATE),(condition,R.CONDITION))+(((reduction_reagent,R.STRUCTURAL),) if reduction_reagent is not None else ()),(changed,));scope+=['reduction_condition','treat']
     ready = g.product('ready', 'Treated RNA entering the native library preparation',
                       K.MOLECULAR, state=changed.state, chemical_state=site, inferred=True)
@@ -92,7 +120,9 @@ def graph_for_control(control='reduced', *, spike_reference=False):
                  source=FASTAP_SOURCE)
     acceptor = Scene()
     fragment = Segment('Selected RNA fragment', 'X' * 24, placeholder=True)
-    acceptor.strand('RNA', [fragment], label='INFERRED — RNA after terminal dephosphorylation',
+    rna_parts = ((fragment,) if spike_reference
+                 else (*helix_45_parts(site.residue), fragment))
+    acceptor.strand('RNA', rna_parts, label='INFERRED — RNA after terminal dephosphorylation',
                      mod5='OH', mod3='OH')
     acceptor.ligation_end('RNA', fragment.name, kind='single-strand',
                           owner='substrate', polarity='3-prime')
@@ -105,9 +135,14 @@ def graph_for_control(control='reduced', *, spike_reference=False):
             S.DEPHOSPHORYLATION, ((ready, R.TEMPLATE), (ap, R.CATALYST)), (repaired,),
             source=FASTAP_SOURCE)
     g.declare_reviewed_scope(('fastap', 'fastap_treat'), FASTAP_SOURCE)
+    tagged_view = Scene()
+    tagged_view.strand('RNA', (*rna_parts, Segment('Unassigned RNA adapter', 'XXXX',
+                                                   placeholder=True)),
+                       label='Selected RNA with the source-reported 3′ adapter')
     adapter=g.input('rna_adapter','Source3′RNA adapter; exact original polymer/modifications unreviewed',K.ADAPTER)
     ligase=g.input('t4_ligase','Source T4 ligase; exact kit/type/end conditions unreviewed',K.CATALYST)
-    tagged=g.product('tagged','Source adapter-ligated RNA class; other RNA populations unassigned',K.MOLECULAR,chemical_state=site)
+    tagged=g.product('tagged','Source adapter-ligated RNA class; other RNA populations unassigned',
+                     K.MOLECULAR, chemical_state=site, state=tagged_view)
     g.react('rna_ligation','Source3′RNA adapter ligation',S.LIGATION,((repaired,R.TEMPLATE),(adapter,R.STRUCTURAL),(ligase,R.CATALYST)),(tagged,),geometry=AdapterLigationGeometry.unavailable(
         'The selected RNA acceptor has a 3′ hydroxyl. The original adapter order, activation '
         'and occupied junction remain unresolved.', acceptor));scope+=['rna_adapter','t4_ligase','rna_ligation']
@@ -122,19 +157,33 @@ def graph_for_control(control='reduced', *, spike_reference=False):
     scope+=['rt_supplies','rt_inventory','rt_nts','rt_buffer']
     copied=site.copy_selected('A' if site.residue=='N4-acetyltetrahydrocytidine' else 'G')
     copying_products = Scene()
-    copying_products.strand('RNA template',
-                            [Segment('Adapted RNA template', '[adapted RNA]', placeholder=True)])
-    copying_products.strand('First strand',
-                            [Segment('First-strand cDNA', '[cDNA]', placeholder=True)])
+    if spike_reference:
+        copying_products.strand('RNA template',
+                                [Segment('Adapted RNA template', '[adapted RNA]', placeholder=True)])
+        cDNA_parts = (Segment('First-strand cDNA', 'X' * 24, placeholder=True),)
+        copying_products.strand('First strand', cDNA_parts)
+        copying_products.blank(before='First strand')
+    else:
+        copying_products.strand('RNA template', helix_45_parts(site.residue),
+                                label='Local helix 45 RNA template')
+        cDNA_parts = helix_45_copy(copied.first_dna)
+        copying_products.anneal('First strand', cDNA_parts, to='RNA template',
+                                pair=('Copy of 18S 3′ reference flank', '18S 3′ reference flank'),
+                                unpaired=('First-copy base opposite C1842',) if copied.first_dna == 'A' else (),
+                                label='Representative first DNA strand')
+        copying_products.note('First strand', 'The selected copy carries A opposite the reduced site.'
+                              if copied.first_dna == 'A' else
+                              'The selected copy carries G opposite C1842.')
     hybrid = g.product('hybrid', 'First-strand cDNA and original RNA in the TGIRT reaction',
                        K.MOLECULAR, state=copying_products, inferred=True,
                        chemical_state={'site': copied, 'RNA_retained': True})
     g.react('rt','Source TGIRT copying; selected mismatch/nonmutation class only',S.REVERSE_TRANSCRIPTION,((tagged,R.TEMPLATE),(primer,R.STRUCTURAL),(rt,R.CATALYST),(nts,R.STRUCTURAL),(buffer,R.CONDITION)),(hybrid,));scope+=['tgirt','rt']
     separated = Scene()
-    first_strand = Segment('First-strand cDNA', 'X' * 24, placeholder=True)
-    separated.strand('cDNA', (first_strand,), mod3='OH',
+    copied_ends = ((cDNA_parts[0],) if spike_reference else
+                   (*cDNA_parts, Segment('Unassigned 3′ cDNA interval', 'XXXX', placeholder=True)))
+    separated.strand('cDNA', copied_ends, mod3='OH',
                      label='Selected single-stranded cDNA ligation acceptor')
-    separated.ligation_end('cDNA', first_strand.name, kind='single-strand',
+    separated.ligation_end('cDNA', copied_ends[-1].name, kind='single-strand',
                             polarity='3-prime', owner='substrate')
     separated.strand('RNA products', [
         Segment('RNA-derived products', '[RNA-derived material]', placeholder=True),
@@ -202,7 +251,7 @@ def graph_for_control(control='reduced', *, spike_reference=False):
     reverse = g.input('pcr_reverse', 'Source PCR reverse primer, identity open', K.OLIGO)
     polymerase = g.input('pcr_enzyme', 'Source PCR polymerase, identity open', K.CATALYST)
     product_view = Scene.duplex(
-        [Segment('amplified cDNA insert', 'X' * 24, placeholder=True)],
+        cDNA_parts,
         label='Amplified duplex insert; primer-derived ends unresolved',
     )
     amplification_mix = MolecularState(
@@ -394,7 +443,8 @@ def render_page():
         '<p><a href="01_ac4c_seq.html">Research notes</a></p>',
         '<h2>Sequencing readout</h2>',
         '<p>Paired reads map the RNA fragment. After chemical reduction, a selected '
-        'ac4C copying outcome gives a C-to-T call in RNA-reference orientation.</p>',
+        'ac4C copying outcome gives a C-to-T call in RNA-reference orientation. '
+        f'The diagrams follow one internal window around 18S C1842 ({HELIX_45_SOURCE}).</p>',
         '<p>The matched HeLa archive records two 37-base reads. '
         '<a href="https://www.ebi.ac.uk/ena/browser/view/SRR9966659">SRR9966659</a></p>',
         unresolved_read_content_table(
@@ -435,6 +485,10 @@ def selftest():
     g=protocol_graph()
     c('Reduction uses molecular reagent without invented NGS dose',g.materials['reduction_reagent'].kind,K.MOLECULAR)
     c('RT nucleotide class derives from actual supplies',g.producer_of('rt_nts').id,'rt_inventory')
+    local_copy = g.materials['hybrid'].state.strands['First strand'].segs
+    c('Reduced C1842 copy stays in the retained library',
+      (local_copy, g.materials['submission'].state.strands['top'].segs),
+      (list(helix_45_copy('A')), list(helix_45_copy('A'))))
     c('Original broad source obligation stays uncovered','unreviewed_chemistry_library' in g.source_coverage,False)
     c.report(exit_on_fail=True)
 if __name__=='__main__':selftest()

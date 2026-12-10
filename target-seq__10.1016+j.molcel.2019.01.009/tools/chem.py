@@ -1,5 +1,6 @@
 """Vendor-revision-owned native molecular declaration."""
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, oligo, revcomp
+from illumina import P5, P7
 from protocol_model import role
 from protocol_graph import ProtocolGraph, MaterialKind as M, InputRole as I, StepKind as K, SequencingPlan, Disposition, Terminal
 from pcr import PCRGeometry, PCRStrandContact, StrandPCRGeometry
@@ -11,12 +12,14 @@ def recover(g,key,template,label,state=None,kind=M.MOLECULAR):
  g.discard(waste,'Physical non-retained fraction; complete species-specific depletion is not inferred.')
  return kept
 
-def pcr(g,key,template,state,label,forward,reverse,polymerase,symmetric=False):
+def pcr(g,key,template,state,label,forward,reverse,polymerase,geometry=None):
  product=g.product(key+'_product',label+' product',M.MOLECULAR,state=state)
  residual=g.product(key+'_residual','original-template and other co-carried molecular classes; recovery unassigned',M.MOLECULAR,state=template.state)
  inputs=[(template,I.TEMPLATE),(forward,I.STRUCTURAL),(polymerase,I.CATALYST)]
  if reverse is not None:inputs.insert(2,(reverse,I.STRUCTURAL))
- g.react(key,label,K.PCR,inputs,(product,residual),geometry=PCRGeometry.unavailable(template.state,reason='Actual incoming native precursor is shown; first-cycle/end geometry remains unvalidated. Completed library is a separate output.',symmetric_species=symmetric))
+ if geometry is None:
+  geometry=PCRGeometry.unavailable(template.state,reason='Actual incoming native precursor is shown. First-cycle contacts and end geometry remain open.')
+ g.react(key,label,K.PCR,inputs,(product,residual),geometry=geometry)
  g.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,'PCR does not chemically erase original templates or physically purify co-carried polymers; later recovery is unassigned.'))
  return product
 
@@ -57,6 +60,25 @@ CELL=feature('target_cell_barcode','cell_barcode','unknown',
              note='10-base Access Array cell index; CS2 side inferred from the same kit')
 SAMPLE=feature('transcriptome_i5','sample_index','unknown')
 SAMPLE7=feature('transcriptome_i7','sample_index','unknown')
+PE_REFERENCE_SOURCE = (
+    'Rodriguez-Meira et al., 2019, Targeted NGS Single-Cell Genotyping and Key Resources. '
+    'STAR Protocols PMC10641301 Part 5 confirms the same single-direction kit placement. '
+    'The compatible PE arms are printed in Scientific Data 2017, DOI 10.1038/sdata.2017.120, p. 3.'
+)
+
+
+def access_array_primers():
+    """Conditional PE1 and PE2 family orders, leaving the study barcode open."""
+    pe1 = Construct([
+        Segment("PE1 5′ tail", P5[:-4], inferred=True),
+        Segment("CS1-facing 3′ arm", CS1, inferred=True),
+    ], name="INFERRED PE1–CS1 primer")
+    pe2 = Construct([
+        Segment("PE2 5′ tail", P7, inferred=True),
+        Segment("Well-index interval", "N" * 10, "cbc", placeholder=True, inferred=True, feature=CELL),
+        Segment("CS2-facing 3′ arm", CS2, inferred=True),
+    ], name="INFERRED PE2–index–CS2 primer")
+    return pe1, pe2
 def mixed(stage='native input'):
  sc=population(('gDNA',(role('original genomicDNA and genomic target copies; '+stage),),'independent genomic population'),('RNA',(role('original endogenousRNA and ERCC; processing/retention unassigned'),),'independent RNA populations'))
  if stage!='native input':
@@ -78,11 +100,8 @@ def genotype_amplicon(indexed=False):
         Segment("CS2 tag reverse complement", revcomp(CS2)),
     )
     if indexed:
-        # Part 5 of PMC10641301 assigns the index to the CS2 primer for
-        # Access Array 100-4876. Only the shared kit position is transferred.
-        index = Segment("CS2-side cell index", "B" * 10, "cbc", placeholder=True,
-                        inferred=True, feature=CELL)
-        parts = (role("PE1 arm"), *parts, index, role("PE2 arm"))
+        pe1, pe2 = access_array_primers()
+        parts = (*list(pe1)[:-1], *parts, *complement_segments(list(pe2)[:-1]))
     scene = Scene()
     scene.strand("amplicon", parts, label="One genotype amplicon")
     complement = complement_segments(parts)
@@ -178,20 +197,34 @@ def protocol_graph():
              limitation='Original NextSeq index acquisition and exact kit primer sites remain open.'))
  p1f=g.input('pcr1f','sourceCS1-tailed target-specificforwardpool TableS2b',M.OLIGO);p1r=g.input('pcr1r','sourceCS2-tailed target-specificreversepool TableS2b',M.OLIGO);kapa=g.input('kapa','KAPA2GRobustHS;20cycles60Cannealing',M.CATALYST)
  nested=pcr(g,'pcr1',geno,genotype_state(),'Nested PCR adds CS1 and CS2 to the target duplex',p1f,p1r,kapa)
- p2f=g.input('pcr2f','Access Array CS1-facing primer; exact ordered bases unassigned',M.OLIGO);p2r=g.input('pcr2r','Access Array CS2-facing primer; barcode on this primer inferred from the same kit',M.OLIGO);fast=g.input('fast','FastStartHighFidelity;10cycles60Cannealing',M.CATALYST)
+ pe1, pe2 = access_array_primers()
+ p2f = g.input('pcr2f', 'INFERRED — Access Array CS1-facing primer', M.OLIGO,
+               state=pe1, inferred=True, source=PE_REFERENCE_SOURCE)
+ p2r = g.input('pcr2r', 'INFERRED — Access Array CS2-facing indexed primer', M.OLIGO,
+               state=pe2, inferred=True, source=PE_REFERENCE_SOURCE)
+ fast=g.input('fast','FastStartHighFidelity;10cycles60Cannealing',M.CATALYST)
  pcr1_aliquot=g.product('pcr1_aliquot','Aliquot of the CS1/CS2-tagged amplicons',M.MOLECULAR,state=nested.state)
  pcr1_remaining=g.product('pcr1_remaining','unallocatedPCR1remainder',M.MOLECULAR,state=nested.state)
  transfer=g.input('pcr1_transfer','source2.5µlPCR1 aliquot for10µlPCR2',M.CONDITION)
  g.react('sample_pcr1','An aliquot of the tagged amplicons enters index PCR',K.SAMPLING,((nested,I.TEMPLATE),(transfer,I.CONDITION)),(pcr1_aliquot,pcr1_remaining))
  unresolved(g,pcr1_remaining,'SourceunallocatedPCR1 material is not physically destroyed by taking an aliquot.')
+ pcr2_contacts = StrandPCRGeometry(
+     pcr1_aliquot.state,
+     (PCRStrandContact('amplicon_complement', p2f.id, pe1, len(CS1)),
+      PCRStrandContact('amplicon', p2r.id, pe2, len(CS2))),
+     'Both local contacts lie on the representative CS1/CS2-tagged PCR1 product. '
+     'The primer tails are compatible family sequences. The historical well-index member remains open.',
+ )
  nested=pcr(g,'pcr2',pcr1_aliquot,genotype_state(True),
-            'INFERRED — CS2-side cell index added during barcoding PCR',p2f,p2r,fast)
+            'INFERRED — CS2-side cell index added during barcoding PCR',p2f,p2r,fast,
+            geometry=pcr2_contacts)
  peers=g.input('genotype_peers','independently barcoded othercell targetlibraries',M.MOLECULAR,state=nested.state)
  pool=g.product('genotype_pool','pooled independently barcoded cellamplicons',M.MOLECULAR,state=nested.state)
  g.react('pool_genotype','Pool the independently barcoded amplicons',K.POOL,((nested,I.TEMPLATE),(peers,I.TEMPLATE)),(pool,))
  pool=recover(g,'geno_cleanup',pool,'Bead cleanup retains the pooled genotype library')
  finish(g,pool,'genotype_library','native TARGETgenotype library',dict(acquired_roles=('Read 1', 'Index 1 (i7)', 'Read 2'),
              read_lengths={'Read 1': 151, 'Index 1 (i7)': 10, 'Read 2': 151},
-             limitation='Exact ordered PE arms and engagement of the historical index primer mix remain open.'))
+             limitation='The inferred PE arms and checked CS1/CS2 contacts describe a representative amplicon. '
+                        'The historical barcode member and engagement of the index sequencing primer mix remain open.'))
  return manual_scope(g)
 REVIEWED=('cell','ercc','dt','lysis','lyse','lysis_heat','inactivate_protease','mrna_targets','rt','rt_copy','tso','switch','ispcr','targets','seqamp','preamp','allocate','tx_cleanup_selection','tx_cleanup','xt_adapters','xt_tn5','tagment','nt','neutralize','npm','initial_extension','i5','i7','tx_pcr','tx_final_cleanup_selection','tx_final_cleanup','tx_peers','tx_pool','transcriptome_library_retain','transcriptome_library','pcr1f','pcr1r','kapa','pcr1','pcr2f','pcr2r','fast','pcr1_transfer','sample_pcr1','pcr2','genotype_peers','pool_genotype','geno_cleanup_selection','geno_cleanup','genotype_library_retain','genotype_library')

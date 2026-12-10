@@ -41,6 +41,10 @@ def url_filename(url: str) -> str:
         if (query.get("db") == "sra" and query.get("rettype") == "full"
                 and query.get("retmode") == "xml" and re.fullmatch(r"[SED]R[RX]\d+", accession)):
             return f"sra-{accession}-full.xml"
+        suffix = {"fasta": ".fasta", "gb": ".gb"}.get(query.get("rettype"))
+        if (query.get("db") == "nuccore" and query.get("retmode") == "text"
+                and re.fullmatch(r"[A-Z]{2}_\d+\.\d+", accession) and suffix):
+            return f"refseq-{accession}{suffix}"
     # Nature article ids contain dots (nprot.2013.038), and figure pages end in a bare
     # number shared by every article: name both pages by the article id.
     if parsed.netloc.lower() in {"nature.com", "www.nature.com"} and parts[0] == "articles":

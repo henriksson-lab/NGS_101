@@ -87,3 +87,18 @@ Supplementary Figure 16 separates RT-qPCR from the sequencing route.
 Supplementary Figure 20 and Table 3 identify MTND1 and its primer orders.
 The private preparation now carries these orders into the analytical arm.
 The physical allocation and occupied cDNA remain open.
+
+### Internal reference interval in the recovered library
+
+The original Source Data for Figure 2 contains MT-ND1 in the mitochondrial
+sequencing analysis. The schematic uses a representative internal
+MT-ND1 interval at positions 4180–4199 of the human mitochondrial reference
+and follows its DNA complement from the retained RNA into the duplex
+library. Its native fragment endpoints, location relative to the RNA
+adduct, and exact polymerase copying outcome remain open. The
+independent MT-ND1 qPCR primer orders do not establish library primer
+identities or contacts. The Reporting Summary describes the processed
+source tables. No matched raw-read accession was identified in the
+reviewed originals for this preparation.
+[Published article and Figure 2 source data](https://www.nature.com/articles/s41589-019-0368-5) ·
+[Human mitochondrial reference NC_012920.1](https://www.ncbi.nlm.nih.gov/nuccore/NC_012920.1)

@@ -40,6 +40,22 @@
         "finding": "Example uses a restriction-site oligo for EcoRI digestion and describes cleanup/sequencing. Exact study enzyme/splint applicability is unresolved."
       },
       "pass_2": null
+    },
+    {
+      "id": "human_kras_nm_004985_5",
+      "role": "other",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=nuccore&id=NM_004985.5&rettype=gb&retmode=text",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Exact RefSeq transcript NM_004985.5. Checked CDS start and codon c.37–39, GGC."
+    },
+    {
+      "id": "human_kras_gly13asp_clinvar",
+      "role": "other",
+      "locator": "https://www.ncbi.nlm.nih.gov/clinvar/variation/12580/",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "ClinVar variation 12580 supplies the exact c.38G>A change corresponding to the published specimen 1 protein variant."
     }
   ],
   "bounded_checks": [
@@ -82,6 +98,21 @@
       "deferred": [
         "Supplemental Tables S1–S3 and native primer occupancy remain open. No qualifying source sequence can be carried into this actual reaction."
       ]
+    },
+    {
+      "round": "15260",
+      "reviewer": "audit_15260_library",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Native analytical library and first reading.",
+      "locations": "Published JMD Fig. 1A–B and Fig. 2, Technology Comparison, Bioinformatics and Data Availability; ClinVar 12580 and RefSeq NM_004985.5.",
+      "findings": "First reading follows representative copied KRAS codon and probe UMIs through restriction release and PCR. Two NextSeq mates are merged prior to UMI-based error correction.",
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence was checked against the listed originals.",
+      "deferred": [
+        "Supporting Tables S1–S3, exact proprietary sequence orders, monomer and primer registers, and index-read mask remain open. Public sharing of raw human-specimen reads is restricted.",
+        "No raw reads were sampled."
+      ],
+      "verification": "3 native checks, direct build, visible sequence and zero pairing findings. One graph source hold."
     }
   ],
   "linked_information": {

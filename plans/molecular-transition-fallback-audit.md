@@ -9008,3 +9008,27 @@ holds. DIP-CAB-seq illustrates why a completed vendor-family duplex needs
 both its physical copying direction and its read direction checked.
 The matched archive verifies the 100-base span. The instrument name
 differs between the supplement and archive, so each remains attributed.
+
+### Checkpoint 15260 distinguish recoverable historical gaps from open geometry
+
+Check disabled preparations with a named library source, a matching
+deposit, or both. Inspect the historical source for the specific use
+described by the defining paper. Use archive metadata to distinguish
+specimens, preparations and acquired reads. A checked family-level
+interval can fill part of a reaction while full native occupancy remains
+open. Record the last unresolved dependency in both the audit and the
+maintainer catalogue when an older entry has become stale.
+
+Recheck the public targeted and spatial workflow candidates in parallel.
+Use exact primers and calculated contacts where the retained intermediate
+supports them. Keep independent DNA and RNA branches distinct through the
+first reading, including when a shared operation produces multiple
+molecular outcomes.
+
+The [round ledger](../catalogue/curation_rounds/2026-12-10-first-reading-15260.tsv)
+records which sequence intervals and acquisition facts were verified.
+The Boyle schematic derives both primer contacts after the corresponding
+copy becomes available on the conditional route. The historical starting
+strand remains open because the later protocol changes the linker and
+introduces a strand-removal step. CapSeq separates the 34- and 89-base
+deposited spans from instrument settings.

@@ -103,3 +103,11 @@ The spatial ATAC workflow keeps the original DNA PCR reagent contributions throu
 
 The on-bead RNA-derived preamplification carries both primers and the KAPA mixture from its initial denaturation through bead removal. SYBR Green is added to the retained PCR solution before monitored continuation.
 [Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC10076218/)
+
+### RNA identifiers through Nextera XT
+
+The representative RNA-derived fragment retains spatial B, spatial A
+and the UMI as one interval cut from the amplified cDNA. The indexed
+library preserves that order. The exact Nextera XT cut and gap coordinates
+remain open, and separate fragments and co-carried products are drawn
+independently. [Published methods and oligo table](https://pmc.ncbi.nlm.nih.gov/articles/PMC10076218/)

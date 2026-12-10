@@ -192,3 +192,11 @@ label ChIP-Tagmentation. The selected run's
 index acquisition, native adapters and nick-translation register
 remain open.
 [ENA run descriptor](https://www.ebi.ac.uk/ena/browser/api/xml/SRR2085879)
+
+### Mosaic ends on the representative library
+
+The inferred S5/S7 daughter retains the copied mosaic-end interval
+outside each printed ATAC-family primer footprint. Both intervals
+remain in the selected duplex around the ChIP-derived insert. Native
+end registers and the study index remain open.
+[Published ChIPmentation methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4589892/) · [Cited ATAC-seq primer family](https://pmc.ncbi.nlm.nih.gov/articles/PMC3959825/)

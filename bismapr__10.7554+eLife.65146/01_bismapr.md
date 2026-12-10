@@ -148,3 +148,19 @@ backbone opening and index-cycle mask remain unknown. No reads were
 sampled.
 [MapR 2020](https://pmc.ncbi.nlm.nih.gov/articles/PMC6986773/) ·
 [BisMapR](https://elifesciences.org/articles/65146)
+
+### Mate lengths and the E7600 family reference
+
+GEO matches the selected mouse embryonic stem-cell BisMapR replicates
+GSM4875571 and GSM4875572 to NextSeq 500 runs SRR12959071 and SRR12959072.
+The archive stores variable-length mates averaging about 37.5 bases.
+The paper separately reports 38 acquisition cycles for each mate. Both
+mates contribute to genomic alignment, and Read 1 supplies the alignment
+orientation used for the template-strand assignment. No raw reads were
+sampled. [GSE160578 and its sample records](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE160578)
+
+The amplified duplex now shows the inferred completed arms of the E7600
+family. The modern vendor oligo manual supplies the reference arms and both
+index intervals. The study's historical adapter version, native PCR
+contacts, index members and cleavage beyond the UDG-generated abasic sites
+remain open. [NEB E7600 manual, pp. 2–3](https://www.neb.com/en-au/-/media/nebus/files/manuals/manuale7600.pdf?rev=cb9607f8d9b9466a834ef3c206ff2600)

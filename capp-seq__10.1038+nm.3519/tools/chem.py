@@ -2,12 +2,19 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, Scene, Segment, panel, revcomp, workflow_from_protocol_graph, workflow_panel
+from illumina import P5, P7, TRUSEQ_READ1, TRUSEQ_READ2
 from page import head, info
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer
 from adapter_ligation import reported_adapter_end
 from endprep import EndPreparedDuplex, dA_tailed_scene
+from seqprimers import TRUSEQ, diagram, read_spec, read_spec_table
+
+ROCHE = 'Roche NimbleGen TruSeq/SeqCap EZ technical note supplement, pp. 3–4, 2011 oligo table'
+PCR_STOCKS = ('AATGATACGGCGACCACCGAGA', 'CAAGCAGAAGACGGCATACGAG')
+COORDINATE_LIMIT = ('The 2011 TruSeq/SeqCap reference supplies the shared completed arms and an '
+                    'inward backbone primer pair. The sample index and exact study stock remain open.')
 
 def scene(label):
  s=Scene();s.strand('material',[Segment('unassembled','['+label+']',placeholder=True)]);return s
@@ -26,6 +33,17 @@ def indexed_fragment(label, *, insert):
     state.note("representative library", "The model tracks the indexed library class without assigning "
                "a particular index base string or an occupied primer site.")
     return state
+
+
+def truseq_captured_duplex(insert):
+    return Construct((
+        Segment('P5 and Read 1 arm', P5 + TRUSEQ_READ1[4:], inferred=True),
+        insert,
+        Segment('Read 2 arm complement', revcomp(TRUSEQ_READ2), inferred=True),
+        Segment('Reference index interval', 'N' * 6, placeholder=True,
+                note='Six bases in the Roche TruSeq reference. Study member unassigned.'),
+        Segment('P7 arm complement', revcomp(P7), inferred=True),
+    ), name='INFERRED — representative TruSeq/SeqCap duplex')
 
 
 def cleanup(g,key,x,label,*,kind=K.MOLECULAR,state=None):
@@ -59,9 +77,12 @@ def qc(g, x):
         g.mark_terminal(Terminal(result.id, Disposition.QC, 'Analytical material outside capture pooling.'))
     return retained
 
-def pcr(g,key,x,label,pair_labels,*,postcapture=False):
-    primers = tuple(g.input(key+'_p'+str(i), primer, K.OLIGO)
-                    for i,primer in enumerate(pair_labels))
+def pcr(g,key,x,label,pair_labels,*,postcapture=False,library_state=None):
+    primers = tuple(g.input(
+        key + '_p' + str(i), primer, K.OLIGO, inferred=postcapture,
+        state=Construct([Segment('Reference backbone primer', PCR_STOCKS[i], inferred=True)])
+        if postcapture else None, source=ROCHE if postcapture else None,
+    ) for i, primer in enumerate(pair_labels))
     if postcapture:
         source = 'Associated PMC4016134 Methods line 146, hybrid selection and post-capture PCR'
         stock = g.input(key+'_mix', 'Source KAPA HiFi HotStart ReadyMix', K.MOLECULAR, source=source)
@@ -73,14 +94,26 @@ def pcr(g,key,x,label,pair_labels,*,postcapture=False):
                 source=source)
         reagents = ((enzyme,R.CATALYST),(nts,R.STRUCTURAL),(buffer,R.CONDITION))
         g.declare_reviewed_scope((key+'_mix',key+'_mix_inventory'), source)
+        g.declare_reviewed_scope(tuple(oligo.id for oligo in primers), ROCHE)
+        geometry = PCRGeometry.exact(
+            x.state,
+            PCRPrimer('Reference TS-PCR oligo 1', PCR_STOCKS[0], inferred=True),
+            PCRPrimer('Reference TS-PCR oligo 2', PCR_STOCKS[1], inferred=True),
+            statement=COORDINATE_LIMIT,
+        )
     else:
         enzyme = g.input(key+'_catalyst','KAPA HiFi library amplification catalyst',K.CATALYST)
         reagents = ((enzyme,R.CATALYST),)
+        geometry = PCRGeometry.unavailable(
+            x.state, reason='The study names Illumina backbone oligos. The first-copy contacts '
+                            'on the historical ligated adapter strands remain unassigned.')
     product = g.product(key+'_product','New PCR DNA plus original DNA, free primers, and reagents',
-                        K.MOLECULAR,state=x.state)
+                        K.MOLECULAR,state=x.state if library_state is None else library_state,
+                        inferred=True)
     g.react(key,label,S.PCR,((x,R.TEMPLATE),*((primer,R.STRUCTURAL) for primer in primers),*reagents),
-            (product,),geometry=PCRGeometry.unavailable(
-                x.state,reason='The source names Illumina backbone oligos, but exact stock sequences and occupied inward sites remain unassigned.'))
+            (product,),geometry=geometry)
+    if postcapture:
+        g.declare_reviewed_scope((key,), source)
     return product
 
 
@@ -139,14 +172,15 @@ def graph_for_replicates(replicates):
          S.LIGATION, ((x, R.TEMPLATE), (ad, R.STRUCTURAL), (ligase, R.CATALYST)),
          (y,), geometry=geometry, source=source)
  x=cleanup(g,'peg_selection',y,'Source single-step40ulPEGbuffer0.8Xsize selection')
- x=pcr(g,'pre_capture_pcr',x,'Source4–9cycles dependent on inputDNA,500nMbackboneprimers; exact choice unassigned',('SourceIllumina forward backbone primer','SourceIllumina reverse backbone primer'))
+ x=pcr(g,'pre_capture_pcr',x,'Amplify the ligated plasma DNA before capture',
+       ('Illumina forward backbone primer','Illumina reverse backbone primer'),
+       library_state=truseq_captured_duplex(insert))
  x=qc(g,x)
  others=g.input('other_indexed','Independent source indexedlibraries; selectedpooltotal9–12unassigned',K.LIBRARY,primary=True);pool=g.product('capture_pool','Source9–12indexedlibrarypool; exactmembers/amountsunassigned',K.MOLECULAR,state=x.state);g.react('pool_capture','Source9–12indexedlibraries co-captured',S.POOL,((x,R.TEMPLATE),(others,R.TEMPLATE)),(pool,))
  capture_source = 'CAPP-Seq associated manuscript PMC4016134, hybrid selection Methods line 146'
  probes = g.input('selector_probes', 'Biotinylated SeqCap EZ Choice DNA selector pool',
                   K.OLIGO, source=capture_source)
- capture_view = indexed_fragment('Indexed fragment interval in the hybrid-selection mixture',
-                                 insert=insert)
+ capture_view = Scene.duplex(list(x.state), label='INFERRED — retained TruSeq/SeqCap duplex')
  capture_view.strand('selection companions', [
      Segment('capture mixture', '[selector-bound and free DNA classes]',
              placeholder=True),
@@ -162,7 +196,9 @@ def graph_for_replicates(replicates):
            'Source hybrid-selection physical retained/unbound separation; exact workup unassembled',
            state=pool.state)
  branches=split(g,'post_capture_split',x,tuple('Source parallel50ulPCR'+str(i+1)+' input; exactfractionunassigned' for i in range(replicates)))
- ys=[pcr(g,'post_capture_'+str(i),t,'Source12–14cycles,1xKAPAHiFiHotStartReadyMix,2uMbackboneprimers,50ul;exactcyclechoiceunassigned',('SourceIllumina forward backbone primer','SourceIllumina reverse backbone primer'),postcapture=True) for i,t in enumerate(branches)]
+ ys=[pcr(g,'post_capture_'+str(i),t,'Amplify the recovered capture library',
+         ('Inferred Roche/TruSeq forward backbone primer','Inferred Roche/TruSeq reverse backbone primer'),
+         postcapture=True) for i,t in enumerate(branches)]
  pooled=g.product('post_capture_pool','Pooled source parallelPCRproducts',K.MOLECULAR,state=ys[0].state);g.react('pool_post_capture','Source4–6PCRreactions physically pooled',S.POOL,tuple((y,R.TEMPLATE) for y in ys),(pooled,));library=cleanup(g,'qiaquick',pooled,'QIAquick PCR purification of multiplexed products',kind=K.LIBRARY)
  run_source = 'Newman et al. 2014, PMC4016134 line 146, capture and sequencing'
  instrument = g.input('hiseq2000', 'Illumina HiSeq 2000', K.CONDITION, source=run_source)
@@ -175,7 +211,18 @@ def graph_for_replicates(replicates):
  g.sequence(submitted, SequencingPlan(
      acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 100, 'Read 2': 100},
      limitation='Original CAPP-seq paired-end HiSeq 2000 acquisition. '
-                'Physical index reads, adapter orders and primer contacts remain unresolved.'))
+                'Physical index reads and study stock remain unresolved.'))
+ g.declare_reviewed_scope(('end_repair_mix', 'end_repair', 'end_repair_cleanup_condition',
+                           'end_repair_cleanup', 'a_tail_mix', 'a_tail',
+                           'a_tail_cleanup_condition', 'a_tail_cleanup', 'truseq_adapters',
+                           'ligase', 'ligation', 'peg_selection_condition', 'peg_selection'), source)
+ g.declare_reviewed_scope(('pre_capture_pcr', 'pre_capture_pcr_p0', 'pre_capture_pcr_p1',
+                           'pre_capture_pcr_catalyst', 'library_qc', 'purity_instrument',
+                           'concentration_instrument', 'fragment_size_instrument', 'assess_purity',
+                           'assess_concentration', 'assess_fragment_size'), SOURCE)
+ g.declare_reviewed_scope(('other_indexed', 'pool_capture', 'capture_recovery_condition',
+                           'capture_recovery', 'post_capture_split', 'pool_post_capture',
+                           'qiaquick_condition', 'qiaquick'), capture_source)
  g.add_source_item(SourceItem('pending','Historical kit/vendor/predecessor originals and full molecular/read geometry',
                               'Ordinary bounded deferred scope; no accepted absence or whole source-validation claim.'))
  return g
@@ -192,9 +239,22 @@ def render_page():
     return '\n'.join((
         head('CAPP-Seq'), '<main class="wrap"><h1>CAPP-Seq</h1>',
         '<p><a href="01_chem.html">Research notes</a></p>',
-        info('Private schematic. Selected human plasma DNA library path. The inferred local end model is based on the cited preparation. The study adapter orders, full capture geometry and occupied primers remain open.'),
-        workflow_panel(workflow_from_protocol_graph(graph, terminal)),
-        info(graph.sequencing[terminal].limitation),
+        '<h2>Sequencing readout</h2>',
+        info('Two 100-base mates read the captured genomic fragment from opposite ends. '
+             'The HiSeq 2000 run used multiplexed libraries. Its index cycle mask remains open.'),
+        panel(Scene.duplex(list(graph.materials[terminal].state)).rows(),
+              caption='INFERRED — completed arms from the period TruSeq/SeqCap reference.'),
+        '<h2>Capture and recover the indexed DNA</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'post_capture_0_product',
+                                                     stop_steps={'library_qc'})),
+        '<details><summary>Mate assignments and reference primer sites</summary>',
+        read_spec_table(tuple(read_spec(role, 100, 'Map the captured genomic fragment', 'include')
+                              for role in ('Read 1', 'Read 2')), graph.sequencing[terminal].limitation),
+        diagram(graph.materials[terminal].state, (TRUSEQ['R1'], TRUSEQ['R2']),
+                caption='INFERRED — candidate TruSeq read starts'),
+        '</details>',
+        '<details><summary>Full plasma-DNA preparation and pooled library</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, terminal)), '</details>',
         '</main>',
     ))
 
@@ -203,6 +263,9 @@ def selftest():
  from checks import Check,Source,have
  from storage import sources_root
  c=Check();g=graph_for_replicates(4);h=graph_for_replicates(6);c('Source4and6parallelPCRsretained',(len(g.steps['pool_post_capture'].inputs),len(h.steps['pool_post_capture'].inputs)),(4,6));c('PostPCRQIAquickconsumesphysicalpool',g.steps['qiaquick'].inputs[0].material,'post_capture_pool');c('Noadditionalplasmafragmentation','shear' not in g.steps,True);c('LigationselectionbeforePCR',g.steps['pre_capture_pcr'].inputs[0].material,'peg_selection_kept');c('Noacceptedfullgeometry',bool(g.publication_problems()),True)
+ c('All post-capture reference primer contacts use the retained aliquot', all(
+     h.steps[f'post_capture_{i}'].geometry.template is h.materials[f'post_capture_split_{i}'].state
+     for i in range(6)))
  try:graph_for_replicates(3);bad=False
  except ValueError:bad=True
  c('Unpublishedparallelcountrejected',bad,True)

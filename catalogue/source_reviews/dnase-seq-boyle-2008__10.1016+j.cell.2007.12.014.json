@@ -207,6 +207,20 @@
         "Native ligation sealing and full PCR product geometry, raw Solexa read cycles."
       ],
       "verification": "Protocol suite, preview, scoped chemistry and duplex pairing checks passed."
+    },
+    {
+      "round": "15260",
+      "reviewer": "audit_15260",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Native CD4+ Solexa library",
+      "locations": "Boyle published Cell p. 320 Experimental Procedures; Cell Supplemental Figure S11; Song and Crawford PMC3627383 Related Information, Linkers and primers, and step 34. GEO GSM252783 record metadata and table headings.",
+      "findings": "Derived two ordered primer extensions on the source-qualified conditional linker seal, checked both later contacts, and retained the original PCR strand. The later recipe has altered linker chemistry and a different workup. The checked GEO record describes tag observations and leaves raw-cycle information open.",
+      "deferred": [
+        "Study ligation seals, original initiating strand and acquisition cycles remain open. No reads were sampled."
+      ],
+      "verification": "11 native checks and direct build; two explicit source findings, visible sequence and zero pairing.",
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the named originals."
     }
   ],
   "checkpoint_3420": {

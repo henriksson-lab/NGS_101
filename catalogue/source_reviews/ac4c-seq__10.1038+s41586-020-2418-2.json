@@ -365,6 +365,21 @@
       "inspection_scope": "Published ac4C-seq Methods and ref. 39; RNAtag-Seq Experimental Protocol Appendix A, mouse-library modifications. Inspect the mammalian branch of the cited detailed protocol. Its adapter-tagged RNA precedes first-strand synthesis and the second adapter is joined downstream to cDNA. It provides reference order boundaries with a distinct native-study reagent set; the 2020 human ac4C experiment uses its explicitly named TGIRT-III and study-specific adapter orders remain unresolved.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "helix45_refseq",
+      "role": "linked_material",
+      "locator": "https://www.ncbi.nlm.nih.gov/nuccore/NR_003286.4",
+      "relevance": "relevant",
+      "availability": "read",
+      "discovered_from": "read_1",
+      "pass_1": {
+        "locations": "Human 18S RefSeq positions 1837–1846.",
+        "reviewer": "checkpoint_15260_rna",
+        "date": "2026-12-10",
+        "finding": "RefSeq C1842 and the flanking window give the exact representative parent and copied sequence."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -518,6 +533,20 @@
         "The original publisher supplement and the selected HeLa adapter, workup and read geometry remain open. No reads sampled."
       ],
       "verification": "Seven focused tests and private build passed. Zero pairing errors. One graph source-inventory obligation still blocks publication."
+    },
+    {
+      "round": "15260",
+      "reviewer": "checkpoint_15260_rna",
+      "documents": 3,
+      "scope": "Selected endogenous human RNA downstream analytical library and acquisition",
+      "findings": "Show the endogenous helix 45 interval and the selected first-copy A opposite reduced C1842 retained through library amplification.",
+      "deferred": [
+        "Full VOR Methods and exact native linkers, primers and instrument cycle mask remain open. No reads sampled."
+      ],
+      "verification": "8 native checks, direct build, visible reaction sequence, zero problematic duplexes, one retained graph source hold.",
+      "locations": "Associated PMC8130014 Figure 1c/d and human total-RNA library Methods; Ito et al. PMC4276842 Figure 1A; NR_003286.4 positions 1837–1846.",
+      "date": "2026-12-10",
+      "oligo_scraper": "Ran bundle scraper; reviewed each displayed sequence in the named original."
     }
   ],
   "unlinked_page_adjudication": {

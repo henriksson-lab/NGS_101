@@ -526,6 +526,12 @@ check("SRA EFetch XML records keep the accession and type",
                            f"db=sra&id={accession}&rettype=full&retmode=xml")
        for accession in ("SRR16700957", "SRR16700958", "SRX1029475")],
       ["sra-SRR16700957-full.xml", "sra-SRR16700958-full.xml", "sra-SRX1029475-full.xml"])
+check("RefSeq EFetch records keep distinct versioned accessions and formats",
+      [vendor.url_filename("https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?"
+                           f"db=nuccore&id={accession}&rettype={format_name}&retmode=text")
+       for accession, format_name in (("NR_003286.4", "fasta"),
+                                      ("NC_012920.1", "fasta"), ("NM_004985.5", "gb"))],
+      ["refseq-NR_003286.4.fasta", "refseq-NC_012920.1.fasta", "refseq-NM_004985.5.gb"])
 import catalogue as cat  # noqa: E402
 _slugs = cat.source_slugs()
 _real = fetchers.extra_sources()

@@ -10,8 +10,9 @@ from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, Ste
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene
-from illumina import NEBNEXT_HAIRPIN, NEBNEXT_HAIRPIN_MODEL
+from illumina import NEBNEXT_HAIRPIN, NEBNEXT_HAIRPIN_MODEL, P5, P7, TRUSEQ_READ1, TRUSEQ_READ2
 from page import head, info
+from seqprimers import TRUSEQ, diagram, read_spec, read_spec_table
 
 def mixture(*species):
     sc = Scene()
@@ -58,11 +59,25 @@ def render_page():
              '<p><a href="' + NOTES + '">Research notes</a></p>', info(SOURCE),
              '<h2>Sequencing readout</h2>', info(READOUT),
              info('Private incomplete model. ' + CAVEAT),
-             '<h2>From recovered R-loop material to the indexed library</h2>']
+             panel(Scene.duplex(list(g.materials['nextseq_library'].state)).rows(),
+                   caption='INFERRED — completed current E7600 family arms, with sample indexes unresolved.'),
+             '<h2>From A-tailed DNA to the indexed library</h2>',
+             workflow_panel(workflow_from_protocol_graph(
+                 g, 'nextseq_library', stop_steps={'preligation_step'})),
+             '<details><summary>Mate assignments, public runs and reference primer sites</summary>',
+             read_spec_table([
+                 read_spec('Read 1', 38, 'Map the genomic fragment and assign the template strand from alignment orientation', 'include'),
+                 read_spec('Read 2', 38, 'Pair with Read 1 for genomic alignment', 'include'),
+             ], 'The figures are instrument cycles as reported in the paper.'),
+             info('GEO GSE160578 distinguishes the two BisMapR mESC replicates from MapR, '
+                  'RNase A and RNA-seq controls. NextSeq 500 deposits SRR12959071 and SRR12959072 '
+                  'have variable-length mates averaging about 37.5 bases. '
+                  'The statistics do not give a fixed stored length or index-read layout.'),
+             diagram(g.materials['nextseq_library'].state, (TRUSEQ['R1'], TRUSEQ['R2']),
+                     caption='INFERRED — candidate Read 1 and Read 2 positions'),
+             '</details>']
     for label, terminal in PREVIEWS:
         parts.extend([
-            workflow_panel(workflow_from_protocol_graph(
-                g, terminal, stop_steps=frozenset({'redissolve_pellet'}))),
             '<details><summary>' + html.escape(label) + '</summary>',
             workflow_panel(workflow_from_protocol_graph(g, terminal)), '</details>',
         ])
@@ -146,8 +161,18 @@ def amplify(g, x):
             reason='Methods describe degradation and hairpin removal. Uracil excision itself '
                    'leaves an abasic backbone. The historical adapter design and subsequent '
                    'backbone-opening mechanism remain unassigned.')
+    insert = mixture.state.strands['top'].segs[0]
+    reference = Construct((
+        Segment('P5', P5, inferred=True),
+        Segment('Current vendor i5 interval', 'N' * 8, placeholder=True),
+        Segment('Read 1 arm', TRUSEQ_READ1, inferred=True),
+        insert,
+        Segment('Read 2 arm complement', revcomp(TRUSEQ_READ2), inferred=True),
+        Segment('Current vendor i7 interval', 'N' * 8, placeholder=True),
+        Segment('P7 arm complement', revcomp(P7), inferred=True),
+    ), name='INFERRED — library limited to the E7600 family reference')
     out = g.product('pcr_product', 'Source dual-indexed DNA library and remaining reaction species',
-                    K.LIBRARY, state=unassembled('amplified library and residual original templates/cleaved species'))
+                    K.LIBRARY, state=reference, inferred=True)
     g.react('pcr', 'Amplify with the Q5 and barcode primers already present',
             S.PCR, ((treated, R.TEMPLATE), *carried), (out,),
             geometry=PCRGeometry.unavailable(treated.state, reason='The same reaction carries UDG-treated DNA, Q5 and the earlier barcode pair. '
@@ -169,7 +194,7 @@ CAVEAT = ('BisMapR omits RNase A from the inherited MapR stop buffer. Exposed DN
 READOUT = ('The NextSeq 500 ran 38 cycles for each mate. Both mates map the genomic fragment, '
            'and the alignment strand of Read 1 supplies the template-strand assignment. '
            'The paper identifies dual-index PCR and leaves index-cycle and primer contacts open.')
-PREVIEWS=(("Source-qualified operation graph","nextseq_library"),)
+PREVIEWS=(("Full R-loop preparation and library recovery","nextseq_library"),)
 
 @dataclass(frozen=True)
 class HybridPopulation:

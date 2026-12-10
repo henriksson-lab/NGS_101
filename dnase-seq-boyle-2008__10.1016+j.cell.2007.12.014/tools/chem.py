@@ -6,7 +6,7 @@ import sys
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
 from chemdraw import Construct, Scene, Segment, panel, oligo, revcomp
-from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, SequencingPlan, SourceItem, Terminal, Disposition
+from protocol_graph import AnnotationSlot, ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, SequencingPlan, SourceItem, Terminal, Disposition
 from protocol_model import role, molecule
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
@@ -28,35 +28,48 @@ def cleanup(g, ident, source, x, state, *, library=False):
     return out
 
 def render_page():
-    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from chemdraw import MolecularState, Workflow, workflow_from_protocol_graph, workflow_panel
     from page import head, info
+    from protocol_views import render_annotations
     import html
     g = protocol_graph()
     terminal = next(iter(g.sequencing))
     plan = g.sequencing[terminal]
-    parts = [head(TITLE), '<main class="wrap"><h1>' + html.escape(TITLE) + '</h1>',
-             '<p class="research-notes"><a href="' + NOTES + '">Research notes</a></p>',
-             info(SOURCE), info(SUMMARY), info('Private partial source model. ' + CAVEAT)]
-    parts.extend(['<h2>Sequencing readout</h2>',
-                  '<p>One Solexa tag reports a DNase-cleaved end. The alignment input '
-                  'contains 20 genomic bases per tag. The original acquisition cycles '
-                  'remain open.</p>',
-                  '<p>' + html.escape(plan.limitation) + '</p>',
-                  sp.read_content_table(plan.library, plan.primers, acquired_roles=plan.acquired_roles,
-                                        unassigned_roles=plan.unassigned_roles, read_uses=plan.read_uses),
-                  '<h2>Source-qualified tag preparation</h2>',
-                  workflow_panel(workflow_from_protocol_graph(g, terminal, stop_steps={'mmei_digest'})),
-                  '<details><summary>Full DNase tag preparation and original oligos</summary>',
-                  workflow_panel(workflow_from_protocol_graph(g, terminal))])
-    if callable(globals().get('oligos')):
-        parts.extend(['<h2>Source oligos</h2>', *oligos()])
-    for title, content in globals().get('TOPOLOGY_PANELS', ()):
-        parts.extend(['<h2>' + html.escape(title) + '</h2>', content])
-    from protocol_views import render_annotations
-    parts.extend([sp.diagram(plan.library, plan.primers, caption=FINAL_CAPTION),
-                  render_annotations(g, AnnotationSlot.AFTER_WORKFLOW),
-                  '</details>', '</main>'])
-    return '\n'.join(parts)
+    start = g.materials['solexa_trimmed']
+    workflow = Workflow(MolecularState(start.label, tuple(start.state.rows())), track_graph=False)
+    for endpoint, label in (
+        ('tagged', 'Attach biotinylated linker I at the trimmed DNase end'),
+        ('retained', 'Cut with MmeI and enrich the linker-bearing fragment'),
+        ('adapted', 'Add linker II at the nominal two-base overhang'),
+        ('first_pcr_copy', 'Copy from the linker I primer'),
+        ('first_pcr_duplex', 'Copy the complement from the linker II primer'),
+    ):
+        material = g.materials[endpoint]
+        workflow.react(label, material.state.rows(), name=material.label)
+    return '\n'.join((
+        head(TITLE), '<main class="wrap"><h1>' + html.escape(TITLE) + '</h1>',
+        '<p>The selected human CD4+ Solexa library records where DNase cleaved accessible chromatin. '
+        + SOURCE + '</p>',
+        '<h2>Sequencing readout</h2>',
+        '<p>The printed sequencing primer reads into the genomic tag adjacent to the DNase cut. '
+        'The alignment uses 20 genomic bases per tag. The original acquisition cycles remain open.</p>',
+        sp.diagram(plan.library, plan.primers, caption=FINAL_CAPTION),
+        '<h2>From the DNase end to the sequenced tag</h2>',
+        info('The linker seals and PCR products are inferred from the printed oligos and the '
+             'representative trimmed and MmeI-cut ends. The initiating strand in the original '
+             'PCR remains open.'), workflow_panel(workflow),
+        '<details><summary>Read assignments and archive record</summary>',
+        sp.read_content_table(plan.library, plan.primers, acquired_roles=plan.acquired_roles,
+                              unassigned_roles=plan.unassigned_roles, read_uses=plan.read_uses),
+        '<p>' + html.escape(plan.limitation) + '</p>', '</details>',
+        '<details><summary>Full DNase tag preparation and original oligos</summary>',
+        workflow_panel(workflow_from_protocol_graph(g, terminal)),
+        '<h2>Source oligos</h2>', *oligos(),
+        *(item for title, content in TOPOLOGY_PANELS for item in
+          ('<h2>' + html.escape(title) + '</h2>', content)),
+        render_annotations(g, AnnotationSlot.AFTER_WORKFLOW), '</details>',
+        '<p class="research-notes"><a href="' + NOTES + '">Research notes</a></p>', '</main>',
+    ))
 
 PAGE_FILE = 'dnase-seq-boyle-2008.html'
 TITLE = 'DNase-seq — Boyle 2008 Solexa MmeI tag branch'
@@ -336,7 +349,7 @@ def protocol_graph():
                   'MmeI two-base 3′ stagger. The later DNase protocol corroborates this local end class. '
                   'Exact original tag bases and bonds sealed in this preparation remain open.'))
     native_projection = Construct(adapted.state.strands['conditional ligated strand'].segs,
-                                  name='Retained linker-bearing regional strand')
+                                  name='Conditional denatured linker-bearing strand')
     first_contact, later_contact = pcr_reference_copies(native_projection)
     forward = g.input('forward', 'printed linker-specific forward PCR primer',
                       K.OLIGO, state=first_contact.primer)
@@ -345,26 +358,76 @@ def protocol_graph():
     pcr = g.input('pcr_condition', 'PCR conditions; exact program remains open', K.CONDITION)
     polymerase = g.input('pcr_polymerase', 'PCR polymerase; exact source identity remains open',
                          K.CATALYST)
-    g.annotate(DetailView(adapted.id, 'INFERRED — linker II contact on the first daughter',
-                          later_contact.statement, state=later_contact.rows()))
     amplicon = amplicon_reference(first_contact)
     library_duplex = Scene.duplex(list(amplicon), label=amplicon.name)
-    pcr_mixture = Scene.duplex(list(amplicon), label=amplicon.name)
+    pcr_source = 'Boyle et al. published Cell p. 320, conditional PCR path using the printed primers'
+    denatured_view = molecule(native_projection.name, tuple(native_projection))
+    template = g.product('pcr_founder', native_projection.name, K.MOLECULAR,
+                         state=denatured_view, chemical_state=native_projection, inferred=True)
+    alternatives = g.product('pcr_founder_companions', 'Other template strands in the PCR mixture',
+                             K.MOLECULAR)
+    g.react('pcr_denature', 'INFERRED — expose the selected conditional strand in PCR',
+            S.STRAND_SEPARATION, ((adapted, R.TEMPLATE), (pcr, R.CONDITION)),
+            (template, alternatives),
+            changes_molecule=False, source=pcr_source)
+    g.mark_terminal(Terminal(alternatives.id, Disposition.UNRESOLVED,
+                             'Other companion strands can remain in the reaction. Their copy paths are unassigned.'))
+    first_forward, later_forward = tuple(
+        g.product(key, label, K.OLIGO, state=forward.state)
+        for key, label in (
+            ('forward_first', 'Forward primer for the first illustrated copy'),
+            ('forward_later', 'Forward primer available for later cycles'),
+        ))
+    first_reverse, later_reverse = tuple(
+        g.product(key, label, K.OLIGO, state=reverse.state)
+        for key, label in (
+            ('reverse_first', 'Reverse primer for the complementary copy'),
+            ('reverse_later', 'Reverse primer available for later cycles'),
+        ))
+    g.react('forward_pool', 'Account for uses of the same forward primer stock',
+            S.SPLIT, ((forward, R.TEMPLATE),), (first_forward, later_forward),
+            changes_molecule=False, source=pcr_source)
+    g.react('reverse_pool', 'Account for uses of the same reverse primer stock',
+            S.SPLIT, ((reverse, R.TEMPLATE),), (first_reverse, later_reverse),
+            changes_molecule=False, source=pcr_source)
+    daughter = first_contact.product('Conditional first PCR daughter')
+    first_copy = g.product('first_pcr_copy', daughter.name, K.MOLECULAR,
+                           state=molecule(daughter.name, tuple(daughter)),
+                           chemical_state=daughter, inferred=True)
+    retained_template = g.product('first_copy_template', 'Original conditional strand after copying',
+                                  K.MOLECULAR, state=denatured_view, inferred=True)
+    g.react('copy_linker_i', 'INFERRED — extend from the printed linker I primer',
+            S.EXTENSION, ((template, R.TEMPLATE), (first_forward, R.STRUCTURAL),
+                          (polymerase, R.CATALYST)), (first_copy, retained_template),
+            geometry=first_contact, source=pcr_source)
+    opposite = later_contact.product('Conditional second PCR daughter')
+    founder = g.product('first_pcr_duplex', 'Conditional duplex from the two printed primers',
+                        K.MOLECULAR, state=library_duplex, chemical_state=opposite, inferred=True)
+    g.react('copy_linker_ii', 'INFERRED — extend from the linker II site on the first copy',
+            S.EXTENSION, ((first_copy, R.TEMPLATE), (first_reverse, R.STRUCTURAL),
+                          (polymerase, R.CATALYST)), (founder,),
+            geometry=later_contact, source=pcr_source)
+    pcr_mixture = deepcopy(library_duplex)
     pcr_mixture.strand('original linker-bearing region', list(native_projection),
                        label='INFERRED — representative original template retained in the PCR mixture')
+    pcr_mixture.blank('original linker-bearing region')
     amplified = g.product('amplified', 'Linker-PCR mixture with an original template and copies',
                           K.MOLECULAR, state=pcr_mixture,
                           chemical_state=amplicon, inferred=True)
     g.react('pcr', 'INFERRED — selected product of PCR with the printed linker-specific primers',
-            S.PCR, ((adapted,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),
+            S.PCR, ((founder,R.TEMPLATE),(retained_template,R.TEMPLATE),
+                    (later_forward,R.STRUCTURAL),(later_reverse,R.STRUCTURAL),
                     (polymerase,R.CATALYST),(pcr,R.CONDITION)), (amplified,),
             geometry=StrandPCRGeometry(
-                adapted.state,
-                (PCRStrandContact('conditional ligated strand', forward.id,
-                                  forward.state, first_contact.anneal_nt),),
-                'The printed forward primer contacts the linker I interval on the '
-                'conditional ligated strand. Native junction sealing and later '
-                'reverse-primer occupancy remain open.'))
+                founder.state,
+                (PCRStrandContact('bottom', later_forward.id, forward.state, first_contact.anneal_nt),
+                 PCRStrandContact('top', later_reverse.id, reverse.state, later_contact.anneal_nt)),
+                'Both printed primers contact the conditional duplex created by the two copies. '
+                'Native ligation sealing and the initiating strand in the original experiment remain open.',
+                template_id=founder.id),
+            source=pcr_source)
+    g.declare_reviewed_scope(('pcr_denature', 'forward_pool', 'reverse_pool', 'copy_linker_i',
+                              'copy_linker_ii'), pcr_source)
     page_source = 'Boyle et al., published Cell p. 320, Experimental Procedures'
     gel = g.input('page_selection_gel', 'Source PAGE separation matrix', K.SELECTION,
                   source=page_source)
@@ -431,7 +494,11 @@ def selftest():
         text = source.path.read_text()
         for name, sequence, modification in OLIGOS:
             c(name + ' transcription from DNase Sample Preparation', sequence in text)
-    protocol_graph(); render_page()
-    c('Incomplete source boundary blocks publication', bool(protocol_graph().publication_problems()))
+    graph = protocol_graph()
+    c('Linker II primer copies the first PCR daughter',
+      graph.steps['copy_linker_ii'].inputs[0].material, 'first_pcr_copy')
+    c('Both primer contacts use the copied duplex',
+      graph.steps['pcr'].geometry.template is graph.materials['first_pcr_duplex'].state, True)
+    c('Incomplete source boundary blocks publication', bool(graph.publication_problems()))
     c('Partial preview has no finished marker', 'data-protocol-complete=' not in render_page())
     c.report()

@@ -225,10 +225,18 @@ the blunt faces. The native sealing state and the terminal phosphate
 states remain open.
 [Boyle published article, p. 320](https://boylelab.org/pubs/Cell_2008_Boyle.pdf#page=10)
 
-The PCR checks the printed forward primer on the linker-I tract
-of the retained conditional ligated strand. The reverse primer
-contact remains a reference on the later daughter. Native sealing
-and complete Solexa cycle counts remain open.
+The conditional PCR route checks the forward primer against the retained
+linker-I tract, carries the first daughter into the reverse-primer
+reaction and checks both contacts on the resulting duplex. The founding
+strand remains in the PCR mixture. Native sealing, the initiating
+strand in the original preparation and the Solexa cycle count remain
+open.
+
+The later Song and Crawford protocol explicitly describes modifications
+to the Boyle workflow. Its linker-I bottom strand has a 3′ amino
+modification and its post-ligation alkali wash removes the
+nonbiotinylated strand. Those changes do not establish which strand
+entered PCR in 2008. [Song and Crawford, Related Information, Linkers and primers, and step 34](https://pmc.ncbi.nlm.nih.gov/articles/PMC3627383/)
 
 The private schematic now derives its conditional Solexa amplicon
 directly from the linker-bearing strand retained in the reaction graph.
