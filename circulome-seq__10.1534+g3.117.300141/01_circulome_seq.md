@@ -78,8 +78,8 @@ ENCFF399GKD and ENCFF393LJC point to each other as mates in ENCSR289XJB.
 Both belong to technical replicate 1_1 and have submitted WTexo names.
 Each file records 76 bases and the MiSeq platform. These metadata apply
 to the exonuclease-treated class. The exact tagmentation branch, original
-cycles, index assignments and native primer contacts remain open. No
-reads were sampled.
+cycles, index assignments and native primer contacts remain open. See
+the bounded FASTQ check below for the observed deposited lengths.
 [Read 1 record](https://www.encodeproject.org/files/ENCFF399GKD/) ·
 [Read 2 record](https://www.encodeproject.org/files/ENCFF393LJC/)
 

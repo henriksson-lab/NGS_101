@@ -164,3 +164,15 @@ family. The modern vendor oligo manual supplies the reference arms and both
 index intervals. The study's historical adapter version, native PCR
 contacts, index members and cleavage beyond the UDG-generated abasic sites
 remain open. [NEB E7600 manual, pp. 2–3](https://www.neb.com/en-au/-/media/nebus/files/manuals/manuale7600.pdf?rev=cb9607f8d9b9466a834ef3c206ff2600)
+
+## Uracil excision and backbone opening
+
+A separate reference view shows the current E7600 adapter in sequence
+order after excision of its loop uracil. The abasic position retains the
+sugar-phosphate backbone. The current supplier's description of its
+two-enzyme uracil-cleavage system distinguishes this base-excision
+activity from subsequent backbone cleavage. The study names standalone
+UDG in the indexed PCR mixture. This evidence leaves the native adapter
+revision, its opening mechanism and primer occupancy open.
+[Published BisMapR library Methods](https://elifesciences.org/articles/65146)
+[Enzymatics reagent-family product specification](https://www.qiagen.com/en-us/resources/download/protocols/uracil-cleavage-system-manual)

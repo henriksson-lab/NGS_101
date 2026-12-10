@@ -125,6 +125,15 @@
         "locations": "ERX1009493 and ERR930222 sample, platform and Statistics/Read fields",
         "finding": "The second enriched MG1655 MiSeq record contains one populated fixed 101-base read at each of 12,439,940 spots. Read statistics for the two enriched samples were inspected without obtaining raw reads."
       }
+    },
+    {
+      "id": "neb_small_rna_read_trimming",
+      "role": "linked_material",
+      "locator": "https://www.neb.com/en/faqs/how-should-my-nebnext-small-rna-library-be-trimmed",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "source_3",
+      "inspection_scope": "Current kit-family FAQ identifies the Read 1 start immediately before the insert and mentions the standard adapter trimming pattern. Supports a reference contact only."
     }
   ],
   "linked_information": {
@@ -187,6 +196,20 @@
       ],
       "verification": "10 local checks, source guard, private build/duplex lint, direct conditional copy/21-base contact checks, source review validator and diff check",
       "oligo_scraper": "Scanned cached defining bundle and independently checked the relevant vendor oligo rows against their source."
+    },
+    {
+      "round": "16340",
+      "reviewer": "round16340_spatial",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Conditional Read 1 footprint on the inherited NEBNext Small RNA reference",
+      "locations": "Published PMC4782308 Methods RNA sequencing library prep and Data analysis, JATS lines 176–184. November 2015 NEB E7300 guide, oligo and PCR sections. Current manufacturer small-RNA read-trimming FAQ, precise Read 1 insert boundary.",
+      "findings": "Computed a conditional Read 1 contact across the historical adapter copy with extension starting at the RNA-derived insert. Three visible reactions follow recovered decapped RNA through adapter attachment, copy and indexed library.",
+      "deferred": [
+        "Keep disabled. No native historical kit lot or exact study primer stock and index acquisition established. The comparison does not account for the original graph hold. No raw reads sampled."
+      ],
+      "verification": "10 native checks passed, direct private build, structured readout ahead of 3 open reactions, 1 graph finding, visible sequence and 0 pairing findings. Research note markup rendered.",
+      "oligo_scraper": "Mandatory scraper ran. Existing kit reference sequences were used on a conditional contact, with no new exact study oligos assigned."
     }
   ],
   "implementation_review": {

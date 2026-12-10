@@ -2,12 +2,12 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from dataclasses import dataclass,replace
-from chemdraw import Scene,Segment,Construct,MolecularState,Workflow,feature,workflow_from_protocol_graph,workflow_panel
+from chemdraw import Scene,Segment,Construct,MolecularState,Workflow,feature,panel,workflow_from_protocol_graph,workflow_panel
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from page import head,info
 from protocol_model import role
 import seqprimers as sp
-from pcr import PCRStrandContact, StrandPCRGeometry
+from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from chemdraw import revcomp
 PAGE_FILE='chem.html'
 
@@ -51,6 +51,9 @@ def finish(g,x,readout):
 def render_page():
     graph = protocol_graph()
     plan = graph.sequencing[ENDPOINT]
+    first, reciprocal = library_copy_reference(
+        graph.materials['ddpcr_production'].state,
+        graph.materials['library_f'].state, graph.materials['library_r'].state)
     start = graph.materials['spike_out'].state
     route = Workflow(MolecularState('Prepared human analytical circles for the target enrichment assay',
                                      tuple(start.rows())), track_graph=False)
@@ -63,7 +66,7 @@ def render_page():
         ('shear1kb_out', 'Shearing releases fragments of the captured concatemers',
          'The example spans an N701-type sequencing cassette. Native fragmentation boundaries vary.'),
         (ENDPOINT, 'Limited PCR enriches fragments with compatible library arms',
-         'A cassette-spanning fragment supplies the checked reverse-primer footprint. '
+         'The reverse primer lands on the reference fragment. A complete copy creates the forward-primer site. '
          'Complete native product geometry and assigned index remain open.'),
     ):
         route.react(title, graph.materials[key].state.rows(), name=title, note=caption)
@@ -81,6 +84,10 @@ def render_page():
         info('The two molecular tags group reads from the same original insert. The separate sample '
              'index assigns the library. The human RCA experiment uses the reported target-directed copy.'),
         '<h2>From the recovered human circles to the analytical library</h2>', workflow_panel(route),
+        '<details><summary>Conditional first and reciprocal PCR contacts</summary>',
+        panel(first.rows(), caption='INFERRED — SI4 reverse primer on the cassette-spanning RCA reference'),
+        panel(reciprocal.rows(), caption='INFERRED — SI4 forward primer on the first PCR daughter'),
+        '</details>',
         '<details><summary>Human analytical enrichment, aliquots and library finishing</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, ENDPOINT, stop_steps={'spike'})), '</details>',
         '</main>',
@@ -188,7 +195,8 @@ def protocol_graph():
     r=g.input('library_r','PublishedSI4LibraryPrimer2',K.OLIGO,state=Construct([Segment('P7sourceportion',il.P7[:21])]))
     catalyst = g.input('library_pcr_enzyme', 'Polymerase for the reported limited PCR',
                        K.CATALYST)
-    reference = cassette_readout_reference()
+    _, reciprocal = library_copy_reference(x.state, f.state, r.state)
+    reference = reciprocal.product('Conditional reciprocal PCR daughter')
     copied_arm = Scene.duplex(list(reference), unpaired=tuple(seg.name+"'" for seg in reference if seg.is_role_token()),
                               label='INFERRED — conditional two-ended analytical PCR library')
     amplified = g.product('library_pcr_out', 'Limited PCR product and accompanying DNA',
@@ -212,6 +220,16 @@ def protocol_graph():
     return finish(g, loaded, 'The human RCA libraries were sequenced with the reported Nextera v1.0 '
                   'primer additions. Exact primer landing, any post-PCR workup and the human RCA run '
                   'cycle settings remain open. The separate yeast reference-genome run has its own settings.')
+
+def library_copy_reference(precursor, forward, reverse):
+    template = Construct(precursor.strands['cassette-spanning fragment'].segs,
+                         name='Cassette-spanning RCA strand')
+    first = PrimerExtension(template, reverse, len(reverse),
+                            'Conditional complete copy of the retained N701 reference.')
+    reciprocal = PrimerExtension(first.product('Conditional first PCR daughter'), forward,
+                                 len(forward), 'Conditional reciprocal copy of the first daughter.')
+    return first, reciprocal
+
 
 def cassette_readout_reference():
     # SI1 N701 cassette after clipping to the two SI4 primer ends.
@@ -240,6 +258,13 @@ def selftest():
     c('DNAfragmentationoccursafteractualcapture',g.steps['shear1kb'].inputs[0].material,'affinity_kept')
     c('ProductionlibraryexcludesddPCRmeasurement',g.steps['library_pcr'].inputs[0].material,'ddpcr_production')
     c('SourceRCAreceivesactual4µLallocation',g.steps['rca'].inputs[0].material,'rca_allocate_production')
+    first, reciprocal = library_copy_reference(
+        g.materials['ddpcr_production'].state,
+        g.materials['library_f'].state, g.materials['library_r'].state)
+    reference = cassette_readout_reference()
+    c('Conditional reciprocal copy recovers the cassette bases and feature positions',
+      (reciprocal.product().top(), reciprocal.product().feature_axis()),
+      (reference.top(), reference.feature_axis()))
     src=Source(sources_root()/'cypherseq__10.1093+nar+gkv915'/'nar_gkv915_supp_supp_gkv915_nar-01384-met-k-2015-File012.xlsx.txt','PublishedSI4/SI6originalworkbook')
     if have(c,src,label='SourceCypherSeqprimertranscription'):
         t=src.path.read_text();rows=dict(x.split('	',1) for x in t.splitlines() if x.startswith(('Library Primer 1	','Library Primer 2	')));c('WholeSI4libraryprimerbodiesmatchsource',(il.P5[:20],il.P7[:21]),(rows['Library Primer 1'],rows['Library Primer 2']))

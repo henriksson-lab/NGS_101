@@ -201,6 +201,20 @@
         "result": "35–76 bases in both mates despite archive 76-base metadata. Zero exact motif hits. 149 synchronized pairs have reciprocal nine-base prefixes."
       },
       "verification": "16 native checks, direct private build, early readout and visible sequence, zero pairing, archived both paired sources and bounded read subset."
+    },
+    {
+      "round": "checkpoint-16340",
+      "reviewer": "checkpoint-16340-root",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Nematode exonuclease-treated instance, paired readout and archive identity.",
+      "locations": "Published Shoura et al. Figure 1B and Library preparation and Bioinformatic analysis (PMC5633380, lines 98–114). Official cached ENCODE files ENCFF399GKD and ENCFF393LJC identify experiment ENCSR289XJB, technical replicate 1_1, and each other as mates. Exact experiment JSON returned HTTP 405.",
+      "findings": "Visible read table separates the inferred S5/S7 assignment and the archive length field from original acquisition cycles. Moved deposited FASTQ qualification into a labelled disclosure and corrected the ENCODE experiment locator. The figure supports the reciprocal nine-base signature in the once-cut class; the previous unaligned prefix observation leaves genomic identity open.",
+      "deferred": [
+        "Historical XT stocks and native occupied primer contacts, ExoV-to-library transfer, exact WTexo tagmentation branch, original acquisition and index cycles remain open. No new read analysis. Keep disabled."
+      ],
+      "oligo_scraper": "Scanned the authoritative source bundle. All 26 hits are from the earlier Caruccio chapter, including the mosaic-end strand on lines 104–105. The earlier workflow remains a scoped comparator. The capped scan does not establish missing Circulome-seq oligos.",
+      "verification": "16 native checks, private build, structured readout ahead of three visible reactions, visible sequence and zero pairing. The native audit reports two source holds."
     }
   ]
 }

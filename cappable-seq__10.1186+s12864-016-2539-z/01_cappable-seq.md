@@ -103,3 +103,15 @@ MG1655 control.
 [Study archive](https://www.ebi.ac.uk/ena/browser/view/PRJEB9717) ·
 [ERR930221 run XML](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=ERR930221&rettype=full&retmode=xml) ·
 [ERR930222 run XML](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=ERR930222&rettype=full&retmode=xml)
+
+## Conditional Read 1 contact at the transcript start
+
+The recovered decapped RNA supplies the insert in the November 2015
+NEB kit comparison. The calculated contact spans the copied 5′ SR
+adapter and ends immediately before the transcript-derived bases. The
+vendor's read-trimming guidance independently places the sequencing
+primer immediately before the insert. This supports a kit-family
+contact, while the actual historical kit revision, primer stock and
+index acquisition remain open.
+[Published article](https://pmc.ncbi.nlm.nih.gov/articles/PMC4782308/),
+[Vendor read-trimming guidance](https://www.neb.com/en/faqs/how-should-my-nebnext-small-rna-library-be-trimmed)

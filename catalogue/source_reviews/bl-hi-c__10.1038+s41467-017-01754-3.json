@@ -196,6 +196,20 @@
       ],
       "oligo_scraper": "Ran the required source-bundle scraper and verified the S2, Y, Universal and Index orders in the original published supplement.",
       "verification": "13 native checks, direct build, visible sequence and zero pairing findings. Both original graph source holds remain."
+    },
+    {
+      "round": "16340",
+      "reviewer": "checkpoint_16340_dna",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Human K562 HaeIII/two-step S2 contact library and the two opposed second-tailing ends.",
+      "locations": "Published PMC5696378 Methods and Figure 1; published MOESM1 Supplementary Table oligo pages 10–11, §§2 and 9–11 fixation, on-bead repair, Y-adapter ligation and sequencing; earlier exact SRX2510774 matched BL01 archive comparison retained.",
+      "findings": "Checks both Y-R terminal dT contacts against the actual opposing dA tails in the selected end-prepared material with independent adapter copies. The structured genomic mate readout is visible ahead of the molecular route. The published acquisition and BL01 deposited lengths remain separate.",
+      "deferred": [
+        "The printed fixation and quench formulation conflict remains. Actual Y and S2 ligation occupancy, the full two-arm PCR product, historical Q5 cycling and sample index acquisition still require source evidence. No reads were sampled."
+      ],
+      "verification": "Thirteen native checks and the private build pass. Structured readout precedes ten visible reactions. Visible sequence passes and pairing lint reports zero. Two source holds remain and restoration is not recommended. Research-note expansion passes.",
+      "oligo_scraper": "Thirty candidates in three cache files. The Y-end check uses the two published oligo orders and the primary source selected reaction."
     }
   ],
   "independent_implementation_review": {

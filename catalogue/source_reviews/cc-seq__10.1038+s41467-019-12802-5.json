@@ -119,6 +119,14 @@
         "locations": "SRA sample title, instrument and per-read Statistics for SRR8670118",
         "finding": "Untreated asynchronous wild-type human replicate 3 is paired on MiSeq. Both deposited mates average 74.49 bases and their standard deviations differ. Actual acquisition cycles stay open."
       }
+    },
+    {
+      "id": "neb_ultra_ii_endprep_transcript",
+      "role": "vendor",
+      "locator": "https://www.neb.com/en-us/tools-and-resources/video-library/nebnext-ultra-ii-dna-library-prep-protocol",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Manufacturer transcript identifies blunting, phosphorylation and 3′ dA addition functions. Supports a compatible eligible sheared end, with no assignment of the study kit revision or native occupancy."
     }
   ],
   "linked_information": {
@@ -277,6 +285,20 @@
       ],
       "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals.",
       "verification": "20 native checks, direct build, early readout and visible sequence, zero pairing findings. One source obligation remains."
+    },
+    {
+      "round": "16340",
+      "reviewer": "checkpoint_16340_dna",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Untreated asynchronous wild-type human RPE-1 library, specifically the sheared end of the eligible product class.",
+      "locations": "Published PMC6813358 DNA end repair, adapter ligation and Deep sequencing Methods; original MOESM1 Supplementary Fig. 1a,d physical p. 2 and Table 5 adapter orders; NEB Ultra II manufacturer end-preparation transcript, phosphorylation and dA-tail description.",
+      "findings": "Carries the inferred reciprocal P7 dT-to-genomic-5′-phosphate seal and the existing genomic dA-to-adapter-5′-phosphate seal through TDP2, P5 ligation and the selected PCR precursor. The P7-side eligible end-prep phosphate is distinct from the phosphate unmasked by TDP2 at P5. The structured paired-end readout stays above the continuous library route.",
+      "deferred": [
+        "Exact experimental seal occupancy, historical Ultra II amplification stocks and revision, native sequencing-primer sites and sample-specific archive cycle and index settings remain open. No reads were sampled."
+      ],
+      "verification": "Twenty native checks and the private build pass. Structured readout precedes six visible reactions. Visible sequence passes and pairing lint reports zero. The remaining source hold precludes restoration. Research-note expansion passes.",
+      "oligo_scraper": "Fourteen candidates in three cache files. Primary Table 5 orders and Fig. 1a,d support the local end assignment; existing P5 reporting exception stays scoped."
     }
   ],
   "independent_implementation_recheck": {

@@ -142,3 +142,17 @@ primers, the outer library ends and index acquisition open.
 [Published CC-seq Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6813358/) ·
 [Supplementary Figure 1](https://pmc-oa-opendata.s3.amazonaws.com/PMC6813358.1/41467_2019_12802_MOESM1_ESM.pdf#page=2) ·
 [Supplementary Table 5](https://pmc-oa-opendata.s3.amazonaws.com/PMC6813358.1/41467_2019_12802_MOESM1_ESM.pdf#page=17)
+
+## Reciprocal P7 continuity
+
+The selected untreated RPE-1 schematic follows both P7-side seals in
+the eligible class shown in Supplementary Fig. 1a,d. The genomic 3′ dA
+joins the P7 5′ phosphate, and the companion genomic 5′ phosphate joins
+the adapter 3′ hydroxyl. The latter phosphate is inferred from the
+eligible end-prepared substrate and the ligated geometry. It belongs
+to the sheared end, distinct from the phosphate unmasked by TDP2 at
+the opposite end. The representative P7 joins carry through P5 ligation
+and a regional PCR view. Native occupancy, the historical kit revision
+and actual read-primer contacts remain open.
+[Published Supplementary Fig. 1](https://doi.org/10.1038/s41467-019-12802-5)
+[Manufacturer end-preparation description](https://www.neb.com/en-us/tools-and-resources/video-library/nebnext-ultra-ii-dna-library-prep-protocol)

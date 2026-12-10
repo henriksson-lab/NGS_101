@@ -118,16 +118,23 @@ def sequencing_adapter_end():
 
 
 def sequencing_ligation_geometry(substrate, stock):
-    sc = deepcopy(stock)
-    parts = substrate.strands['top'].segs
-    tail = parts[-1]
-    sc.anneal('selected DNA end', parts, to='Y-R',
-              pair=(tail.name, 'Y-R terminal dT'))
-    recipient = sc.ligation_end('selected DNA end', tail.name, kind='cohesive',
-                               owner='substrate', polarity='3-prime')
+    scenes = []
+    contacts = []
+    for strand in ('top', 'bottom'):
+        sc = deepcopy(stock)
+        parts = substrate.strands[strand].segs
+        tail = parts[-1]
+        name = f'Selected {strand} DNA end'
+        sc.anneal(name, parts, to='Y-R', pair=(tail.name, 'Y-R terminal dT'))
+        recipient = sc.ligation_end(name, tail.name, kind='cohesive',
+                                   owner='substrate', polarity='3-prime')
+        contacts.append((sc.overhangs[0], recipient))
+        scenes.append(sc)
     return AdapterLigationGeometry.known(
-        'cohesive', substrate, sc, contact_pairs=((sc.overhangs[0], recipient),), statement='Published Y-F and Y-R form a 12-base stem and a 3′ dT. '
-        'The local reference checks pairing to the second A-tailing product. Full contact DNA remains unassigned.')
+        'cohesive', substrate, *scenes, contact_pairs=tuple(contacts),
+        statement='Published Y-F and Y-R form a 12-base stem and a 3′ dT. '
+                  'Each check uses a separate adapter copy and one actual tail from the selected '
+                  'second A-tailing product. Native seal occupancy remains open.')
 
 
 def conditional_universal_contact(graph):
@@ -377,6 +384,9 @@ def render_page():
         '<p><a href="01_chemistry.html">Research notes</a></p>',
         info('Private preview of the HaeIII and two-step S2 bridge route in K562.'),
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        sp.read_spec_table(
+            (sp.read_spec(role, None, 'One end of a genomic proximity fragment', 'include')
+             for role in plan.acquired_roles)),
         '<p>Read 1 and Read 2 report the genomic ends of a captured contact. '
         'The analysis trims bridge-linker sequence, aligns the mates and forms '
         'deduplicated paired-end tags for the contact map. The published HiSeq X Ten '
@@ -409,10 +419,8 @@ def render_page():
         '<details><summary>Conditional Universal Primer 1.0 binding</summary>',
         panel(universal.rows(), caption='INFERRED — ' + universal.statement),
         '</details>',
-        '<details><summary>Read table and acquisition evidence</summary>',
-        sp.read_spec_table(
-            (sp.read_spec(role, None, 'One end of a genomic proximity fragment', 'include')
-             for role in plan.acquired_roles), plan.limitation),
+        '<details><summary>Acquisition evidence</summary>',
+        info(plan.limitation),
         deposited_read_layouts(plan),
         '</details>',
         '</main>',

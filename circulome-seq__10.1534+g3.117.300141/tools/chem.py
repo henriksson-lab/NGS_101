@@ -181,10 +181,9 @@ def graph_for_enrichment(enrichment='exo',attenuated=True):
     loaded=g.product('loading_selected','ActualselectedsourceDNA-librarysequencingcontribution; amountunassigned',K.LIBRARY,state=x.state);rest=g.product('loading_remainder','UntransferredsourceDNAstock; fateunassigned',K.MOLECULAR)
     g.react('loading','ActualsourceDNA-libraryallocation afteranalyticalQA',S.SPLIT,((x,R.TEMPLATE),),(loaded,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Actualuntransferredstock.'))
     g.sequence(loaded, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
-        limitation='Figure 1 and the mapping Methods establish paired reads. The WTexo files '
-                   'identify the exonuclease-treated class. The sampled deposited reads vary in length. '
-                   'The exact tagmentation branch, native sequencing primer assignments and instrument '
-                   'cycles remain open.'))
+        limitation='Figure 1B and the mapping Methods establish paired reads. The WTexo archive '
+                   'lists 76 bases per mate on MiSeq. The original acquisition cycles, native '
+                   'primer assignments and exact tagmentation branch for that file pair remain open.'))
     g.declare_reviewed_scope(('genomic', 'pcr_supplies', 'pcr_parts', 'gapfill', 'library_pcr',
                               'loading', 'loading_selected'),
                              'Published Methods, Library preparation and low-input Nextera, and paired-read analysis. '
@@ -216,14 +215,10 @@ def render_page():
         head(title),
         '<main class="wrap"><h1>' + html.escape(title) + '</h1>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        info('For a circle cut once, Read 1 and Read 2 start in copies of the same 9 bases '
-             'and run in opposite directions. The read starts match after reverse complementation. '
-             'The <a href="https://www.encodeproject.org/experiments/ENCSR289XJB/">ENCODE WTexo '
-             'files</a> list 76 bases per mate on MiSeq. In the first 4,096 pairs, both mates '
-             'range from 35 to 76 bases. The tagmentation branch and run cycles remain open.'),
-        info('This private preview follows the exonuclease-enriched nematode library. '
-             'The reciprocal read starts support the once-cut circle model. The conditional '
-             'Nextera XT reference leaves the actual study stock and occupied primer sites open.'),
+        info('Read 1 and Read 2 sequence opposite ends of the exonuclease-enriched nematode '
+             'DNA insert. In the once-cut circle class in Figure 1B, fill-in duplicates the '
+             'same 9 bases so the two read starts match after reverse complementation. '
+             'The indexed structure below uses inferred Nextera XT-compatible arms.'),
         AnnotationSlot.INTRO,
         AnnotationSlot.BEFORE_WORKFLOW,
     ]
@@ -232,19 +227,25 @@ def render_page():
         parts.extend((
             diagram(graph.materials[endpoint].state, (NEXTERA['R1'], NEXTERA['R2']),
                     caption='INFERRED — indexed library with a 9-base target copy at each end'),
+            read_spec_table(
+                (read_spec('Read 1', '76 in file metadata',
+                           'Insert sequence from the S5 side in the inferred reference', 'include'),
+                 read_spec('Read 2', '76 in file metadata',
+                           'Oppositely oriented insert sequence from the S7 side in the inferred reference', 'include')),
+                plan.limitation,
+            ),
             '<h2>From the enriched DNA to the paired library</h2>',
             '<p>One staggered cut opens a representative circular duplex. '
             'Fill-in copies the same target interval at both ends of the '
             'linear insert. PCR preserves those intervals in the retained '
             'paired library.</p>',
             workflow_panel(workflow_from_protocol_graph(graph, 'library_pcr_product', stop_steps={'entry_boundary'})),
-            '<details><summary>Reported read handling and acquisition limits</summary>',
-            read_spec_table(
-                (read_spec(role, '76 in file metadata', 'Genomic sequence from one end of the '
-                           'insert, with a 9-base boundary copy on the once-cut reference', 'include')
-                 for role in plan.acquired_roles),
-                plan.limitation,
-            ), '</details>',
+            '<details><summary>WTexo archive and deposited read lengths</summary>',
+            '<p>The first 4,096 synchronized pairs in the <a href="https://www.encodeproject.org/'
+            'experiments/ENCSR289XJB/">ENCODE WTexo deposit</a> range from 35 to 76 bases '
+            'per mate. The processing history behind that range is unassigned. The sample '
+            'contains reciprocal 9-base prefixes whose genomic origin has not been checked.</p>',
+            '</details>',
             '<details><summary>Full enrichment, library preparation and other outcomes</summary>',
             protocol_graph_panels(graph, private_preview=True, collapse_precursors=True), '</details>',
         ))

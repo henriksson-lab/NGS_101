@@ -117,7 +117,10 @@ def pcr(g,key,x,label,pair_labels,*,postcapture=False,library_state=None):
     return product
 
 
-SOURCE='Version-qualified PMC4016134 author manuscript Methods128–146 and published Supplementary Methods A3/A4 pp12–13; final published main not yet read.'
+PUBLISHED = 'https://resource-jxq.jereh-network.com/11585/14122509523986_0.pdf#page=8'
+SOURCE = ('Newman et al., Nature Medicine, DOI 10.1038/nm.3519, typeset online-first '
+          'Online Methods: NGS library construction and hybrid selection; PMC4016134 '
+          'accepted manuscript Methods 128–146; published Supplementary Methods A3/A4, pp. 12–13.')
 def graph_for_replicates(replicates):
  if type(replicates)is not int or not 4<=replicates<=6:raise ValueError('Source4–6parallelpostcapturePCRreactions only')
  g=ProtocolGraph('CAPP-Seq — original source-qualified low-input plasmaDNA preparation',authority=SOURCE,representation='published_instance')
@@ -200,7 +203,7 @@ def graph_for_replicates(replicates):
          ('Inferred Roche/TruSeq forward backbone primer','Inferred Roche/TruSeq reverse backbone primer'),
          postcapture=True) for i,t in enumerate(branches)]
  pooled=g.product('post_capture_pool','Pooled source parallelPCRproducts',K.MOLECULAR,state=ys[0].state);g.react('pool_post_capture','Source4–6PCRreactions physically pooled',S.POOL,tuple((y,R.TEMPLATE) for y in ys),(pooled,));library=cleanup(g,'qiaquick',pooled,'QIAquick PCR purification of multiplexed products',kind=K.LIBRARY)
- run_source = 'Newman et al. 2014, PMC4016134 line 146, capture and sequencing'
+ run_source = 'Newman et al. 2014, published Online Methods, Hybrid selection and next-generation sequencing'
  instrument = g.input('hiseq2000', 'Illumina HiSeq 2000', K.CONDITION, source=run_source)
  submitted = g.product('submitted_library', 'Multiplexed library at paired-end acquisition',
                        K.LIBRARY, state=library.state)
@@ -223,8 +226,10 @@ def graph_for_replicates(replicates):
  g.declare_reviewed_scope(('other_indexed', 'pool_capture', 'capture_recovery_condition',
                            'capture_recovery', 'post_capture_split', 'pool_post_capture',
                            'qiaquick_condition', 'qiaquick'), capture_source)
- g.add_source_item(SourceItem('pending','Historical kit/vendor/predecessor originals and full molecular/read geometry',
-                              'Ordinary bounded deferred scope; no accepted absence or whole source-validation claim.'))
+ g.add_source_item(SourceItem('pending', 'Native historical kit and occupied library contacts',
+                              'Published Online Methods name the adapter and amplification families. '
+                              'Exact historical kit revisions, backbone orders, native precapture '
+                              'contacts, index acquisition and the matched plasma run remain open.'))
  return g
 
 
@@ -239,17 +244,20 @@ def render_page():
     return '\n'.join((
         head('CAPP-Seq'), '<main class="wrap"><h1>CAPP-Seq</h1>',
         '<p><a href="01_chem.html">Research notes</a></p>',
-        '<h2>Sequencing readout</h2>',
-        info('Two 100-base mates read the captured genomic fragment from opposite ends. '
-             'The HiSeq 2000 run used multiplexed libraries. Its index cycle mask remains open.'),
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        read_spec_table(tuple(read_spec(role, 100, 'Map the captured genomic fragment', 'include')
+                              for role in ('Read 1', 'Read 2')),
+                        'Published paired-end HiSeq 2000 acquisition. The reads enter the captured '
+                        'genomic fragment from opposite ends. The pooled run used indexed libraries. '
+                        'The native index cycle mask and exact matching plasma run remain open.'),
         panel(Scene.duplex(list(graph.materials[terminal].state)).rows(),
               caption='INFERRED — completed arms from the period TruSeq/SeqCap reference.'),
         '<h2>Capture and recover the indexed DNA</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'post_capture_0_product',
+        workflow_panel(workflow_from_protocol_graph(graph, 'qiaquick_kept',
                                                      stop_steps={'library_qc'})),
-        '<details><summary>Mate assignments and reference primer sites</summary>',
-        read_spec_table(tuple(read_spec(role, 100, 'Map the captured genomic fragment', 'include')
-                              for role in ('Read 1', 'Read 2')), graph.sequencing[terminal].limitation),
+        '<details><summary>Candidate read-primer sites and source comparison</summary>',
+        info(graph.sequencing[terminal].limitation),
+        f'<p><a href="{PUBLISHED}">Published Online Methods</a></p>',
         diagram(graph.materials[terminal].state, (TRUSEQ['R1'], TRUSEQ['R2']),
                 caption='INFERRED — candidate TruSeq read starts'),
         '</details>',

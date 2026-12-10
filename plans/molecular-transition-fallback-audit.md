@@ -9620,3 +9620,24 @@ and its readout evidence. Record the applicability of any method source
 and use matching archive metadata only for the sample and run it
 describes. Recheck native holds and the assembled default view for
 any proposed restoration.
+
+### Checkpoint 16340 restoration review
+
+The [round ledger](../catalogue/curation_rounds/2026-12-10-publication-followup-16340.tsv)
+records ten disabled candidates. This batch used two approaches to
+advance incomplete workflows. Primary method and figure evidence
+constrained depicted molecular contacts. Exact archive records scoped
+read lengths and platform to specific samples. Readout tables distinguish
+the reported run, the selected deposited fields and inferred roles.
+Missing native contacts and outstanding source checks remain explicit.
+
+### Next batch resolve native library boundaries
+
+Review Damage-seq, DNTR-seq, DNase-seq (Boyle 2008), DNase Hi-C,
+DLO Hi-C, DREAM, Duplex-Repair, Duplex Pro-Seq, easyCLIP and DAP-seq.
+Check the historical adapter, preparative junction or primer contact
+that gates the selected retained pathway. Within the source cap,
+prioritize exact figure and ordered-oligo originals over general
+kit comparisons. Keep a matched archive separate from a reported
+procedure if the native reaction or read layout differs. Rebuild and
+check each finished candidate in the assembled default view.

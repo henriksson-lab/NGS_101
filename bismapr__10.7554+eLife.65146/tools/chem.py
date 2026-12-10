@@ -52,23 +52,37 @@ def current_e7600_contact():
     return view
 
 
+def current_e7600_abasic_reference():
+    # Base removal at the current reference dU leaves the backbone continuous.
+    before, _, after = NEBNEXT_HAIRPIN.partition('U')
+    state = Scene()
+    state.strand('reference adapter after base removal', (
+        Segment('Adapter before the abasic site', before, inferred=True),
+        Segment('Abasic position', '[AP]', placeholder=True, inferred=True),
+        Segment('Adapter after the abasic site', after, inferred=True),
+    ), label='INFERRED — current E7600 reference in sequence order', mod5='P')
+    state.note('reference adapter after base removal',
+               'The base is removed. The sugar-phosphate backbone is still continuous in this view.')
+    return state
+
+
 def render_page():
     import html
     g = protocol_graph()
     parts = [head(TITLE), '<main class="wrap"><h1>' + html.escape(TITLE) + '</h1>',
              '<p><a href="' + NOTES + '">Research notes</a></p>', info(SOURCE),
              '<h2>Sequencing readout</h2>', info(READOUT),
+             read_spec_table([
+                 read_spec('Read 1', 38, 'Map the genomic fragment and assign the template strand from alignment orientation', 'include'),
+                 read_spec('Read 2', 38, 'Pair with Read 1 for genomic alignment', 'include'),
+             ], 'The figures are instrument cycles as reported in the paper.'),
              info('Private incomplete model. ' + CAVEAT),
              panel(Scene.duplex(list(g.materials['nextseq_library'].state)).rows(),
                    caption='INFERRED — completed current E7600 family arms, with sample indexes unresolved.'),
              '<h2>From A-tailed DNA to the indexed library</h2>',
              workflow_panel(workflow_from_protocol_graph(
                  g, 'nextseq_library', stop_steps={'preligation_step'})),
-             '<details><summary>Mate assignments, public runs and reference primer sites</summary>',
-             read_spec_table([
-                 read_spec('Read 1', 38, 'Map the genomic fragment and assign the template strand from alignment orientation', 'include'),
-                 read_spec('Read 2', 38, 'Pair with Read 1 for genomic alignment', 'include'),
-             ], 'The figures are instrument cycles as reported in the paper.'),
+             '<details><summary>Mouse runs and reference primer sites</summary>',
              info('GEO GSE160578 distinguishes the two BisMapR mESC replicates from MapR, '
                   'RNase A and RNA-seq controls. NextSeq 500 deposits SRR12959071 and SRR12959072 '
                   'have variable-length mates averaging about 37.5 bases. '
@@ -90,6 +104,10 @@ def render_page():
               five="5′-P-", three="-3′"),
         panel(current_e7600_contact().rows(),
               caption='INFERRED — conditional end contact for the current E7600 adapter'),
+        panel(current_e7600_abasic_reference().rows(),
+              caption='INFERRED — UDG leaves an abasic site in the current adapter reference'),
+        info('The vendor’s USER reference includes an additional backbone-cleaving activity. '
+             'The BisMapR Methods name UDG. The study’s subsequent opening step remains unassigned.'),
         '</details>',
     ])
     parts.append('</main>')

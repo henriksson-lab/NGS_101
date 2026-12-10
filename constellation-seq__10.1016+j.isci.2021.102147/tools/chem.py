@@ -1,9 +1,9 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,revcomp,panel,workflow_from_protocol_graph,workflow_panel
+from chemdraw import Construct, Scene, Segment, revcomp, panel, workflow_from_protocol_graph, workflow_panel
 from page import head,info
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PrimerExtension
 from protocol_graph import DepositedReadLayout,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 
 def unknown_scene(label='Unassembled whole molecular product'):
@@ -56,22 +56,21 @@ def representative_linear_product():
     return scene
 
 
-def smart_contact(*, bead_side=False):
-    # Macosko Table S6 identifies the full bead-side SMART tract. The
-    # 14-base hybrid-primer tract is independently verified in local Table S2.
-    contact = DROPSEQ_SMART if bead_side else HANDLE
-    if not DROPSEQ_SMART.endswith(contact):
-        raise ValueError('The Constellation handle must match the end of the Drop-seq reference primer')
-    prefix = DROPSEQ_SMART[:-len(contact)]
-    primer = [Segment('compatible 3′ tract', contact, inferred=True)]
-    if prefix:
-        primer.insert(0, Segment('reference 5′ extension', prefix, inferred=True))
-    scene = Scene()
-    scene.strand('copied_handle', (Segment('complementary handle', revcomp(contact), inferred=True),))
-    scene.anneal('reference_primer', primer, to='copied_handle',
-                 pair=('compatible 3′ tract', 'complementary handle'),
-                 label='INFERRED — conditional contact on a complementary copy')
-    return scene
+def smart_copy_reference(linear_product):
+    # The source LDHB order provides the short tract. The historical Drop-seq
+    # bead supplies the other end only if linear extension copied through it.
+    parts = next(iter(linear_product.strands.values())).segs
+    template = Construct((*parts, Segment('Copied bead-side SMART tract', revcomp(DROPSEQ_SMART),
+                                          inferred=True)),
+                         name='Conditional full-span targeting-primer copy')
+    primer = Construct((Segment('Reference SMART PCR primer', DROPSEQ_SMART, inferred=True),),
+                       name='Drop-seq v3.1 SMART PCR primer')
+    first = PrimerExtension(template, primer, len(DROPSEQ_SMART),
+                            'Conditional first copy initiated at the complementary bead tract.')
+    reciprocal = PrimerExtension(first.product('Conditional SMART first daughter'),
+                                 primer, len(HANDLE),
+                                 'Conditional reciprocal copy at the targeting-primer-derived tract.')
+    return first, reciprocal
 
 
 def render_page():
@@ -79,13 +78,14 @@ def render_page():
 
     graph = protocol_graph()
     plan = graph.sequencing['library']
+    first, reciprocal = smart_copy_reference(graph.materials['linear_extension_product'].state)
     return '\n'.join((
         head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
         '<p><a href="01_constellation-seq.html">Research notes</a></p>',
-        '<h2>Sequencing readout</h2>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
         read_spec_table((
-            read_spec('Read 1', None, 'Drop-seq cell barcode and molecular identifier', 'extract'),
-            read_spec('Read 2', None, 'Transcript-derived sequence for targeted expression counts', 'include'),
+            read_spec('Read 1', '20 stored', 'Drop-seq cell barcode and molecular identifier', 'extract'),
+            read_spec('Read 2', '50 stored', 'Transcript-derived sequence for targeted expression counts', 'include'),
         ), plan.limitation),
         info('Private preview of the source no-TSO Drop-seq branch. The intended '
              'linear extension product shows the 5′ end contributed by one Table S2 '
@@ -94,9 +94,12 @@ def render_page():
         '<h2>Copy the selected transcript interval from bead cDNA</h2>',
         workflow_panel(workflow_from_protocol_graph(graph, 'linear_extension_product',
                                                     stop_steps={'bead_aliquot'})),
-        '<details><summary>Conditional SMART primer contacts</summary>',
-        panel(smart_contact(bead_side=True).rows(), caption='INFERRED — SMART binding to a copied bead-side tract'),
-        panel(smart_contact().rows(), caption='INFERRED — SMART binding to a copied targeting-primer tract'),
+        '<details><summary>Conditional first and reciprocal SMART copies</summary>',
+        info('This comparison applies if the targeting-primer extension reached the bead-side '
+             'SMART tract. The first daughter then supplies the opposite site. The study '
+             'does not establish the full-span template for the selected reaction.'),
+        panel(first.rows(), caption='INFERRED — SMART binds the complementary bead-side tract'),
+        panel(reciprocal.rows(), caption='INFERRED — SMART binds the first daughter at the targeting-primer tract'),
         '</details>',
         '<details><summary>Full selected library preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
@@ -132,7 +135,7 @@ def protocol_graph():
             (amplified,), source=guide, geometry=PCRGeometry.unavailable(
                 x.state, symmetric_species=True,
                 reason='The cited Drop-seq reference PCR uses one primer species on both '
-                       'sides. Separate reference views show the expected complementary tracts from '
+                       'sides. The conditional first and reciprocal copies show complementary tracts from '
                        'the bead oligo and targeting primer. '
                        'Both occupied sites and the complete library remain unassigned.'))
     x = amplified
@@ -213,6 +216,12 @@ def selftest():
     c('No TSO addition borrowed',any('tso' in x.id.lower()for x in g.materials.values()),False)
     c('Actual bead stock remainder retained','bead_aliquot_remainder'in g.terminals,True)
     c('Same ReadyMix supplies structural nucleotides',any(p.material=='retained_nt'and p.role==R.STRUCTURAL for p in g.steps['linear_extension'].inputs),True)
+    first, reciprocal = smart_copy_reference(g.materials['linear_extension_product'].state)
+    c('Conditional SMART copies begin at the full bead tract and the 14-base primer tract',
+      (first.anneal_nt, reciprocal.anneal_nt), (23, 14))
+    c('Only the reciprocal contact leaves a SMART primer 5′ extension',
+      (len(first.primer) - first.anneal_nt, len(reciprocal.primer) - reciprocal.anneal_nt),
+      (0, 9))
     p=sources_root()/Path(__file__).resolve().parents[1].name/'j.isci.2021.102147_supp_mmc3.xlsx.txt'
     if have(c,Source(p,'https://doi.org/10.1016/j.isci.2021.102147')):
         source=p.read_text()

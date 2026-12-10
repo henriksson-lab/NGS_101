@@ -11,6 +11,7 @@ from protocol_graph import (
 )
 from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from adapter_ligation import AdapterLigationGeometry
+from seqprimers import custom, diagram, locate
 
 def scene(name, text):
     sc = Scene(); sc.strand(name, [Segment(name, text, placeholder=True)]); return sc
@@ -395,15 +396,40 @@ def protocol_graph():
     return protocol_graph_for()
 
 
+def reference_read_start(library):
+    """Relate the historical kit adapter to the expected transcript boundary."""
+    construct = Construct(library.strands['top'].segs, name='Selected indexed library interval')
+    primer = custom(
+        'Read 1', 'Conditional SR adapter contact', ADAPTER_5.top.replace('U', 'T'),
+        KIT_REFERENCE + '; NEB small-RNA library trimming FAQ.',
+        'Only the adapter-complementary contact is represented.',
+    )
+    return construct, primer, locate(construct, primer)
+
+
 def render_page():
-    from chemdraw import panel, workflow_from_protocol_graph, workflow_panel
+    from chemdraw import MolecularState, Workflow, panel, workflow_from_protocol_graph, workflow_panel
     from page import head, info
     from protocol_views import deposited_read_layouts, render_annotations
     from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
     plan = graph.sequencing['library']
-    retained = workflow_from_protocol_graph(graph, 'library', stop_steps={'rpph_clean'})
+    construct, primer, landing = reference_read_start(graph.materials['library'].state)
+    if landing is None or 'RNA insert copy' not in landing.reads_from:
+        raise ValueError('The conditional SR contact must read directly into the copied RNA')
+    start = graph.materials['rpph_clean_kept']
+    retained = Workflow(MolecularState('Recovered decapped RNA', tuple(start.state.rows())),
+                        track_graph=False)
+    for endpoint, title, caption in (
+        ('kit_ligate_5_product', 'Connect both adapters to the recovered RNA',
+         'The 5′ SR adapter joins immediately upstream of the retained transcript start.'),
+        ('kit_rt_product', 'Copy the adapter-bearing RNA',
+         'The selected cDNA copy retains the RNA-start boundary and the adapter-derived regions.'),
+        ('library', 'Recover the indexed library',
+         'The historical kit reference carries the same insert boundary into the enriched library.'),
+    ):
+        retained.react(title, graph.materials[endpoint].state.rows(), name=title, note=caption)
     return ''.join((
         head('Cappable-seq — E. coli enriched library'),
         '<main class="wrap"><h1>Cappable-seq — E. coli enriched library</h1>',
@@ -413,7 +439,8 @@ def render_page():
              'PCR primer assignment and complete sequencing construct remain unresolved.'),
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
         '<p>The first aligned base of Read 1 supplies a candidate RNA 5′ start '
-        'after adapter trimming. The paper describes 100-base single-end MiSeq sequencing. '
+        'after adapter trimming. The conditional kit contact reads into the insert without '
+        'a leading adapter interval. The paper describes 100-base single-end MiSeq sequencing. '
         'Each of the two enriched MG1655 archive runs contains one fixed 101-base deposited '
         'read per spot. The index acquisition and instrument cycle mask remain unassigned.</p>',
         panel(graph.materials['library'].state.rows(),
@@ -429,6 +456,8 @@ def render_page():
                       'include'),
         ), plan.limitation),
         deposited_read_layouts(plan),
+        diagram(construct, (primer,), caption='INFERRED — reference contact immediately before '
+                                             'the copied RNA start. The study primer remains open.'),
         '</details>',
         '<details><summary>Full retained preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),

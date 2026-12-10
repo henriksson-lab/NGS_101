@@ -43,6 +43,24 @@
       "inspection_scope": "Published PMC12859477 STAR Methods and Document S1 Method S1, steps 7–8; existing CG000338 guide comparison. Verified the 10x reference applies to the native ATAC/GEX physical workup. Narrowed the pending feature-library evidence item so the guide is not presented as the source for unresolved feature primer occupancy.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "srx27603056",
+      "role": "linked_material",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX27603056&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "main",
+      "inspection_scope": "GSM8780566 vehicle-treated K562 replicate 1 GEX, SRR32265752, NovaSeq X fixed stored 101/101. No READ_SPEC roles."
+    },
+    {
+      "id": "srx27603048",
+      "role": "linked_material",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX27603048&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "main",
+      "inspection_scope": "GSM8780558 vehicle-treated K562 replicate 1 chromatin library, SRR32265760, NovaSeq X fixed stored 100/24/100. No READ_SPEC roles."
     }
   ],
   "bounded_checks": [
@@ -112,6 +130,20 @@
       ],
       "oligo_scraper": "Ran the defining source bundle scraper and checked relevant evidence against the originals.",
       "verification": "28 native checks, direct private build and graph audit; visible sequence yes, 0 pairing findings, 63 graph findings."
+    },
+    {
+      "round": "16340",
+      "reviewer": "round16340_spatial",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Exact host GEX and independent chromatin archive fields",
+      "locations": "Published PMC12859477 Methods acquisition line 486. Official SRA original SRX27603056 (GEX GSM8780566) and SRX27603048 (ATAC GSM8780558), identified from archived GSE288996.",
+      "findings": "Records actual fixed stored GEX 101/101 and independent ATAC 100/24/100 on NovaSeq X. The archive fields retain unassigned roles and are kept distinct from the paper’s reported settings. GEX metadata is carried by the sequencing plan.",
+      "deferred": [
+        "Keep disabled. Study-era kit revision, guide-feature route gaps, native primer contacts, exact study indexes and source coverage remain unresolved. No raw reads sampled."
+      ],
+      "verification": "28 native checks passed, direct private build, structured readout ahead of 2 open reactions, 63 graph findings, visible sequence and 0 pairing findings. Research note markup rendered.",
+      "oligo_scraper": "Mandatory scraper ran. No new oligo assignment or engineering route modeled."
     }
   ],
   "linked_information": {

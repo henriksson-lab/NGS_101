@@ -40,6 +40,15 @@
       },
       "pass_2": null,
       "reason": "The preserved official BioStudies mirror returns the exact previously inaccessible original Table S1 workbook."
+    },
+    {
+      "id": "srx3503642",
+      "role": "linked_material",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX3503642&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "defining",
+      "inspection_scope": "Endogenous E. coli small RNA replicate 1, SRR6410526, NextSeq 550 single-end; one populated field mean 79.74 SD 0.48, second field empty."
     }
   ],
   "linked_information": {
@@ -89,6 +98,20 @@
       ],
       "oligo_scraper": "Mandatory full cache scan /tmp/capzyme-seq__10.1016+j.molcel.2018.03.014-15920-oligos.txt. Relevant hits checked in source scope. No sequence-absence conclusion.",
       "verification": "4 native checks including all five original oligo orders; private build; structured readout ahead of 3 retained reactions; 1 graph finding; visible sequence present; 0 pairing findings."
+    },
+    {
+      "round": "16340",
+      "reviewer": "round16340_spatial",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Distinguish endogenous small-RNA deposit from the existing in vitro reference",
+      "locations": "Associated PMC5935523 Methods, first-strand synthesis in vivo, acquisition and sample serial numbers (lines 253–274), and Data Availability 351. Official PRJNA411835 run table and exact SRX3503642 archive.",
+      "findings": "Named and verified the independent endogenous-small-RNA replicate 1. Its SRR6410526 has one populated single-end NextSeq 550 field averaging 79.74 bases with SD 0.48 and an empty field. The conditional i107 reference retains its own inline treatment, UMI and RNA-start assignment.",
+      "deferred": [
+        "Keep disabled. The endogenous comparison does not supply in vitro acquisition cycles, index assignments, native s128A or PCR contacts, or the historical Micellula revision. No raw reads sampled."
+      ],
+      "verification": "4 native checks passed, direct private build, structured readout ahead of 3 open reactions, 1 graph finding, visible sequence and 0 pairing findings. Research note markup rendered.",
+      "oligo_scraper": "Mandatory scraper ran; no new native assay oligo or inferred workflow assigned."
     }
   ],
   "downstream_library_endpoint_review": {

@@ -8,7 +8,7 @@
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC7900351.1/PMC7900351.1.xml",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Published main Results91/97/111 and supplemental-role list283–289; selected targeted-linear-amplification boundary.",
+      "inspection_scope": "Published main Results91/97/111 and supplemental-role list283\u2013289; selected targeted-linear-amplification boundary.",
       "cached_original": "j.isci.2021.102147_PMC7900351.xml"
     },
     {
@@ -17,7 +17,7 @@
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC7900351.1/mmc1.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Published transparentMethods761–813: primer design; no-TSO Drop-seq branch and standard comparator separated; 10X branch824–831 read only as alternate scope.",
+      "inspection_scope": "Published transparentMethods761\u2013813: primer design; no-TSO Drop-seq branch and standard comparator separated; 10X branch824\u2013831 read only as alternate scope.",
       "cached_original": "j.isci.2021.102147_supp_mmc1.pdf"
     },
     {
@@ -26,7 +26,7 @@
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC7900351.1/mmc3.xlsx",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Published TableS2 CDS52 actual whole source rows4–55; original workbook cells and extracted orderings checked.",
+      "inspection_scope": "Published TableS2 CDS52 actual whole source rows4\u201355; original workbook cells and extracted orderings checked.",
       "cached_original": "j.isci.2021.102147_supp_mmc3.xlsx"
     },
     {
@@ -35,7 +35,7 @@
       "locator": "https://doi.org/10.1016/j.cell.2015.05.002",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Macosko published Extended Experimental Procedures and Table S6, original mmc1 PDF text lines 145–160 and 759–780. Constellation SI explicitly changes TSO and linear stage.",
+      "inspection_scope": "Macosko published Extended Experimental Procedures and Table S6, original mmc1 PDF text lines 145\u2013160 and 759\u2013780. Constellation SI explicitly changes TSO and linear stage.",
       "pass_1": null,
       "pass_2": null
     },
@@ -50,7 +50,7 @@
       "pass_1": {
         "reviewer": "bounded-source-review-5220",
         "date": "2026-12-06",
-        "locations": "Published iScience mmc1 Transparent Methods lines 790–814 and original McCarroll Lab Drop-seq v3.1 December 2015 pp. 1 and 17–19.",
+        "locations": "Published iScience mmc1 Transparent Methods lines 790\u2013814 and original McCarroll Lab Drop-seq v3.1 December 2015 pp. 1 and 17\u201319.",
         "finding": "The native selected branch explicitly omits TSO at RT, then delegates production downstream. The archived Drop-seq lab protocol identifies Nextera XT at its own later cDNA library handoff. It provides the baseline comparison while exact study stock, handling of no-TSO derived precursors and run details stay conditional."
       },
       "pass_2": null
@@ -63,7 +63,7 @@
       "date": "2026-10-30",
       "documents": 3,
       "scope": "Selected Drop-seq branch only; prior bead/RT chemistry remains an explicit prepared-stock boundary. TableS2 whole row inventory is locally owned, including duplicate table entries.",
-      "locations": "Published main Results91/97/111 and supplemental-role list283–289; selected targeted-linear-amplification boundary.; Published transparentMethods761–813: primer design; no-TSO Drop-seq branch and standard comparator separated; 10X branch824–831 read only as alternate scope.; Published TableS2 CDS52 actual whole source rows4–55; original workbook cells and extracted orderings checked.",
+      "locations": "Published main Results91/97/111 and supplemental-role list283\u2013289; selected targeted-linear-amplification boundary.; Published transparentMethods761\u2013813: primer design; no-TSO Drop-seq branch and standard comparator separated; 10X branch824\u2013831 read only as alternate scope.; Published TableS2 CDS52 actual whole source rows4\u201355; original workbook cells and extracted orderings checked.",
       "findings": "Published no-TSO Drop-seq cDNA-bead branch with hybrid target-specific primers for20rounds of single-primer linear extension, then standard PCR/tagmentation; separate10X alternative not merged.",
       "deferred": [
         "Cited historical Drop-seq original and associated historical kit/complete bead/RT/PCR/tagmentation/read structures ordinary unreviewed. No whole predecessor constructor inherited.",
@@ -79,7 +79,7 @@
       "date": "2026-12-03",
       "documents": 3,
       "scope": "Published Constellation Methods and Table S2, plus cited Macosko original supplement.",
-      "locations": "Constellation published SI no-TSO route lines 792–813 and Table S2 first selected primer; original Macosko mmc1 Extended Experimental Procedures and Table S6.",
+      "locations": "Constellation published SI no-TSO route lines 792\u2013813 and Table S2 first selected primer; original Macosko mmc1 Extended Experimental Procedures and Table S6.",
       "findings": "Added visible exact source primer-derived end in representative intended linear product. Longer Macosko handle and custom kit procedures require applicability review before use in adapted PCR and run.",
       "deferred": [
         "Exact adapted PCR/study tagmentation recipe and historical kit guide, read primer landings, exact copied target context and complete construct. No public reads sampled."
@@ -93,10 +93,10 @@
       "date": "2026-12-06",
       "documents": 2,
       "scope": "Capped source provenance review for a disabled native analytical assay.",
-      "locations": "Published iScience mmc1 Transparent Methods lines 790–814 and original McCarroll Lab Drop-seq v3.1 December 2015 pp. 1 and 17–19.",
+      "locations": "Published iScience mmc1 Transparent Methods lines 790\u2013814 and original McCarroll Lab Drop-seq v3.1 December 2015 pp. 1 and 17\u201319.",
       "findings": "The native selected branch explicitly omits TSO at RT, then delegates production downstream. The archived Drop-seq lab protocol identifies Nextera XT at its own later cDNA library handoff. It provides the baseline comparison while exact study stock, handling of no-TSO derived precursors and run details stay conditional.",
       "deferred": [
-        "Exact local preparation at the Nextera handoff after Constellation’s no-TSO workflow and study run settings."
+        "Exact local preparation at the Nextera handoff after Constellation\u2019s no-TSO workflow and study run settings."
       ],
       "verification": "all 59 checks passed; private build passes; visible sequence passes; publication graph blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
@@ -106,14 +106,28 @@
       "reviewer": "curation",
       "date": "2026-12-06",
       "documents": 2,
-      "locations": "Defining iScience supplemental mmc1 native Drop-seq and Chromium library methods, text 793–832; Macosko and Goldman author-issued Drop-seq version 3.1, cover and protocol identification.",
+      "locations": "Defining iScience supplemental mmc1 native Drop-seq and Chromium library methods, text 793\u2013832; Macosko and Goldman author-issued Drop-seq version 3.1, cover and protocol identification.",
       "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
       "scope": "Bounded native analytical output, exact source revision and acquisition versus analysis.",
-      "findings": "The defining supplement expressly returns the selected Drop-seq material to the production library workflow after the assay-specific upstream treatment. The Chromium comparison and targeted Chromium preparation use separately described inputs and acquisition. The authors’ Drop-seq v3.1 guide identifies itself as a later optimization of the primary study.",
+      "findings": "The defining supplement expressly returns the selected Drop-seq material to the production library workflow after the assay-specific upstream treatment. The Chromium comparison and targeted Chromium preparation use separately described inputs and acquisition. The authors\u2019 Drop-seq v3.1 guide identifies itself as a later optimization of the primary study.",
       "deferred": [
         "Exact adapted Drop-seq PCR and tagmentation reagents, final primer landing and barcode/read mask."
       ],
       "verification": "59 local checks passed; source review schema validated."
+    },
+    {
+      "round": "2026-12-10-publication-followup-16340",
+      "reviewer": "restoration-readout-audit",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected ordinary human analytical source and native restoration gates.",
+      "locations": "Published iScience mmc1 Transparent Methods 801\u2013812, exact original mmc3 Table S2 LDHB row 4, and McCarroll Lab Drop-seq v3.1 p.3 bead and SMART oligo orders. Mandatory cache scraper ran.",
+      "findings": "The native no-TSO preview separately reports stored NextSeq mates and computed conditional SMART copies. A complete copy through the bead tract supports the first SMART priming event. Its daughter provides a reciprocal 14-base primer contact.",
+      "deferred": [
+        "Actual completed linear-extension template, native SMART occupancy, finishing reagent revision, assigned panel per run and index cycles remain open. No raw reads."
+      ],
+      "verification": "61 native checks, private build, 1 open reaction after structured readout, visible sequence present, 1 graph finding and 0 pairing findings.",
+      "oligo_scraper": "Mandatory cache-wide primer scraper run and exact relevant primary evidence compared."
     }
   ],
   "linked_information": {

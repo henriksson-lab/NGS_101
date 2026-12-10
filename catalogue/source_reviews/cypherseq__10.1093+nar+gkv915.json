@@ -50,14 +50,28 @@
       "date": "2026-12-10",
       "documents": 2,
       "scope": "Selected human CaOV3/SKOV-3 target-enrichment analytical library, beginning with prepared circles.",
-      "locations": "Published PMC4756847 Results and Methods, Rolling circle amplification and affinity purification lines 85–87, MiSeq sequencing lines 98–100, Fig. 3 caption and Data availability. Published File012 workbook SI1, SI4 and SI8.",
+      "locations": "Published PMC4756847 Results and Methods, Rolling circle amplification and affinity purification lines 85\u201387, MiSeq sequencing lines 98\u2013100, Fig. 3 caption and Data availability. Published File012 workbook SI1, SI4 and SI8.",
       "findings": "Shows the original circles separately from the biotin-initiated concatemer. Follows the affinity-retained strand through shearing and limited PCR. Checks the SI4 reverse primer on a conditional cassette-spanning fragment. Verified SI8 read primer contacts enter the two seven-base molecular tags and the separate N701 reference index window.",
       "deferred": [
         "The human RCA run accession, exact native fragment edges and first-copy occupancy, actual RCA sample index, acquisition cycles and post-PCR workup remain open.",
         "No reads were sampled. Site-level family reconstruction and native template assignments remain outside the conditional library example."
       ],
       "verification": "Eleven native checks and the private build pass. Structured readout precedes four visible reactions. Visible sequence passes and pairing lint reports zero. The full graph has ten findings across its source hold and older generic preparation steps. Research note computed expressions expand successfully.",
-      "oligo_scraper": "Seventeen candidates in the cached published originals. Verified the selected reference’s two SI4 library primers and three SI8 sequencing primer orders in the workbook."
+      "oligo_scraper": "Seventeen candidates in the cached published originals. Verified the selected reference\u2019s two SI4 library primers and three SI8 sequencing primer orders in the workbook."
+    },
+    {
+      "round": "2026-12-10-publication-followup-16340",
+      "reviewer": "restoration-readout-audit",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Selected ordinary human analytical source and native restoration gates.",
+      "locations": "Published PMC4756847 human RCA and MiSeq Methods lines 85\u2013100, and published File012 SI1 N701 cassette and SI4 amplification primer orders. Mandatory cache scraper ran.",
+      "findings": "Computes the first daughter and reciprocal primer landing from the graph\u2019s conditional cassette-spanning RCA strand. The resulting duplex uses the computed reciprocal product and preserves both molecular tags and the separate index window.",
+      "deferred": [
+        "The actual human RCA run, N701 assignment, fragment boundaries and occupancy, and upstream legacy graph findings remain open. No raw reads."
+      ],
+      "verification": "12 native checks, private build, 4 open reactions after structured readout, visible sequence present, 10 graph findings and 0 pairing findings.",
+      "oligo_scraper": "Mandatory cache-wide primer scraper run and exact relevant primary evidence compared."
     }
   ],
   "linked_information": {

@@ -48,6 +48,15 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "Browser-rendered original Roche technical note supplement for NimbleGen SeqCap EZ and Illumina TruSeq, pp. 3–4 and post-capture LM-PCR. Both backbone orders and shared completed family arms. Exact PDF byte retrieval returned 403."
+    },
+    {
+      "id": "published_advance_online",
+      "role": "defining",
+      "locator": "https://resource-jxq.jereh-network.com/11585/14122509523986_0.pdf#page=8",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Publisher-typeset Advance Online Publication, DOI 10.1038/nm.3519",
+      "inspection_scope": "Browser-indexed PDF Online Methods, 1438–1446, 1499–1529 and 1556–1557. Compared plasma library construction, capture, pooled recovery and acquisition against associated manuscript. Automated download and rendered screenshot unavailable."
     }
   ],
   "bounded_checks": [
@@ -94,6 +103,20 @@
         "No raw reads were sampled."
       ],
       "verification": "8 native checks, direct build, visible sequence and zero pairing findings. One graph source hold."
+    },
+    {
+      "round": "2026-12-10-publication-followup-16340",
+      "reviewer": "restoration-readout-audit",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Selected ordinary human analytical source and native restoration gates.",
+      "locations": "Newman published typeset advance-online PDF DOI nm.3519, extraction lines 1438–1446, 1499–1529 and 1556–1557. Cross-checked associated PMC4016134 Methods 128–146. Mandatory cache scraper ran.",
+      "findings": "The checked published Methods corroborate the selected library stages and paired HiSeq 2000 acquisition. Open read table precedes capture and the molecular route now follows post-capture pooling and QIAquick recovery. Narrowed the graph hold to native kit, stock and read evidence.",
+      "deferred": [
+        "The official project record could not be retrieved and a matched native plasma run remains unverified. Exact historical kit, backbone orders, native precapture contacts and index cycles remain open. No raw reads."
+      ],
+      "verification": "8 native checks, private build and updated note render, 8 open reactions after structured readout, visible sequence present, 1 graph finding and 0 pairing findings.",
+      "oligo_scraper": "Mandatory cache-wide primer scraper run and exact relevant primary evidence compared."
     }
   ],
   "linked_information": {
@@ -102,7 +125,7 @@
   },
   "missing_claims": [],
   "pending_sources": [
-    "Full final main comparison where only associated main read",
+    "Issue-version reconciliation beyond the selected published advance-online Methods checked.",
     "Full historical kit/adapter/probe/end/read geometry and sample assignments",
     "Other originals/sections explicitly outside this capped pass",
     "Exact4–6postcapturePCRcount is caller-selected documented range,not sample assignment;default4referencebranch explicitly scoped."

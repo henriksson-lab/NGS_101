@@ -59,3 +59,16 @@ of s128A. Its bold six-base sample index is distinct from the treatment
 barcode within Read 1. The displayed RPI1 member represents the published
 example. Sample assignment, native occupancy and the historical Micellula
 revision remain open. [Original Table S1](https://www.ebi.ac.uk/biostudies/files/S-EPMC5935523/NIHMS952835-supplement-3.xlsx)
+
+## Independent archived measurement of endogenous small RNA
+
+The associated Methods distinguish the in vitro reference preparation
+from the endogenous small-RNA library. The methods state that the latter
+uses a pooled sRNA priming stock specific to that independent assay.
+Archive experiment SRX3503642 identifies its replicate 1 as a single-end
+NextSeq 550 run. SRR6410526 contains one populated field with mean length
+79.74 bases and standard deviation 0.48. The other field is empty. This
+record describes an independent analytical measurement and leaves the
+illustrated reference library's cycles and acquired index roles open.
+[Associated manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC5935523/),
+[Run metadata](https://www.ncbi.nlm.nih.gov/sra/SRR6410526)

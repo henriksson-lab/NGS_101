@@ -39,3 +39,14 @@ parallel post-capture reaction. The native first-copy contacts on the
 ligated adapters and the identity of the specific index stock remain open.
 The study uses its own KAPA amplification reaction. [Roche technical note,
 pp. 3–4 and post-capture LM-PCR section](https://www.seqanswers.com/filedata/fetch?id=303798#page=8)
+
+
+## Published Online Methods comparison
+
+The publisher-typeset advance online article gives the same major
+plasma-DNA library stages as the associated manuscript, including indexed
+TruSeq adapter ligation, the named Illumina backbone oligonucleotides,
+parallel post-capture amplification, pooled QIAquick recovery and paired
+100-base HiSeq 2000 acquisition. The source cites SRP040228 for the
+study. A matched native plasma run and the exact historical reagent
+orders remain open. [Published Online Methods](https://resource-jxq.jereh-network.com/11585/14122509523986_0.pdf#page=8)

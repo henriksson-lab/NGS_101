@@ -115,7 +115,8 @@ def p7_contact(donor, recipient):
     return AdapterLigationGeometry.known(
         'cohesive', recipient, scene, contact_pairs=((adapter_end, substrate_end),),
         statement='Table 5 P7 dT pairs to the retained sheared-end dA. '
-                  'The companion genomic backbone remains open.')
+                  'The reciprocal seal in the eligible Figure 1a,d class requires the '
+                  'sheared genomic companion’s 5′ phosphate.')
 
 
 def p5_adapter_end():
@@ -135,13 +136,15 @@ def sealed_p7_reference(sheared, *, tdp2_unmasked=False):
                 mod3=donor.strands['top'].mod3)
     genomic_partner, acceptor_a = sheared.strands["Companion strand"].segs
     genomic_interval = sheared.strands["Tailed strand"].segs[0]
-    view.anneal("Regional genomic partner", [genomic_partner, acceptor_a], to="sealed strand",
-                pair=(genomic_partner.name, genomic_interval.name),
-                label="INFERRED — pre-existing genomic dA at the future P5 end", mod3='OH')
-    view.anneal('P7 opposing strand', donor.strands['bottom'].segs, to='sealed strand',
-                pair=('core_rc', 'core'), mod5=donor.strands['bottom'].mod5, mod3=donor.strands['bottom'].mod3)
+    p7_partner = donor.strands['bottom']
+    view.anneal('Regional genomic partner', (*p7_partner.segs, genomic_partner, acceptor_a),
+                to='sealed strand', pair=(genomic_partner.name, genomic_interval.name),
+                label='INFERRED — companion strand joins P7 at the sheared end',
+                mod5=p7_partner.mod5, mod3='OH')
     view.junction('sealed strand', 'Sheared-end dA', 'core',
                   'Genomic 3′ hydroxyl sealed to P7 5′ phosphate')
+    view.junction('Regional genomic partner', p7_partner.segs[-1].name, genomic_partner.name,
+                  'P7 3′ hydroxyl joins the eligible sheared genomic 5′ phosphate')
     view.note('sealed strand', 'Supplementary Figure 1a,d shows the opposite 3′ dA '
                                'already present before TDP2 in this selected class.')
     return view
@@ -152,9 +155,9 @@ def p5_contact_and_seal(precursor, donor):
     donor_top, donor_bottom = (donor.strands[key] for key in ('top', 'bottom'))
     acceptor = precursor.strands['sealed strand']
     partner = precursor.strands['Regional genomic partner']
-    interval, p5_side_a = partner.segs
+    interval, p5_side_a = partner.segs[-2:]
     ready = deepcopy(donor)
-    ready.anneal('Formerly protein-linked genomic end', partner.segs, to='top',
+    ready.anneal('Formerly protein-linked genomic end', (interval, p5_side_a), to='top',
                  pair=(p5_side_a.name, 'cohesive_T'), mod3=partner.mod3)
     d_a = ready.overhang('Formerly protein-linked genomic end', p5_side_a.name,
                          polarity='3-prime', owner='substrate')
@@ -174,15 +177,14 @@ def p5_contact_and_seal(precursor, donor):
                    to='sealed strand', pair=(interval.name, acceptor.segs[0].name),
                    label='INFERRED — companion strand across the P5 junction',
                    mod5=partner.mod5, mod3=donor_bottom.mod3)
-    p7_partner = precursor.strands['P7 opposing strand']
-    product.anneal('P7 opposing strand', p7_partner.segs, to='sealed strand',
-                   pair=('core_rc', 'core'), mod5=p7_partner.mod5, mod3=p7_partner.mod3)
     product.junction('sealed strand', p5_top[-1].name, acceptor.segs[0].name,
                      'P5 3′ hydroxyl joins the TDP2-unmasked genomic 5′ phosphate')
     product.junction('Regional genomic partner', p5_side_a.name, p5_bottom[0].name,
                      'Genomic 3′ dA joins the P5 5′ phosphate')
     product.junction('sealed strand', 'Sheared-end dA', 'core',
-                     'Retained P7-side seal')
+                     'Retained P7-side genomic 3′ seal')
+    product.junction('Regional genomic partner', 'cohesive_T', interval.name,
+                     'Retained P7-side adapter 3′ seal')
     return geometry, product
 
 
@@ -224,11 +226,11 @@ def render_page():
              'the eligible class. The precise sequencing-primer sites remain open.'),
         panel(graph.materials['library'].state.rows(),
               caption='INFERRED — retained library copy spanning the P5 and P7 ends'),
-        '<h2>From the recovered DNA to the CC-seq library</h2>',
-        workflow_panel(workflow),
-        '<details><summary>Read assignments and archive statistics</summary>',
         unresolved_read_content_table(None, plan.limitation, acquired_roles=plan.acquired_roles,
                                       read_uses=plan.read_uses, declared_only=True),
+        '<h2>From the recovered DNA to the CC-seq library</h2>',
+        workflow_panel(workflow),
+        '<details><summary>Archive statistics</summary>',
         table(("Run", "Matched sample", "Read 1 mean ± SD (bases)", "Read 2 mean ± SD (bases)"),
               [(f'<a href="https://www.ncbi.nlm.nih.gov/sra/{run}">{run}</a>',
                 sample, read1, read2) for run, sample, read1, read2 in HUMAN_READ_STATISTICS]),
@@ -320,7 +322,8 @@ def protocol_graph():
                        label='Selected P7-side local DNA duplex')
     opposite = Segment('Opposite insert interval', 'XXXXXXXX', placeholder=True)
     sheared_end.anneal('Companion strand', [opposite, Segment('P5-side dA', 'A', inferred=True)],
-                       to='Tailed strand', pair=(opposite.name, insert.name), mod3='OH')
+                       to='Tailed strand', pair=(opposite.name, insert.name),
+                       mod5='P (inferred at the sheared end)', mod3='OH')
     sheared_end.overhang('Tailed strand', 'Sheared-end dA', polarity='3-prime', owner='substrate')
     sheared_end.note('Companion strand', 'INFERRED — Supplementary Figure 1a,d depicts '
                      'a 3′ dA opposite the still protein-linked 5′ end.')

@@ -256,6 +256,8 @@ def render_page():
     return "".join([
         head("CapZyme-Seq"), '<main class="wrap"><h1>CapZyme-Seq</h1>',
         '<p><a href="01_pending_review.html">Research notes</a></p>',
+        '<p>The molecular view follows the reported i107 reference library. The '
+        'endogenous small-RNA archive is an independent analytical comparison.</p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
         read_spec_table((
             read_spec("Read 1", "unassigned",
@@ -269,6 +271,12 @@ def render_page():
         workflow_panel(route),
         '<details><summary>Full selected RNA library preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, "library_pool")),
+        '</details>',
+        '<details><summary>Endogenous small-RNA archive</summary>',
+        '<p>Replicate 1 (SRR6410526) is a single-end NextSeq 550 run. Its populated '
+        'field averages 79.74 bases with a standard deviation of 0.48. The other archive '
+        'field is empty. This record supplies no cycle count for the illustrated i107 '
+        'reference or a separate index acquisition.</p>',
         '</details>',
         '<details><summary>Custom sequencing and reciprocal PCR primer contacts</summary>',
         diagram(graph.sequencing["library_pool"].library, (S1115,),

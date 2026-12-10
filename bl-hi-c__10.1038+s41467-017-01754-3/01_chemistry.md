@@ -87,3 +87,13 @@ lengths of 100 bases in SRR5195149 and 125 bases in SRR5195150 and
 SRR5195151. These stored lengths leave the programmed cycles,
 trimming, and index mask open.
 [BL01 SRA experiment statistics](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX2510774&rettype=full&retmode=xml)
+
+## Both Y-adapter end contacts
+
+The published Y-F/Y-R order creates a 3′ dT overhang. The private
+geometry now checks that overhang against each of the two opposed
+3′ dA ends already present in the selected on-bead end-preparation
+product. Each check uses an independent copy of the adapter and the
+corresponding tail on the same fragment. Native seal occupancy and the
+opposite copied arm in the sequenced library remain open.
+[Published Supplementary Methods §9 and oligo table](https://doi.org/10.1038/s41467-017-01754-3)

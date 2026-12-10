@@ -4,7 +4,7 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, revcomp, feature
 from endprep import EndPreparedDuplex, dA_tailed_scene
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import DepositedReadLayout, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
 class B:
@@ -184,11 +184,16 @@ def protocol_graph():
     g.sequence(glib, SequencingPlan(
         acquired_roles=('Read 1', 'Index 1 (i7)', 'Index 2 (i5)', 'Read 2'),
         read_lengths={'Read 1': 28, 'Index 1 (i7)': 10, 'Index 2 (i5)': 10, 'Read 2': 90},
+        deposited_reads=(DepositedReadLayout(
+            'SRR32265752', (('Stored field 1', 101), ('Stored field 2', 101)),
+            'https://www.ncbi.nlm.nih.gov/sra/SRR32265752',
+        ),),
         limitation='The published Methods specify the separate NovaSeq X GEX run and its '
                    'cycle counts. The Rev. B gene-expression appendix supplies the reported '
                    'library-family interpretation. GEO GSM8780566 and ENA SRR32265752 identify '
-                   'a paired K562 host GEX deposit. The archive summary leaves the mate '
-                   'lengths and index fields open. The study guide revision, native primer '
+                   'a paired vehicle-treated K562 host GEX deposit. The exact SRA record stores '
+                   'two fixed 101-base fields without assigning individual field roles. The '
+                   'study guide revision, native primer '
                    'contacts and sample indexes remain open.'))
     b.x = atac
     atac_reference = '10x CG000338 Rev. B, ATAC library construction, steps 5.1–5.2'
@@ -284,9 +289,9 @@ def render_page():
         '<p>Read 1 carries the cell barcode and transcript UMI. Read 2 carries '
         'host cDNA. Two index reads identify the sample in the conventional '
         'gene-expression library.</p>',
-        '<p>The paper reports 28/10/10/90 cycles on the NovaSeq X. The K562 '
-        'replicate 1 GEX deposit SRR32265752 is filed as paired. Its run summary '
-        'leaves the individual mate lengths and index-read fields unassigned.</p>',
+        '<p>The paper reports 28/10/10/90 cycles on NovaSeq X. The vehicle-treated '
+        'K562 replicate 1 GEX run SRR32265752 stores two fixed 101-base fields. '
+        'The archive does not assign individual field roles or retained index reads.</p>',
         panel(states['gex_library'].state.rows(),
               caption='INFERRED — internal host GEX library regions from the 10x Rev. B appendix'),
         info('The guide-based diagram follows the retained host cDNA. The study guide '
@@ -300,6 +305,13 @@ def render_page():
         '<details><summary>Full host gene-expression library finishing</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'gex_library',
                                                      stop_steps={'library_allocations'})),
+        '</details>',
+        '<details><summary>Independent host chromatin archive</summary>',
+        '<p>The matched vehicle-treated K562 replicate 1 chromatin library '
+        '(GSM8780558, SRR32265760) reports NovaSeq X with fixed stored '
+        'fields of 100, 24 and 100 bases. The archive leaves the physical field roles open. '
+        'The paper separately reports the combined ATAC run at 151/8/24/151 cycles. '
+        'The host chromatin fragments support accessibility analysis.</p>',
         '</details>',
         '</main>',
     ))

@@ -99,6 +99,14 @@
       "relevance": "relevant",
       "inspection_scope": "SRA experiment title, NextSeq 500 instrument and per-mate variable length statistics.",
       "discovered_from": "geo_gse160578"
+    },
+    {
+      "id": "enzymatics_udg_class",
+      "role": "vendor",
+      "locator": "https://www.qiagen.com/en-us/resources/download/protocols/uracil-cleavage-system-manual",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Y9180L Revision 02 Product Description. UDG excises the base and leaves an abasic site on the intact phosphodiester backbone. The named dual-enzyme system is a function-level comparator and does not assign the historical standalone stock."
     }
   ],
   "linked_information": {
@@ -194,6 +202,20 @@
         "No raw reads were sampled."
       ],
       "verification": "8 native checks, direct build, visible sequence and zero pairing findings. One graph source hold."
+    },
+    {
+      "round": "16340",
+      "reviewer": "checkpoint_16340_dna",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected ordinary mouse library and source-scoped chemistry of the adapter reference after uracil excision.",
+      "locations": "Published eLife v1 library preparation and sequencing Methods, lines 150–156; NEB E7600 manual v6.0 p. 3 current ordered hairpin reference; Enzymatics Y9180L Revision 02 Uracil Cleavage System product description, intact abasic backbone after standalone UDG.",
+      "findings": "Shows the current hairpin’s abasic intermediate in a separate reference and distinguishes base excision from subsequent backbone opening. The structured 38-cycle mate assignments precede the connected library route.",
+      "deferred": [
+        "The study does not identify its historical hairpin revision, mechanism for opening the abasic adapter backbone, exact loaded primers or index settings. No new reads were sampled."
+      ],
+      "verification": "Eight native checks and the private build pass. Structured readout precedes eight visible reactions. Visible sequence passes and pairing lint reports zero. The remaining source hold precludes restoration. Research-note expansion passes.",
+      "oligo_scraper": "Mandatory cache scraper found no candidates. The current hairpin order remains attributed to the named vendor reference, and no experimental oligo absence is asserted."
     }
   ],
   "checkpoint_6400_retained_geometry": {
