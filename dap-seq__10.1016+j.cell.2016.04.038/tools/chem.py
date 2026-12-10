@@ -30,6 +30,7 @@ AUTHORITY='Associated manuscript PMC4907330 Experimental Procedures 148/150/156/
 CORRECTION = 'Published Cell correction 10.1016/j.cell.2016.08.063, p. 1598'
 CORRECTED_B = 'GATCGGAAGAGCACACGTCTG'
 CORRECTED_INDEX_BODY = TRUSEQ_READ2[:-1]
+DEPOSIT_EXAMPLE = 'https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1925487'
 
 
 def corrected_index_parts():
@@ -177,8 +178,10 @@ def render_page():
         '<h2>Sequencing readout</h2>',
         read_spec_table((read_spec('Read 1', 100, 'Genomic sequence from the selected affinity fraction',
                                    'include'),),
-                        'HiSeq 2500 single-end sequencing. The native read primer and index '
-                        'acquisition remain open.'),
+                        'HiSeq 2500 single-end sequencing. GEO sample GSM1925487 matches native '
+                        'Col-0 DNA captured with MYB98 on the same instrument. The native read '
+                        'primer and index acquisition remain open.'),
+        f'<p><a href="{DEPOSIT_EXAMPLE}">Native Arabidopsis archive example</a></p>',
         '<h2>From native DNA to the indexed capture library</h2>',
         workflow_panel(workflow),
         '<details><summary>Full affinity capture and library preparation</summary>',

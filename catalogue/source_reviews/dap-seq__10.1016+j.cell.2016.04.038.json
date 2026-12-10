@@ -83,10 +83,10 @@
       "date": "2026-12-10",
       "scope": "Native Arabidopsis DNA affinity fraction and the corrected Adaptor B-dependent PCR contact.",
       "documents": 3,
-      "locations": "Associated PMC4907330 Experimental Procedures 148–152 and Accession Numbers 174; DOI-matched published Cell correction p. 1598, Adaptor B and TruSeq index primer orders; article-linked GEO GSE60143 series metadata confirms separate DAP and ChIP subseries.",
-      "findings": "An inferred selected genomic strand attaches Adaptor B through the corrected 5′ phosphate. The strand and genomic interval carry through capture and elution. The index primer is verified on that same eluted state, and the computed first copy keeps the insert interval and six-base sample index. The structured readout describes the reported HiSeq 2500 100-base single-end acquisition.",
+      "locations": "Associated PMC4907330 Experimental Procedures 148–152 and Accession Numbers 174; DOI-matched published Cell correction p. 1598, Adaptor B and TruSeq index primer orders; official article-linked GSE60143 family SOFT Series_relation and sample GSM1925487 fields.",
+      "findings": "An inferred selected genomic strand attaches Adaptor B through the corrected 5′ phosphate. The strand and genomic interval carry through capture and elution. The index primer is verified on that same eluted state, and the computed first copy keeps the insert interval and six-base sample index. The structured readout describes the reported HiSeq 2500 100-base single-end acquisition. GEO sample GSM1925487 explicitly matches MYB98 with native Col-0 DNA, HiSeq 2500 and SRX1412467.",
       "deferred": [
-        "Opposite adapter and native ligation occupancy, exact complementary PCR and acquisition geometry; linked Supplemental Experimental Procedures remain open. GSE60141 is the primary DAP subseries within GSE60143. Source condition and instrument must be matched before read analysis. Reads were not sampled."
+        "Opposite adapter and native ligation occupancy, exact complementary PCR and acquisition geometry; linked Supplemental Experimental Procedures remain open. GSE60141 contains the native DAP sample GSM1925487. Per-read archive geometry is still open. Reads were not sampled."
       ],
       "verification": "10 native checks, direct private build, readout before four open reactions, visible fixed sequence, eight graph findings and zero pairing findings.",
       "oligo_scraper": "Cached bundle scanned and matched source pointers checked in the selected original."
