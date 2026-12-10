@@ -3,11 +3,12 @@ from dataclasses import dataclass,replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, workflow_from_protocol_graph, workflow_panel
+from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow,
+                      workflow_from_protocol_graph, workflow_panel)
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceCoverage,SourceItem,SequencingPlan,Terminal,Disposition,SourceClaim,SourceDiscrepancy
+from protocol_graph import DepositedReadLayout,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceCoverage,SourceItem,SequencingPlan,Terminal,Disposition,SourceClaim,SourceDiscrepancy
 
 def clean(g,key,x,procedure,retained='source-recovered preparation; exact molecular partition/carryover unquantified', *, kind=K.MOLECULAR, state=None):
     condition=g.input(key+'_condition',procedure,K.CONDITION)
@@ -34,6 +35,8 @@ V2_GUIDE = ('https://dnatech.ucdavis.edu/sites/g/files/gdvnsk15531/files/inline-
             '004.TruSeq_RNA_SamplePrep_v2_Guide_15026495_A.pdf')
 SOURCE = 'Fazal et al. 2019, published Cell STAR Methods, associated manuscript and studied TruSeq manuals.'
 CYTOSOL_SAMPLE = 'GSE116008, GSM3206960 and GSM3206961, NES (Cytosol) Target 1 and 2'
+CYTOSOL_ARCHIVE = DepositedReadLayout(
+    'SRR7367284', (('Read 1', 76), ('Read 2', 76)), 'https://www.ncbi.nlm.nih.gov/sra/SRR7367284')
 
 
 def poly_a_state(bound):
@@ -210,9 +213,8 @@ def protocol_graph():
     g.react('stranded_second_inventory', 'Identify the co-present second-strand mix components',
             S.GENERIC, ((second_mix, R.TEMPLATE),), (second_enzyme, second_nucleotides),
             changes_molecule=False, source=stranded_copies)
-    copy_length = len(rna_core.top) + len(primer.top)
-    insert = Segment('Selected first-strand cDNA', 'N' * copy_length, placeholder=True)
-    second_view = Scene.duplex([insert], label='INFERRED — blunt cDNA duplex')
+    first_strand_regions = hybrid.state.strands['cDNA'].segs
+    second_view = Scene.duplex(first_strand_regions, label='INFERRED — blunt cDNA duplex')
     second_view.note('bottom', 'The second-strand guide substitutes dUTP for dTTP.')
     copied_duplex = g.product('stranded_second_cdna', 'Blunt cDNA duplex with a dUTP-marked second strand',
                               K.MOLECULAR, state=second_view, inferred=True)
@@ -228,10 +230,11 @@ def protocol_graph():
                               'stranded_second_mix', 'stranded_second_inventory', 'cdna_preparation', 'stranded_second_cleanup',
                               'stranded_second_cleanup_condition'), stranded_copies)
     tailing = g.input('adenylation_mix', 'Candidate-kit adenylation enzyme mix', K.CATALYST)
+    tailed_view = dA_tailed_scene(EndPreparedDuplex(
+        Construct(first_strand_regions), five_prime_phosphate=False, overhang_inferred=True))
+    tailed_view.note('bottom', 'The second cDNA strand carries the guide’s dUTP marking.')
     tailed = g.product('tailed_cdna', 'Representative cDNA with opposing 3′ dA overhangs',
-                       K.MOLECULAR, state=dA_tailed_scene(EndPreparedDuplex(
-                           Construct((insert,)), five_prime_phosphate=False,
-                           overhang_inferred=True)))
+                       K.MOLECULAR, state=tailed_view)
     g.react('adenylate', 'INFERRED — add one dA to each cDNA 3′ end', S.TAILING,
             ((duplex, R.TEMPLATE), (tailing, R.CATALYST)), (tailed,),
             source='Illumina 15031047 Rev. E and 15026495 Rev. A, adenylation sections')
@@ -247,14 +250,15 @@ def protocol_graph():
     ligase = g.input('truseq_ligase', 'Reference TruSeq DNA Ligase Mix', K.CATALYST,
                       inferred=True, source=finishing)
     joined = Scene()
-    retained_insert = tailed.state.strands['top'].segs[0]
-    joined.strand('top', (adapter_body, overhang, retained_insert),
+    retained_cDNA = tailed.state.strands['top'].segs[:-1]
+    joined.strand('top', (adapter_body, overhang, *retained_cDNA),
                   label='INFERRED — local ligated adapter and cDNA interval')
-    opposing = tailed.state.strands['bottom'].segs[0]
-    joined.anneal('bottom', (opposing, tailed.state.strands['bottom'].segs[-1]),
-                  to='top', pair=(opposing.name, retained_insert.name))
-    joined.junction('top', overhang.name, retained_insert.name, 'Local adapter-to-cDNA seal')
+    opposing_strand = tailed.state.strands['bottom'].segs
+    joined.anneal('bottom', opposing_strand,
+                  to='top', pair=(opposing_strand[-2].name, retained_cDNA[0].name))
+    joined.junction('top', overhang.name, retained_cDNA[0].name, 'Local adapter-to-cDNA seal')
     joined.note('top', 'The adapter body and the opposite end remain unassigned.')
+    joined.note('bottom', 'The same dUTP-marked second cDNA strand is present in this local interval.')
     ligated = g.product('truseq_ligated', 'Representative adapter-ligated cDNA', K.MOLECULAR,
                         state=joined, inferred=True, source=finishing)
     g.react('library_prep', 'INFERRED — ligate adapters to the dA-tailed cDNA',
@@ -290,12 +294,12 @@ def protocol_graph():
             source=finishing)
     pcr_mix = g.input('truseq_pcr_mix', 'Reference TruSeq PCR Master Mix catalytic contribution',
                       K.CATALYST, inferred=True, source=finishing)
-    _, ligated_dt, recovered_interval = recovered.state.strands['top'].segs
+    _, ligated_dt, *recovered_regions = recovered.state.strands['top'].segs
     amplified_view = Scene.duplex(
-        [ligated_dt, recovered_interval],
+        [ligated_dt, *recovered_regions],
         label='INFERRED — representative daughter with the retained ligation boundary',
     )
-    amplified_view.junction('top', ligated_dt.name, recovered_interval.name,
+    amplified_view.junction('top', ligated_dt.name, recovered_regions[0].name,
                             text='Copied adapter-to-insert boundary')
     amplified_view.note('top', 'The known terminal T from the conditional donor is retained '
                                'next to the copied cDNA. Full adapter arms and occupied PCR '
@@ -353,6 +357,7 @@ def protocol_graph():
     g.sequence(loaded, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
         read_lengths={'Read 1': 75, 'Read 2': 75},
+        deposited_reads=(CYTOSOL_ARCHIVE,),
         read_uses={
             'Read 1': 'Trim barcode and primer sequence, then align jointly to GRCh38 with STAR.',
             'Read 2': 'Trim barcode and primer sequence, then align jointly to GRCh38 with STAR.',
@@ -384,33 +389,65 @@ def render_page():
     import seqprimers as sp
     from page import head, info
     from protocol_graph import AnnotationSlot
-    from protocol_views import render_annotations
+    from protocol_views import deposited_read_layouts, render_annotations
 
     graph = protocol_graph()
     plan = graph.sequencing['loaded_library']
+    retained = Workflow(MolecularState(
+        'Polyadenylated RNA recovered after affinity enrichment',
+        tuple(graph.materials['poly_a_bound'].state.rows())), track_graph=False)
+    for key, action, caption in (
+        ('poly_a_eluted', 'Fragment RNA and retain primed fragments',
+         'The oligo(dT) contact selects the parent RNA. The eluted fragment shown here keeps '
+         'the random-primer contact for copying.'),
+        ('stranded_first_cdna', 'Copy the primed RNA into first-strand cDNA',
+         'The priming interval becomes one end of the RNA-complementary DNA.'),
+        ('stranded_second_cdna', 'Replace the RNA with marked second-strand DNA',
+         'The same cDNA supplies the template for the dUTP-marked strand. The kit’s '
+         'amplification favors products derived from first-strand cDNA.'),
+        ('tailed_cdna', 'Add one 3′ dA to each end of the cDNA duplex',
+         'The blunt duplex gains a single-base overhang on each end.'),
+        ('truseq_ligated', 'Join a sequencing adapter to the cDNA',
+         'The adapter dT pairs at a tailed end. Only a local ligation boundary is assigned here.'),
+        ('loaded_library', 'Enrich and recover adapter-bearing cDNA for sequencing',
+         'The modeled daughter retains the same primer-derived region and adapter boundary. '
+         'Both occupied PCR sites and the complete library ends remain open.'),
+    ):
+        state = graph.materials[key].state
+        retained.react(action, state.rows(), name=action, note=caption)
+
     return '\n'.join((
         head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
         '<p><a href="01_apex_seq.html">Research notes</a></p>',
         info(f'Private preview of the poly(A)-selected NES cytosol preparation. '
              f'<a href="{PUBLISHED}">Published article</a>.'),
-        '<h2>Sequencing readout</h2>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
         sp.read_spec_table(
             (sp.read_spec(role, plan.read_lengths[role],
                           'One end of an RNA-derived cDNA fragment', 'include')
              for role in plan.acquired_roles),
             plan.limitation),
-        info(plan.read_uses['Read 1']),
+        '<p>The cytosol Target 1 deposit stores 76 bases per mate. The published run '
+        'description specifies 75. The analysis trims primer and barcode sequence before aligning the pair. '
+        'The sample index length, its acquisition and the exact positions of the sequencing '
+        'primers remain open.</p>',
+        '<p>The published Methods and both cytosol deposits name TruSeq Stranded mRNA. '
+        'The article’s Key Resources Table names TruSeq RNA v2. The selected route follows '
+        'the Methods and sample records. The library snapshots use the Stranded mRNA guide as a reference.</p>',
         render_annotations(graph, AnnotationSlot.INTRO),
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
         '<h2>From the recovered RNA to the adapter-bearing library</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'stranded_first_cdna',
+        workflow_panel(retained),
+        '<details><summary>Library preparation and the separate MiSeq quality check</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'loaded_library',
                                                     stop_steps={'select_poly_a'})),
-        workflow_panel(workflow_from_protocol_graph(graph, 'truseq_ligated',
-                                                    stop_steps={'stranded_second_cleanup'})),
-        '<details><summary>Full selected cytosol preparation and MiSeq quality check</summary>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'loaded_library')),
+        workflow_panel(workflow_from_protocol_graph(graph, 'miseq_result',
+                                                    stop_steps={'truseq_pcr_cleanup'}),
+                       reference=True),
         '</details>',
+        '<details><summary>Stored mate lengths for cytosol Target 1</summary>',
+        deposited_read_layouts(plan), '</details>',
         '<details><summary>Historical kit guides</summary>',
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
         f'<p><a href="{STRANDED_GUIDE}">TruSeq Stranded mRNA guide</a> · '
         f'<a href="{V2_GUIDE}">TruSeq RNA v2 guide</a></p>',
         '</details>', '</main>',
@@ -432,5 +469,8 @@ def selftest():
       ["authoritative source item 'native_library_geometry' is not accounted for"])
     c('MiSeq QA material is separate from main library stock',
       graph.terminals['miseq_result'].disposition, Disposition.QC)
+    first_strand = graph.materials['stranded_first_cdna'].state.strands['cDNA'].segs
+    c('The amplified library carries forward the priming and copied intervals',
+      graph.materials['loaded_library'].state.strands['top'].segs[1:], first_strand)
     c.report()
 if __name__=='__main__':selftest()

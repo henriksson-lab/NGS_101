@@ -190,6 +190,20 @@
         "Other cited circular RT-PCR originals, native junctions, exact PCR occupancy and sequencing acquisition remain open."
       ],
       "verification": "Compared current graph with the listed originals. Full review schema validated."
+    },
+    {
+      "round": "15800",
+      "reviewer": "checkpoint-15800-first-reading",
+      "date": "2026-12-10",
+      "documents": 1,
+      "scope": "Capped defining-source check for the ordinary non-pathogen analytical preparation in scope for the round",
+      "locations": "Published PMC4748824 abstract and Methods organism identity, JATS lines 29 and 148",
+      "findings": "The documented example is specific to Trypanosoma brucei. The selected defining source did not establish a non-pathogen preparation within the scope of this round. The existing disabled entry is preserved.",
+      "deferred": [
+        "Any ordinary non-pathogen counterpart requires a separate defining source. No read sampling or target-specific molecular repair in this pass."
+      ],
+      "oligo_scraper": "Mandatory full cache scan /tmp/circtail-seq__10.1261+rna.054494.115-15800-oligos.txt. No sequence-absence conclusion.",
+      "verification": "Mandatory cache primer scraper ran. No module changes or new molecular or rendering verification for this entry."
     }
   ],
   "implementation_review": {

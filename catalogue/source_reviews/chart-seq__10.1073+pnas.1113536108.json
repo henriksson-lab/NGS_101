@@ -90,6 +90,15 @@
       "reason": "The latest source lookup reidentified the December 2011 Kingston Lab companion cover and a Section 7 excerpt that separates a trial amplification from the conventional library PCR. Opening the indexed mirror still failed, so the complete procedure and exact native orders remain unverified.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "srr364999",
+      "role": "linked_material",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR364999&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "source_3",
+      "inspection_scope": "Official SRX106072/GSM833475 roX2 CHART RNase-eluted replicate 1. SRR364999 on Genome Analyzer IIx stores two fixed 40-base mates."
     }
   ],
   "linked_information": {
@@ -169,6 +178,21 @@
       ],
       "scope": "Ordinary nonpathogenic transcript-associated chromatin workflow. No reads or confirmed missing-information claim.",
       "verification": "Three private checks, source review schema, notes build and diff check."
+    },
+    {
+      "round": "15800",
+      "reviewer": "round15800_spatial",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "First reading and selected RNase H-eluted roX2 genomic DNA",
+      "locations": "Published PMC3251105 Results, CHART-Sequencing and RNase H Elution lines 1231–1246; Materials and Methods CHART enrichment and RNase H variant lines 1269–1271. SRR364999 full XML Run Statistics and title for GSM833475. Prior conditional author reference and laboratory companion records retained.",
+      "oligo_scraper": "Cached defining article queried; the defining supplement and companion remain genuinely blocked and the scraper cannot assign the replicate-specific oligos.",
+      "findings": "A 40/40-base Genome Analyzer IIx readout is scoped to the matched archive. Four connected open reactions distinguish a paired RNA/capture oligo window from associated genomic DNA, carry it through enzymatic release, and retain the conditional sheared DNA endpoint. The published exception to the reported preclear remains visible.",
+      "deferred": [
+        "Original PNAS Supporting Information and December 2011 Kingston Lab companion remain inaccessible. Replicate-specific R2.1b–R2.3b oligo sequence and modifications, native DNA workup, library adapter assembly, occupied sites and index acquisition remain open. The paper’s result concerns genomic DNA and does not provide sequence of a selected sheared molecule.",
+        "No archive reads sampled."
+      ],
+      "verification": "4 native checks, direct private build, structured readout ahead of 4 open reactions, visible sequence absent, 2 graph findings and 0 pairing findings."
     }
   ]
 }

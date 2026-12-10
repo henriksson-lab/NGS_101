@@ -60,6 +60,24 @@
         "locations": "Benoit Bouvrette et al. published RNA 2018 companion PMC5733575 PDF Library generation and RNA sequencing, lines 820–824; exact Methods article and ENCODE attachment availability checked.",
         "finding": "The later companion supplies its own RNA quality assay, TruSeq Stranded mRNA kit family and PE50 HiSeq2000 acquisition. Its different DOI and the unavailable 2017 Methods do not establish which components transfer to the catalogue entry."
       }
+    },
+    {
+      "id": "encode_cytosol_encff966sgr",
+      "role": "linked_material",
+      "locator": "https://www.encodeproject.org/files/ENCFF966SGR/",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "encode_lecuyer_sample_protocol_2018",
+      "inspection_scope": "Released Read 1 file for K562 cytosolic poly(A)+ ENCSR384ZXD biological replicate 2. HiSeq 2000 paired-end 50; paired file ENCFF876TLM and SRA link SRR4421722. Separate dataset, with exact illustrated handoff unverified."
+    },
+    {
+      "id": "srr4421722",
+      "role": "linked_material",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR4421722&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "encode_cytosol_encff966sgr",
+      "inspection_scope": "SRX2244023/GSM2343644, K562 cytosol, ENCLB758HRD. HiSeq 2000; two fixed stored 50-base reads."
     }
   ],
   "linked_information": {
@@ -185,6 +203,21 @@
       ],
       "oligo_scraper": "The cached ENCODE source bundle returned no candidate oligo strings. No absence conclusion.",
       "verification": "Private preview, focused graph checks and pairing lint passed."
+    },
+    {
+      "round": "15800",
+      "reviewer": "round15800_spatial",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "First reading and retained K562 cytosolic RNA from the ENCODE preparation",
+      "locations": "Lécuyer 1 December 2018 ENCODE lab protocol Overview and Figure 1, plus pp. 5–7 steps 7–10, 18–21 and 29. Released ENCODE replicate 2 file summary ENCFF966SGR and SRR4421722 XML Run Statistics. The separate defining ScienceDirect article exposed summary only.",
+      "oligo_scraper": "The cached original 2018 ENCODE document was queried. No exact selected library oligo assigned; the defining article remains inaccessible.",
+      "findings": "A structured comparison readout scopes two fixed 50-base HiSeq 2000 mates to the cytosolic poly(A)+ experiment. Two connected reactions retain the clarified supernatant and recover the same selected cytosolic RNA. The full extraction and the comparison are folded separately. The molecular route stops before the unassigned native library handoff.",
+      "deferred": [
+        "Defining 2017 Methods full text and directly delegated recovery/library recipes. The ENCODE 2016 comparison cannot assign a native physical bridge to the illustrated 2018 extraction or the defining 2017 preparation. Exact adapters, occupied contacts and sample-index acquisition remain open.",
+        "No archive reads sampled."
+      ],
+      "verification": "3 native checks, direct private build, structured readout ahead of 2 open reactions, visible sequence absent, 2 graph findings and 0 pairing findings."
     }
   ],
   "checkpoint_6020_publication_check": {

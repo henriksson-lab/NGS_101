@@ -67,6 +67,11 @@ in the Key Resources Table. Study kit revision and native oligo contacts
 remain open. [Target 1](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3206960) ·
 [Target 2](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3206961)
 
+The Target 1 run SRR7367284 stores two fixed 76-base mates on HiSeq 4000.
+The paper reports a 2 × 75 run. The archive alone cannot explain the
+one-base difference or establish how the sample index was acquired.
+[Target 1 sequencing run](https://www.ncbi.nlm.nih.gov/sra/SRR7367284)
+
 The RNeasy Plus Mini guide supports retention of the gDNA Eliminator
 flow-through before binding RNA to a separate column. The model uses the
 study's RWT substitution and separates RNA integrity assessment from the

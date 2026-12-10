@@ -44,10 +44,8 @@ while the specific R2.1b–R2.3b orders and library ligation remain open.
 ## Archived sequencing acquisition
 
 The original RNase H-eluted roX2 replicate GSM833475 links to SRX106072.
-ENA and NCBI RunInfo identify its paired run SRR364999 on the Illumina
-Genome Analyzer IIx. The 1,312,700,160 bases across 16,408,752 spots
-give a mean of 80 bases per paired spot. This aggregate leaves the
-individual mate lengths and cycle mask unassigned. The defining
+The SRR364999 run XML confirms two fixed 40-base mates on the Illumina
+Genome Analyzer IIx. The instrument cycle mask remains open. The defining
 supplement and full cited library procedure still need review before any
 read sampling. [GEO replicate](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM833475)
 [NCBI run](https://www.ncbi.nlm.nih.gov/sra/SRR364999)

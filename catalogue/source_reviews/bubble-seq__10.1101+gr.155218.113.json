@@ -157,6 +157,21 @@
       "deferred": [
         "The adjacent cDNA workflow does not establish how the separately cloned genomic preparation acquired its primers. The inspected archive does not include the publisher methods supplement, and its direct link was inaccessible."
       ]
+    },
+    {
+      "round": "15800",
+      "reviewer": "checkpoint_15800_dna",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected human GM06990 genomic B1 preparation and its two technical lanes.",
+      "locations": "Published PMC3814878 Results description of B1 and B2 and Methods lines 229–239. Original SRA READ statistics for SRR504313/SRX151594 and SRR504314/SRX151595. Previously reviewed cited 2011 pGem7 junction evidence reused in its local scope.",
+      "findings": "Follows EcoRI-bounded fragments through bubble trapping, the local retained insert–vector junction, pooled B1 DNA and handoff to genomic sequencing. The original XML shows one fixed stored read per spot: 63 bases for SRR504313 and 43 bases for SRR504314, both Genome Analyzer IIx. Genomic reads contribute coverage over EcoRI intervals after lane combination in software.",
+      "deferred": [
+        "The applicable 2013 genomic Illumina library instructions and exact adapter attachment, first copy, native cycles and index acquisition remain open. The local pGem7 junction is conditional.",
+        "Additional directly cited Dijkwel 1991, Mesner and Hamlin 2009, Mesner et al. 2009 original procedures and exact 2013 vector applicability remain open. No reads were sampled."
+      ],
+      "verification": "Six native checks and the private build pass. Structured readout precedes five visible reactions. Visible sequence passes and pairing lint reports zero. The supporting_methods source hold remains open.",
+      "oligo_scraper": "Zero hits in the local defining bundle. The verified local EcoRI geometry already has supporting source provenance. The genomic adapter question remains open."
     }
   ],
   "checkpoint_3620": {

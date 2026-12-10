@@ -75,3 +75,25 @@ lengths or instrument cycles. The exact kit edition, native adapter
 orders and occupied contacts remain unresolved. No reads were sampled.
 [Nascent sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM716435)
 [Matched control](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM716436)
+
+## Inferred historical paired-end library for K562
+
+The selected sample record names the Illumina Paired-End DNA Sample Prep
+Kit. The 2009 Illumina product guide, printed pages 62–65, describes
+end polishing, addition of 3′ dA, adapter ligation, gel selection and
+enrichment for the paired-end kit family. Illumina's adapter-sequence
+reference, document 1000000002694 v22 page 100, gives the obsolete PE
+DNA adapter, PCR and sequencing orders. The model uses those originals
+to infer a representative preparation and keeps the study's kit edition
+and native joined ends open. The Methods' listed locus primers belong to
+a separate validation aliquot.
+[2009 Illumina product guide](https://www.illumina.com/content/dam/illumina-marketing/documents/products/guides/2009_product_guide_dna_sequencing.pdf) · [Illumina Adapter Sequences v22](https://support-docs.illumina.com/SHARE/AdapterSequences/1000000002694_22_ilmn-adapter-sequences.pdf)
+
+In the reference adapter, a 3′ dT pairs with an opposed insert dA.
+Together with the donor arm, the dA gives a 33-base initiating site for
+PE2.0. PE1.0 can pair after the opposite end has been copied. Both
+sequencing primers are located on the resulting conditional duplex and
+enter the copied nascent interval from opposite sides. The matched
+deposit supports that paired layout. The individual acquired mate
+lengths, instrument cycles and occupied study sites remain open.
+No public reads were sampled.

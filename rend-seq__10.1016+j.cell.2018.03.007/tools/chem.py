@@ -1,8 +1,10 @@
 """Protocol-owned source-qualified partial chemistry. No public schematic endpoint."""
+from dataclasses import replace
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
-from chemdraw import Construct, Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, complement_segments,
+                      feature, revcomp, workflow_from_protocol_graph, workflow_panel)
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, AnnotationSlot, DetailView, SourceItem, SequencingPlan, Terminal, Disposition
 from pcr import PCRGeometry
 from adapter_ligation import AdapterLigationGeometry
@@ -22,6 +24,15 @@ OCJ485_PARTS = (
 O231 = il.P7[:21]
 INDEX_ARM = 'CGACAGGTTCAGAGTTC'
 PAGE_FILE = 'rend-seq.html'
+BASELINE_ARCHIVE = (
+    'GEO sample GSM2500131 matches the untreated K-12 MG1655 baseline. '
+    'HiSeq 2000 runs SRR5278501 and SRR5278502 each store a single fixed 50-base read per spot.'
+)
+SOURCE_OLIGO_EXCEPTIONS = {
+    'linker1': 'Table S4 prints the additional terminal nucleotide as /3ddc. The text '
+               'guard strips this modification, while the molecule retains the physical '
+               'dideoxy-C. The whole printed order and terminal base are checked locally.',
+}
 
 
 def scene(name, text):
@@ -62,7 +73,7 @@ def aliquot(g,key,x,label):
     take=g.product(key+'_used',label,K.MOLECULAR);rest=g.product(key+'_rest','Physical unused remainder; no downstream assignment',K.MOLECULAR)
     g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(take,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Retained outside selected path; not computationally discarded.'));return take
 
-def finish(g,x,readout):
+def finish(g, x, *, exonuclease):
     lib=g.product('library','Source physical sequencing preparation; complete molecular endpoints unassembled',K.LIBRARY, state=x.state)
     source = 'Published Rend-seq Methods, Library preparation and sequencing'
     instrument = g.input('rend_sequencer', 'Illumina HiSeq 2000 or NextSeq 500',
@@ -70,8 +81,15 @@ def finish(g,x,readout):
     g.react('interface', 'Submit the gel-selected DNA for Illumina sequencing', S.GENERIC,
             ((x, R.TEMPLATE), (instrument, R.CONDITION)), (lib,),
             changes_molecule=False, source=source)
-    g.declare_reviewed_scope((instrument.id, 'interface'), source)
-    g.sequence(lib,SequencingPlan(limitation=readout+'; exact primer landing/cycle geometry unassembled.'))
+    g.declare_reviewed_scope((instrument.id, 'interface', lib.id), source)
+    limitation = ('Published Rend-seq lists HiSeq 2000 or NextSeq 500. '
+                  'Instrument cycle counts and the exact sequencing-primer placement remain open.')
+    if not exonuclease:
+        limitation += ' ' + BASELINE_ARCHIVE
+    g.sequence(lib, SequencingPlan(
+        acquired_roles=('Read 1',),
+        read_uses={'Read 1': 'Map the cDNA fragment after linker trimming and count its 5′ and 3′ genomic ends separately.'},
+        limitation=limitation))
     g.add_source_item(SourceItem(
         'pending', 'Native PCR, endpoint geometry and remaining procedural sources',
         'The recovered published Table S4 supplies the oligo orders. Native primer occupancy, '
@@ -217,29 +235,83 @@ def protocol_graph_for(exonuclease=False):
                       state=o231, source=TABLE_S4)
     reverse = g.input('pcr_index', 'Published indexing primer family', K.OLIGO,
                       state=index_primer, source=TABLE_S4)
+    inherited_site = recovered_body.segments[2]
+    daughter_site = Segment('Complement made through the ocj485 internal cassette',
+                            revcomp(inherited_site.top), inferred=True)
+    copying_view = Scene()
+    copying_view.strand('conditional PCR daughter', [daughter_site])
+    start = daughter_site.top.index(revcomp(o231.top()))
+    copying_view.anneal('o231', o231.segments, to='conditional PCR daughter',
+                        pair=(o231.segments[0].name, daughter_site.name), shift=start)
+    g.annotate(DetailView(
+        'circle_clean_kept', 'INFERRED — o231 on a daughter that copies the ocj485 cassette',
+        'o231 has a full contact on the complement of the retained ocj485 cassette. '
+        'The first PCR initiation site, passage through the spacer and native occupancy remain open.',
+        state=copying_view,
+    ))
     body = Segment('Amplified cDNA interior', 'N' * 24, placeholder=True,
-                   note='Schematic span. Native termini and index placement remain open.')
-    duplex = Scene()
-    duplex.strand('PCR product', [body], mod5='…', mod3='…', label='Representative paired PCR product region')
-    duplex.anneal('opposite PCR strand', [body], to='PCR product',
-                  pair=(body.name, body.name), mod5='…', mod3='…')
+                   note='Schematic duplex span. Insert and intervening junction bases remain open.')
+    duplex = Scene.duplex(
+        [*(replace(part, inferred=True) for part in index_primer.segments),
+         body, *complement_segments([replace(o231.segments[0], inferred=True)])],
+        label='INFERRED — full-length amplicon carrying both Table S4 primer bodies',
+    )
     x = op(g, 'pcr', x, 'Amplify precipitated cDNA with o231 and the indexing primer', S.PCR,
            reagent='Source Phusion DNA polymerase', structural=(forward, reverse), state=duplex,
            product='Amplified library mixture including independent reaction companions')
     x=clean(g,'pcr_clean',x,'8percentTBPAGEsizeexcision')
+    g.declare_reviewed_scope(
+        ('short', 'short_condition', 'pnk', 'pnk_reagent', 'ligate', 'ligate_reagent',
+         'lig_clean', 'lig_clean_condition', 'rt', 'rt_reagent', 'rt_clean',
+         'rt_clean_condition', 'pcr', 'pcr_reagent', 'pcr_clean', 'pcr_clean_condition'),
+        'Published Cell version-of-record Methods, Rend-seq library generation, pp. e10–e11, '
+        'and inherited ribosome-profiling preparation p. e3. The native PCR contact '
+        'and selected-run assignments remain open.',
+    )
     g.declare_reviewed_scope(('linker1', 'ocj485', 'pcr_o231', 'pcr_index'), TABLE_S4)
-    return finish(g,x,'Published Rend HiSeq2000 orNextSeq500; runlength/primergeometry unassembled')
+    return finish(g, x, exonuclease=exonuclease)
 def protocol_graph():return protocol_graph_for()
 def render_page():
-    from page import head, info
+    from page import head
+    from seqprimers import read_spec, read_spec_table
+
     graph = protocol_graph()
+    start = graph.materials['lig_clean_kept']
+    route = Workflow(MolecularState('Gel-selected RNA fragment carrying its 3′ linker',
+                                    tuple(start.state.rows())), track_graph=False)
+    for key, title, caption in (
+        ('rt_product', 'Copy the linker-bearing RNA into cDNA',
+         'The printed RT primer pairs to the linker body. Its spacer and DNA cassettes '
+         'remain part of the representative first-strand cDNA.'),
+        ('circle_product', 'Join the ends of the first-strand cDNA',
+         'The circle retains the insert and primer-derived regions on the same molecule.'),
+        ('library', 'Recover gel-selected amplified cDNA for sequencing',
+         'A full-length product of the two primers carries both primer bodies. The exact '
+         'native junctions between those ends and the retained insert remain open.'),
+    ):
+        output = graph.materials[key]
+        route.react(title, output.state.rows(), name=title, note=caption)
     return '\n'.join((
         head('Rend-seq'), '<main class="wrap"><h1>Rend-seq</h1>',
         '<p><a href="01_rend-seq.html">Research notes</a></p>',
-        info('Private schematic of the native baseline route. Table S4 supplies the '
-             'library oligos. Native PCR occupancy and sequencing geometry remain open.'),
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        read_spec_table((
+            read_spec('Read 1', None, graph.sequencing['library'].read_uses['Read 1'], 'include'),
+        ), 'Baseline E. coli K-12 MG1655 library. Mapping uses the 15–45 nt RNA-derived '
+           'insert after trimming. The printed '
+           'PCR primer carries a six-base sample index; its acquired cycles and the exact '
+           'run-primer placement remain open.'),
+        '<p>' + BASELINE_ARCHIVE + ' Instrument cycle counts remain open. '
+        '<a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2500131">GEO GSM2500131</a> · '
+        '<a href="https://www.ncbi.nlm.nih.gov/sra/SRX2582347">SRA SRX2582347</a></p>',
+        '<h2>From the linker-ligated RNA to the retained library</h2>',
+        workflow_panel(route),
+        '<details><summary>Full baseline RNA preparation and library recovery</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        '</details>',
+        '<details><summary>RT primer and conditional o231 contact</summary>',
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        '</details>',
         '</main>',
     ))
 
@@ -259,6 +331,9 @@ def selftest():
                       for line in workbook.path.read_text().splitlines() if '\t' in line)
         head, _, p7, contact = OCJ485_PARTS
         c('Table S4 linker1 order', '/5rApp/'+LINKER1+'/3ddc', orders['linker1'])
+        linker = a.materials['linker1'].state.strands['linker1']
+        c('Table S4 linker1 retains its physical terminal dideoxy-C',
+          (''.join(part.top for part in linker.segs), linker.mod3), (LINKER1 + 'C', 'ddC'))
         c('Table S4 ocj485 order', '/5Phos/'+head.top+'/iSp18/'+p7.top+contact.top,
           orders['ocj485'])
         c('Table S4 o231 order', a.materials['pcr_o231'].state.top(), orders['o231'])
@@ -266,10 +341,25 @@ def selftest():
     c('Baseline rRNA processing precedes fragmentation',a.steps['preheat'].inputs[0].material,'rrna_clean_kept')
     c('Exonuclease route omits rRNAremoval','rrna'in b.steps,False)
     c('Exo route actually cleaned',b.steps['preheat'].inputs[0].material,'exo_clean_kept')
+    c('Exact archived read lengths are assigned only to the baseline sample',
+      (BASELINE_ARCHIVE in a.sequencing['library'].limitation,
+       BASELINE_ARCHIVE in b.sequencing['library'].limitation,
+       a.sequencing['library'].read_lengths),
+      (True, False, {}))
     c('15–45ntphysical selection precedesPNK',a.steps['pnk'].inputs[0].material,'short_kept')
     c('Ligated RNA physicallypurifiedbeforeRT',a.steps['rt'].inputs[0].material,'lig_clean_kept')
     c('cDNAcircle followsRT-PAGE',a.steps['circle_first_hour'].inputs[0].material,'rt_clean_kept')
     c('PCR follows inherited precipitation',a.steps['pcr'].inputs[0].material,'circle_clean_kept')
+    copying_view = next(detail.state for detail in a.annotations
+                        if detail.title.startswith('INFERRED — o231 on a daughter'))
+    c('o231 uses the inferred daughter complement of the retained ocj485 cassette',
+      (copying_view.strands['conditional PCR daughter'].segs[0].top,
+       copying_view.strands['o231'].segs[0].top),
+      (revcomp(OCJ485_PARTS[2].top), O231))
+    library_strand = a.materials['library'].state.strands['top'].segs
+    c('Conditional full-length product carries both printed primer bodies',
+      (''.join(part.top for part in library_strand[:-2]), revcomp(library_strand[-1].top)),
+      (a.materials['pcr_index'].state.top(), O231))
     c('No postcircle rRNA inheritance','post_circle_rrna'in a.steps,False)
     c('No inherited V.natriegens SMARTerfinish','smarter'in a.steps,False)
     c('Sourcegaps prevent publicendpoint',bool(a.publication_problems()),True);c.report()

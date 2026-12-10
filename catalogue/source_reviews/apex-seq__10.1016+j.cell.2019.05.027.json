@@ -261,6 +261,15 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "Manufacturer 15031047 Rev. E pp. 19\u201327: final elution, fragment/prime, FSA/SuperScript II first-strand cDNA, dUTP-marked second strand and AMPure recovery. Conditional support for Methods-named route. Published kit-family discrepancy remains open."
+    },
+    {
+      "id": "srx4240233",
+      "role": "linked_material",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX4240233&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "nes_cytosol_target_geo_metadata",
+      "inspection_scope": "GSM3206960 NES cytosol Target 1 on HiSeq 4000, SRR7367284. Two fixed 76-base stored mates. The study statement of 2 \u00d7 75 remains separately scoped."
     }
   ],
   "linked_information": {
@@ -369,6 +378,21 @@
       "deferred": [
         "Resolve selected production TruSeq family and exact primer/index contacts."
       ]
+    },
+    {
+      "round": "15800",
+      "reviewer": "round15800_spatial",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "First reading and retained poly(A)+ cytosol library",
+      "locations": "Published APEX-seq STAR Methods, Library preparation and RNA-seq processing, corroborated by the PMC6786773 text at lines 249 and 329 and Key Resources line 1525. TruSeq Stranded mRNA guide 15031047 Rev E introduction, second-strand marking, and ligation/enrichment pp. 19\u201340. SRX4240233 Run Statistics for cytosol Target 1.",
+      "oligo_scraper": "Defining bundle searched, including the guide and existing text conversions. The guide supports the local poly(A)/oligo(dT) and dA/dT contacts. Complete study adapter and primer orders were not assigned.",
+      "findings": "Readout precedes six connected reactions from selected poly(A) RNA to the loaded duplex. The first-strand primer and copied regions persist through second-strand marking, adenylation, adapter ligation and amplification; the modeled library retains the local adapter\u2013cDNA boundary. Paper 75 \u00d7 2 and archived fixed 76/76 are both shown. The conflicting kit label remains visible, and the MiSeq QC aliquot stays separate.",
+      "deferred": [
+        "Exact TruSeq revision, adapter and index orders, occupied PCR and sequencing contacts, and relation of sequenced index cycles to barcode and primer trimming. Relevant gated supplements and cited processing details still need scope review.",
+        "No archive reads sampled."
+      ],
+      "verification": "7 native checks, direct private build, structured readout ahead of 6 open reactions, visible sequence, 1 graph finding and 0 pairing findings."
     }
   ],
   "conditional_stranded_finishing_review": {

@@ -63,10 +63,13 @@ text was still inaccessible through the checked route.
 The ENCODE ENCSR384ZXD experiment metadata identify the Lécuyer lab K562
 cytosolic poly(A)+ comparison. Its two biological replicates have released
 HiSeq 2000 pairs, ENCFF376BGG/ENCFF661MQT and
-ENCFF966SGR/ENCFF876TLM. Each FASTQ file record reports 50 bases per
-read. The dataset was released in 2016, while the currently linked lab
+ENCFF966SGR/ENCFF876TLM. The second pair maps to SRR4421722 (GSM2343644),
+whose run XML reports two fixed 50-base reads. The dataset was released in
+2016, while the currently linked lab
 document bears a 2018 date. The file records establish the deposited layout
 for this experiment. Which molecular library pathway belongs to the defining
 2017 methods, and whether the illustrated extraction matches these replicates,
 remain open. No reads were sampled.
 [ENCODE experiment](https://www.encodeproject.org/experiments/ENCSR384ZXD/)
+[ENCODE replicate 2 Read 1 metadata](https://www.encodeproject.org/files/ENCFF966SGR/)
+[NCBI run](https://www.ncbi.nlm.nih.gov/sra/SRR4421722)

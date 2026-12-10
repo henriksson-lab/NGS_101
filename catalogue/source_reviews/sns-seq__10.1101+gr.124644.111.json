@@ -29,6 +29,34 @@
         "finding": "Exact supplementalfile identity not recovered by standardfetcher; publisherweb request returned403. Chemistry-relevant supplement remains unresolved, not confirmed absent."
       },
       "reason": "Exact supplementalfile identity not recovered by standardfetcher; publisherweb request returned403. Chemistry-relevant supplement remains unresolved, not confirmed absent."
+    },
+    {
+      "id": "illumina_pe_period_guide",
+      "role": "vendor",
+      "locator": "https://www.illumina.com/content/dam/illumina-marketing/documents/products/guides/2009_product_guide_dna_sequencing.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Paired-End Sequencing pp. 62–65, sample prep workflow, PE-102-1001 kit inventory and two paired read sites.",
+      "pass_1": {
+        "reviewer": "first-reading-15800",
+        "date": "2026-12-10",
+        "locations": "Paired-End Sequencing pp. 62–65, sample prep workflow, PE-102-1001 kit inventory and two paired read sites.",
+        "finding": "Period reference for end repair, dA tailing, adapter ligation, selection and enrichment in the kit family named by the sample deposit. The example kit part number is not assigned to the study."
+      }
+    },
+    {
+      "id": "illumina_pe_historical_orders",
+      "role": "vendor",
+      "locator": "https://support-docs.illumina.com/SHARE/AdapterSequences/1000000002694_22_ilmn-adapter-sequences.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Document #1000000002694 v22 p. 100, obsolete Paired End DNA adapters, PCR and sequencing primers.",
+      "pass_1": {
+        "reviewer": "first-reading-15800",
+        "date": "2026-12-10",
+        "locations": "Document #1000000002694 v22 p. 100, obsolete Paired End DNA adapters, PCR and sequencing primers.",
+        "finding": "Two vendor adapter strands and the two PE PCR and sequencing primer sequences support a buildable conditional reference for the named kit family. Native study stock and occupancy remain open."
+      }
     }
   ],
   "linked_information": {
@@ -110,6 +138,20 @@
       "deferred": [
         "The cited publisher attachment remains inaccessible. Exact DNA Prime template contacts and the downstream historical library oligos remain unresolved."
       ]
+    },
+    {
+      "round": "15800",
+      "reviewer": "first-reading-15800",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "First reading of the K562 nascent-fragment preparation and a period kit reconstruction. Uses the earlier matched GEO sample review to identify the kit family.",
+      "locations": "Published PMC3205567 Methods “Nascent strand abundance assay” lines 1368–1380 and Table 2; 2009 Illumina DNA Sequencing guide printed pp. 62–65; Illumina Adapter Sequences #1000000002694 v22 p. 100 obsolete Paired End DNA.",
+      "findings": "Klenow-copied nascent DNA is distinct from the locus validation aliquot. The period kit inference shows end repair, opposed 3′ dA ends, cohesive adapter ligation and PCR. The terminal 33 bases of PE2.0 pair with the dA and phosphorylated donor arm. A conditional copy exposes PE1.0, and both sequencing primers locate on the modeled duplex at opposite ends of the retained nascent interval.",
+      "deferred": [
+        "Exact SNS extraction adjustments, the original supplement, the particular historical kit edition, native adapter junctions and occupied contacts, and individual acquired mate lengths/cycles. No raw reads sampled."
+      ],
+      "oligo_scraper": "Ran mandatory scraper on the original article and newly registered vendor originals. Checked inferred adapter and primer orders directly against p. 100. No absent-sequence claim.",
+      "verification": "18 native checks, direct private build, structured readout ahead of seven open reaction states, visible sequence, four graph findings and zero pairing findings. Inferred orders are checked against the vendor original by the native suite; the exact-input guard does not count them."
     }
   ],
   "implementation_review": {

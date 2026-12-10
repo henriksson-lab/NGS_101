@@ -196,6 +196,21 @@
       "deferred": [
         "Publisher version and one-page cultured-cell attachment remain inaccessible. Exact historical primer landing and full junction remain unresolved."
       ]
+    },
+    {
+      "round": "15800",
+      "reviewer": "checkpoint_15800_dna",
+      "date": "2026-12-10",
+      "documents": 1,
+      "scope": "Selected human cultured-cell FAIRE and GAII genomic readout.",
+      "locations": "Associated PMC2710428 Methods, DNA precipitation and cleanup lines 65–71, High-throughput sequencing lines 99–103, Figs. 1D and 2. Previously reviewed historical Illumina Genomic DNA kit component evidence reused in its existing qualified scope.",
+      "findings": "Shows how the aqueous selection yields genomic fragments, then tracks blunt repair, dA tailing, adapter attachment, gel selection and reverse-primer copying into the complementary duplex. The final reference panel uses the checked genomic sequencing-primer landing. The reported 36 genomic bases and computational extension to 200 bases are visible and distinct.",
+      "deferred": [
+        "The originally linked one-page cultured-cell protocol remains unavailable. An exact study-linked raw deposit, kit lots, occupied primer and native cycle/mate assignments remain open.",
+        "No reads were sampled."
+      ],
+      "verification": "Native private smoke suite and private build pass. Structured readout precedes seven visible reactions. Visible sequence passes and pairing lint reports zero. The unreviewed_original source hold remains open.",
+      "oligo_scraper": "One hit in the associated manuscript; the numbered study stocks were reviewed at line 101. Existing vendor oligo geometry retained as an explicit inference."
     }
   ],
   "publication_review_2026_10_30": {

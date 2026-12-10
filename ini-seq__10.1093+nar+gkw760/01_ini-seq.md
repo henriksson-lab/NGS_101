@@ -12,7 +12,7 @@ Selected DIG-labelled cell-free origin initiation, not EdU/BrdU live-cell timing
 
 ## Readout
 
-Source HiSeq2000; exact acquired read roles/cycles/index members unassigned. Enrichment near origins is not a direct physical read of replication initiation nucleotide.
+The three archived runs are single-end. Read 1 supplies genomic coverage for identifying candidate initiation regions. The Methods report HiSeq 2000, and the archive identifies Genome Analyzer IIx for the matched input and IP-A. The instrument cycles and index acquisition remain open.
 
 The private graph records source-known operations, while unresolved exact molecular geometry is an explicit model boundary. This capped pass is not a complete source review or a missing-information audit.
 
@@ -68,9 +68,9 @@ surfaced 19 candidates, from the supplement’s validation oligo table.
 PRJEB12207 links the EJ30 input sample SAMEA3716453 to SRA experiment
 ERX1268792 and run ERR1195479. That record identifies single-end reads and
 a Genome Analyzer IIx, whereas the paper identifies HiSeq 2000. The private
-preview uses the single-end layout specifically for the matched input and
-shows both instrument reports. The IP read layouts and index/cycle settings
-were not resolved in this pass. No read sequences were sampled.
+preview uses the single-end layout for the matched input and both IP
+replicates. The archive comparison below identifies the individual
+instruments. No read sequences were sampled.
 [Input BioSample](https://www.ncbi.nlm.nih.gov/biosample/SAMEA3716453) · [Input SRA record](https://www.ncbi.nlm.nih.gov/sra/ERX1268792%5Baccn%5D)
 
 ## Cited cell-free assay and molecular inputs
@@ -97,19 +97,16 @@ revision remain open. No sequencing reads were examined.
 [Krude et al. (1997), Experimental Procedures](https://www.cell.com/article/S0092867400818632/pdf#page=9)
 
 
-The physical input and IP libraries now have separate sequencing
-endpoints. The input endpoint uses the single-end layout in the deposited
-run. The IP endpoint records reported HiSeq 2000 acquisition with its
-layout unassigned. The exact kit lot, primer contacts and cycle and index
-settings remain open.
+The physical input and IP libraries have separate sequencing endpoints.
+The IP route shows an illustrative DIG-bearing deoxyuridine paired with
+adenine through enrichment and recovery. The position and sample-specific
+sequence are unassigned, and genomic mapping supplies the sequencing readout.
 
 ## Kit end reference and archive scope
 
 The private preview now shows the opposed 3′ dA tails for the historical
-kit reference next to each of the independent input and IP library boundaries.
-The study kit edition and occupied adapter remain open. The project archive
-also reports a single-end HiSeq 2000 run, ERR1195481, alongside the Genome
-Analyzer IIx runs. The run summary leaves the IP replicate assignments open.
+kit reference in a separate disclosure. The study kit edition and occupied
+adapter remain open.
 
 [ENA study](https://www.ebi.ac.uk/ena/browser/view/PRJEB12207)
 
@@ -126,10 +123,12 @@ The original published Methods describe HiSeq 2000 acquisition. The ENA
 PRJEB12207 run table identifies the independently submitted EJ30 input
 ERR1195479 as single-end on Genome Analyzer IIx and reports 11437561094
 bases over 143723548 deposited reads, a mean of about 79.6 bases. Its
-two other runs are both single-end, on Genome Analyzer IIx (ERR1195480)
-and HiSeq 2000 (ERR1195481). The run table does not assign the two run
-accessions to the paper's IP-A and IP-B labels. The aggregate input
-count does not fix a programmed read length or index mask. No reads were
-sampled.
+other runs are both single-end. The original XML submitter names
+`EJ30_ini-seq_IP_A1_1` and `EJ30_ini-seq_IP_B1_1` identify IP-A as
+ERR1195480 on Genome Analyzer IIx and IP-B as ERR1195481 on HiSeq 2000.
+The aggregate input count gives the mean deposited length. Instrument
+cycles and index acquisition remain open. No reads were sampled.
 [Matched input SRA record](https://www.ncbi.nlm.nih.gov/sra/ERX1268792%5Baccn%5D)
+[IP-A SRA record](https://www.ncbi.nlm.nih.gov/sra/ERX1268793)
+[IP-B SRA record](https://www.ncbi.nlm.nih.gov/sra/ERX1268794)
 [ENA study](https://www.ebi.ac.uk/ena/browser/view/PRJEB12207)

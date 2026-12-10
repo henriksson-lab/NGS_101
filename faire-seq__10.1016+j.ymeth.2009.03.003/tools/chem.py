@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
-from chemdraw import Construct, Scene, Segment, complement_segments, panel
+from chemdraw import Construct, Scene, Segment, complement_segments
 from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, SequencingPlan, SourceItem, Terminal, Disposition
 from protocol_model import role, molecule
 from adapter_ligation import AdapterLigationGeometry
@@ -28,31 +28,51 @@ def cleanup(g, ident, source, x, state, *, library=False):
     return out
 
 def render_page():
-    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from chemdraw import MolecularState, Workflow, workflow_from_protocol_graph, workflow_panel
     from page import head, info
     from protocol_views import render_annotations
     import html
     g = protocol_graph()
     terminal = next(iter(g.sequencing))
     plan = g.sequencing[terminal]
+    start = g.materials['cleared_production'].state
+    route = Workflow(MolecularState('Cleared sonicated human chromatin', tuple(start.rows())),
+                     track_graph=False)
+    for key, title, caption in (
+        ('chloroform_aqueous', 'The aqueous phase enriches the less crosslinked fragments',
+         'Repeated extraction carries the aqueous DNA forward. Protein-crosslinked material is preferentially excluded.'),
+        ('blunt', 'The recovered genomic fragments acquire blunt phosphorylated ends',
+         'The purified aqueous DNA is the library input. End-It supplies blunt duplex ends.'),
+        ('tailed', 'Both ends gain 3′ dA overhangs',
+         'These are cohesive ends for the dT adapter.'),
+        ('ligated', 'INFERRED — the reference T-overhang adapters join the DNA',
+         'The study specifies stock 1000521. The compatible vendor oligos define these local junctions.'),
+        ('gel_select_dna', 'Selection retains the 125–275 bp ligation products',
+         'The size-selected, adapter-bearing fragments feed PCR.'),
+        ('first_reference_copy', 'INFERRED — the reverse primer copies the first strand',
+         'The inferred primer 2.1 contact includes the former insert dA and supplies the complementary template for primer 1.1.'),
+        ('second_reference_copy', 'INFERRED — the paired daughter carries the GAII read entry',
+         'Forward-primer copying creates the representative duplex for further PCR and acquisition.'),
+    ):
+        state = g.materials[key].state
+        if isinstance(state, Construct):
+            strand = Scene()
+            strand.strand('reference daughter', list(state), label='Selected reverse-primer daughter')
+            state = strand
+        route.react(title, state.rows(), name=title, note=caption)
     parts = [head(TITLE), '<main class="wrap"><h1>' + html.escape(TITLE) + '</h1>',
              '<p class="research-notes"><a href="' + NOTES + '">Research notes</a></p>',
              info(SOURCE), info(SUMMARY), info('Private partial source model. ' + CAVEAT),
              '<h2>Sequencing readout</h2>',
+             sp.diagram(plan.library, SEQ_PRIMERS, caption=FINAL_CAPTION),
              sp.read_spec_table(READ_SPECS, plan.limitation),
-             '<h2>Source-qualified library preparation</h2>',
-             workflow_panel(workflow_from_protocol_graph(g, terminal, stop_steps={'end_repair'})),
+             '<h2>From the aqueous chromatin fraction to the GAII library</h2>',
+             workflow_panel(route),
              '<details><summary>Full extraction and library preparation</summary>',
              workflow_panel(workflow_from_protocol_graph(g, terminal)), '</details>',
-             '<details><summary>Source oligos and reference geometry</summary>']
-    if callable(globals().get('oligos')):
-        parts.extend(['<h2>Source oligos</h2>', *oligos()])
-    for title, content in globals().get('TOPOLOGY_PANELS', ()):
-        parts.extend(['<h2>' + html.escape(title) + '</h2>', content])
+             '<details><summary>Original PCR strands and reference primer placement</summary>']
     parts.append(render_annotations(g, AnnotationSlot.AFTER_WORKFLOW))
-    sc = Scene(); sc.strand('final', list(plan.library), label='conditional GAII library')
-    parts.extend([panel(sc.rows(), caption=FINAL_CAPTION),
-                  sp.section(plan.library, SEQ_PRIMERS,
+    parts.extend([sp.section(plan.library, SEQ_PRIMERS,
                              heading='INFERRED — legacy GAII genomic read primer on the kit reference',
                              intro='The listed primer starts the read inside the representative '
                                    'genomic insert. The study run primer remains unverified.',
@@ -140,9 +160,7 @@ def pcr_reference(retained=None):
     return reverse, forward
 
 
-PCR_REFERENCE = pcr_reference()
-FINAL_LIBRARY = PCR_REFERENCE[1].product("Vendor-reference FAIRE GAII library")
-FINAL_CAPTION = 'INFERRED GAII library from the two checked primer extensions on the vendor reference.'
+FINAL_CAPTION = 'INFERRED — GAII library from the two checked primer extensions on the vendor reference.'
 SEQ_PRIMERS = (
     sp.custom('Read 1', 'Legacy Genomic DNA sequencing primer', TRUSEQ_READ1, OLIGO_SOURCE),
 )

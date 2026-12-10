@@ -164,6 +164,20 @@
       ],
       "verification": "Focused private tests and build, pairing lint and source guard.",
       "oligo_scraper": "Primer scraper run on validated source bundle as a locator."
+    },
+    {
+      "round": "15800",
+      "reviewer": "checkpoint-15800-first-reading",
+      "date": "2026-12-10",
+      "documents": 1,
+      "scope": "Original budding yeast protein-associated RNA and direct Solexa analysis",
+      "locations": "Published PMC2688437 Figure 1 and Solexa Results, cached HTML text lines 1143–1149 and 1171–1179; Methods on PMC directs to original SI Text and Table S5. Current exact attachment inaccessible, legacy PNAS route redirected to article.",
+      "findings": "The early single-end readout distinguishes mapped insert averages from run cycles. Four visible reactions follow the linker-bearing RNA through gel selection, copying and retained library recovery. Candidate Solexa linker bodies and first-strand contacts retain their historical inference labels. Detailed preparation, separate Northern analysis and historical primer contacts use supporting disclosures.",
+      "deferred": [
+        "Original CRAC Solexa SI Text and Table S5 still unavailable from the checked routes. Native linker and PCR orders, occupied contacts and sequencing cycles remain open. No public reads sampled."
+      ],
+      "oligo_scraper": "Mandatory full cache scan /tmp/crac__10.1073+pnas.0901997106-15800-oligos.txt. No sequence-absence conclusion.",
+      "verification": "9 native checks; private build; structured readout ahead of 4 retained reactions; one original-SI graph hold; visible sequence present; 0 pairing findings."
     }
   ],
   "unlinked_page_adjudication": {

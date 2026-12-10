@@ -218,6 +218,34 @@
         "finding": "The exact publisher attachment gives the modified linker and RT primer orders, the short o231 primer and the six-base indexing primer family. The starred methods assign these orders to the selected library route."
       },
       "pass_2": null
+    },
+    {
+      "id": "geo_gse95211_mg1655",
+      "role": "linked_material",
+      "discovered_from": "source_13",
+      "locator": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE95nnn/GSE95211/soft/GSE95211_family.soft.gz",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "checkpoint-15800-archive-follow-up",
+        "date": "2026-12-10",
+        "locations": "GSE95211 family SOFT, GSM2500131 sample title, organism, strain and SRA relation",
+        "finding": "Untreated K-12 MG1655 baseline with linked experiment SRX2582347."
+      }
+    },
+    {
+      "id": "sra_srx2582347",
+      "role": "linked_material",
+      "discovered_from": "geo_gse95211_mg1655",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX2582347&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "checkpoint-15800-archive-follow-up",
+        "date": "2026-12-10",
+        "locations": "Exact SRX2582347 EXPERIMENT, PLATFORM and SRR5278501/SRR5278502 Run Statistics",
+        "finding": "Both HiSeq 2000 runs record one fixed 50-base stored read per spot with zero length standard deviation."
+      }
     }
   ],
   "linked_information": {
@@ -341,6 +369,33 @@
         "Exact native first-cycle PCR, traversal around the spacer, selected library index, and selected run geometry."
       ],
       "verification": "Focused protocol suite, private preview, source inventory and pairing pass."
+    },
+    {
+      "round": "15800",
+      "reviewer": "checkpoint-15800-first-reading",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Ordinary E. coli MG1655 baseline RNA measurements and inherited cDNA library preparation",
+      "locations": "Published final Lalanne Cell 2018 PDF STAR Methods pp. e3, e10–e11, text lines 1549–1568 and 1966–1991; original published Table S4, Library preparation rows 5–15",
+      "findings": "An early readout identifies the two separately mapped fragment endpoints and distinguishes the printed six-base index from acquired index cycles. Three retained states run from linker-bearing RNA through the first-strand circle and selected indexed DNA. The full o231 contact pairs to the complement of the retained ocj485 internal cassette in a conditional daughter. A separate conditional full-length duplex shows both printed PCR primer bodies, with the intervening junctions left open. Source inventory covers the named inherited reactions.",
+      "deferred": [
+        "Native first PCR initiation, historical spacer transit, terminal junctions and selected archive acquisition. Original delegated methods are still open; no public reads sampled."
+      ],
+      "oligo_scraper": "Mandatory full cache scan /tmp/rend-seq__10.1016+j.cell.2018.03.007-15800-oligos.txt. No sequence-absence conclusion.",
+      "verification": "17 native checks; private build; structured readout ahead of 3 retained reactions; 7 graph findings; visible sequence present; 0 pairing findings. Three direct source oligo checks passed; terminal /3ddc shorthand is covered by the local whole-order and physical nucleotide checks."
+    },
+    {
+      "round": "15800-archive-follow-up",
+      "reviewer": "checkpoint-15800-archive-follow-up",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Exact archived acquisition metadata for the selected nonpathogen Rend-seq baseline",
+      "locations": "GSE95211 family SOFT, selected sample GSM2500131; exact SRX2582347 experiment XML, SRR5278501/2 Statistics",
+      "findings": "Matched GEO baseline GSM2500131 and both HiSeq 2000 runs in SRX2582347. Both report one stored read per spot at exactly 50 bases with zero length standard deviation. These results belong to the baseline sample and describe stored reads.",
+      "deferred": [
+        "Instrument cycle count, sequencing-primer placement, actual index read, unresolved cited preparation and native first copying. No public raw reads sampled."
+      ],
+      "verification": "18 native checks; private build; structured readout ahead of 3 retained reactions; 7 graph findings; visible sequence present; 0 pairing findings. Three direct source oligo checks passed; terminal /3ddc shorthand is covered by the local whole-order and physical nucleotide checks."
     }
   ],
   "implementation_review": {

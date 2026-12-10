@@ -88,6 +88,21 @@
       ],
       "oligo_scraper": "19hits in1supplement representation; actualTableS1p9 viewed. Some collapsed scraperhits concatenate neighboring rows, so no extracted hit becomes a whole order without original verification.",
       "verification": "7focusedPASS; private buildPASS/pairing0problems. Actual normal gate remainsfalse with2failures including original pending_originals/no sequencing terminal. Combined sourceguard0exact/0failed/3unrepresented external oligos;45unresolved chemical claims/0contradictory, not complete validation."
+    },
+    {
+      "round": "15800",
+      "reviewer": "checkpoint_15800_dna",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected human EJ30 DIG-labeled nascent DNA and independent input comparison.",
+      "locations": "Published PMC5137433 Fig. 1, Methods lines 64–88, Data access line 106, and IP-A/IP-B definition line 124. Original ERX1268793 and ERX1268794 XML Sample Descriptor, Library Layout and Instrument Model. Input comparison reuses the matched ERX1268792 record.",
+      "findings": "Shows an illustrative DIG-bearing dU pairing on nascent DNA and follows the selected labeled class through fragmentation, anti-DIG affinity selection and recovered input for library prep. The submitter sample names tie ERR1195480 to IP-A (GAIIx) and ERR1195481 to IP-B (HiSeq 2000). The matched input ERR1195479 is GAIIx. All three are single-end, and the published general HiSeq 2000 statement stays visible.",
+      "deferred": [
+        "The historical Illumina ChIP-seq sample-prep edition, genomic attachment geometry, first library copy, index acquisition and programmed cycles remain open. The run XMLs provide no fixed per-read lengths.",
+        "The locally applied EJ30 nuclei procedure and scope of cited Krude 1999 remain open. The schematic has one illustrative labeled base and no qualifying genomic run of known bases. No reads were sampled."
+      ],
+      "verification": "Ten native checks and the private build pass. Structured readout precedes five visible reactions and pairing lint reports zero. The pending_originals source hold and visible-sequence gate remain open.",
+      "oligo_scraper": "Nineteen candidates come from the cached validation primer table. The open production route keeps library oligo assignments unfilled."
     }
   ]
 }

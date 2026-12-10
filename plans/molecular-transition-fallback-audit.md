@@ -9360,7 +9360,7 @@ target primer footprints against the selected hg19 interval. The matched PAT-seq
 archive distinguishes the study's 100-base setting from its 101 stored bases.
 All ten show sequence in a visible reaction and retain their publication holds.
 
-### Next batch trace read landmarks through capture and first copying
+### Checkpoint 15800 trace read landmarks through capture and first copying
 
 Review Rend-seq, CRAC, APEX-seq, and CircTail-seq first. Their models
 already identify a PCR geometry fallback. Compare the selected retained
@@ -9369,3 +9369,23 @@ primer site. Then review FAIRE-seq, CeFra-seq, Bubble-seq, ini-seq,
 SNS-seq, and ChART-seq for equivalent handoffs between an enrichment
 product and the library. Keep an enrichment target or capture oligo
 separate from a sequence actually represented in an acquired read.
+
+The [round ledger](../catalogue/curation_rounds/2026-12-10-first-reading-15800.tsv)
+records the ten reviews. The inferred SNS-seq kit route checks the
+legacy PE2.0 contact and retains both read directions on the modeled
+nascent library. Rend-seq checks o231 on a conditional first copy
+and reports 50 stored bases for each matched baseline archive run.
+The ini-seq archive resolves the run assignments to input, IP-A and
+IP-B. CeFra-seq, ChART-seq and ini-seq still need qualifying sequence
+in a visible reaction. CircTail-seq received a source-scope review only.
+
+### Next batch follow assayed bases into sequencing
+
+Start with fCAB-seq and RASL-seq, whose current graphs declare
+unavailable PCR or ligation geometry. Review Mod-seq, MiGS, Nm-Mut-seq,
+m1A-ID-seq, CeU-Seq, m6A-label-seq, 5hmC chemical-label SMRT sequencing
+and oxidative DNA enTRAP-seq alongside them. For each selected analytical
+preparation, distinguish the native molecule, the reagent-generated
+state and the base or signal reported by sequencing. Keep spike-ins,
+validation oligos and other independently prepared molecules out of
+the default production route unless the source puts them in it.

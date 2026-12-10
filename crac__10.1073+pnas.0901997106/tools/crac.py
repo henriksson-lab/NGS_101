@@ -3,7 +3,8 @@ from dataclasses import dataclass
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, MolecularState, Scene, Segment, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, revcomp,
+                      workflow_from_protocol_graph, workflow_panel)
 from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from protocol_views import render_annotations
 import seqprimers as sp
@@ -347,22 +348,39 @@ def protocol_graph():
     return g
 
 def render_page():
-    from page import head, info
+    from page import head
 
     graph = protocol_graph()
     plan = graph.sequencing['solexa_library']
+    start = graph.materials['linked3']
+    route = Workflow(MolecularState('Protein-associated RNA carrying its 3′ linker',
+                                    tuple(start.state.rows())), track_graph=False)
+    for key, title, caption in (
+        ('linked5', 'Attach the 5′ linker to the phosphorylation product',
+         'The recovered RNA fragment lies between two linkers. The drawn bodies are a historical inference.'),
+        ('recovered_rna', 'Select the crosslinked complexes and release their RNA',
+         'Gel selection and protein digestion leave the linker-bearing RNA for copying. '
+         'A peptide remnant can remain at the crosslink.'),
+        ('hybrid', 'Copy the RNA from its 3′ linker',
+         'The candidate primer pairs to the historical linker. Copying can introduce the '
+         'substitution or deletion signatures used in the analysis.'),
+        ('solexa_library', 'Recover the amplified cDNA library',
+         'The inferred duplex preserves the candidate copied-linker regions. Native PCR '
+         'contacts and terminal bases await the original Solexa oligo table.'),
+    ):
+        output = graph.materials[key]
+        route.react(title, output.state.rows(), name=title, note=caption)
     return '\n'.join((
         head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
         '<p><a href="01_crac.html">Research notes</a></p>',
-        info('Private preview of the 2009 in vivo budding yeast protocol. The historical '
-             'linker and RT-primer sequences and local first-strand product are inferred. '
-             'The original Table S5 is required to verify the 2009 orders.'),
-        '<h2>Solexa readout</h2>',
+        '<h2 id="sequencing-readout">Solexa readout</h2>',
         sp.read_spec_table((sp.read_spec(
-            'Read 1', None, 'Selected cDNA from protein-associated RNA', 'include'),),
-            plan.limitation),
-        workflow_panel(workflow_from_protocol_graph(
-            graph, 'solexa_library', stop_steps={'repair3'})),
+            'Read 1', None, plan.read_uses['Read 1'], 'include'),),
+            'Direct single-end sequencing of cDNA copied from protein-associated yeast RNA. '
+            'The reported averages of 22–34 nt describe inserts after linker trimming. '
+            'The original Table S5 and exact run cycle count remain open.'),
+        '<h2>From linker-bearing RNA to the Solexa library</h2>',
+        workflow_panel(route),
         '<details><summary>Full yeast preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'solexa_library')),
         '</details>',
@@ -370,10 +388,12 @@ def render_page():
         workflow_panel(workflow_from_protocol_graph(
             graph, 'tev_northern_signal', stop_steps={'allocate_tev_northern'}), reference=True),
         '</details>',
+        '<details><summary>Historical Solexa primer reference and original supplement</summary>',
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         f'<p>The <a href="{SUPPLEMENT}">linked original supplement</a> is required for '
         f'the Solexa oligos and detailed preparation. A <a href="{LINKER_ATTRIBUTION}">'
         '2010 follow-up</a> attributes the candidate linker names to the 2009 method.</p>',
+        '</details>',
         '</main>',
     ))
 

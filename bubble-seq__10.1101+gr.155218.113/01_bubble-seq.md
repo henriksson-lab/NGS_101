@@ -72,7 +72,7 @@ The defining Results description uses Genome Analyzer II and reports three
 lanes across the two source libraries. The private acquisition plan uses
 the sample record for one genomic lane. The record refers to the
 manufacturer for library construction. The applicable genomic DNA
-instructions, adapters, primers, read lengths and index acquisition remain
+instructions, adapters, primers, instrument cycles and index acquisition remain
 unresolved. No public sequencing reads were sampled.
 [GEO sample GSM949926](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM949926)
 
@@ -87,11 +87,11 @@ unassigned. [Defining Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC3814878/
 
 The official GEO family export links genomic sample GSM949926 to
 SRX151594 and SRR504313. The run is single-end Genome Analyzer IIx
-with a mean deposited length of 63 bases. GEO records alignment to
+with a fixed deposited length of 63 bases in the original SRA XML. GEO records alignment to
 hg18 and calculation of read depth over EcoRI intervals. Physical
 cycle settings and the native genomic library oligos remain open.
 No reads were sampled.
-[NCBI run metadata](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX151594)
+[NCBI run record](https://www.ncbi.nlm.nih.gov/sra/SRR504313)
 
 🟢 The source sequences two technical samples from B1 and one sample from the independent B2 trap in separate lanes. The private model follows the matched B1 technical genomic library. The source combines their reads computationally after sequencing.
 
@@ -101,11 +101,10 @@ Published Methods identify pooled origin clone DNA for a selected biological pre
 
 ## Second B1 technical lane
 
-GEO GSM949927 links SRX151595 to SRR504314. NCBI RunInfo reports a
-mean of 43 deposited bases and specifies single-end Genome Analyzer IIx,
-consistent with the ENA run summary. The selected B1 stock was sequenced
-in separate lanes. The paper combines the two read sets during analysis.
-The experiment-level mean leaves the original cycles and individual read
-lengths open. No reads were sampled.
+GEO GSM949927 links SRX151595 to SRR504314. The original SRA XML reports
+a fixed deposited length of 43 bases and identifies single-end Genome
+Analyzer IIx. The selected B1 stock was sequenced in separate lanes. The
+paper combines the two read sets during analysis. Original instrument
+cycles and index acquisition remain open. No reads were sampled.
 
-[NCBI RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX151595)
+[NCBI experiment record](https://www.ncbi.nlm.nih.gov/sra/SRX151595)

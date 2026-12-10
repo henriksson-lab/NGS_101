@@ -4,23 +4,49 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
+from chemdraw import (MolecularState, Scene, Segment, Workflow, workflow_from_protocol_graph,
+                      workflow_panel)
 from protocol_graph import (AnnotationSlot, Disposition, InputRole, MaterialKind,
                             ProtocolGraph, SourceClaim, SourceDiscrepancy, SourceItem,
                             StepKind, Terminal)
+from protocol_model import role
 
 SOURCE = "Simon et al. 2011, doi:10.1073/pnas.1113536108, Results and Materials and Methods"
+REPLICATE = "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM833475"
+ARCHIVE = "https://www.ncbi.nlm.nih.gov/sra/SRR364999"
+
+
+def selected_chromatin(*, capture_state='unbound', dna_label='Associated genomic DNA interval'):
+    """Render a representative roX2 interaction and the separate DNA carried with it."""
+    scene = Scene()
+    if capture_state == 'unbound':
+        scene.strand('rox2', [role('roX2 RNA')], label='Chromatin-associated RNA')
+    if capture_state in {'hybrid', 'on beads'}:
+        target = Segment('Unassigned roX2 contact interval', 'N' * 12, placeholder=True)
+        capture = Segment('Complementary DNA interval', 'N' * 12, placeholder=True)
+        scene.strand('rox2', [target], label='Selected local roX2 RNA interval')
+        scene.anneal('capture', [capture], to='rox2', pair=(capture.name, target.name),
+                     label='Bead-associated C-oligo' if capture_state == 'on beads' else 'C-oligo')
+    if capture_state == 'cleaved':
+        scene.strand('capture', [role('C-oligo on resin')],
+                     label='Capture stock after cleavage of hybridized RNA')
+    top = Segment('Unassigned internal genomic sequence', 'N' * 18, placeholder=True)
+    bottom = Segment('Complementary genomic strand', 'N' * 18, placeholder=True)
+    scene.strand('genomic_top', [top], label=dna_label)
+    scene.anneal('genomic_bottom', [bottom], to='genomic_top', pair=(bottom.name, top.name))
+    return scene
 
 
 def protocol_graph():
     graph = ProtocolGraph("CHART-seq roX2 capture and RNase H elution",
                           authority=SOURCE)
     extract = graph.input("extract", "Reversibly crosslinked Drosophila chromatin extract",
-                          MaterialKind.MOLECULAR, primary=True)
+                          MaterialKind.MOLECULAR, primary=True, state=selected_chromatin(), source=SOURCE)
     replicate = "GEO GSM833475, roX2 CHART RNase-eluted replicate 1, Treatment protocol"
     probes = graph.input("probes", "Biotinylated DNA C-oligos R2.1b–R2.3b targeting roX2",
                          MaterialKind.OLIGO, source=replicate)
     hybrid = graph.product("hybrid", "roX2–capture DNA hybrids in chromatin extract",
-                           MaterialKind.MOLECULAR)
+                           MaterialKind.MOLECULAR, state=selected_chromatin(capture_state='hybrid'))
     hybridization = graph.input("hybridization", "Overnight incubation at room temperature",
                                 MaterialKind.CONDITION, source=replicate)
     graph.react("hybridize", "Hybridize the C-oligos to roX2 overnight",
@@ -28,6 +54,7 @@ def protocol_graph():
                 ((extract, InputRole.TEMPLATE), (probes, InputRole.STRUCTURAL),
                  (hybridization, InputRole.CONDITION)),
                 (hybrid,), source=replicate)
+    graph.declare_reviewed_scope((extract.id,), SOURCE)
     graph.declare_reviewed_scope((probes.id, hybridization.id, "hybridize"), replicate)
     graph.annotate(SourceDiscrepancy(
         "hybridize", "Preclearing in the RNase H-eluted route",
@@ -43,7 +70,8 @@ def protocol_graph():
     beads = graph.input("streptavidin", "Invitrogen MyOne C1 streptavidin capture beads",
                         MaterialKind.SELECTION, source=SOURCE)
     captured = graph.product("captured", "Bead-associated C-oligo hybrids and chromatin",
-                             MaterialKind.MOLECULAR)
+                             MaterialKind.MOLECULAR,
+                             state=selected_chromatin(capture_state='on beads'))
     unbound = graph.product("wash_fraction", "Separated unbound material and washes",
                             MaterialKind.WASTE)
     graph.react("capture", "Capture biotinylated C-oligos and wash the bound preparation",
@@ -57,7 +85,7 @@ def protocol_graph():
     rinse = graph.input("rnase_h_final_rinse", "Source RNase H rinse and resuspension buffer",
                         MaterialKind.CONDITION, source=SOURCE)
     rinsed = graph.product("rinsed_resin", "Capture resin after the final RNase H buffer rinse",
-                           MaterialKind.MOLECULAR)
+                           MaterialKind.MOLECULAR, state=captured.state)
     rinse_remainder = graph.product("rinse_remainder", "Physically separated final rinse",
                                     MaterialKind.WASTE)
     graph.react("final_rinse", "Rinse the retained resin in RNase H buffer before adding enzyme",
@@ -66,7 +94,9 @@ def protocol_graph():
     graph.discard(rinse_remainder, "The final rinse is separated before resuspension for RNase H.")
     enzyme = graph.input("rnase_h", "RNase H added after resuspension", MaterialKind.CATALYST)
     digested = graph.product("digested", "Resin and soluble mixture after RNA cleavage",
-                             MaterialKind.MOLECULAR)
+                             MaterialKind.MOLECULAR,
+                             state=selected_chromatin(capture_state='cleaved',
+                                                       dna_label='Released genomic DNA interval'))
     graph.react("digest_hybrid_rna", "Cleave hybridized RNA in the resuspended bead preparation",
                 StepKind.DIGESTION,
                 ((rinsed, InputRole.TEMPLATE), (rinse, InputRole.CONDITION),
@@ -77,7 +107,9 @@ def protocol_graph():
                                  "Published CHART Materials and Methods, RNase H elution")
 
     eluate = graph.product("eluate", "Recovered CHART eluate containing associated chromatin DNA",
-                           MaterialKind.MOLECULAR)
+                           MaterialKind.MOLECULAR,
+                           state=selected_chromatin(capture_state='none',
+                                                     dna_label='Genomic DNA retained in the eluate'))
     resin = graph.product("remaining_resin", "Resin with retained C-oligos and other bound material",
                           MaterialKind.WASTE)
     separation = graph.input("separate_resin", "Resin and eluate separation",
@@ -90,7 +122,7 @@ def protocol_graph():
     edta = graph.input("edta_stop", "EDTA for the RNase H stop", MaterialKind.CONDITION,
                        source=SOURCE)
     stopped = graph.product("stopped_eluate", "Recovered eluate after the RNase H stop",
-                            MaterialKind.MOLECULAR)
+                            MaterialKind.MOLECULAR, state=eluate.state)
     graph.react("stop_rnase_h", "Stop the RNase H reaction with EDTA after separating the beads",
                 StepKind.QUENCHING, ((eluate, InputRole.TEMPLATE), (edta, InputRole.CONDITION)),
                 (stopped,), source=SOURCE)
@@ -100,14 +132,14 @@ def protocol_graph():
     xlr = graph.input("reference_xlr", "Reference nucleic acid cross-link reversal buffer with proteinase K",
                       MaterialKind.CONDITION, source=reference, inferred=True)
     released = graph.product("reference_decrosslinked", "Nucleic acids after reference cross-link reversal",
-                             MaterialKind.MOLECULAR, inferred=True)
+                             MaterialKind.MOLECULAR, inferred=True, state=eluate.state)
     graph.react("reference_reverse_crosslinks", "INFERRED — heat the eluate in nucleic acid reversal buffer",
                 StepKind.THERMAL_TREATMENT,
                 ((stopped, InputRole.TEMPLATE), (xlr, InputRole.CONDITION)), (released,), source=reference)
     extraction = graph.input("reference_extraction", "Reference phenol–chloroform–isoamyl alcohol partition",
                              MaterialKind.CONDITION, source=reference, inferred=True)
     recovered = graph.product("reference_aqueous", "Reference aqueous phase containing CHART nucleic acids",
-                              MaterialKind.MOLECULAR, inferred=True)
+                              MaterialKind.MOLECULAR, inferred=True, state=released.state)
     organic = graph.product("reference_organic", "Organic phase and interphase", MaterialKind.WASTE)
     graph.react("reference_partition", "INFERRED — retain the aqueous nucleic acid phase",
                 StepKind.EXTRACTION,
@@ -120,7 +152,9 @@ def protocol_graph():
     shear = graph.input("reference_library_shear", "Further shearing of isolated CHART DNA",
                         MaterialKind.CONDITION, source=sequencing_reference, inferred=True)
     sheared = graph.product("reference_library_input", "Further-sheared CHART DNA for library preparation",
-                            MaterialKind.MOLECULAR, inferred=True)
+                            MaterialKind.MOLECULAR, inferred=True,
+                            state=selected_chromatin(capture_state='none',
+                                                      dna_label='Local interval of a sheared DNA fragment'))
     graph.react("reference_shear_dna", "INFERRED — shear the isolated CHART DNA before library construction",
                 StepKind.FRAGMENTATION, ((recovered, InputRole.TEMPLATE), (shear, InputRole.CONDITION)),
                 (sheared,), source=sequencing_reference,
@@ -149,27 +183,52 @@ PAGE_FILE = "chart-seq.html"
 
 
 def render_page():
-    from chemdraw import workflow_from_protocol_graph, workflow_panel
-    from page import head, info
+    from page import head
     from protocol_views import render_annotations
+    from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
+    start = graph.materials['extract']
+    retained = Workflow(MolecularState(start.label, tuple(start.state.rows())), track_graph=False)
+    for key, action, caption in (
+        ('hybrid', 'Hybridize the C-oligo to roX2',
+         'The capture oligo pairs with roX2 RNA. Associated genomic DNA is a separate molecule. '
+         'The local windows illustrate pairing. Their lengths, replicate-specific oligo sequence '
+         'and native boundaries remain open.'),
+        ('captured', 'Retain the hybrid on streptavidin beads',
+         'The affinity-tagged C-oligo keeps the hybrid and associated chromatin in the bead fraction.'),
+        ('eluate', 'Release and recover the associated chromatin',
+         'RNase H cuts the RNA in the RNA–DNA hybrid. The released fraction carries genomic DNA away '
+         'from resin bearing C-oligos.'),
+        ('reference_library_input', 'Recover and shear the genomic DNA',
+         'Cross-link reversal and DNA recovery are inferred for this replicate from later '
+         'procedural references. The native sequencing adapter assembly remains open.'),
+    ):
+        state = graph.materials[key].state
+        retained.react(action, state.rows(), name=action, note=caption)
+
     return "\n".join((
         head("CHART-seq"), '<main class="wrap"><h1>CHART-seq</h1>',
-        info("Private preview of the RNase H-eluted roX2 sample, GSM833475. The "
-             "conditional recovery and DNA shearing use the later procedural and author references. The "
-             "original capture oligo orders and sequencing library assembly remain open."),
-        '<h2>Sequencing readout</h2>',
-        info('The mates read opposite ends of enriched Drosophila genomic fragments. '
-             'The analysis uses uniquely mapped reads to compare enrichment with input. The '
-             '<a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM833475">replicate 1 deposit</a> '
-             'identifies a modified Illumina PE ChIP-seq preparation on a Genome Analyzer IIx. '
-             'The <a href="https://www.ncbi.nlm.nih.gov/sra/SRR364999">paired archive run SRR364999</a> '
-             'reports a mean of 80 bases per spot. The individual mate lengths, adapter orders '
-             'and occupied sites remain unassigned.'),
+        '<p>The RNase H-eluted roX2 preparation recovers genomic DNA from chromatin associated '
+        'with roX2 RNA in Drosophila.</p><p><a href="01_chem.html">Research notes</a></p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        read_spec_table((
+            read_spec('Read 1', 40, 'One end of an enriched genomic DNA fragment', 'include'),
+            read_spec('Read 2', 40, 'Opposite end of the same fragment', 'include'),
+        ), 'Fixed stored lengths in replicate 1, SRR364999, on Genome Analyzer IIx.'),
+        '<p>Uniquely mapped genomic reads identify enrichment relative to input. The '
+        f'<a href="{REPLICATE}">replicate record</a> names a modified Illumina paired-end ChIP-seq library. '
+        'Adapter orders, occupied primer sites and index acquisition remain open.</p>',
+        '<p>The published RNase H method omits the preclear listed in the common opening of '
+        'the GEO treatment description. The route below follows the published exception.</p>',
         '<h2>From captured chromatin to recovered DNA</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, "reference_library_input")),
+        workflow_panel(retained),
+        '<details><summary>Capture, RNase H release and inferred DNA recovery</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, "reference_library_input")), '</details>',
+        '<details><summary>Source scope and matched archive</summary>',
+        f'<p><a href="{ARCHIVE}">SRR364999</a> stores the two fixed 40-base mates.</p>',
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        '</details>',
         '</main>',
     ))
 

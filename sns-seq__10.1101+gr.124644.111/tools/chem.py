@@ -4,11 +4,15 @@ from pathlib import Path
 import sys
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
-from chemdraw import Scene, Segment, Construct, feature, revcomp, oligo, panel, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Scene, Segment, Construct, revcomp, workflow_from_protocol_graph, workflow_panel
+from adapter_ligation import AdapterLigationGeometry
+from endprep import blunt_duplex_scene, dA_tail_only, dA_tailed_scene
+from illumina import PE_PCR_PRIMER_2, PE_READ2_PRIMER, STEM, TRUSEQ_P5_FULL, TRUSEQ_READ1
 from protocol_model import role, molecule
 from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceItem, SequencingPlan
-from pcr import PCRGeometry
+from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from page import head, info
+import seqprimers as sp
 
 def mixture(*species):
     sc = Scene()
@@ -28,15 +32,25 @@ def render_page():
     import html
     g = protocol_graph()
     parts = [head(TITLE), '<main class="wrap"><h1>' + html.escape(TITLE) + '</h1>',
-             '<p><a href="' + NOTES + '">Research notes</a></p>', info(SOURCE),
+             '<p><a href="' + NOTES + '">Research notes</a></p>',
+             '<p>Copy the recovered K562 nascent DNA as duplexes for sequencing and compare '
+             'their mapped coverage with an independent genomic DNA library.</p>',
              '<h2>Sequencing readout</h2>',
-             '<p>Both mates sequence copied nascent-strand DNA in the original K562 sample. '
-             'Aligned nascent-strand coverage is compared with independently sequenced sheared genomic DNA.</p>',
              info(READOUT),
-             info('Private incomplete model. ' + CAVEAT),
+             sp.diagram(g.materials['library'].chemical_state, PE_SEQUENCING_PRIMERS,
+                        'INFERRED — legacy paired-end kit reference on copied nascent DNA'),
              '<h2>From the recovered nascent DNA aliquot to the sequencing library</h2>',
+             '<p>' + CAVEAT + '</p>',
              workflow_panel(workflow_from_protocol_graph(
-                 g, 'library', stop_steps=frozenset({'qc_split'})))]
+                 g, 'pe_amplified', stop_steps=frozenset({'qc_split'}),
+                 omit_unchanged=frozenset({'copy_cleanup_step', 'allocate_ga_input', 'pe_size_step'})))]
+    parts.extend(('<details><summary>Mate assignments and archive limits</summary>',
+                  sp.read_spec_table((
+                      sp.read_spec('Read 1', None, 'One end of copied nascent DNA', 'include'),
+                      sp.read_spec('Read 2', None, 'Opposite end of the same fragment', 'include'),
+                  ), 'The reference primer contacts are inferred. Archived spot totals '
+                     'leave the individual read lengths and instrument cycles open.'),
+                  '</details>'))
     for label, terminal in PREVIEWS:
         parts.extend(['<details><summary>' + html.escape(label) + '</summary>',
                       workflow_panel(workflow_from_protocol_graph(g, terminal)), '</details>'])
@@ -54,18 +68,22 @@ def op(g,key,label,kind,x,out_state,reagent_label,reagent_kind=K.CONDITION,reage
     return product
 
 
-def pending(g,label):
-    g.add_source_item(SourceItem('unreviewed_assembly',label,'Named source operations are represented; historical end/kit/primer assembly and complete original-version applicability unreviewed.'))
-
-
 PAGE_FILE='sns-seq.html'
 TITLE='SNS-seq'
 NOTES='01_sns-seq.html'
-SOURCE='Published original PMC3205567 Resultsinitialoverview/Methods Nascentstrandabundanceassay source1368–1380; DOI10.1101/gr.124644.111.'
+SOURCE = ('Published PMC3205567, Methods “Nascent strand abundance assay”, lines 1368–1380, '
+          'DOI 10.1101/gr.124644.111.')
+PE_GUIDE = 'Illumina 2009 DNA Sequencing Product Guide, Paired-End Sequencing, pp. 62–65'
+PE_ORDERS = 'Illumina Adapter Sequences #1000000002694 v22, obsolete Paired End DNA oligos, p. 100'
+PE_DONOR = 'GATCGGAAGAGCGGTTCAGCAGGAATGCCGAG'
+PE_SEQUENCING_PRIMERS = (
+    sp.SeqPrimer('Read 1', 'PE Read 1', TRUSEQ_READ1, source=PE_ORDERS),
+    sp.SeqPrimer('Read 2', 'PE Read 2', PE_READ2_PRIMER, source=PE_ORDERS),
+)
 CAVEAT = (
-    'Selected 2011 host nascent-strand workflow. The cited Wang preparation supports '
-    'an inferred denaturation before the original 400–600 bp size selection. Exact '
-    'initial extraction and historical GAII library assembly remain open.'
+    'Klenow copies the recovered nascent DNA. From end repair onward, the route is inferred '
+    'from the period Illumina kit family named by the sample deposit. The study kit edition, '
+    'native joined ends and occupied primer sites remain open.'
 )
 READOUT = (
     'The <a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM716435">'
@@ -73,10 +91,10 @@ READOUT = (
     'a Genome Analyzer IIx. Its four runs average 70 archived bases per paired spot. The '
     '<a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM716436">'
     'matched K562 genomic control</a> has a single-end archive layout. Individual nascent '
-    'mate lengths, physical cycles, kit edition and occupied primer sites remain open.'
+    'mate lengths and instrument cycles remain open. Read 1 and Read 2 enter '
+    'opposite ends of a copied nascent DNA fragment.'
 )
 PREVIEWS=(('Complete original nascent-DNA preparation','library'),)
-from dataclasses import dataclass
 @dataclass(frozen=True)
 class NascentChain:
     rna:str
@@ -101,6 +119,108 @@ def copied_nascent_scene():
                  label="representative copied DNA span")
     scene.strand("companions", [role("Other source chains and reaction remnants", inferred=True)])
     return scene
+
+
+def paired_end_adapter():
+    recipient = (
+        Segment('Read 1 arm', TRUSEQ_READ1[:-len(STEM)-1], inferred=True),
+        Segment('Recipient stem', TRUSEQ_READ1[-len(STEM)-1:-1], inferred=True),
+        Segment('Adapter dT', TRUSEQ_READ1[-1], inferred=True),
+    )
+    donor = (
+        Segment('Donor stem', PE_DONOR[:len(STEM)], inferred=True),
+        Segment('Donor arm', PE_DONOR[len(STEM):], inferred=True),
+    )
+    scene = Scene()
+    scene.strand('recipient', recipient)
+    scene.anneal('donor', donor, to='recipient', pair=('Donor stem', 'Recipient stem'),
+                 unpaired=('Donor arm',), mod5='p')
+    scene.ligation_end('recipient', 'Adapter dT', kind='cohesive', polarity='3-prime')
+    return scene
+
+
+def adapted_duplex(tailed, adapter):
+    recipient = adapter.strands['recipient'].segs
+    donor = adapter.strands['donor'].segs
+    scene = Scene()
+    top = [*recipient, *tailed.strands['top'].segs, *donor]
+    bottom = [*recipient, *tailed.strands['bottom'].segs, *donor]
+    scene.strand('top', top, label='INFERRED — one two-ended adapter ligation product')
+    scene.anneal('bottom', bottom, to='top', pair=(bottom[3].name, top[3].name),
+                 unpaired=('Read 1 arm', 'Donor arm'), label='Opposite ligated strand')
+    for strand, parts in (('top', top), ('bottom', bottom)):
+        scene.junction(strand, 'Adapter dT', parts[3].name, 'Adapter to insert')
+        scene.junction(strand, parts[-3].name, 'Donor stem', 'Insert to adapter')
+    return scene
+
+
+def inferred_kit_workflow(g, used):
+    """Conditional library route for the named kit family."""
+    payload = Construct([used.state.strands['nascent'].segs[1]], name='Retained nascent DNA')
+    phosphates = (True, True)
+    material_source = 'GEO GSM716435 names the Illumina Paired-End DNA Sample Prep Kit'
+    source = f'{material_source}. {PE_GUIDE}. Historical sequence reference: {PE_ORDERS}.'
+
+    repair = g.input('pe_repair', 'Legacy kit end-polishing polymerase class', K.CATALYST, source=source)
+    kinase = g.input('pe_kinase', 'Legacy kit T4 polynucleotide kinase', K.CATALYST, source=source)
+    polished = g.product('pe_blunt', 'Reference blunt-ended nascent DNA', K.MOLECULAR,
+                         state=blunt_duplex_scene(payload, five_prime_phosphates=phosphates),
+                         inferred=True)
+    g.react('pe_end_repair', 'INFERRED — polish the copied DNA ends', S.END_REPAIR,
+            ((used, R.TEMPLATE), (repair, R.CATALYST), (kinase, R.CATALYST)), (polished,), source=source)
+    tail = g.input('pe_tail', 'Legacy kit tailing polymerase', K.CATALYST, source=source)
+    datp = g.input('pe_datp', 'Legacy kit dATP', K.MOLECULAR, source=source)
+    tailed = g.product('pe_da', 'Reference nascent DNA duplex with opposed 3′ dA ends',
+                       K.MOLECULAR, state=dA_tailed_scene(dA_tail_only(
+                           payload, top_five_prime_phosphate=True,
+                           bottom_five_prime_phosphate=True, inferred=True)), inferred=True)
+    g.react('pe_da_tail', 'INFERRED — leave one 3′ dA at each end', S.TAILING,
+            ((polished, R.TEMPLATE), (tail, R.CATALYST), (datp, R.NUCLEOTIDES)),
+            (tailed,), source=source)
+
+    adapter = g.input('pe_adapter', 'Legacy phosphorylated PE Y adapter', K.ADAPTER,
+                      state=paired_end_adapter(), source=source)
+    ligase = g.input('pe_ligase', 'Legacy kit DNA ligase', K.CATALYST, source=source)
+    ligated = g.product('pe_ligated', 'Reference adapter-bearing nascent strand duplex',
+                       K.MOLECULAR, state=adapted_duplex(tailed.state, adapter.state), inferred=True)
+    g.react('pe_ligation', 'INFERRED — join the historical PE adapter to both ends', S.LIGATION,
+            ((tailed, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST)),
+            (ligated,), source=source, geometry=AdapterLigationGeometry.known(
+                'cohesive', tailed.state, adapter.state,
+                statement='The reference adapter has an exposed 3′ dT that pairs to the '
+                          'insert’s 3′ dA. The actual study stock and native seals are open.'))
+    retained = cleanup(g, 'pe_size', 'Select adapter-bearing DNA in the kit reference',
+                       ligated, ligated.state)
+
+    first = g.input('pe_r1_pcr', 'Legacy PE PCR primer 1.0', K.OLIGO,
+                    state=Construct([Segment('PE PCR 1.0', TRUSEQ_P5_FULL, inferred=True)]),
+                    source=source)
+    second = g.input('pe_r2_pcr', 'Legacy PE PCR primer 2.0', K.OLIGO,
+                     state=Construct([Segment('PE PCR 2.0', PE_PCR_PRIMER_2, inferred=True)]),
+                     source=source)
+    pcr = g.input('pe_polymerase', 'Legacy kit PCR polymerase', K.CATALYST, source=source)
+    statement = ('In this reference PE2.0 pairs through its terminal 33 bases to the donor '
+                 'arm and dA. Its four upstream sequencing-primer bases are carried in as '
+                 'a tail. The PE1.0 site is on a first copy.')
+    template = Construct(retained.state.strands['top'].segs)
+    founder_footprint = len(PE_DONOR) + 1
+    daughter = PrimerExtension(template, second.state, founder_footprint, statement).product()
+    library = PrimerExtension(daughter, first.state, len(TRUSEQ_READ1),
+                              'PE1.0 pairs to the copied distal adapter in the kit reference.'
+                              ).product('Reference paired-end nascent DNA library')
+    amplified = g.product('pe_amplified', 'Reference library after adapter PCR', K.MOLECULAR,
+                          state=Scene.duplex(list(library), label='INFERRED — reference library duplex'),
+                          chemical_state=library, inferred=True)
+    contact = PCRStrandContact('top', second.id, second.state, founder_footprint)
+    g.react('pe_pcr', 'INFERRED — copy both sequencing sites into the library', S.PCR,
+            ((retained, R.TEMPLATE), (first, R.STRUCTURAL), (second, R.STRUCTURAL), (pcr, R.CATALYST)),
+            (amplified,), source=source, geometry=StrandPCRGeometry(retained.state, (contact,), statement))
+    g.declare_reviewed_scope((
+        repair.id, kinase.id, 'pe_end_repair', tail.id, datp.id, 'pe_da_tail',
+        adapter.id, ligase.id, 'pe_ligation',
+        'pe_size_condition', 'pe_size_step', first.id, second.id, pcr.id, 'pe_pcr',
+    ), source)
+    return amplified
 
 
 def protocol_graph():
@@ -155,7 +275,7 @@ def protocol_graph():
                 state=copied_nascent_scene())
     g.react('copy','INFERRED — Klenow extends random primers on the nascent DNA',
             S.EXTENSION,((rest,R.TEMPLATE),(enzyme,R.CATALYST),(primers,R.STRUCTURAL),
-                         (nts,R.STRUCTURAL)),(x,))
+                         (nts,R.NUCLEOTIDES)),(x,))
     x=cleanup(g,'copy_cleanup','Source ethanolprecipitation/resuspend30µlsterilewater',x,x.state)
     used=g.product('ga_input','1 µg of double-stranded nascent DNA for sequencing preparation',
                    K.MOLECULAR,state=x.state)
@@ -163,27 +283,25 @@ def protocol_graph():
     g.react('allocate_ga_input','Allocate the reported 1 µg of double-stranded nascent DNA',
             S.SPLIT,((x,R.TEMPLATE),),(used,balance),changes_molecule=False)
     g.mark_terminal(Terminal(balance.id,Disposition.UNRESOLVED,'Amount and fate of any balance unresolved.'))
-    sample_source = 'GEO GSM716435, Extraction protocol for original K562 nascent DNA'
-    kit=g.input('ga_library','Illumina Paired-End DNA Sample Prep Kit for K562 nascent DNA',
-                K.CONDITION, source=sample_source)
-    prepared = g.product('ga_prepared_library', 'Sequencing preparation from the allocated duplex DNA',
-                         K.MOLECULAR)
-    g.react('library_prep', 'Prepare the selected duplex DNA for GA II sequencing',
-            S.MAGIC, ((used,R.TEMPLATE),(kit,R.CONDITION)), (prepared,),
-            reason='The deposited sample names the kit family. Historical edition, assembly '
-                   'and final adapter architecture remain unresolved.')
-    g.declare_reviewed_scope((kit.id,), sample_source)
+    prepared = inferred_kit_workflow(g, used)
     lib = g.product('library', 'Nascent-strand library submitted to the Solexa Genome Analyzer II',
-                    K.LIBRARY)
+                    K.LIBRARY, state=prepared.state, chemical_state=prepared.chemical_state,
+                    inferred=True)
     instrument_source = 'Published Genome Research Methods, Nascent strand abundance assay'
     ga = g.input('genome_analyzer', 'Illumina Solexa Genome Analyzer II', K.CONDITION,
                  source=instrument_source)
     g.react('submit_library', 'Submit the prepared nascent-strand library for acquisition',
             S.GENERIC, ((prepared, R.TEMPLATE), (ga, R.CONDITION)), (lib,),
             changes_molecule=False, source=instrument_source)
-    g.declare_reviewed_scope(('copy_stock', 'copy_inventory', 'copy', 'copy_cleanup_condition',
-                              'copy_cleanup_step', 'allocate_ga_input', ga.id, 'submit_library'),
-                             instrument_source)
+    g.declare_reviewed_scope((
+        'cells', 'gradient_condition', 'gradient_step', 'dialysis_condition', 'dialysis_step',
+        'gradient_precipitation_condition', 'gradient_precipitation_step', 'plasmid', 'aliquot',
+        'carrier_addition', 'organic_condition', 'organic_step', 'lambda_digest_stock',
+        'lambda_digest', 'heat_stock', 'heat', 'post_digest_condition', 'post_digest_step',
+        'qc_split', 'copy_stock', 'copy_inventory', 'copy', 'copy_cleanup_condition',
+        'copy_cleanup_step', 'allocate_ga_input', ga.id, 'submit_library', lib.id,
+    ), instrument_source)
+    g.declare_reviewed_scope(('denature_conditions', 'denature'), wang)
     g.sequence(lib, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
         read_uses={'Read 1': 'Map K562 nascent DNA with its mate to hg19',
@@ -198,12 +316,14 @@ def protocol_graph():
         'linked_isolation', 'Exact isolation adaptations and original DNA Prime/GAII documents',
         'Nascent strand abundance assay, lines 1368–1380, puts known-origin Table 2 primers in '
         'the analytical aliquot and Klenow/DNA Prime copying in the remaining library input. '
-        'The GA II platform declaration leaves the historical native adapter order unresolved. '
+        'The inferred paired-end family leaves historical study stock and junction occupancy open. '
         'Wang describes denaturation and delegates further extraction chemistry.'))
     return g
 
 def selftest():
     from checks import Check
+    from storage import sources_root
+
     c=Check();g=protocol_graph();chain=NascentChain('ACGU','GATTACA')
     c('Analytical validation fraction is typed QC',g.materials['qc'].kind,K.QC)
     c('Copy catalyst derives from actual aggregate supplies',g.steps['copy_inventory'].inputs[0].material,'copy_stock')
@@ -219,6 +339,29 @@ def selftest():
     c('Nucleasedebris not discarded atdigestion',g.steps['lambda_digest'].outputs,('lambda_digest_product',))
     c('Physicalpostdigestworkup follows sourceheat',g.steps['post_digest_step'].inputs[0].material,'heat_product')
     c('Preparativecopy consumes remainingDNA, notvalidationPCR product',g.steps['copy'].inputs[0].material,'copy_input')
+    c('Library PCR has a checked local founder contact', g.steps['pe_pcr'].geometry.availability,
+      'strand_contacts')
+    c('Both final sequencing primers enter the unknown copied nascent DNA',
+      tuple(sp.locate(g.materials['library'].chemical_state, primer).strand
+            for primer in PE_SEQUENCING_PRIMERS), ('bottom', 'top'))
+    c('Submission preserves the inferred library chemistry',
+      g.materials['library'].state is g.materials['pe_amplified'].state, True)
+    original = (sources_root() / HERE.parent.name /
+                'illumina_1000000002694_22_ilmn-adapter-sequences.pdf.txt')
+    if original.is_file():
+        section = original.read_text().split('Oligonucleotide Sequences for Paired End (PE) DNA')[-1]
+        section = section.split('Oligonucleotide Sequences for the Multiplexing Sample')[0]
+        adapter = g.materials['pe_adapter'].state
+        donor = adapter.strands['donor']
+        recipient = adapter.strands['recipient']
+        donor_order = 'P-' + Construct(donor.segs).top()
+        c('Reference donor phosphorylation and all legacy orders match vendor text',
+          donor.mod5 == 'p' and all(order in section for order in (
+              donor_order, Construct(recipient.segs).top(), g.materials['pe_r1_pcr'].state.top(),
+              g.materials['pe_r2_pcr'].state.top(), *(primer.seq for primer in PE_SEQUENCING_PRIMERS),
+          )), True)
+    else:
+        c.skip('Reference PE oligo transcription', 'cached vendor original unavailable')
     c('Libraryremains sourcegeometrylimited',bool(g.publication_problems()))
     c('Privatepreview has nofinishedmarker','data-protocol-complete=' not in render_page())
     c.report()

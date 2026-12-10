@@ -4,9 +4,9 @@ from pathlib import Path
 import sys
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
-from chemdraw import Scene, Segment, Construct, feature, revcomp, oligo, panel, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Scene, Segment, Construct, MolecularState, Workflow, feature, revcomp, oligo, panel, workflow_from_protocol_graph, workflow_panel
 from protocol_model import role, molecule
-from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SequencingPlan, SourceItem
+from protocol_graph import DepositedReadLayout, ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SequencingPlan, SourceItem
 from adapter_ligation import AdapterLigationGeometry
 from restriction import ECORI
 from page import head, info
@@ -29,25 +29,40 @@ def render_page():
     import seqprimers as sp
 
     graph = protocol_graph()
+    start = graph.materials['replication_intermediates'].state
+    route = Workflow(MolecularState('Replication-intermediate DNA from human GM06990 cells',
+                                     tuple(start.rows())), track_graph=False)
+    for key, title, caption in (
+        ('ecori_fragments', 'EcoRI bounds the genomic fragments',
+         'Fragments spanning a replication bubble are present alongside other digest products.'),
+        ('trapped', 'Agarose trapping enriches the bubble-bearing fragments',
+         'This retained fraction supplies the library. Replicon mapping samples it separately.'),
+        ('joined_origin_dna', 'INFERRED — the trapped fragments enter the cloned library',
+         'The cited pGem7 preparation supplies a local EcoRI insert–vector junction.'),
+        ('pooled', 'The origin library pools DNA from the recovered clones',
+         'Propagated genomic inserts carry the origin-associated sequence into the pooled B1 DNA.'),
+        ('b1_lane_library', 'Two technical acquisitions sequence the B1 preparation',
+         'The genomic reads derive from the same origin library. The adapter attachment and first copying remain open.'),
+    ):
+        route.react(title, graph.materials[key].state.rows(), name=title, note=caption)
     return '\n'.join((
         head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
         f'<p><a href="{NOTES}">Research notes</a></p>', info(SOURCE),
         info('Private preview of the genomic B1 library. ' + CAVEAT),
         '<h2>Sequencing readout</h2>',
-        '<h3>First B1 technical acquisition</h3>',
-        sp.read_spec_table((sp.read_spec('Read 1', None, 'Cloned genomic-origin DNA', 'include'),),
-                           graph.sequencing['b1_lane_library'].limitation),
-        '<h3>Second B1 technical acquisition</h3>',
-        sp.read_spec_table((sp.read_spec('Read 1', None, 'Cloned genomic-origin DNA', 'include'),),
-                           graph.sequencing['b1_other_lane'].limitation),
-        info('Map the B1 reads to hg18 with BWA and combine the two lanes during analysis.'),
-        '<h2>Recover origin fragments for the genomic library</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'trapped', stop_steps={'isolate_ri'})),
+        sp.read_spec_table((sp.read_spec('Read 1', 'Unassigned',
+                                       'Cloned genomic DNA used to estimate coverage across EcoRI fragments.',
+                                       'include'),), B1_READOUT),
+        '<h2>From the recovered replication intermediates to the B1 library</h2>',
+        workflow_panel(route),
         '<details><summary>Full selected B1 preparation and library handoff</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'b1_lane_library')), '</details>',
+        '<details><summary>Technical lane records and processing</summary>',
+        info(graph.sequencing['b1_lane_library'].limitation),
+        info(graph.sequencing['b1_other_lane'].limitation),
         f'<p><a href="{ACQUISITION_SOURCE}">First B1 acquisition in GEO</a> · '
         '<a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM949927">'
-        'Second B1 technical acquisition in GEO</a></p>',
+        'Second B1 technical acquisition in GEO</a></p></details>',
         '</main>',
     ))
 
@@ -82,6 +97,11 @@ NOTES='01_bubble-seq.html'
 SOURCE='<a href="https://doi.org/10.1101/gr.155218.113">Defining article</a>; Published PMC3814878 Introduction41–45, Results49 and Methods221–233; EuropePMC archive member inventory'
 CLONING_SOURCE = 'Mesner et al. 2011, Methods, Bubble trapping and origin library preparation, p. 388'
 ACQUISITION_SOURCE = 'https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM949926'
+B1_READOUT = ('The paper describes Genome Analyzer II sequencing. The two B1 records identify '
+              'single-end Genome Analyzer IIx and store '
+              'fixed 63-base reads for SRR504313 and fixed 43-base reads for SRR504314. Reads are mapped '
+              'to hg18 and the lanes are combined during analysis. Native primer placement, acquisition '
+              'cycles and index reads remain open.')
 CAVEAT = ('Selected genomic replication-bubble route. INFERRED — the EcoRI cloning junction '
           'is a local reference from the cited pGem7 preparation. Study-specific cloning details '
           'and genomic sequencing-library chemistry remain open.')
@@ -106,12 +126,15 @@ class BubblePopulation:
                 sc.strand('native cut-end reference', (end, role('genomic fragment')),
                           label='INFERRED — local EcoRI cut-end reference')
                 sc.overhang('native cut-end reference', end.name, polarity='5-prime', owner='substrate')
-        elif self.stage == 'cloned':
+        elif self.stage in {'cloned', 'pooled'}:
             sc = Scene.duplex([
                 Segment('pGem7-reference flank', 'N', placeholder=True),
                 Segment('Rejoined EcoRI site', ECORI.site, inferred=True),
                 Segment('Captured genomic insert', 'N', placeholder=True),
             ], on='Rejoined EcoRI site', label='Inferred local EcoRI cloning junction')
+            if self.stage == 'pooled':
+                sc.strand('other origin clones', [role('independent pooled clone DNA')],
+                          label='Other contributions to the genomic origin library')
         else:
             sc.strand('clones',[role('pooled cloned origin-associated restriction-fragment DNA; host/vector propagation and exact cloned topology unassembled')],label='cloned genomic origin-associated DNA')
             sc.strand('other',[role('possible vector/host/background molecules; exact removal/partition unassigned')],label='other physical DNA')
@@ -227,19 +250,21 @@ def protocol_graph():
     g.sequence(loaded, SequencingPlan(
         acquired_roles=('Read 1',),
         read_uses={'Read 1': 'Map cloned origin DNA to hg18 with BWA.'},
-        limitation='GSM949926 identifies single-end Genome Analyzer IIx run SRR504313, '
-                   'with a reported mean length of 63 deposited bases. GEO lists CASAVA 1.7 '
+        deposited_reads=(DepositedReadLayout('SRR504313', (('Read 1', 63),),
+                                             'https://www.ncbi.nlm.nih.gov/sra/SRR504313'),),
+        limitation='GSM949926 identifies single-end Genome Analyzer IIx run SRR504313. GEO lists CASAVA 1.7 '
                    'base calling for the library. Native adapter '
                    'and primer positions, exact instrument cycles and index acquisition remain open.'))
 
     g.sequence(second_lane, SequencingPlan(
         acquired_roles=('Read 1',),
         read_uses={'Read 1': 'Map cloned origin DNA to hg18 with BWA.'},
+        deposited_reads=(DepositedReadLayout('SRR504314', (('Read 1', 43),),
+                                             'https://www.ncbi.nlm.nih.gov/sra/SRX151595'),),
         limitation='The technical BubbleSeq2 record GSM949927 links SRX151595 and reports '
-                   'single-end Genome Analyzer IIx run SRR504314 with a reported mean length '
-                   'of 43 deposited bases. B1A and B1B are combined during '
-                   'analysis after separate lane acquisitions. The exact deposited length distribution, '
-                   'instrument cycles, index acquisition and primer geometry remain open. '
+                   'single-end Genome Analyzer IIx run SRR504314. B1A and B1B are combined during '
+                   'analysis after separate lane acquisitions. Instrument cycles, '
+                   'index acquisition and primer geometry remain open. '
                    'The B2 sample came from a separate origin-trapping experiment.'))
     g.declare_reviewed_scope((lane.id, 'allocate_b1_lane', loaded.id, second_lane.id), lane_source)
 
