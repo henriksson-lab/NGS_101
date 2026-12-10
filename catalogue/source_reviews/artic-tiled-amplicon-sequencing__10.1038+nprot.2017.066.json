@@ -163,6 +163,20 @@
       ],
       "scope": "Locator correction and second reading of the published article only; no accepted missing-information claim.",
       "verification": "audit_protocol_sources --check passes"
+    },
+    {
+      "round": "16300",
+      "reviewer": "checkpoint_16300_dna",
+      "date": "2026-12-10",
+      "documents": 1,
+      "scope": "Bibliographic identity and genomic-surveillance readout. Checked existing publication disposition statically.",
+      "locations": "Quick et al., Nature Protocols 12:1261–1276 (2017), DOI 10.1038/nprot.2017.066, official PubMed PMID 28538739 bibliographic metadata and abstract.",
+      "findings": "Verified that the defining article concerns generating consensus genomes for surveillance and names separate MinION and Illumina contexts. The article establishes the original publication identity. Individual later ARTIC releases require their own provenance.",
+      "deferred": [
+        "Prior source-review access holds remain open. No individual archived sample or acquisition role was assigned. Methods-level chemistry and operational scope were outside this review."
+      ],
+      "verification": "Source review schema, catalogue documented status and the existing assembled directory checked statically. No protocol execution, page rebuild or archive reads.",
+      "oligo_scraper": "Bibliographic metadata and abstract scope only. No procedural source text or oligo analysis used."
     }
   ]
 }

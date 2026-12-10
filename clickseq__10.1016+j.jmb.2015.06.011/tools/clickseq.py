@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 HERE=Path(__file__).resolve().parent
 sys.path[:0]=[str(HERE),str(HERE.parents[1]/'lib')]
-from chemdraw import Scene,Segment,workflow_from_protocol_graph,workflow_panel
+from chemdraw import Scene,Segment
 from protocol_model import role
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan
 from pcr import PCRGeometry
@@ -12,7 +12,8 @@ from page import head,info
 
 PAGE_FILE='clickseq.html'
 SOURCE='Routh et al.2015 DOI10.1016/j.jmb.2015.06.011;associated author manuscript PMC4523409 main30–34/38–58 andFig1–2. ActualNIHMS705616-supplement.docx/TableS1 is gated;finalVOR applicability unverified.'
-LIMIT='Private incomplete source model. Stochastic azido termination shortens newly copied cDNA,not the original RNA. Successful click joining makes a nonphosphodiester triazole template;PCR copying does not copy that chemical bond onto every daughter. Positions,yields,full modified oligos,enzymes/conditions and source-specific library/read geometry remain unassembled. INFERRED — PCR nucleotide supply is a functional requirement, not a disclosed recipe or dose. The selected source100ngFHV RNA library is distinct from the independentCrPV library and targetedPrimer5 validation;hostmRNA mapping comes from the FHV dataset.'
+HOST_REFERENCE_RUN = "SRR25803796"
+HOST_REFERENCE_URL = "https://www.ncbi.nlm.nih.gov/sra/" + HOST_REFERENCE_RUN
 
 
 def validate_sequence(sequence):
@@ -113,12 +114,34 @@ def protocol_graph():
     # Curator-written main-supported inventory, not accumulated by helper calls.
     g.declare_reviewed_scope(('rna','rt_primer','az_ntps','reverse_transcriptase','rt','rt_cleanup_reagent','rt_cleanup','click_adapter','copper','ascorbate','click_join','pcr_f','pcr_r','pcr_polymerase','pcr','bead_size_reagent','bead_size','gel_size_reagent','gel_size','library_handoff'),SOURCE+' Main30–40 operational scope only; exact supplement recipe/end/library scope remains unreviewed.')
     g.declare_reviewed_scope(('pcr_nucleotides',),SOURCE+' Main34 reports PCR; nucleotide requirement is explicitly inferred, not a published formulation.')
+    g.declare_reviewed_scope(("library",), "Associated manuscript PMC4523409, sequencing readout and Figure 1.")
     g.add_source_item(SourceItem('supplement','Actual chemistry supplement/TableS1','Main JATS points NIHMS705616-supplement.docx;standard declared retrieval hit PMCgate. Wholeoligos,preciseenzymes/ratios/rungeometry and finalVORapplicability unreviewed;no absence claim.'))
     return g
 
 
 def render_page():
-    return head('ClickSeq — source-limited model')+'<main class="wrap"><h1>ClickSeq</h1><p><a href="01_clickseq.html">Research notes</a></p>'+info(LIMIT)+workflow_panel(workflow_from_protocol_graph(protocol_graph(),'library'))+'</main>'
+    from seqprimers import read_spec, read_spec_table
+
+    plan = protocol_graph().sequencing["library"]
+    return "\n".join((
+        head("ClickSeq"), '<main class="wrap"><h1>ClickSeq</h1>',
+        '<p><a href="01_clickseq.html">Research notes</a></p>',
+        '<p>ClickSeq reads are derived from cDNA. Reference alignment assigns the RNA source '
+        'and provides the basis for sequence or expression comparisons.</p>',
+        '<h2>Sequencing readout</h2>',
+        read_spec_table((
+            read_spec("Read 1", plan.read_lengths["Read 1"], "RNA-derived cDNA sequence.", "include"),
+        ), "Reported for the original study. The selected sequencing-primer landing "
+           "and index acquisition remain open."),
+        info("The original host-transcript alignments came from a mixed sample. The later "
+             "fly transcriptome study supplies a separately prepared RNA comparison."),
+        '<details><summary>Independent fly transcriptome reference</summary>',
+        '<p>The later study reports single-end 75-base sequencing for its fly cell libraries. '
+        'The LacZ comparison sample GSM7746161 has one 75-base read per spot in '
+        'its NextSeq 500 archive. Those settings apply to the later comparison.</p>',
+        '<p><a href="' + HOST_REFERENCE_URL + '">Selected fly RNA archive</a></p>',
+        '</details>', '</main>',
+    ))
 
 
 def selftest():

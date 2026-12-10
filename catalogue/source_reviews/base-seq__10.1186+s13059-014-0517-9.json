@@ -112,6 +112,20 @@
       ],
       "oligo_scraper": "28hits across4representations; actual original oligoTablep3 visually verified, not just scraper extraction",
       "verification": "10focusedPASS in closed preflight; unchanged model/builder not rerun. Three original normal-gate failures remain"
+    },
+    {
+      "round": "2026-12-10-first-reading-16300",
+      "reviewer": "bibliographic-source-audit",
+      "date": "2026-12-10",
+      "documents": 1,
+      "scope": "Non-operational bibliographic identity, administrative access, readout distinction and static catalogue status.",
+      "locations": "Published article identity checked in PMC4269956 and Data availability heading at text line 384. The section identifies the raw-data deposit at study BioProject scope.",
+      "findings": "Recorded the distinction between individual sequencing reads and the longer source sequence reconstructed by grouping reads with a shared molecule identifier. Recorded study-level deposit identity only.",
+      "deferred": [
+        "The exact library/run and acquired read geometry are unassigned. The existing historical vendor-document source hold remains open. No raw reads."
+      ],
+      "verification": "Static article-identity, source schema and disabled catalogue status checks. No chemistry or render verification in this scope.",
+      "oligo_scraper": "Bibliographic and data availability metadata review only."
     }
   ],
   "conclusion": "Bounded publication hold retained. Original required pending_geometry remains uncovered: Full HBV product, source enzyme/end chemistry, historical NexteraXT guide and sequencing-primer declarations. Detailed published Step8 explicitly delegates actual tagmentation to the historical Nextera XT Sample Preparation Guide, whose exact revision is not resolved/inspected locally. Known custom PCR/run primer sequences and source PE150 do not provide that required transposome/product assembly. Current endpoint is K.MOLECULAR with missing literal source-inventory target; typing/inventory-only fixes do not satisfy the original required item.",

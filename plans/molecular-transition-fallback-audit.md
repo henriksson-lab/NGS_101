@@ -9540,7 +9540,7 @@ non-operational readouts to selected archive records while preserving
 uncertainty about the physical interpretation of stored read fields.
 The existing catalogue dispositions remain in place.
 
-### Next batch verify the remaining first-reading dispositions
+### Checkpoint 16300 verify the remaining first-reading dispositions
 
 Review ARTIC tiled amplicon sequencing, INSIGHT, CirSeq, LAMP-Seq,
 LamPORE, BAsE-Seq, ClickSeq, COMRADES, CIDER-Seq and dRNA-seq. Verify
@@ -9549,3 +9549,52 @@ Keep archives and controls assigned only to the source samples they
 represent. After this batch, reconcile unique first-reading coverage
 against the whole catalogue and extract outstanding source, molecular
 and presentation obligations separately from the coverage count.
+
+The [round ledger](../catalogue/curation_rounds/2026-12-10-first-reading-16300.tsv)
+records the final ten entries in the first-reading queue. ClickSeq now
+separates the original host-read assignment from a later, independently
+archived fly transcriptome comparison. The other reviews verify the
+source or catalogue disposition within their recorded limits. No
+publication status changed in this round.
+
+### First-reading coverage and remaining work
+
+Checkpoint 16300 matches all 839 catalogue directories against 1,387
+records across 125 first-reading ledgers. Every entry has a source-review
+record. Of those reviews, 22 are marked reviewed, one has an accepted
+missing-information claim, 477 are in progress and 339 are blocked.
+Across 481 protocols, the open-source report identifies 73 available,
+27 unread and 937 unavailable checklist entries. Use
+`python3 tools/audit_protocol_sources.py --open-sources` to retrieve
+current source locators and their recorded dispositions.
+
+The catalogue contains 513 public schematics, one work-in-progress
+entry and 325 disabled entries. The restoration snapshot finds 314
+locally built previews among the disabled entries. Of these, 242 show
+sequence in a visible reaction. The restoration queue flags 120 of
+those 242 without a recorded source blocker. Each candidate still
+needs its graph, procedural sources and assembled page checked before
+changing its catalogue status.
+
+The static inventory finds direct `PCRGeometry.unavailable()` calls
+under the tools directories of 265 documented and 201 disabled
+entries, and direct `AdapterLigationGeometry.unavailable()` calls in
+54 documented and 86 disabled entries. A direct call identifies a
+review candidate. The selected graph and source evidence determine
+whether that call is reachable and whether a conditional or exact
+molecular contact can replace it. Check the public presentation queue
+with `tools/audit_protocol_presentation.py --first-view --site _site`
+and the disabled queue with `--restoration-queue`.
+
+### Next batch test publication candidates against their remaining holds
+
+The assembled-page heuristic flags seven published readouts that
+follow visible reactions without an early readout link. Begin with
+Direct-seq and ECCITE-seq, where the analytical readout can be checked
+in the default view. Review 2b-RAD, 3′READS, 6mACE-seq, AHARIBO,
+APEX-RIP, APT-seq, Aza-IP and BisDRIP-seq as restoration candidates.
+Check each selected ordinary analytical example against the latest
+source ledger and its native publication findings. Prioritize a specific
+open requirement that can be verified from an available original.
+Rebuild and compare the assembled default view before changing any
+catalogue status.

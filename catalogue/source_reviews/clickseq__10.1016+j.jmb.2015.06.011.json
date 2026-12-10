@@ -25,6 +25,23 @@
       "availability": "unavailable",
       "relevance": "relevant",
       "reason": "Actual standard declared source request reached PMC preparing-download gate;TableS1 and detailed chemistry unread."
+    },
+    {
+      "id": "independent_fly_transcriptome_2024",
+      "role": "other",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11182014/",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Haugen et al. 2024, sequencing and Data Availability statements. Separate Click-seq fly transcriptome application, NextSeq 500 single-end 75 bases, GEO GSE241940."
+    },
+    {
+      "id": "archive_srx21525919",
+      "role": "linked_material",
+      "discovered_from": "independent_fly_transcriptome_2024",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX21525919&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Exact SRA experiment SRX21525919, LacZ comparison GSM7746161, run SRR25803796. One fixed 75-base read in NextSeq 500 archive."
     }
   ],
   "linked_information": {
@@ -66,6 +83,20 @@
       ],
       "oligo_scraper": "/tmp/unlinked22-click-scraper.log0eligiblehits; mainread directly, no absenceinference.",
       "verification": "11focusedPASS viaexplicitselftest() invocation (modulehasnoCLIguard), privateworkflow/pairing0/originalsupplementuncovered. Finalcombinedchecks follow."
+    },
+    {
+      "round": "16300",
+      "reviewer": "first-reading-16300",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Reported original readout interpretation and the exact separate fly transcriptome comparison.",
+      "locations": "Associated PMC4523409 original readout and host-alignment Results; published PMC11182014 fly sequencing and Data Availability statements; official SRA SRX21525919 instrument, library layout and read Statistics.",
+      "findings": "The private readout gives the original reported single-end 100 bases and distinguishes the original mixed-sample host alignments from independent fly RNA-seq. The selected later reference has a fixed deposited 75-base read. Explicit graph source attribution now covers only the source-described library endpoint.",
+      "deferred": [
+        "The original supplement and final version-of-record method, physical library termini, native read primer and index acquisition remain open. No reads were sampled."
+      ],
+      "oligo_scraper": "Ran the mandatory source bundle scraper. No operative oligo assignments were added from archive metadata.",
+      "verification": "Eleven native checks pass. Direct private build has a structured readout, one graph finding and zero pairing findings. No qualifying sequence is asserted in a visible reaction."
     }
   ],
   "conclusion": "Source-qualified private incomplete model;actual supplemental access barrier,not a missing-information conclusion.",

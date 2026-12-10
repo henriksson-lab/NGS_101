@@ -1,0 +1,46 @@
+{
+  "dir": "comrades__10.1038+s41592-018-0121-0",
+  "status": "in_progress",
+  "source_checklist": [
+    {
+      "id": "publisher_header_and_abstract",
+      "role": "defining",
+      "locator": "https://www.nature.com/articles/s41592-018-0121-0",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": null,
+      "inspection_scope": "Publisher article identity and abstract. Analytical distinction between interaction evidence and inferred structure."
+    },
+    {
+      "id": "pmc_record",
+      "role": "linked_material",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6168409/",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "publisher_header_and_abstract",
+      "inspection_scope": "Public bibliographic header and abstract corroborate the DOI and study scope."
+    }
+  ],
+  "linked_information": {
+    "result": "enumerated",
+    "notes": "Publisher and public bibliographic and abstract records checked. Operational sources were outside this pass."
+  },
+  "missing_claims": [],
+  "conclusion": "Publication identity and non-operational readout scope verified. Detailed source review remains open.",
+  "bounded_checks": [
+    {
+      "round": "16300",
+      "reviewer": "round16300_spatial",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Published RNA interaction readout identity and static exclusion",
+      "locations": "Nature Methods version of record title, abstract, volume 15 pages 785–788, and publication date. Matching public PMC6168409 bibliographic header and abstract.",
+      "findings": "Created a source-review record. The reported sequencing evidence supports RNA interaction calls. Structural interpretations are inferred from that evidence. Existing disabled catalogue entry is excluded from the local assembled index and page tree.",
+      "deferred": [
+        "No operational or acquisition evidence reviewed. Method details and run geometry remain outside this pass. No missing-information claim."
+      ],
+      "verification": "Source-review schema, catalogue status, and static index and page-tree exclusion checked. No protocol execution or rendering.",
+      "oligo_scraper": "No Methods or sequence sources inspected in this scope."
+    }
+  ]
+}

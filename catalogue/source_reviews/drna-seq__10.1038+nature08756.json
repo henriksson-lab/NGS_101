@@ -47,6 +47,24 @@
         "finding": "SourceACTA/AGGTfixedsampletags,exactfullprimersunassembled."
       },
       "pass_2": null
+    },
+    {
+      "id": "nature_metadata_16300",
+      "role": "linked_material",
+      "locator": "https://www.nature.com/articles/nature08756",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "main",
+      "inspection_scope": "Publisher article identity and abstract were accessible; no full-method access adjudication."
+    },
+    {
+      "id": "pubmed_record_20164839",
+      "role": "linked_material",
+      "locator": "https://pubmed.ncbi.nlm.nih.gov/20164839/",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "main",
+      "inspection_scope": "PubMed metadata and published abstract corroborate DOI, bibliographic identity and transcription-start analytical scope."
     }
   ],
   "bounded_checks": [
@@ -65,6 +83,20 @@
         "OtherpublishedsupplementoriginalsandremainingTable17analyticalscope"
       ],
       "verification": "9focusedpass;0exactoligoinputs/0failed/8unassembledinputs/1graph;26unresolved/0contradictorychemistryclaims. Selectedindependentcriticalreviewpending."
+    },
+    {
+      "round": "16300",
+      "reviewer": "round16300_spatial",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Published primary-transcript readout identity and static exclusion",
+      "locations": "Nature version of record bibliographic header and abstract, volume 464 pages 250\u2013255; published record indexed at PubMed PMID 20164839. Historical full-main access hold retained.",
+      "findings": "Recorded the differential 5\u2032 RNA signal as evidence for inferred transcription start sites. It is distinct from ordinary expression abundance or a full-length transcript measurement. Verified the disabled catalogue entry is absent from the local assembled index and page tree.",
+      "deferred": [
+        "Full main article review and exact acquisition remain outside this pass. No raw-data or workflow claim made and no information judged absent."
+      ],
+      "verification": "Source-review schema, catalogue status, and static index and page-tree exclusion checked. No protocol execution or rendering.",
+      "oligo_scraper": "No Methods or sequence sources inspected in this scope."
     }
   ],
   "linked_information": {

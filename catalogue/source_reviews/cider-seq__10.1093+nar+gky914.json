@@ -76,6 +76,20 @@
         "Selected2018source does not adopt2020detailedprotocol or2022correction; no versionequivalenceclaim."
       ],
       "oligo_scraper": "Wholebundle4hits/1file; actualoriginalp1validationprimerrolesverified, notlibraryoligos"
+    },
+    {
+      "round": "2026-12-10-first-reading-16300",
+      "reviewer": "bibliographic-source-audit",
+      "date": "2026-12-10",
+      "documents": 1,
+      "scope": "Non-operational bibliographic identity, administrative access, readout distinction and static catalogue status.",
+      "locations": "Published article identity checked in PMC6344846 and Data Availability heading at text line 179. Source distinguishes raw-data references from software references.",
+      "findings": "Recorded raw sequencing output and the subsequent computational sequence result as separate levels of evidence. Article-level deposit descriptions confer no run identity.",
+      "deferred": [
+        "Exact sample/library acquisition and archive record linkage remain unresolved. No raw reads, dataset files or processing code retrieved."
+      ],
+      "verification": "Static article-identity, source schema and disabled catalogue status checks. No chemistry or render verification in this scope.",
+      "oligo_scraper": "Bibliographic and data availability metadata review only."
     }
   ]
 }

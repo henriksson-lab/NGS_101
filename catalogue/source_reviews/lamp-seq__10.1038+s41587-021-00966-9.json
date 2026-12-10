@@ -208,6 +208,20 @@
       ],
       "scope": "Independent critical implementation review plus explicitly authorized documentation/identifier bookkeeping only; documents_read0. Not anoriginalsource review or acceptance ofmissinginformation; existing absence-gate statuses and checklist unchanged.",
       "verification": "After scoped fixes: local3checks/page pass; chemistry17steps0contradictions19unresolved; sourceguard8checked0failed2unrepresented (modifiedouter/ACTBprimerinputs); pairing0problems; source-review schema and diffcheck pass."
+    },
+    {
+      "round": "16300",
+      "reviewer": "checkpoint_16300_dna",
+      "date": "2026-12-10",
+      "documents": 1,
+      "scope": "Published clinical diagnostic assay identity, readout distinction and static publication disposition.",
+      "locations": "Schmid-Burgk et al., Nature Biotechnology, DOI 10.1038/s41587-021-00966-9, publisher bibliographic metadata and abstract.",
+      "findings": "Verified the version of record as a multiplexed diagnostic evaluation. Its analytical endpoint is a specimen-level detection result, with molecular identifiers associating measurement with specimen. This is a different endpoint from a surveillance consensus genome.",
+      "deferred": [
+        "Prior original-source and analytical attribution holds remain in the source review. No exact archived run, field assignment or additional validation claim was made. Methods-level chemistry was outside this review."
+      ],
+      "verification": "Source review schema, catalogue documented status and the existing assembled directory checked statically. No protocol execution, page rebuild or archive reads.",
+      "oligo_scraper": "Bibliographic metadata and abstract scope only. No procedural source text or oligo analysis used."
     }
   ]
 }

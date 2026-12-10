@@ -142,6 +142,20 @@
       ],
       "scope": "Independent bounded check of the migration edits against the defining preprint, JCM Methods and manifest; no full chemistry validation or accepted missing-information claim.",
       "verification": "local suite 1/1 pass; page builds; pairing 0 problem duplexes; source guard 0 checked, 0 failed, 1 input without exact states; build_docs 2 written; check_chemistry total established=44/conditional=37/unresolved=220/contradictory=0"
+    },
+    {
+      "round": "16300",
+      "reviewer": "checkpoint_16300_dna",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Version identity and diagnostic assay distinction. Checked existing publication disposition statically.",
+      "locations": "James et al., medRxiv DOI 10.1101/2020.08.07.20161737 v3 landing and abstract, posted 30 October 2020; Peto et al., Journal of Clinical Microbiology DOI 10.1128/JCM.03271-20, publisher metadata and abstract.",
+      "findings": "Verified the selected James et al. source as the medRxiv preprint. The endpoint is specimen-level screening using nanopore-based evidence. The separately authored Peto et al. journal paper evaluates clinical diagnostic performance. It remains a separate study and supplies no version-of-record substitution for the selected preprint.",
+      "deferred": [
+        "Existing version-specific supporting-source access holds remain open. Complete readout provenance, sample-to-archive matching and methods-level evidence were outside this review."
+      ],
+      "verification": "Source review schema and catalogue disabled status checked. The existing public assembly excludes the LamPORE directory. No protocol execution, page rebuild or archive reads.",
+      "oligo_scraper": "Bibliographic metadata and abstract scope only. No procedural source text or oligo analysis used."
     }
   ]
 }

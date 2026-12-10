@@ -71,6 +71,24 @@
         "locations": "Author GitHub repository README/root tree online lines 149-172; attempted code and data subtrees",
         "finding": "Repository README says code/hamming.py generates barcodes by Hamming distance and lists barcode-hopping data. Root inventory is relevant, but code/data contents could not be fetched, so member identities and experimental use cannot be verified."
       }
+    },
+    {
+      "id": "publisher_header_abstract_16300",
+      "role": "linked_material",
+      "locator": "https://www.science.org/doi/10.1126/sciadv.abe5054",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "wu2021",
+      "inspection_scope": "Version of record identity, open-access publisher display, header and abstract only."
+    },
+    {
+      "id": "ucl_bibliographic_record_16300",
+      "role": "linked_material",
+      "locator": "https://discovery.ucl.ac.uk/id/eprint/10122406/",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "wu2021",
+      "inspection_scope": "Institutional repository publication metadata, article DOI and the two readout settings from the abstract."
     }
   ],
   "linked_information": {
@@ -114,6 +132,20 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "local suite 4 checks pass; page builds; pairing 0 problems; chemistry 0 established/0 conditional/8 unresolved/0 contradictory; source guard 0 exact checked, 0 failed, 4 inputs without exact states; Markdown built; audit --check pass"
+    },
+    {
+      "round": "16300",
+      "reviewer": "round16300_spatial",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Published diagnostic readout identity and static listing",
+      "locations": "Science Advances version of record header and abstract, 7(7), article eabe5054 (2021). University College London repository bibliographic record and abstract.",
+      "findings": "The publication describes an initial local result and a separate centralized sequencing readout. Sequencing reports pooled, specimen-associated test evidence. Verified that the existing documented page and catalogue link appear in the local assembled site.",
+      "deferred": [
+        "Existing linked-source review holds remain recorded. No experiment-specific performance, acquisition geometry, raw-data or workflow claims assessed in this pass."
+      ],
+      "verification": "Source-review schema, catalogue status, local assembled index link and static page presence checked. No protocol execution or rendering.",
+      "oligo_scraper": "No Methods or sequence sources inspected in this scope."
     }
   ]
 }

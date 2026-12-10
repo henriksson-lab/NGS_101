@@ -74,6 +74,17 @@
         "locations": "Original Illumina TruSeq Nano DNA Library Prep Reference Guide 15041110 Rev D PDF p.1 date June 2015; p.3 revision history initial release May 2013; pp.28–29 kit table FC-121-4001 and Set A reagent inventory (web lines 813–865); pp.33–34 indexed adapter sequence notes and Set A Table 12 (lines 1050–1069); full CirSeq source-bundle scraper run before vendor read (0 hits).",
         "finding": "Independent vendor read: FC-121-4001 is LT Set A with 12 indexed adapter tubes AD002/004/005/006/007/012/013/014/015/016/018/019. Table 12 prints a six-cycle index plus a seventh adjacent base for each; guide explicitly says seventh base is excluded from Index Read. CirSeq original names kit but no chosen member. Guide revision postdates paper and cannot establish study-specific member."
       }
+    },
+    {
+      "id": "acevedo2014_associated_manifest",
+      "role": "predecessor",
+      "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC4111796.1/PMC4111796.1.xml",
+      "availability": "unread",
+      "relevance": "relevant",
+      "discovered_from": "original",
+      "cached_original": "PMC4111796_PMC4111796.xml",
+      "inspection_scope": "JATS article identifiers only: DOI 10.1038/nature12861, PMC4111796.1, NIHMS539636.",
+      "reason": "Associated manuscript physical availability confirmed through the exact cached original and manifest. Procedural relevance and version-of-record correspondence remain unreviewed."
     }
   ],
   "linked_information": {
@@ -132,6 +143,20 @@
       "date": "2026-10-18",
       "scope": "Capped source-qualified migration, not full validation or an absence audit. Later kit comparators do not establish original historical identity.",
       "oligo_scraper": "Whole cached bundle scraper run; exact source passages and relevant comparator oligo hits read directly. Empty or nonmatching results do not establish absence."
+    },
+    {
+      "round": "2026-12-10-first-reading-16300",
+      "reviewer": "bibliographic-source-audit",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Non-operational bibliographic identity, administrative access, readout distinction and static catalogue status.",
+      "locations": "DOI and manuscript metadata checked in PMC4418788.1 (NIHMS683595). The cited precursor DOI 10.1038/nature12861 is identity-matched to cached associated manuscript PMC4111796.1 (NIHMS539636).",
+      "findings": "Recorded the access distinction between a cached associated manuscript and the cited version-of-record access hold. The reported analytical output is consensus from repeated observations of one source molecule.",
+      "deferred": [
+        "Predecessor full procedural review and version-of-record access remain open. No assay reproduction, raw reads or new publication assessment."
+      ],
+      "verification": "Static article-identity, source schema and disabled catalogue status checks. No chemistry or render verification in this scope.",
+      "oligo_scraper": "Bibliographic and data availability metadata review only."
     }
   ]
 }

@@ -31,3 +31,15 @@ Rechecked one associated author manuscript, PMC4523409 identity1–3 and main30�
 Ascorbate is now a molecular contributor rather than only a condition. The source's synthesized random-priming N6 is distinct from an unassigned sample-index placeholder. Reported PCR copying has an explicitly inferred functional nucleotide supply, with no recipe, nucleotide mixture or dose invented; its constructor property, preamble and step caption identify that inference.
 
 Actual cleanup and the final handoff retain the PCR/template mixture view with recovery unassigned. Original triazole-containing templates and copied DNA classes remain distinct; no chemical triazole is transferred automatically into daughter backbones. The handoff declares no new molecular transformation. Literal source-reviewed inputs/operations replace helper-accumulated coverage; original `supplement` remains required and uncovered. Whole modified oligos, formulations, precise end/primer geometry and final-version applicability remain deferred. No public completion marker is introduced.
+
+## Sequencing readout and independent fly transcriptome comparison
+
+The associated Routh et al. manuscript reports single-end 100-base reads
+for its original preparations. The reads aligned to fly transcripts in
+that study came from a mixed sample. Haugen et al. (2024) independently
+used Click-seq for a fly-cell transcriptome study and reported single-end
+75-base NextSeq 500 reads. Its LacZ comparison sample GSM7746161 is
+archived as SRR25803796 with one fixed 75-base read. That archive verifies
+the later comparison. The original molecule, historical primer landing
+and index acquisition remain open. No reads were sampled.
+[Original associated manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC4523409/) · [Fly transcriptome study](https://pmc.ncbi.nlm.nih.gov/articles/PMC11182014/) · [Fly RNA comparison archive](https://www.ncbi.nlm.nih.gov/sra/SRR25803796)
