@@ -3,12 +3,13 @@ from dataclasses import dataclass
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,feature,workflow_from_protocol_graph,workflow_panel
+from chemdraw import Scene,Segment,feature
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
 from pcr import PCRGeometry
 from adapter_ligation import AdapterLigationGeometry
 from illumina import P5, P7, TRUSEQ_READ1
-from page import head,info
+from page import head
+from seqprimers import read_spec, read_spec_table
 PAGE_FILE='chem.html'
 TITLE='CARLIN — genomic,bulk RNA and single-cell array recovery'
 SOURCE='Conditional accepted author manuscript PMC7529102 Methods design/assembly193–203,bulk232–236,singlecell238–244;publishedarticleHTTP403,S1primeroriginalgated;no supersededpreprintSI primers imported'
@@ -236,12 +237,24 @@ def variant_graph(variant):
 def protocol_graph():return variant_graph('single_cell_v2')
 
 def render_page():
-    variants=('single_cell_v2','single_cell_v3','bulk_dna','bulk_rna_in_vitro','bulk_rna_in_vivo')
-    def panels(v):
-        g=variant_graph(v);ends=('index_pcr_product','gene_library') if v.startswith('single_cell') else ('bulk_index_product',) if v=='bulk_dna' else ('final_rna_cleanup_kept',)
-        return ''.join(workflow_panel(workflow_from_protocol_graph(g,e)) for e in ends)
-    return '\n'.join([head(TITLE),'<main class="wrap"><h1>'+TITLE+'</h1>',info(LIMIT),'<p><a href="01_carlin.html">Research notes</a></p>',
-        ''.join('<h2>'+v+'</h2>'+panels(v) for v in variants),'</main>'])
+    return '\n'.join((
+        head('CARLIN — targeted single-cell readout'), '<main class="wrap">',
+        '<h1>CARLIN</h1>',
+        '<p>The selected single-cell amplicon library is from mouse bone-marrow LSK cells '
+        '(GSM4413319). It reports the lineage allele carried by a transcript.</p>',
+        '<h2>Sequencing readout</h2>',
+        read_spec_table((
+            read_spec('Read 1', 28, 'Chromium cell barcode and transcript UMI.', 'extract'),
+            read_spec('Read 2', 350, 'Array-derived cDNA sequence used to call the lineage allele.', 'include'),
+            read_spec('Index 1 (i7)', 8, 'Sample index for the sequencing library.', 'demultiplex'),
+        ), 'The cycle counts are reported in the associated manuscript for targeted MiSeq '
+           'single-cell libraries. The selected MiSeq run SRR11312002 stores fixed fields of '
+           '28 and 350 bases. No separate index field is identified in its record.'),
+        '<p>The selected sample’s Chromium version and native priming sites remain open.</p>',
+        '<p>The cell barcode can link the call to expression data from a separate transcriptome '
+        'library. The UMI groups copies of one transcript. The i7 read identifies the sample.</p>',
+        '</main>',
+    ))
 
 def selftest():
     from checks import Check

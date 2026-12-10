@@ -4,12 +4,13 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 import illumina as il
-from chemdraw import Construct,Scene,Segment,feature,revcomp,workflow_from_protocol_graph,workflow_panel
+from chemdraw import Construct,Scene,Segment,feature,revcomp
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
 from pcr import PCRGeometry, PCRPrimer
 from adapter_ligation import AdapterLigationGeometry
 from protocol_model import role
-from page import head,info
+from page import head
+from seqprimers import read_spec, read_spec_table
 PAGE_FILE='chem.html'
 TITLE='LINNAEUS — transcriptome and RFP-scar recovery'
 SOURCE='Conditional accepted-manuscript PMC5942543 Methods82–90,plus separately identified publishedSI MOESM11 Table1 originalPDFpage41;publishedmainHTML is subscriptionpreview,not finalMethods verification'
@@ -221,9 +222,23 @@ REVIEWED_INPUT_STEPS={
 def protocol_graph():return variant_graph('single_cell')
 
 def render_page():
-    ends={'single_cell':('scar_pcr2_product','gene_library_product'),'bulk_dna':('bulk_adapter_pcr_product',),'bulk_rna':('bulk_adapter_pcr_product',)}
-    return '\n'.join([head(TITLE),'<main class="wrap"><h1>'+TITLE+'</h1>',info(LIMIT),'<p><a href="01_linnaeus.html">Research notes</a></p>',
-        ''.join('<h2>'+v+'</h2>'+''.join(workflow_panel(workflow_from_protocol_graph(variant_graph(v),e)) for e in ends[v]) for v in ends),'</main>'])
+    return '\n'.join((
+        head('LINNAEUS — zebrafish single-cell readout'), '<main class="wrap">',
+        '<h1>LINNAEUS</h1>',
+        '<p>GEO lists two separately sequenced libraries for zebrafish Larva 1. GSM2830049 reports '
+        'lineage scars and GSM2830056 reports gene expression.</p>',
+        '<h2>Sequencing readout</h2>',
+        read_spec_table((
+            read_spec('Sequencing output', None,
+                      'In the scar library, cDNA sequence identifies the lineage scar. In the expression '
+                      'library, gene-derived cDNA identifies cell state.', 'include'),
+        ), 'Both libraries carry a cell barcode that links observations from the same cell. '
+           'Their molecular UMI groups copies of a transcript within that cell.'),
+        '<p>Both selected scar runs, SRR6211477 and SRR6211478, are paired on HiSeq 2500. '
+        'Each stores fixed fields of 130, 14 and 16 bases. The archive leaves the field roles '
+        'open. The 75-base scar interval in the manuscript is a computational analysis window.</p>',
+        '</main>',
+    ))
 
 def selftest():
     from checks import Check

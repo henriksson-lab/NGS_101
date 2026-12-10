@@ -77,3 +77,20 @@ R1 adapter orders, selected index or PCR landing positions. The
 ligation and PCR panels preserve their actual operation types with
 open geometries. This update covers the endogenous transcriptome
 library handoff. [CG00026 Rev B, Library Construction](https://teichlab.github.io/scg_lib_structs/data/10X-Genomics/CG00026_Chromium_Single_Cell_3__Reagent_Kits_User_Guide_RevB.PDF)
+
+## Larva 1 scar and transcriptome readouts
+
+The GSE106121 family identifies Larva 1 scar as GSM2830049 / SRX3320753
+and Larva 1 mRNA as GSM2830056 / SRX3320760. The scar runs SRR6211477
+and SRR6211478 are paired HiSeq 2500. Each stores fixed fields of
+130, 14 and 16 bases. Their XML lacks a per-field read specification. The
+historical Chromium transcriptome read assignment above is a
+vendor reference. Native field roles in the scar run remain open.
+
+The cell barcode links the two libraries. Scar cDNA supplies lineage
+evidence, while endogenous cDNA supplies cell-state evidence.
+The UMI groups copies of a sampled transcript within a cell. The
+75-base scar analysis window is defined computationally.
+[Associated manuscript, Mapping and filtering of single cell scar data](https://pmc.ncbi.nlm.nih.gov/articles/PMC5942543/)
+[Official GEO series](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE106121)
+[Official scar SRA run](https://www.ncbi.nlm.nih.gov/sra/SRR6211477)

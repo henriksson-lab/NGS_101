@@ -5,7 +5,10 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Scene,Segment,revcomp,feature
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
+from protocol_graph import (
+    DepositedReadLayout, Disposition, InputRole as R, MaterialKind as K,
+    ProtocolGraph, SequencingPlan, SourceItem, StepKind as S, Terminal,
+)
 from pcr import PCRGeometry
 
 def clean(g,key,x,procedure,*,recovered_state=None):
@@ -119,20 +122,60 @@ def graph_for_branch(branch='s2_rna'):
     g.add_source_item(SourceItem('pending_predecessors','Historical library and direct extraction/depletion/sorting predecessors','Associated manuscript Methods142–148 cites Khodor 2011, Pennington 2013, Abruzzi 2015 and TruSeq. Abruzzi section 2.2 was checked for the neuronal handoff; the precise sorting, extraction, kit editions and delegated protocols remain under review.'))
     return g
 
-def protocol_graph():return graph_for_branch()
 PAGE_FILE = 'tribe.html'
+CONTROL_SOURCE = "McMahon et al. Experimental Procedures and GEO GSE78065, S2 wild-type mRNA replicate 1"
+CONTROL_RUN = "SRR3177674"
+GENOME_RUN = "SRR3177714"
+
+
+def protocol_graph():
+    graph = ProtocolGraph("TRIBE — wild-type S2 RNA comparison",
+                          authority=CONTROL_SOURCE, representation="published_instance")
+    library = graph.input("wt_s2_library", "Wild-type S2 mRNA replicate 1",
+                          K.LIBRARY, primary=True, source=CONTROL_SOURCE)
+    graph.sequence(library, SequencingPlan(
+        acquired_roles=("Read 1",),
+        deposited_reads=(DepositedReadLayout(
+            CONTROL_RUN, (("Read 1", 51),), "https://www.ncbi.nlm.nih.gov/sra/" + CONTROL_RUN,
+        ),),
+        limitation="The SRA record identifies a single archived HiSeq 2000 read of 51 bases. "
+                   "The exact native adapter ends and index acquisition remain open.",
+    ))
+    graph.declare_reviewed_scope(("wt_s2_library",), CONTROL_SOURCE)
+    graph.add_source_item(SourceItem(
+        "wt_s2_library_preparation", "Native preparation for the wild-type RNA control",
+        "The associated manuscript names TruSeq for the S2 RNA libraries. The selected "
+        "library's complete molecule, historical kit edition and occupied primer sites remain open.",
+    ))
+    return graph
 
 
 def render_page():
-    from chemdraw import workflow_from_protocol_graph, workflow_panel
     from page import head, info
+    from seqprimers import read_spec, read_spec_table
 
-    graph = graph_for_branch('sorted_neuron')
+    graph = protocol_graph()
+    plan = graph.sequencing["wt_s2_library"]
+    read_length = dict(plan.deposited_reads[0].reads)["Read 1"]
     return '\n'.join((
-        head('TRIBE'), '<main class="wrap"><h1>TRIBE sorted-neuron library</h1>',
-        info('Private library-only preview of the Abruzzi preparation cited for sorted '
-             'Drosophila neurons. Exact historical TruSeq finish and run remain open.'),
-        workflow_panel(workflow_from_protocol_graph(graph, 'library', stop_steps={'rna_preparation'})),
+        head("TRIBE"), '<main class="wrap"><h1>TRIBE</h1>',
+        '<p><a href="01_tribe.html">Research notes</a></p>',
+        '<p>The study interprets RNA-derived sequence calls against separate background controls. '
+        'The example below is the archived wild-type <i>Drosophila</i> S2 mRNA replicate.</p>',
+        '<h2>Sequencing readout</h2>',
+        read_spec_table((read_spec("Read 1", read_length,
+                                   "S2 transcript sequence used to assess RNA background calls.",
+                                   "include"),), plan.limitation),
+        info("In the edited RNA samples, inosine can yield a G call when reads are oriented "
+             "to the RNA reference. The wild-type RNA comparison provides background, while a "
+             "separate S2 genomic DNA library identifies inherited sequence differences."),
+        '<details><summary>Independent S2 genomic DNA reference</summary>',
+        '<p>GSM2065948 was deposited as a separate single-read HiSeq 2000 library. '
+        'The archived read has 51 bases. It supplies a genomic baseline for evaluating '
+        'RNA-oriented mismatch calls.</p>',
+        '<p><a href="https://www.ncbi.nlm.nih.gov/sra/' + GENOME_RUN + '">Genomic DNA archive</a> · '
+        '<a href="' + plan.deposited_reads[0].source_url + '">Wild-type RNA archive</a></p>',
+        '</details>',
         '</main>',
     ))
 
@@ -152,5 +195,12 @@ def selftest():
       neurons.steps['library_boundary'].inputs[0].material, 'neuron_crna_recovery_kept')
     c('The T7 step is specific to the sorted-neuron preparation',
       'neuron_ivt' in graph_for_branch('s2_rna').steps, False)
-    c('nascent polyA depletion is not a universal whole-S2 operation','polya_depletion' in graph_for_branch('s2_rna').steps,False);c.report()
+    c('nascent polyA depletion is not a universal whole-S2 operation','polya_depletion' in graph_for_branch('s2_rna').steps,False)
+    control = protocol_graph()
+    c("Only the selected RNA archive is assigned to the RNA control graph",
+      control.sequencing["wt_s2_library"].deposited_reads[0].accession, CONTROL_RUN)
+    c("Historical library geometry remains a publication obligation",
+      control.publication_problems(),
+      ["authoritative source item 'wt_s2_library_preparation' is not accounted for"])
+    c.report()
 if __name__=='__main__':selftest()

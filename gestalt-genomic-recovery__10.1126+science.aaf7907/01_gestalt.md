@@ -79,3 +79,17 @@ checks preceded adjudication. Six preflight checks passed; chemistry3unresolved/
 0contradictory. Code/gates are unchanged, so no tests/builds repeated and no
 source acquisition occurred. No absent-disclosure or full independent
 source/chemistry claim is accepted.
+
+## Whole-zebrafish genomic readout
+
+GEO GSE81713 includes a whole-zebrafish genomic DNA sample collected
+at 9 hours post-fertilization, GSM2171818. Its paired NextSeq 500 run
+SRX1787636 / SRR3561262 has two fixed stored read fields of 150 and
+149 bases. The archive lacks per-field read assignments. Its sample
+description covers libraries with and without a UMI, leaving the
+selected sample’s option open. The genomic sequence supplies the
+heritable lineage allele. In preparations that use a UMI, that UMI
+groups sampled molecules independently of the lineage allele.
+[Study manuscript, zebrafish results](https://pmc.ncbi.nlm.nih.gov/articles/PMC4967023/)
+[Official GEO sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2171818)
+[Official SRA run](https://www.ncbi.nlm.nih.gov/sra/SRR3561262)

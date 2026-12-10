@@ -89,6 +89,20 @@
         "Kit oligo identities, exact transcriptome index assignments and separate scar sequencing layout."
       ],
       "oligo_scraper": "Mandatory bundle scan repeated. No new study-specific oligo transcriptions in this pass."
+    },
+    {
+      "round": "16120",
+      "reviewer": "checkpoint_16120_dna",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Completed zebrafish Larva 1 scar and mRNA library identities and exact scar acquisition metadata.",
+      "locations": "Associated manuscript PMC5942543, Methods lines 88–100, scar and transcriptome source and 75-base computational window; official GEO GSE106121 family SOFT entries GSM2830049 and GSM2830056; official NCBI SRX3320753, platform, paired layout, and RUN Statistics for SRR6211477 and SRR6211478.",
+      "findings": "Private readout distinguishes transcript-derived scar evidence from expression evidence in two named Larva 1 libraries. The cell barcode links the libraries and the UMI groups transcript copies. Both scar runs store fixed 130-, 14- and 16-base fields on HiSeq 2500. The archive leaves the field meanings open.",
+      "deferred": [
+        "Exact experimental scar mate/index assignment, native priming and revision-specific applicability of the final Methods and historical kit remain open. The existing kit guide’s transcriptome read convention supplies no scar-run assignment. No raw reads were sampled."
+      ],
+      "verification": "Fifteen native checks and the private build pass. Structured readout is visible and pairing lint reports zero. The graph retains seven findings and the readout-only page lacks a qualifying visible reaction. Research-note expansion passes.",
+      "oligo_scraper": "Fourteen candidates in four cache files. The published analytical source supports identifier roles, while no new oligo assignment was made."
     }
   ],
   "linked_information": {

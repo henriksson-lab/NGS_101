@@ -3,10 +3,11 @@ from dataclasses import dataclass
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,feature,workflow_from_protocol_graph,workflow_panel,panel
+from chemdraw import Scene,Segment,feature
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan
 from pcr import PCRGeometry
-from page import head,info
+from page import head
+from seqprimers import read_spec, read_spec_table
 PAGE_FILE='chem.html'
 TITLE='GESTALT — original genomic UMI-tagged reporter recovery'
 SOURCE='Source-version conditional:accepted author manuscript PMC4967023 Results65–87,especially single-extensionUMI paragraph79;finalpublishedmain and detailedSI not retrieved/read'
@@ -50,7 +51,23 @@ def protocol_graph():
     g.add_source_item(SourceItem('detailed_methods','Actual defining Methods and primer original',LIMIT));return g
 
 def render_page():
-    return '\n'.join([head(TITLE),'<main class="wrap"><h1>'+TITLE+'</h1>',info(LIMIT),'<p><a href="01_gestalt.html">Research notes</a></p>',workflow_panel(workflow_from_protocol_graph(protocol_graph(),'amplified')),panel(RecorderContext().rows(),caption='Recorder context,not a library-construction reaction or an indel prediction'),'</main>'])
+    return '\n'.join((
+        head('GESTALT genomic recovery — zebrafish readout'), '<main class="wrap">',
+        '<h1>GESTALT genomic recovery</h1>',
+        '<p>The selected GEO sample GSM2171818 is genomic DNA from a whole zebrafish '
+        'embryo at 9 hours post-fertilization. Its record identifies NextSeq 500.</p>',
+        '<h2>Sequencing readout</h2>',
+        read_spec_table((
+            read_spec('Sequencing output', None,
+                      'Genomic lineage allele. Shared changes in the recovered allele sequence '
+                      'can support a shared branch in the lineage tree.', 'include'),
+        ), 'The study contains libraries with and without a molecular identifier. A library UMI, '
+           'where present, groups copies of a sampled molecule. The inherited allele carries lineage '
+           'information.'),
+        '<p>SRR3561262 is paired and stores fixed 150- and 149-base read fields. '
+        'The archive leaves their individual roles and the sample’s UMI status open.</p>',
+        '</main>',
+    ))
 
 def selftest():
     from checks import Check

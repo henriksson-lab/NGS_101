@@ -1,11 +1,12 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, feature, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, Scene, Segment, feature
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan
 from pcr import PCRGeometry
 from protocol_model import molecule, role
-from page import head,info
+from page import head
+from seqprimers import read_spec, read_spec_table
 PAGE_FILE='chem.html'
 
 def operations(g):
@@ -122,7 +123,31 @@ def variant_graph(v):
     end(g,scar,'PublishedPE75NextSeq;scarwellbarcodeandGFPscarreadout. Wholelibrary,indexcycles/readprimergeometryunassembled;scarbarcode≠inheritedscar.')
     return incomplete(g,v)
 def protocol_graph():return variant_graph('joint')
-def render_page():return head(TITLE)+'<main class="wrap"><h1>'+TITLE+'</h1>'+info(LIMIT)+info('ILLUSTRATIVE EXAMPLE — one symbolic well represents protocol stages, not a verified384-cell pool or an edited sample allele. SourceFigure1d schematizes80percenttranscriptome/20percentscar; mainMethods does not specify transfer quantities. The mixture split is not DNA/RNA purification.')+'<p><a href="01_scartrace.html">Research notes</a></p>'+''.join(workflow_panel(workflow_from_protocol_graph(protocol_graph(),x)) for x in ('scar_adapter_pcr_product','rna_library_cleanup_kept'))+'</main>'
+def render_page():
+    return "\n".join((
+        head('ScarTrace'), '<main class="wrap"><h1>ScarTrace</h1>',
+        '<p>The archived R1 zebrafish forebrain sample has independent transcriptome and scar '
+        'libraries. The cell barcode assigns reads to the sampled well within each library.</p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        '<h3>Transcriptome library</h3>',
+        read_spec_table((
+            read_spec('Read 1', 75, 'Cell barcode and RNA UMI', 'extract'),
+            read_spec('Read 2', 75, 'Transcript-derived sequence used for gene assignment', 'include'),
+        ), 'Published 75-base mates. NextSeq 500 archives SRR6020307 and SRR6020308 store '
+           'variable-length mates averaging 75.40/75.50 and 75.75/75.51 bases, respectively.'),
+        '<h3>Scar library</h3>',
+        read_spec_table((
+            read_spec('Read 1', 75, 'Cell barcode and forward primer sequence', 'extract'),
+            read_spec('Read 2', 75, 'Scar sequence and reverse primer sequence', 'include'),
+        ), 'Published 75-base mates. NextSeq 500 archives SRR6020305 and SRR6020306 store '
+           'variable-length mates averaging 75.98/75.83 and 75.99/75.89 bases, respectively.'),
+        '<p><a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2776950">Forebrain '
+        'transcriptome archive record</a> and <a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2776949">'
+        'forebrain scar archive record</a>.</p>',
+        '</main>',
+    ))
+
+
 def selftest():
     from checks import Check
     from storage import sources_root

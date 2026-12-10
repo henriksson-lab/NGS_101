@@ -33,3 +33,15 @@ transcription, and cRNA recovery before the TruSeq library step. It
 represents the primer families and their source-shared fixed region while
 leaving the occupied sites and complete second-strand reaction unassigned.
 The S2 branches retain their own preparation boundaries. [Abruzzi et al., author copy](https://www.researchgate.net/publication/272098485_RNA-seq_Profiling_of_Small_Numbers_of_Drosophila_Neurons)
+
+## Wild-type S2 RNA and genomic DNA references
+
+The private preview follows the completed wild-type S2 mRNA replicate 1
+(GSM2065908). The HiSeq 2000 archive SRR3177674 stores one fixed
+51-base read per spot. The independent S2 genomic DNA sample GSM2065948
+also has a single fixed 51-base read in SRR3177714. The RNA control
+supports background comparison. The DNA library supplies a genomic
+baseline for sequence variation. In the edited sample, inosine can
+produce a G call after orienting reads to the RNA reference. Native
+adapter geometry and sample-index acquisition remain unresolved.
+[Experimental Procedures](https://pmc.ncbi.nlm.nih.gov/articles/PMC5027142/) · [RNA archive](https://www.ncbi.nlm.nih.gov/sra/SRR3177674) · [DNA archive](https://www.ncbi.nlm.nih.gov/sra/SRR3177714)

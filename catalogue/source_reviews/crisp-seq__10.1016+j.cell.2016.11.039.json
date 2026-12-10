@@ -44,6 +44,20 @@
       ],
       "oligo_scraper": "/tmp/unlinked9-crisp-scraper.log:15hits/1representation; sourcecontexts preserved, no sourceabsence inference.",
       "verification": "12existingfocusedchecksPASS; 6steps/7unresolved0contradictory; requiredsourceitemunchanged/uncovered andsequencingterminalmissing. No modelcodechange/publiccomplete marker."
+    },
+    {
+      "round": "2026-12-10-first-reading-16120",
+      "reviewer": "downstream-readout-audit",
+      "date": "2026-12-10",
+      "documents": 1,
+      "scope": "Downstream source scope: deposited study identities and sequencing-output interpretation.",
+      "locations": "Institutional Cell version-of-record CELL2016.pdf, UGI-seq low-level processing lines 2654–2661 and Data and Software Availability 2791–2794. Mandatory cache scraper ran.",
+      "findings": "The private readout separates plate and cell assignment, 8-base molecular tag grouping and 8-base UGI lookup. It distinguishes gene-expression and independently deposited indel outputs.",
+      "deferred": [
+        "Sequencer cycles and read positions, exact historical MARS-seq preparation and a specific matching control sample remain open. No raw reads."
+      ],
+      "verification": "12 native checks, private build and structured readout, 1 graph finding, visible sequence missing, 0 pairing findings.",
+      "oligo_scraper": "Mandatory cache-wide primer scraper run, with no sequence assignment in the readout preview."
     }
   ],
   "linked_information": {

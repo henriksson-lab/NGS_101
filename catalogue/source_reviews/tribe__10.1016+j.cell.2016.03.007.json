@@ -176,6 +176,24 @@
         "finding": "The delegated kit receives cRNA from a single T7 IVT on the sorted-neuron mRNA branch."
       },
       "pass_2": null
+    },
+    {
+      "id": "archive_srx1592031",
+      "role": "linked_material",
+      "discovered_from": "source_14",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX1592031&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Official wild-type fly S2 mRNA replicate 1, GSM2065908. The HiSeq 2000 archive SRR3177674 has a single fixed 51-base file field. The experiment title and instrument/Statistics fields were verified."
+    },
+    {
+      "id": "archive_srx1592071",
+      "role": "linked_material",
+      "discovered_from": "source_14",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX1592071&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Official independent fly S2 genomic DNA preparation, GSM2065948. The HiSeq 2000 archive SRR3177714 has a single fixed 51-base file field. The experiment title and instrument/Statistics fields were verified."
     }
   ],
   "linked_information": {
@@ -232,6 +250,20 @@
         "Defining version-of-record procedures and local exceptions",
         "Exact historical vendor manual and kit-specific oligos, geometry and reads"
       ]
+    },
+    {
+      "round": "16120",
+      "reviewer": "first-reading-16120",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Wild-type S2 RNA background and independent S2 genomic DNA archive, through sequencing read interpretation.",
+      "locations": "Associated manuscript PMC5027142 Experimental Procedures RNA sequencing and RNA editing analysis, Data Availability; official archived SRA XMLs SRX1592031 and SRX1592071.",
+      "findings": "The private readout documents GSM2065908 as the archived wild-type S2 RNA background. Its single 51-base read is scoped separately from the independently prepared GSM2065948 DNA reference. The RNA-reference G call is explained as distinct from the original inosine. The original sorting/preparation models remain separate from this analytical scope.",
+      "deferred": [
+        "Native historical TruSeq library termini, occupied primer sites and run-specific index acquisition remain open. No reads were sampled."
+      ],
+      "oligo_scraper": "Ran the mandatory source bundle scraper. No original oligo was assigned from the archive or its metadata.",
+      "verification": "Ten native checks, direct private build and structured readout, one graph finding and zero pairing findings. Verified fixed deposited read lengths. No visible molecular reaction or qualifying sequence asserted."
     }
   ],
   "unlinked_page_adjudication": {

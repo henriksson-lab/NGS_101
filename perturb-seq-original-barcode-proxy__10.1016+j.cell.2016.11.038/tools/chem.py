@@ -3,12 +3,11 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from dataclasses import dataclass,replace
-from chemdraw import Construct,Scene,Segment,feature,revcomp,oligo,panel,workflow_from_protocol_graph,workflow_panel
+from chemdraw import Construct,Scene,Segment,feature,revcomp
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem
 from pcr import PCRGeometry
 from protocol_handoff import declare_input_origin
-from protocol_views import handoff_section
-from page import head,info
+from page import head
 PAGE_FILE='chem.html'
 
 def unknown(label):return Construct([Segment(label,'[unassembled]',placeholder=True)])
@@ -34,11 +33,31 @@ def limit(g,x):
     return g
 
 def render_page():
-    g=protocol_graph()
-    return '\n'.join([head(TITLE),'<main class="wrap"><h1>'+TITLE+'</h1>',
-        '<p class="research-notes"><a href="'+NOTE+'">Research notes</a></p>',
-        info('Private incomplete source model. '+LIMIT),handoff_section(g),detail(),
-        ''.join(workflow_panel(workflow_from_protocol_graph(g,x)) for x in ENDPOINTS),'</main>'])
+    from seqprimers import read_spec, read_spec_table
+
+    return '\n'.join((
+        head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
+        '<p><a href="' + NOTE + '">Research notes</a></p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        '<h3>Guide-barcode proxy library</h3>',
+        read_spec_table((
+            read_spec('Sequencing output', 'unassigned',
+                      'One mate carries the cell barcode and UMI. Its partner carries the '
+                      'expressed guide barcode.', 'extract'),
+        ), 'The associated author manuscript assigns a guide identity by matching this '
+           'expressed barcode to a separately measured dictionary. The complete acquired '
+           'read layout and primer positions remain open.'),
+        '<h3>Gene-expression profiles</h3>',
+        '<p>A separate readout gives the transcript counts per cell. The cell barcode '
+        'connects the transcript count and barcode assignments. The UMI groups repeated '
+        'reads of the same captured molecule.</p>',
+        '<h3>Cell-state reference</h3>',
+        '<p>Parallel experiments without introduced guides provide expression profiles '
+        'for defining cell states. GSE90063 lists a processed wild-type UMI file at '
+        'series level. The listing leaves its instrument-run association open. '
+        '<a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE90063">GEO series</a></p>',
+        '</main>',
+    ))
 
 def selftest():
     from checks import Check
@@ -91,10 +110,6 @@ def protocol_graph():
         limitation='The inspected source explicitly cites the original Chromium paper, but its exact historical manufacturer-guide revision and complete WTA polymers remain unverified. This reference imports no molecular state and does not establish final-publication equivalence of the accepted manuscript.')
     return limit(g,purified)
 
-def detail():
-    sc=Scene()
-    for s in identifiers():sc.strand(s.name,[s],label=s.name+' (role only; not asserted contiguous or assigned width)')
-    return info('Reconstruct the selected dial-out primer 5′→3′ by joining P5, its sample index, the source-named R1 handle, and the BFP-specific 3′ binding arm. Only the terminal BFP arm is gene-specific; the 5′ sequence installs sequencing/indexing structure. The GBC is a separate expressed proxy, not this sample index. The opposite PCR primer is the printed P7 order; its exact landing on the historical WTA substrate remains unassembled.')+'<h2>Selected primer orders</h2><seq>'+oligo('Dial-out primer — printed TCGCCTTA example',list(dial_primer()))+oligo('P7 reverse primer',[Segment('P7 primer',il.P7)])+'</seq>'+panel(sc.rows(),caption='Three distinct identities: proxy guide barcode, cell barcode and UMI')
 def source_checks(c,g):
     c('Proxy guide identity is distinct from cell and molecular identity',tuple(x.feature.role for x in identifiers()),('guide_barcode','cell_barcode','umi'))
     c('Dial-out reaction starts from transferred WTA',g.steps['dial_pcr'].inputs[0].material,'wta_aliquot_chosen')

@@ -45,3 +45,21 @@ This capped pass accepts no missing-information claim and adds no new originals.
 ScarTrace Figure 1d and Methods direct the transcriptome aliquot of the pooled aqueous material to SORT-seq. The [original SORT-seq Methods](https://www.hubrecht.eu/app/uploads/2017/11/VanOudenaarden_Key_2016-Muraro_A-single-cell-transcriptome-atlas-of-the-human-pancreas.pdf#page=13) specify that pooled double-stranded cDNA is the template for linear amplification by in vitro transcription. The amplified RNA is the intermediate for subsequent library construction. SORT-seq delegates preparation to CEL-Seq2 and identifies TruSeq Small RNA primers for the Illumina library.
 
 The [CEL-Seq2 detailed protocol](https://pmc.ncbi.nlm.nih.gov/articles/PMC4848782/) (Additional file 4, “RNA fragmentation,” “aRNA cleanup” and “Library preparation”) supplies fragmentation, bead recovery, adapter-bearing random-hexamer RT and amplification with Illumina RP1 and RPIX. Those operations are now shown after IVT in the zebrafish transcriptome branch. ScarTrace's own RT oligo supplies its eight-base UMI and cell barcode. Exact study reagent settings, index member and full primer contacts remain open.
+
+## Separate readouts for archived zebrafish forebrain R1
+
+The published Methods report paired-end 75-base NextSeq sequencing.
+The transcriptome library uses Read 1 for the cell barcode and RNA UMI,
+and Read 2 for transcript-derived sequence. Its independent scar library
+uses Read 1 for the cell barcode and forward primer sequence, and Read 2
+for the scar and reverse primer sequence. The scar supports lineage
+analysis. Both cell barcodes indicate well identity.
+
+The archived forebrain transcriptome (GSM2776950) and scar (GSM2776949)
+libraries were sequenced on NextSeq 500. The transcriptome runs
+SRR6020307 and SRR6020308 store mean mate lengths of 75.40/75.50 and
+75.75/75.51 bases. The scar runs SRR6020305 and SRR6020306 store mean
+mate lengths of 75.98/75.83 and 75.99/75.89 bases. Both records have
+nonzero mate length variation. The archive statistics and published
+acquisition description are distinct. No raw reads were inspected.
+[GEO series](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE102990)

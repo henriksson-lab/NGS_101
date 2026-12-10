@@ -71,6 +71,20 @@
         "Replace existing tuple(g.materials)+tuple(g.steps) auto-inventory with curatorliteralindependentlyreviewedtargets ifsourcecompletionisattempted. Preserve requireddetailed_methodsobligation; no automaticcoverage or K.LIBRARYrenaming-only fix."
       ],
       "verification": "6preflight checksPASS; actualnormalgate [\"sequencing output 'amplified' is not a library\", \"authoritative source item 'detailed_methods' is not accounted for\"]; codeunchanged, tests/builds not repeated; no sourceacquisition."
+    },
+    {
+      "round": "16120",
+      "reviewer": "checkpoint_16120_dna",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Completed whole zebrafish genomic DNA sample. The original source-conditional cell-culture chemistry is distinct from this analytical endpoint.",
+      "locations": "Associated manuscript PMC4967023, zebrafish results and Figure 3; official GSE81713 GEO sample GSM2171818, study, species, genomic DNA and developmental stage; official NCBI SRX1787636 / SRR3561262 paired layout, platform and Statistics.",
+      "findings": "Private readout now identifies whole zebrafish genomic DNA at 9 hours post-fertilization. It distinguishes the recovered heritable lineage allele from the conditional use of a UMI to identify sampled molecules. The exact paired NextSeq 500 run stores fixed 150- and 149-base fields, without per-field roles.",
+      "deferred": [
+        "The selected animal library’s UMI status, individual read and index assignments, native ends and version-of-record detailed Methods remain open. No raw reads were sampled."
+      ],
+      "verification": "Six native checks and the private build pass. Structured readout is visible and pairing lint reports zero. The graph retains two findings and the readout-only page lacks a qualifying visible reaction. Research-note expansion passes.",
+      "oligo_scraper": "One candidate in one cache file. Only source readout and sample scope were examined; no new oligo assignment."
     }
   ],
   "linked_information": {

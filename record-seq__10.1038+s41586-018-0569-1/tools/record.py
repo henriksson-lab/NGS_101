@@ -4,12 +4,13 @@ from pathlib import Path
 import sys
 HERE=Path(__file__).resolve().parent
 sys.path[:0]=[str(HERE),str(HERE.parents[1]/'lib')]
-from chemdraw import Scene,Segment,Construct,feature,workflow_from_protocol_graph,workflow_panel
+from chemdraw import Scene,Segment,Construct,feature
 from protocol_model import role
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SequencingPlan,SourceItem,Terminal,Disposition
 from pcr import PCRGeometry
 from illumina import P5,P7,TRUSEQ_READ1,TRUSEQ_READ2,INDEX1_PRIMER
-from page import head,info
+from page import head
+from seqprimers import read_spec, read_spec_table
 
 PAGE_FILE='record.html'
 SOURCE='Schmidt et al.2018,10.1038/s41586-018-0569-1; published university-mirrored article Methods1385–1458/ExtendedDataFig2, published SI Notes9–12/PrimerDesignNotes1–2/Tables4–7.'
@@ -156,7 +157,21 @@ def protocol_graph():
 
 
 def render_page():
-    return head('Record-seq — source-limited model')+'<main class="wrap"><h1>Record-seq</h1><p><a href="01_record.html">Research notes</a></p>'+info(LIMIT)+info(DISCREPANCIES)+workflow_panel(workflow_from_protocol_graph(protocol_graph(),'library'))+'</main>'
+    return "\n".join((
+        head('Record-seq'), '<main class="wrap"><h1>Record-seq</h1>',
+        '<p>The sequencing analysis counts DNA spacers already present in the recovered '
+        'arrays. The intervening spacer sequence is used for reference alignment.</p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        read_spec_table((
+            read_spec('Sequencing output', None, 'Array-derived read containing an identifiable spacer', 'include'),
+        ), 'The source reports 150-cycle MiSeq and NextSeq reagent kits for SENECA. The '
+           'kit label gives the total available cycles. Exact per-read lengths and the '
+           'sequencing-primer register remain unassigned here.'),
+        '<p>Population spacer counts summarize recovered records. RNA origin requires '
+        'independent evidence for the specific spacer.</p>',
+        '<p><a href="https://www.ncbi.nlm.nih.gov/bioproject/PRJNA484149">Study BioProject</a></p>',
+        '</main>',
+    ))
 
 
 def selftest():

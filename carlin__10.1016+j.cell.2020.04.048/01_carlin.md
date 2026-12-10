@@ -86,3 +86,18 @@ selected i7 and occupied primer contacts remain unassigned.
 
 [10x CG00052 Rev F](https://assets.ctfassets.net/an68im79xiti/RT8DYoZzhDJRBMrJCmVxl/6a0ed8015d89bf9602128a4c9f8962c8/CG00052_SingleCell3_ReagentKitv2UserGuide_RevF.pdf)
 and [10x CG000183 Rev A](https://assets.ctfassets.net/an68im79xiti/51xGuiJhVKOeIIceW88gsQ/1db2c9b5c9283d183ff4599fb489a720/CG000183_ChromiumSingleCell3__v3_UG_Rev-A.pdf).
+
+## Mouse bone-marrow single-cell amplicon readout
+
+GSE146972 identifies GSM4413319 as a targeted RNA-derived library
+from mouse bone-marrow LSK cells. Its paired MiSeq run SRX7916488 /
+SRR11312002 stores fields of 28 and 350 bases, each fixed, without a
+separate reported index field. The associated manuscript assigns
+28 cycles to Read 1, 350 to Read 2 and 8 to i7 in its targeted
+single-cell acquisition. Read 1 carries the cell and molecular
+identifiers. Read 2 reports the lineage allele, and i7 carries the
+sample index. The selected sample’s Chromium revision and native
+index primer occupancy remain open.
+[Associated manuscript, Single-cell sequencing and Filtering Reads](https://pmc.ncbi.nlm.nih.gov/articles/PMC7529102/)
+[Official GEO sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM4413319)
+[Official SRA run](https://www.ncbi.nlm.nih.gov/sra/SRR11312002)

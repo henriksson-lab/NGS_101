@@ -74,6 +74,20 @@
       ],
       "oligo_scraper": "Mandatory prior closed-pass /tmp/unlinked29-record-scraper.log; current external transcriptionguard9checked0failed across2graphs, no sourceabsence conclusion.",
       "verification": "15 focusedchecksPASS; privatebuild/render andpairingPASS. Combinedchemistry1established/47unresolved/0contradictory; guard9exact/0fail/3externalunassembled inputs. Existing broadrequireditem preserved."
+    },
+    {
+      "round": "16120",
+      "reviewer": "round16120_spatial",
+      "date": "2026-12-10",
+      "documents": 1,
+      "scope": "Recovered spacer readout and scope of origin claims",
+      "locations": "Published institutional mirror Methods lines 1494–1515, Deep sequencing and Data analysis pipeline, and Data Availability lines 1711–1716.",
+      "findings": "Scope-only readout describes the recorded spacers obtained from sequenced DNA and distinguishes the 150-cycle reagent-kit figure from acquired mate length. RNA origin remains a separate evidentiary claim.",
+      "deferred": [
+        "PRJNA484149 is linked at study level. No matched standard reference-control acquisition, exact read and index lengths, or physical primer register assigned. No reads sampled."
+      ],
+      "verification": "15 native checks passed, direct private build, structured readout, 33 graph findings from existing molecular model, visible sequence absent and 0 pairing findings. Research note markup expanded.",
+      "oligo_scraper": "Mandatory scraper ran. No source-specific recording or target sequence added to the readout."
     }
   ],
   "conclusion": "Capped source-read private incomplete model;no accepted missing information.",

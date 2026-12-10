@@ -3,10 +3,10 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from dataclasses import dataclass,replace
-from chemdraw import Construct,Scene,Segment,feature,revcomp,panel,workflow_from_protocol_graph,workflow_panel
+from chemdraw import Construct,Scene,Segment,feature,revcomp
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
 from pcr import PCRGeometry
-from page import head,info
+from page import head
 PAGE_FILE='chem.html'
 
 def unknown(label):return Construct([Segment(label,'[unassembled]',placeholder=True)])
@@ -31,11 +31,27 @@ def limit(g):
     return g
 
 def render_page():
-    g=protocol_graph()
-    return '\n'.join([head(TITLE),'<main class="wrap"><h1>'+TITLE+'</h1>',
-        '<p class="research-notes"><a href="'+NOTE+'">Research notes</a></p>',
-        info('Private incomplete source model. '+LIMIT),detail(),
-        ''.join(workflow_panel(workflow_from_protocol_graph(g,x)) for x in ENDPOINTS),'</main>'])
+    from seqprimers import read_spec, read_spec_table
+
+    title = 'CRISP-seq — single-cell sequencing readout'
+    return '\n'.join((
+        head(title), '<main class="wrap"><h1>' + title + '</h1>',
+        '<p><a href="' + NOTE + '">Research notes</a></p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        '<h3>Guide-identifier library</h3>',
+        read_spec_table((
+            read_spec('Sequencing output', 'unassigned',
+                      'Plate barcode, 7-base cell barcode, 8-base random molecular tag '
+                      'and 8-base unique guide identifier.', 'extract'),
+        ), 'The published processing section reports these fields for UGI-seq. Plate and '
+           'cell barcodes locate the sample and cell. The molecular tag groups reads from '
+           'a captured molecule. The UGI is looked up against a separately measured guide '
+           'assignment. Acquired read roles and cycle positions remain open.'),
+        '<h3>Gene-expression profiles</h3>',
+        '<p>The MARS-seq library supplies transcript counts by cell. GEO GSE90486 is the '
+        'single-cell dataset. GSE90487 is the independent indel dataset.</p>',
+        '</main>',
+    ))
 
 def selftest():
     from checks import Check
@@ -140,7 +156,6 @@ def protocol_graph():
                              'Published Cell STAR Methods, CRISP-seq library preparation and Sequencing.')
     return limit(g)
 
-def detail():return panel(adapter_scene().rows(),caption='Source adaptor and computed complementary secondRT primer; C3 is not an extra cytidine')
 def source_checks(c,g):
     c('UGI PCR branch is not fragmented before ligation',g.steps['ligation'].inputs[0].material,'ugi_fraction')
     c('Gene-expression branch is physically separate',g.steps['gene_fragmentation'].inputs[0].material,'gene_fraction')

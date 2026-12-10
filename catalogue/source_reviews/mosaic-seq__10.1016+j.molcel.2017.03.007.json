@@ -27,6 +27,22 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "Primarybibliographic/abstractidentity only; no Methods or preparation boundary conclusion."
+    },
+    {
+      "id": "gse81750_index",
+      "role": "other",
+      "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE81750",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Author-submitted series scoped to single-cell analytical data, lists GSM2544718 within GSE81750, under GSE81884."
+    },
+    {
+      "id": "srx2657979",
+      "role": "other",
+      "locator": "https://www.ncbi.nlm.nih.gov/sra/SRX2657979",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Exact sample metadata confirms GSM2544718, SRX2657979 and one paired-end NextSeq 500 run SRR5362198. No downloaded reads or length inference."
     }
   ],
   "bounded_checks": [
@@ -44,6 +60,20 @@
       ],
       "verification": "No model,sourceguardorchemistryclaim; emptybundlescraper0hitsnotabsence",
       "oligo_scraper": "Mandatory standard bundle scraper run; pointer hits verified only in stated original scope. CRISP rerun after mainPDFdownload; Clickactualsequenceunassignedinsourceassay, inventoryseparate."
+    },
+    {
+      "round": "2026-12-10-first-reading-16120",
+      "reviewer": "downstream-readout-audit",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Downstream source scope: deposited study identities and sequencing-output interpretation.",
+      "locations": "Original author deposit GSE81750 index and linked SRX2657979 archive record checked for GSM2544718 to SRR5362198. Existing sample notes document the augmented alignment-reference interval. Defining Methods remain inaccessible. Mandatory cache scraper ran against empty original bundle.",
+      "findings": "The research note leads with the distinct cell barcode and perturbation-reference interval roles and identifies the matched paired-end NextSeq 500 archive sample and run at metadata scope.",
+      "deferred": [
+        "Exact published Methods and supplemental procedures, physical assignment of the perturbation interval and complete read layout remain open. No raw reads."
+      ],
+      "verification": "Private research-note render checked, no native molecular model or schematic applicable, source schema and diff check passed.",
+      "oligo_scraper": "Mandatory cache-wide primer scraper run, with no sequence assignment in the readout preview."
     }
   ],
   "linked_information": {

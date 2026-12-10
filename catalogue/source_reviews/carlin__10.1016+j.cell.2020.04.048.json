@@ -109,6 +109,20 @@
         "Study v2 shortlink guides and final published Methods; separate targeted route outside this review."
       ],
       "oligo_scraper": "Mandatory cached-bundle scan repeated. Superseded preprint oligos not used."
+    },
+    {
+      "round": "16120",
+      "reviewer": "checkpoint_16120_dna",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Completed RNA-derived mouse bone-marrow LSK targeted single-cell library. The independent gene-expression and bulk library acquisition programs are kept separate.",
+      "locations": "Associated manuscript PMC7529102, 10X CARLIN targeted MiSeq run lines 241–243, Filtering Reads line 267, and Data Availability; official GEO GSM4413319 bone-marrow LSK targeted library entry; official NCBI SRX7916488 / SRR11312002 paired platform and Statistics.",
+      "findings": "Private sequencing readout distinguishes the Read 1 Chromium cell barcode and transcript UMI, the Read 2 lineage allele, and the reported 8-cycle i7 sample index. Exact MiSeq statistics store two fixed fields of 28 and 350 bases. No separate index field is identified by the record.",
+      "deferred": [
+        "Exact Chromium revision of the selected sample, native priming, actual index member and full final published Methods/Table S1 remain open. No raw reads were sampled."
+      ],
+      "verification": "Twelve native checks and the private build pass. Structured readout is visible and pairing lint reports zero. The graph retains two findings and the readout-only page lacks a qualifying visible reaction. Research-note expansion passes.",
+      "oligo_scraper": "109 candidates in two cache files. Reviewed sample and analytical acquisition sections only; no new oligo assignment."
     }
   ],
   "linked_information": {

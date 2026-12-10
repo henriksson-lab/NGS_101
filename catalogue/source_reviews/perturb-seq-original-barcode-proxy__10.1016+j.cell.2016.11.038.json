@@ -129,6 +129,14 @@
       "relevance": "relevant",
       "inspection_scope": "Original not read. Availability failure recorded by standard fetcher; no absence inference.",
       "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM)"
+    },
+    {
+      "id": "gse90063_family",
+      "role": "other",
+      "locator": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE90nnn/GSE90063/soft/GSE90063_family.soft.gz",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Official family SOFT Series supplementary file metadata names GSE90063_dc3hr_umi_wt.txt.gz. Series-level processed file label only, without an exact instrument run identity. No sequence or count files retrieved."
     }
   ],
   "bounded_checks": [
@@ -161,6 +169,20 @@
       ],
       "oligo_scraper": "Mandatory run; /tmp/unlinked-root9-scraper.log. Source primer table independently read; no absence claim.",
       "verification": "Existing graph unchanged; required unassembled_source and missing sequencing terminal retained. Source-review schema and normal gate checked by coordinator."
+    },
+    {
+      "round": "2026-12-10-first-reading-16120",
+      "reviewer": "downstream-readout-audit",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Downstream source scope: deposited study identities and sequencing-output interpretation.",
+      "locations": "Associated PMC5181115 manuscript, expression matrix and GBC alignment lines 380\u2013386 and parallel no-guide cell-state reference lines 483\u2013485. Official GSE90063 family SOFT series supplementary-file line checked. Mandatory cache scraper ran.",
+      "findings": "The private source-scoped readout shows the paired guide-proxy roles, separately measured assignment dictionary, separate gene-expression result and no-guide cell-state reference. GEO lists GSE90063_dc3hr_umi_wt.txt.gz at series level.",
+      "deferred": [
+        "Exact archive instrument run for the processed control, acquired lengths, mate and index geometry and historical preparation remain open. No raw reads."
+      ],
+      "verification": "7 native checks, private build and structured readout, 2 graph findings, visible sequence missing, 0 pairing findings.",
+      "oligo_scraper": "Mandatory cache-wide primer scraper run, with no sequence assignment in the readout preview."
     }
   ],
   "linked_information": {

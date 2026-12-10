@@ -48,3 +48,16 @@ Inspected sources: Published PMC9352581 main JATS/PDF: Version/title header; Met
 Remaining actual source/model obligations: Document original full linked-source/geometry hold. A narrower bulk scope may be useful later but cannot silently rename or exclude the existing broad required item. Source-known KAPA Robust catalyst and its actual nucleotide/buffer supplies need explicit inventory and typed PCR with honest unknown geometry; currently targetPCR lacks any catalyst, while indexPCR hides primer/catalyst inventory in one label. No invented master-stock packaging. Keep real lysate allocation/remainder; source TBE/TapeStationQC aliquots and actual library contribution/loading remainder must be separate physical fates, not just selection-reagent labels. Source says firstPCR primers include sequencing adaptors at3primeends; preserve this source wording and actual Table5 whole orders without silently rearranging the primer or calling the paper erroneous solely from a generic expected architecture. Respect distinct bulkUMI/PacBio/single-cell routes. Single-cell source actually specifies2reactions at10000targeted cells each, both2.3A/B tape fractions recovered, and0.04percentBSA/PBS preparation. Broad source items cannot be satisfied by a bulk terminal. A later2024 detailed protocol is genuinely referenced in existing review history but its applicability/revision is not automatically2022 equivalence. No new retrieval or inference from platform names.
 
 No module changes are made in this adjudication. Fixing the terminal type or changing generic operations to opaque transformations would not establish the original required molecular scope. A future model pass must use an independently reviewed literal source inventory, rather than treating existing runtime enumeration of graph nodes as source evidence. The broad required item remains uncovered; unknown components are not renamed, excluded or covered by a library label. Genuine linked originals and full geometry remain unreviewed/unassembled, not confirmed absent. No sources were acquired and no architecture expansion was undertaken. Existing private builders and normal publication holds remain intact.
+
+## Reading a previously recorded array
+
+The published “Genomic DNA amplicon sequencing data processing and
+analysis” section reports one-direction Illumina sequencing for Figure 1.
+Supplementary Table 1 groups those reads by unchanged positions and
+positions carrying insertions. Figures 2 and 3 merge opposite paired-end
+reads, and Extended Data Figure 7 analyzes PacBio consensus reads. The
+single-cell analysis distinguishes cell and molecule labels from array
+identity. These modes report different analytical outputs. The study's
+SRA BioProject is known. No individual run is assigned to the selected
+Figure 1 comparison here. [Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC9352581/),
+[Study BioProject](https://www.ncbi.nlm.nih.gov/bioproject/PRJNA757179)

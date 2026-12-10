@@ -52,6 +52,20 @@
       ],
       "oligo_scraper": "97hits in6representations, actual selected whole primer names/orders verified in original XLSX XML; other bundle hits are pointers only, not adopted chemistry",
       "verification": "6PASS via tools/protocol.py test across4source variants; whole standard bulk primer transcription checked in closed preflight. Actual7step defaultbulk graph, six failures retained. No code changed, so no repeated builds/tests or new HTML/pairing acceptance claimed."
+    },
+    {
+      "round": "16120",
+      "reviewer": "round16120_spatial",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Previously recorded arrays and observational read classes",
+      "locations": "Published PMC9352581 Methods Genomic DNA amplicon sequencing data processing at lines 226–234 and Single-cell analysis line 242, Supplementary Tables description line 268 and Data Availability 344. Published MOESM4 Supplementary Table 1 classification headings.",
+      "findings": "Scope-only readout describes the unchanged and inserted positions observed on single-end Fig. 1 reads. Separate paired, PacBio and single-cell comparisons remain distinguishable without adding recording or preparation details.",
+      "deferred": [
+        "PRJNA757179 is linked at study level. No matched independent reference acquisition, read lengths or index layout are assigned here. No reads sampled."
+      ],
+      "verification": "6 native checks passed, direct private build, structured readout, 6 graph findings from existing molecular model, visible sequence absent and 0 pairing findings. Research note markup expanded.",
+      "oligo_scraper": "Mandatory scraper ran. No target, array or recorded sequences copied to the selected readout."
     }
   ],
   "linked_information": {

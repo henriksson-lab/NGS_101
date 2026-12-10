@@ -1,9 +1,10 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, feature, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, Scene, Segment, feature
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan
-from page import head,info
+from page import head
+from seqprimers import read_spec, read_spec_table
 PAGE_FILE='chem.html'
 
 def operations(g):
@@ -91,7 +92,28 @@ def variant_graph(v):
             end(g,x,'Source NextSeq/MiSeq;Fig1single-end,Fig2/3paired-end. Sampleindexes distinctfrom10ntbulkUMI andinheritedTape;fullstrand/readgeometryunassembled.')
     return incomplete(g)
 def protocol_graph():return variant_graph('bulk')
-def render_page():return head(TITLE)+'<main class="wrap"><h1>'+TITLE+'</h1>'+info(LIMIT)+'<p><a href="01_typewriter.html">Research notes</a></p>'+workflow_panel(workflow_from_protocol_graph(protocol_graph(),'denature_product'))+'</main>'
+def render_page():
+    return "\n".join((
+        head('DNA Typewriter'), '<main class="wrap"><h1>DNA Typewriter</h1>',
+        '<p>The selected comparison reports whether each position in a previously recorded '
+        'DNA array is unchanged or carries an insertion. The assignment comes from the '
+        'sequenced array itself.</p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        read_spec_table((
+            read_spec('Read 1', None, 'Figure 1 amplicons: array sequence, read from one end', 'include'),
+        ), 'The published Methods report single-end Illumina sequencing for the Figure 1 '
+           'experiments. Supplementary Table 1 groups reads by the observed array pattern. '
+           'Specific acquisition lengths and index reads are unassigned here.'),
+        '<details><summary>Independent readouts elsewhere in the study</summary>',
+        '<p>Figures 2 and 3 merge opposite paired-end reads across the array. Extended Data '
+        'Figure 7 analyzes PacBio consensus reads. The single-cell analysis distinguishes '
+        'the cell barcode and molecular identifier from the label that identifies an array.</p>',
+        '</details>',
+        '<p><a href="https://www.ncbi.nlm.nih.gov/bioproject/PRJNA757179">Study BioProject</a></p>',
+        '</main>',
+    ))
+
+
 def selftest():
     from checks import Check
     from storage import sources_root

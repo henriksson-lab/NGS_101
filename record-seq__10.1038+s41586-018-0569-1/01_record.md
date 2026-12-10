@@ -36,3 +36,15 @@ Full recording intermediates, exact plasmid/substrate/end chemistry, complete fi
 ## Bounded publication follow-up (2026-10-30)
 
 Bounded corrections retain actual2mlculture allocation, PicoGreen analytical allocation and40fmolplasmid contribution with explicit remainingstocks. The source adapter dilution/1ulcontribution also retains untransferredstock. ATP/SAM/DTT are molecularGoldenGate inputs, not only conditions. The explicitly named firstPCR master mix exposes copresent polymerase/nucleotide/othercomponents from its same actual stock. The secondPCR source5ulfrom25ul is allocated separately; its extra supplies/enzyme identity and fresh-versus-carried provenance remain unassembled rather than inheriting a named master mix. Actual first/indexed pools have selected own and distinct other source contributions with membership/amounts unassigned, not one-product relabelling. Gel input, qPCRQC and libraryloading each retain source allocations/remainders; PhiX5–10percent is an actual molecularDNA spike. A fixed literal reviewed recording/adapter/SENECA inventory replaces runtime builder-accumulated coverage. The required unassembled item remains uncovered; published10ul/10.38ul, Note3/Notes1–2 and duplicated schematic ambiguities remain unchanged. No completepage marker, source obligation waiver or public promotion.
+
+## Reading recovered spacer records
+
+The published “Deep sequencing” and “Data analysis pipeline” sections
+describe reads from recovered arrays. The analysis identifies spacer
+sequence from array context, then counts and aligns distinct spacers.
+The MiSeq and NextSeq 150-cycle labels describe reagent kits. The selected
+readout leaves exact mate and index acquisition open. A mapped spacer
+does not by itself establish RNA provenance. No specific archive run or
+raw sequencing data was used for this view.
+[Defining paper](https://doi.org/10.1038/s41586-018-0569-1),
+[Study BioProject](https://www.ncbi.nlm.nih.gov/bioproject/PRJNA484149)

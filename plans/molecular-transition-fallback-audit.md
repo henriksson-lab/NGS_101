@@ -9489,7 +9489,7 @@ round labels to the four mock-library archive files. The reviewed
 pages remain private where the selected readout lacks a verified
 molecular preparation or visible sequence.
 
-### Next batch distinguish lineage and cell-state readouts
+### Checkpoint 16120 distinguish lineage and cell-state readouts
 
 Review GESTALT genomic recovery, LINNAEUS, CARLIN, TRIBE, ScarTrace,
 DNA Typewriter, Record-seq, the original Perturb-seq barcode proxy,
@@ -9498,3 +9498,20 @@ and identify separately what the reads report about cell identity,
 lineage, expression, and experimental labels. Verify the provenance
 of each independent library. When only a non-operational readout or
 source review is supported, record that scope and the remaining gap.
+
+The [round ledger](../catalogue/curation_rounds/2026-12-10-first-reading-16120.tsv)
+records the ten reviews. TRIBE separates wild-type RNA background from
+an independent genomic DNA reference. ScarTrace and LINNAEUS retain
+separate scar and transcriptome libraries. CARLIN and GESTALT match
+archive layouts to named specimens, while read roles remain as bounded
+as the sources require.
+
+### Next batch distinguish retained library signals from assay assignments
+
+Review SELECT-seq, SEnd-seq, ESEGA, Repair-seq, Perturb-DBiT,
+Calling Card-seq genomic recovery, RGEN-seq, T-Scan, TCR-MAP and epicPCR.
+Identify the source-backed analytical sample and keep measured reads,
+computational assignments and assay design distinct. Verify acquisition
+claims from the exact selected deposit when applicable. Retain the
+source and publication gaps for entries where only analytical or
+non-operational scope is supported.

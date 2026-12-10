@@ -41,6 +41,24 @@
         "finding": "Pooled aqueous double-stranded cDNA is in vitro transcribed; later library follows CEL-Seq2 with TruSeq Small RNA primers. Muraro UMI differs and is not transferred."
       },
       "pass_2": null
+    },
+    {
+      "id": "srx3171454",
+      "role": "linked_material",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX3171454&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "published_article",
+      "inspection_scope": "GSM2776949 R1_forebrain_Scar, NextSeq 500. SRR6020305 stores paired means 75.98/75.83 and SRR6020306 75.99/75.89 with nonzero dispersion."
+    },
+    {
+      "id": "srx3171455",
+      "role": "linked_material",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX3171455&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "published_article",
+      "inspection_scope": "GSM2776950 R1_forebrain_Trans, NextSeq 500. SRR6020307 stores paired means 75.40/75.50 and SRR6020308 75.75/75.51 with nonzero dispersion."
     }
   ],
   "bounded_checks": [
@@ -88,6 +106,20 @@
         "Hashimshony CEL-Seq2 (nested dependency) and local post-IVT applicability",
         "Exact local downstream oligo/read geometry"
       ]
+    },
+    {
+      "round": "16120",
+      "reviewer": "round16120_spatial",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "R1 zebrafish forebrain, two archived analytical libraries",
+      "locations": "Published PDF Methods lines 1399\u20131402, Transcriptome analysis lines 1429\u20131434 and Scar analysis lines 1451\u20131455. GSE102990 sample linkage and matched SRX3171454/SRX3171455 exact archive records.",
+      "findings": "Separate readout tables specify cell barcode and RNA UMI versus transcript sequence, and cell barcode plus forward primer versus scar plus reverse primer. Published 75/75 and stored varying NextSeq 500 mate lengths are shown independently for both R1 forebrain libraries.",
+      "deferred": [
+        "The archived forebrain samples verify readout roles. Full molecular assembly, the detailed ScarTrace protocol and nested CEL-Seq2 delegation, and exact native primer/index geometry remain open. No reads sampled."
+      ],
+      "verification": "10 native checks passed, direct private build, structured readout, 12 graph findings from existing molecular model, visible sequence absent and 0 pairing findings. Research note markup expanded.",
+      "oligo_scraper": "Mandatory scraper ran. No molecular or recorder sequence added to this view. The optional 16 MB MOESM9 spreadsheet exceeded default scraper scope."
     }
   ],
   "linked_information": {
