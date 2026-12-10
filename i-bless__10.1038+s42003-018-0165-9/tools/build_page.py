@@ -33,11 +33,13 @@ def render_page():
               cls="long", caption=chem.FINAL_CAPTION),
         AnnotationSlot.SEQUENCING,
         '<h2>Retained molecular route</h2>',
-        '<p>A proximal hairpin already marks the native break in this view. Fragmentation '
-        'creates the opposite end for the distal tag. The trimmed tagged insert enters the '
-        'historical ThruPLEX preparation.</p>',
+        '<p>A proximal hairpin marks the native break. Fragmentation creates the opposite '
+        'end for the distal hairpin. Both hairpins close the selected molecule before '
+        'I-SceI opens it. The trimmed tagged insert enters the ThruPLEX preparation.</p>',
         protocol_graph_panels(graph, collapse_precursors=True,
-                              first_view=(("trimmed", "recovered_dna"),)),
+                              first_view=(("proximal_labelled", "repaired_breaks"),
+                                          ("dual", "recovered_dna"),
+                                          ("trimmed", "dual"))),
         '<details><summary>Hairpin topology, oligo orders and ThruPLEX reference</summary>',
         chem.PROXIMAL_TOPOLOGY.folded_panel(
             "The i-BLESS workflow retains the published BLESS L1 sequence: a 42-bp stem "

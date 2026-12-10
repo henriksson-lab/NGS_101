@@ -79,3 +79,16 @@ complementary TruSeq handle, bead barcode and UMI. Table 6 supplies the
 Truseq P5 primer. The displayed contact is local to the retained
 interval; native double-strand geometry and the opposite N700 footprint
 remain open.
+
+## Chemgenes capture and template switching
+
+The capture view shows a representative local contact between the bead's
+oligo-dT and the tissue RNA poly(A) tail. The Chemgenes barcode blocks
+and UMI carry into the first-strand cDNA. The switched strand shows the
+copied fixed SMART interval from Supplementary Table 6. The native
+tail occupancy and the precise switch junction remain open.
+
+The published PDF repeats the custom vs2 oligo with eight and six
+split-pool positions. Its synthesis section specifies eight and seven
+cycles. The Chemgenes oligo used in this diagram has eight and seven
+positions in both records. [Published Methods](https://doi.org/10.1038/s41587-020-0739-1)

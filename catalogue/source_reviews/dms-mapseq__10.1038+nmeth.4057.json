@@ -53,12 +53,28 @@
     {
       "id": "dms_seq_predecessor",
       "role": "linked_material",
-      "locator": "DMS-seq predecessor cited in original Methods line 101",
-      "availability": "unavailable",
+      "locator": "https://compbio.mit.edu/publications/Rouskin_Nature_14.pdf (Nature version of record, DOI 10.1038/nature12894)",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "audit_15220",
+        "date": "2026-12-10",
+        "locations": "Library generation and Sequencing and sequence alignment in the published print and Online Methods.",
+        "finding": "Checked the RNA fragment-to-circular-cDNA route to establish its ancestry and the differences in linker and RT recovery."
+      },
+      "pass_2": null,
+      "reason": "The defining Methods cite the Rouskin library as a modified predecessor. Rouskin’s linker-1, stop readout and library sizing do not transfer to the selected MaPseq route.",
+      "discovered_from": "paper"
+    },
+    {
+      "id": "genome_wide_2016_protocol_exchange",
+      "role": "linked_material",
+      "locator": "https://doi.org/10.1038/protex.2016.068 (November 7, 2016, protocols.io v1 original attachment)",
+      "availability": "unread",
       "relevance": "relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "Referenced library chemistry not independently compared with this variant.",
+      "reason": "The Methods cite this as the companion for genome-wide DMS-MaPseq. Exact version located for follow-up review after this round’s three originals.",
       "discovered_from": "paper"
     }
   ],
@@ -128,6 +144,20 @@
         "Subsequent paired occupancy, full PCR product geometry, and iSp18 bypass behavior."
       ],
       "verification": "Protocol suite, preview, scoped chemistry and duplex pairing passed."
+    },
+    {
+      "round": "15220",
+      "reviewer": "audit_15220",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Native yeast genome-wide RT-to-hydrolysis continuity.",
+      "locations": "Associated PMC5508988 Methods paragraph 101 and Online Methods references 1–3. Published Supplementary Table 1, linker and oCJ200-link2. Rouskin Nature reprint, Library generation and sequencing alignment.",
+      "oligo_scraper": "Ran the defining source bundle scraper and checked the linker and RT primer against the original Table 1.",
+      "findings": "The linked template remains present in the checked linker-core anchored hybrid until hydrolysis. The blocked ddC is outside that contact and the cDNA retains its phosphate and iSp18. Derived the complementary oNTI231 strand with the sample-index interval, checked both primer contacts on the resulting duplex, and kept the original circle as a separate outcome.",
+      "deferred": [
+        "The genome-wide 2016 Protocol Exchange companion was identified but not reviewed within this pass. Hydrolysis product recovery, iSp18 traversal on the original circle and index acquisition remain open. No reads were sampled."
+      ],
+      "verification": "11 native tests, direct build, checked graph, source oligo guard and pairing lint passed."
     }
   ]
 }

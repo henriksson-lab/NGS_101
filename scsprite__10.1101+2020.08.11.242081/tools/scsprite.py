@@ -1,4 +1,3 @@
-from copy import deepcopy
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"lib"))
@@ -82,6 +81,31 @@ _END_SOURCE = ("Arrastia et al. Methods cite the original SPRITE tags. Ligating 
 
 
 _DPM_TOP_A1 = "AAACACCCAAGATCGGAAGAGCGTCGTGTA"
+_INHERITED_BOTTOM = {
+    "DPM": "TGACTTGTCATGTCTTCCGATCTTGGGTGTTTT",  # DPM6bot1
+    "Odd": "GACAACTCTTCGTGGAATCTAGCT",  # Odd2Bo1
+    "Even": "TGACTTGGATACTGCGGCTGACGT",  # Even2Bo1
+}
+
+
+def _retained_tag_interval(rounds, genomic_interval, terminal_region=None):
+    """Selected strand through the reviewed tag intervals, distal end first."""
+    ordered_tags = [
+        Segment(f"{label} bottom interval", _INHERITED_BOTTOM[family], inferred=True)
+        for label, family in reversed(rounds)
+    ]
+    distal = [terminal_region] if terminal_region is not None else []
+    boundary = Segment("Native DPM–genomic junction", "[junction]", placeholder=True)
+    view = Scene()
+    view.strand("retained strand", [*distal, *ordered_tags, boundary, genomic_interval],
+                label="INFERRED — representative tag-bearing strand interval",
+                mod5="P" if terminal_region is None else "", mod3="…")
+    for left, right in zip(ordered_tags, ordered_tags[1:]):
+        view.junction("retained strand", left.name, right.name, "Sealed tag-strand junction")
+    if terminal_region is not None:
+        view.note("retained strand", "The physical Y-even strand and its junction remain open.")
+    return view
+
 
 
 def predecessor_forward_contact():
@@ -211,8 +235,10 @@ def protocol_graph():
                        MaterialKind.ADAPTER)
  ligase=graph.input("ligase","Instant Sticky-end Ligase Master Mix + Quick Ligase Buffer + 1,2-propanediol, 20 °C",
                     MaterialKind.CATALYST)
+ cell_rounds = (("DPM cell", "DPM"), ("Odd cell", "Odd"), ("Even cell", "Even"))
+ cell_view = _retained_tag_interval(cell_rounds, insert)
  cell_barcoded=graph.product("cell_barcoded_nuclei","nuclei carrying three-part cell barcodes",
-                             MaterialKind.BIOLOGICAL)
+                             MaterialKind.BIOLOGICAL, state=cell_view, inferred=True)
  graph.react("cell_tag_ligation","Three in-nucleus split-pool ligations (3 h each; EDTA/EGTA stop, pool, wash)",
              StepKind.LIGATION,
              ((ready,InputRole.TEMPLATE),(cell_tags,InputRole.STRUCTURAL),
@@ -225,7 +251,8 @@ def protocol_graph():
                            state=[*genomic_dpm_product.rows(), Row(), *dpm_odd_product.rows(),
                                   Row(), *odd_even_product.rows()]))
  mesh=graph.input("mesh_filter","10 µm pluriStrainer mesh",MaterialKind.SELECTION)
- filtered=graph.product("filtered_nuclei","filtered single nuclei",MaterialKind.BIOLOGICAL)
+ filtered=graph.product("filtered_nuclei","filtered single nuclei",MaterialKind.BIOLOGICAL,
+                        state=cell_view, inferred=True)
  clumps=graph.product("nucleus_clumps","nucleus aggregates retained by the mesh",MaterialKind.WASTE)
  graph.react("filter_nuclei","Filter nuclei through a 10 µm mesh to remove aggregates",StepKind.SELECTION,
              ((cell_barcoded,InputRole.TEMPLATE),(mesh,InputRole.SELECTION)),(filtered,clumps),
@@ -233,17 +260,20 @@ def protocol_graph():
  graph.discard(clumps,"retained on the mesh filter")
  selection=graph.input("nucleus_selection","count and withdraw 1,500 nuclei after lysis buffer #3 washes",
                        MaterialKind.SELECTION)
- selected=graph.product("selected_nuclei","1,500 selected cell-barcoded nuclei",MaterialKind.BIOLOGICAL)
+ selected=graph.product("selected_nuclei","1,500 selected cell-barcoded nuclei",MaterialKind.BIOLOGICAL,
+                        state=cell_view, inferred=True)
  excluded=graph.product("excluded_nuclei","nuclei not withdrawn for the spatial branch",
                         MaterialKind.WASTE)
  graph.react("select_nuclei","Withdraw 1,500 nuclei for spatial-complex indexing",StepKind.SAMPLING,
              ((filtered,InputRole.TEMPLATE),(selection,InputRole.SELECTION)),
              (selected,excluded),changes_molecule=False)
  graph.discard(excluded,"nuclei outside the withdrawn 1,500 are not carried into the library")
+ recovered_insert = Segment("Retained genomic interval after sonication", "XXXXXXXX", placeholder=True)
+ recovered_cell_view = _retained_tag_interval(cell_rounds, recovered_insert)
  sonication=graph.input("sonication","Covaris M220, 15 µl lysis buffer #3, 2 min (30 W, duty 3.3, 6 °C)",
                         MaterialKind.CONDITION)
  complexes=graph.product("spatial_complexes","released crosslinked chromatin complexes",
-                         MaterialKind.MOLECULAR,state=COMPLEX.complex())
+                         MaterialKind.MOLECULAR,state=recovered_cell_view, inferred=True)
  graph.react("sonicate","Sonicate all selected nuclei to release chromatin complexes",StepKind.FRAGMENTATION,
              ((selected,InputRole.TEMPLATE),(sonication,InputRole.CONDITION)),(complexes,))
  bead_source = PUBLISHED + ", N-hydroxysuccinimide beads coupling."
@@ -261,13 +291,13 @@ def protocol_graph():
  coupling = graph.input("nhs_coupling_conditions", "PBS/SDS; overnight at 4 °C with mixing",
                          MaterialKind.CONDITION)
  coupled_mix = graph.product("coupled_nhs_mix", "Bead-coupled complexes and coupling liquid",
-                              MaterialKind.MOLECULAR, state=COMPLEX.complex())
+                              MaterialKind.MOLECULAR, state=recovered_cell_view, inferred=True)
  graph.react("immobilize", "Covalently couple spatial complexes to the prepared NHS beads",
              StepKind.CHEMICAL_CONVERSION,
              ((complexes, InputRole.TEMPLATE), (activated_beads, InputRole.SELECTION),
               (coupling, InputRole.CONDITION)), (coupled_mix,), source=bead_source)
  coupled = graph.product("coupled_nhs_beads", "Bead-associated complexes after flow-through removal",
-                          MaterialKind.MOLECULAR, state=COMPLEX.complex())
+                          MaterialKind.MOLECULAR, state=recovered_cell_view, inferred=True)
  uncaptured = graph.product("uncaptured_complexes", "Separated coupling flow-through",
                              MaterialKind.WASTE)
  graph.react("remove_coupling_flow", "Remove the coupling flow-through on the magnet",
@@ -277,14 +307,14 @@ def protocol_graph():
  quench = graph.input("nhs_quench_conditions", "Tris-HCl with EDTA, EGTA and Triton X-100",
                        MaterialKind.CONDITION)
  quenched = graph.product("quenched_nhs_beads", "Coupled complexes with residual NHS groups quenched",
-                           MaterialKind.MOLECULAR, state=COMPLEX.complex())
+                           MaterialKind.MOLECULAR, state=recovered_cell_view, inferred=True)
  graph.react("quench_nhs", "Quench the remaining NHS groups with Tris", StepKind.QUENCHING,
              ((coupled, InputRole.TEMPLATE), (quench, InputRole.CONDITION)), (quenched,),
              source=bead_source)
  wash = graph.input("nhs_wash_conditions", "Cold RLT2+ and M2 buffers; final M2 and water suspension",
                      MaterialKind.CONDITION)
  immobilized = graph.product("immobilized_complexes", "Washed bead-coupled spatial complexes in M2",
-                              MaterialKind.MOLECULAR, state=COMPLEX.complex())
+                              MaterialKind.MOLECULAR, state=recovered_cell_view, inferred=True)
  wash_waste = graph.product("nhs_wash_waste", "Separated quench liquid and subsequent bead washes",
                              MaterialKind.WASTE)
  graph.react("wash_nhs_complexes", "Wash the quenched beads twice in RLT2+ and three times in M2",
@@ -293,16 +323,11 @@ def protocol_graph():
  graph.discard(wash_waste, "Separated wash liquids before spatial barcoding.")
  even_odd, even_odd_product, even_odd_pair = local_tag_join("Even", "Odd", _EVEN_OUT, _ODD_IN)
  spatial_source = PUBLISHED + ", Spatial barcoding, PMC11588347 lines 181–185"
- final_even_end = deepcopy(odd_even_product)
- even_tip = Segment("Even 5′ tip", _EVEN_OUT)
- final_even_end.strand("even bottom", [even_tip, Segment("Even tag body", "[Even tag]",
-                      placeholder=True)], label="Separate view of the same Even tag's distal end", mod5="phosphate")
- final_even_end.ligation_end("even bottom", even_tip.name, kind="cohesive", polarity="5-prime",
-                             owner="substrate")
  current = immobilized
- for slug, label, contact, product_view, contact_pair in (
-     ("odd", "Odd", even_odd, even_odd_product, even_odd_pair),
-     ("even", "Even", odd_even, odd_even_product, odd_even_pair),
+ retained_rounds = list(cell_rounds)
+ for slug, label, contact, contact_pair in (
+     ("odd", "Odd", even_odd, even_odd_pair),
+     ("even", "Even", odd_even, odd_even_pair),
  ):
   incoming = contact.strands["incoming"]
   stock_view = Scene()
@@ -312,7 +337,8 @@ def protocol_graph():
                       MaterialKind.ADAPTER, state=stock_view, source=spatial_source)
   aliquot = graph.input(f"spatial_{slug}_ligase", f"Ligation mix dispensed for the {label} round",
                         MaterialKind.CATALYST, source=spatial_source)
-  retained_view = final_even_end if slug == "even" else product_view
+  retained_rounds.append((label + " spatial", label))
+  retained_view = _retained_tag_interval(retained_rounds, recovered_insert)
   joined = graph.product(f"spatial_{slug}_tagged", f"Bead complexes after spatial {label} ligation",
                          MaterialKind.MOLECULAR, state=retained_view, inferred=True)
   ligation_id = f"ligate_spatial_{slug}"
@@ -320,7 +346,8 @@ def protocol_graph():
               StepKind.LIGATION,
               ((current,InputRole.TEMPLATE),(stock,InputRole.STRUCTURAL),(aliquot,InputRole.CATALYST)),
               (joined,), geometry=AdapterLigationGeometry.known(
-                  "cohesive", contact, contact_pairs=(contact_pair,), statement=_END_SOURCE),
+                  "cohesive", current.state, stock.state, contact, contact_pairs=(contact_pair,),
+                  statement=_END_SOURCE),
               source=spatial_source)
   rinse = graph.input(f"spatial_{slug}_workup", "RLT2+ stop/rinse followed by M2 washes",
                       MaterialKind.CONDITION, source=spatial_source)
@@ -346,16 +373,7 @@ def protocol_graph():
                         "The exact terminal bases, hydroxyl preparation and pairing remain open.")
  terminal_tag=graph.input("y_even_tag","Y-even terminal tag plate (2.4 µl of 4.5 µM per well)",
                           MaterialKind.ADAPTER,state=terminal_tag_view,source=spatial_source)
- six_tag_view = deepcopy(odd_even_product)
- even_outgoing = internal_tagged.state.strands["even bottom"]
- six_tag_view.strand(
-     "Even terminal window", [y_region, *even_outgoing.segs],
-     label="Inferred continuous strand through the distal Even and Y-even junction")
- six_tag_view.junction("Even terminal window", y_region.name, even_outgoing.segs[0].name,
-                       "Retained Even 5′ donor in the final ligation")
- six_tag_view.note("Even terminal window",
-                   "This is a local view of the same Even tag. "
-                   "The Y-even connector and full sealed strand remain unresolved.")
+ six_tag_view = _retained_tag_interval(retained_rounds, recovered_insert, y_region)
  six_tagged=graph.product("six_tagged_complexes","six-part cell and spatial tagged complexes",
                           MaterialKind.MOLECULAR,state=six_tag_view,inferred=True)
  terminal_ligase=graph.input("terminal_ligation_mix", "Independently dispensed ligation mix for the Y-even plate",
@@ -467,9 +485,9 @@ def protocol_graph():
      list(FINAL_LIBRARY), label=FINAL_LIBRARY.name,
      unpaired=tuple(part.name + "'" for part in FINAL_LIBRARY if part.is_role_token()),
  )
- original = purified.state.strands["joined"]
+ original = purified.state.strands["retained strand"]
  pcr_companions.strand("original six-tag DNA", original.segs,
-                       label="Retained Odd–Even junction from original six-tag DNA")
+                       label="Retained strand interval from original six-tag DNA")
  pcr_products = (*paired_library.rows(), *pcr_companions.rows())
  amplified=graph.product("amplified","Amplified six-tag DNA and possible off-size PCR products",
                          MaterialKind.LIBRARY,state=pcr_products)

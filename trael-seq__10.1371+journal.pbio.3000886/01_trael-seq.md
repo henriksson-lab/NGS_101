@@ -49,3 +49,14 @@ other surviving adapter 1 arm, then traverses the copied UMI and
 T tract and the genomic complement. The two paths are shown
 separately. Cleavage completeness, physical termini, remnant
 recovery and exact PCR priming remain unassigned.
+
+## From the copied hairpin to the second adapter
+
+Figure 1A shows the original DNA and its copy linked by adapter 1.
+The selected sonication fragment retains that adapter, its biotin and
+UMI, and the copied interval. The inferred second join shows the whole
+printed adapter 2 on the copied strand, using the named kit guide for
+the dA contact. The study does not assign the historical kit revision,
+the opposite-strand seal, or complete termini. The carrier is drawn
+separately.
+[Published Figure 1A, Methods and S2 protocol](https://doi.org/10.1371/journal.pbio.3000886) · [NEB E7645 version 6.1_5/20, workflow](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7645.pdf)

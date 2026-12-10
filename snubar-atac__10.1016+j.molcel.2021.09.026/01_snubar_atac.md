@@ -110,3 +110,16 @@ while removing the supernatant, follows with two ethanol washes, and
 transfers 30 µl after elution in 30.5 µl water. The schematic now shows
 those transfers separately. The study leaves residual DNA and any
 quantitation aliquot unassigned.
+
+## Genomic and sample-tag templates in the droplet
+
+Figure S1A shows the SBO’s 14-base contact on the tagmented genomic
+end. The gap-filled genomic duplex and the intact SBO then appear as
+separate molecules. The first-copy views pair each copied region to
+its own input template. For the SBO, the inferred first copy retains
+the sample barcode and molecular identifier, with the P5 and
+cell-barcode overhang supplied by the GEM primer. Later amplification
+and composition of the retained collection are shown separately.
+The original CG000209 Rev D guide and study-specific SBO i7 and
+Read 2 contacts remain open.
+[Published Supplementary Figure S1A and Methods S1](https://doi.org/10.1016/j.molcel.2021.09.026)

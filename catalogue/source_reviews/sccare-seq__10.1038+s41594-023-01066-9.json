@@ -298,6 +298,20 @@
       ],
       "scope": "Independent critical implementation review only; no new source claim, source-status upgrade or missing-information acceptance.",
       "verification": "Owner focused checks passed; final parent checks and site build follow."
+    },
+    {
+      "round": "15220",
+      "reviewer": "audit_15220_joint",
+      "date": "2026-12-10",
+      "scope": "Native single-nucleus contact DNA and RNA-derived library lineages through mixed preamplification",
+      "documents": 2,
+      "locations": "Qu et al. published VOR diagram and Methods, scCARE-seq experimental procedure (including MboI digestion and ligation, Tagmentation, Preamplification and separate library preparation). Published Supplementary Table 1, Tn5 and preamplification primer rows.",
+      "findings": "The selected junction-bearing DNA preserves the inferred GATC through tagged, preamplified and indexed states. Both open routes show the intended preamplified products before separate indexing of mixed aliquots.",
+      "deferred": [
+        "The barcoded-adapter wording versus printed unbarcoded arms, native transfer/gap geometry, and specimen-specific read acquisition remain open. No reads were sampled."
+      ],
+      "oligo_scraper": "Ran the defining source bundle scraper and checked relevant hits in the original published sources.",
+      "verification": "3 native checks, direct build, publishable graph, visible reaction sequence and zero pairing findings."
     }
   ]
 }

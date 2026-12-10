@@ -52,6 +52,14 @@ I7 = feature("sccare_i7", "sample_index", "whitelist",
              whitelist="N701–N724 in Supplementary Table 1")
 
 
+def contact_parts():
+    return [
+        Segment("locus A", "X" * 22, placeholder=True),
+        Segment("reconstituted MboI site", "GATC", inferred=True),
+        Segment("locus B", "Y" * 22, placeholder=True),
+    ]
+
+
 def _preamp_references():
     """Intended duplex PCR products after the mixed preamplification."""
     distal = [
@@ -61,7 +69,7 @@ def _preamp_references():
     dna = Construct([
         Segment("S5", nx.S5, "s5", inferred=True),
         Segment("left mosaic end", nx.ME, "me", inferred=True),
-        Segment("contact-junction DNA", "X" * 46, placeholder=True),
+        *contact_parts(),
         *distal,
     ], name="DNA-contact preamplification product reference")
     rna = Construct([
@@ -150,10 +158,7 @@ def oligos():
 def _contact_scene() -> Scene:
     """MboI ends re-ligated without fill-in reconstitute one GATC (derived, not printed)."""
     sc = Scene()
-    sc.strand("contact", [Segment("locus A", "X" * 22, placeholder=True),
-                          Segment("reconstituted MboI site", "GATC"),
-                          Segment("locus B", "Y" * 22, placeholder=True)],
-              label="contact chimera")
+    sc.strand("contact", contact_parts(), label="contact chimera")
     sc.junction("contact", "locus A", "reconstituted MboI site", "proximity ligation")
     sc.labels("contact")
     return sc
@@ -167,7 +172,7 @@ def _rt_parts():
 
 def population(*, copied=False, ds=False, contact=False, carrier=False, tagged=False, preamp=False):
     sc=Scene()
-    dna=[Segment("contact junction" if contact else "chromatin", "[contact DNA]" if contact else "[chromatin DNA]", placeholder=True)]
+    dna = contact_parts() if contact else [Segment("chromatin", "[chromatin DNA]", placeholder=True)]
     if tagged:
         dna=[Segment("Tn5 S5/ME end", TN5_N5), *dna, Segment("opposite Tn5 end; native geometry unassigned", "[Tn5 end]", placeholder=True)]
     sc.strand("dna", dna, label="contact DNA population; duplex/native ends unassigned")

@@ -7,7 +7,7 @@ Fig. S1C legend, Table S2).  The preprint is not used.
 """
 from types import SimpleNamespace
 
-from chemdraw import Construct, MolecularState, Scene, Segment, feature, revcomp
+from chemdraw import Construct, MolecularState, Row, Scene, Segment, feature, revcomp
 import seqprimers as sp
 from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, StrandPCRGeometry
 from protocol_graph import (DetailView, Disposition, Highlight, InputRole, MaterialKind, ProtocolGraph,
@@ -23,8 +23,7 @@ AUTHORITY = f"{CITATION}; doi:{DOI}"
 SOURCE = f'Defining source: <a href="https://doi.org/{DOI}">{CITATION}</a>.'
 TABLE_S2 = AUTHORITY + ", Supplementary Table S2"
 METHODS = AUTHORITY + ", Materials and Methods (PMC9812385)"
-SUMMARY = ("The view starts with the purified mixed preamplification product. Earlier "
-           "One-Tn5 tagmentation provides the DNA branch tag and UMI. Internally primed "
+SUMMARY = ("One-Tn5 tagmentation provides the DNA branch tag and UMI. Internally primed "
            "reverse transcription and 3′-adaptor copying supply the RNA branch tag and UMI. "
            "Later tagmentation supplies the Read 1 end before index PCR.")
 
@@ -112,12 +111,17 @@ def coamplification_templates() -> tuple[Construct, Construct]:
 
 
 def mixed_duplex_state(label, templates):
-    rows = tuple(row for template in templates
-                 for row in Scene.duplex(
-                     list(template), label=template.name,
-                     unpaired=tuple(part.name + "'" for part in template if part.is_role_token()),
-                 ).rows())
-    return MolecularState(label, rows)
+    rows = []
+    for template in templates:
+        if rows:
+            rows.append(Row())
+        view = Scene.duplex(
+            list(template), label=template.name,
+            unpaired=tuple(part.name + "'" for part in template if part.is_role_token()),
+        )
+        rows.extend(view.rows())
+    return MolecularState(label, tuple(rows))
+
 
 
 def one_tn5_adaptor():
@@ -227,11 +231,10 @@ def protocol_graph():
     tn5 = g.input("tn5", "Tn5 transposase (Novoprotein)", MaterialKind.CATALYST)
     kapa = g.input("kapa_tagmentation", "KAPA polymerase in the tagmentation mix (PEG-8000, TAPS)",
                    MaterialKind.CATALYST)
+    dna_template, rna_template = coamplification_templates()
     tagged_scene = Scene()
-    tagged_scene.strand("Tagged DNA", [
-        role("handle/DNA tag/UMI/mosaic end"), role("genomic fragment"),
-        role("opposing tagged end"),
-    ])
+    tagged_scene.strand("Tagged DNA", dna_template.segments, mod5="biotin",
+                        label="INFERRED — tagged genomic strand after the tagmentation and KAPA step")
     tagged_scene.strand("Co-present total RNA", [role("untagged RNA")])
     tagged = g.product("tagged_lysate", "tagmented genomic fragments plus RNA",
                        MaterialKind.MOLECULAR, state=tagged_scene)
@@ -251,11 +254,18 @@ def protocol_graph():
                          MaterialKind.OLIGO, state=rt_primer_mix(), source=TABLE_S2)
     ssiii = g.input("superscript_iii", "SuperScript III; 12→42 °C gradient, 50 °C 50 min, 55 °C 50 min",
                     MaterialKind.CATALYST)
+    cdna_parts = [
+        Segment("Common RT handle", SCONE_HANDLE, "r2", inferred=True),
+        Segment("RNA branch tag", SCONE_RNA_TAG, "cbc", inferred=True, feature=RNA_TAG),
+        Segment("RNA UMI", "NNNNNNNN", "umi", placeholder=True, feature=RNA_UMI),
+        role("RT primer 3′ tract"),
+        role("Transcript-derived sequence"),
+    ]
     rt_scene = Scene()
-    rt_scene.strand("First-strand cDNA", [
-        role("handle/RNA tag/UMI"), role("internal or poly(A) priming end"), role("cDNA"),
-    ])
-    rt_scene.strand("Co-carried tagged genomic DNA", [role("Tagged DNA lineage")])
+    rt_scene.strand("First-strand cDNA", cdna_parts, mod5="biotin",
+                    label="INFERRED — shared 5′ prefix of the three source RT primers")
+    rt_scene.strand("Co-carried tagged genomic DNA", dna_template.segments, mod5="biotin",
+                    label="Independent tagged DNA strand retained through reverse transcription")
     rt_mix = g.product("rt_products", "first-strand cDNA on RNA, plus tagged DNA",
                        MaterialKind.MOLECULAR, state=rt_scene)
     g.react("reverse_transcribe", "Internally prime total RNA (polyA and non-polyA)",
@@ -272,10 +282,10 @@ def protocol_graph():
     tdt = g.input("tdt_dctp", "terminal transferase + dCTP, 37 °C 5 min; proteinase K stop",
                   MaterialKind.CATALYST)
     tailed_scene = Scene()
-    tailed_scene.strand("Poly(C)-tailed cDNA", [
-        role("handle/RNA tag/UMI"), role("cDNA"), role("poly(C) tail"),
-    ])
-    tailed_scene.strand("Co-carried tagged genomic DNA", [role("Tagged DNA lineage")])
+    tailed_scene.strand("Poly(C)-tailed cDNA", [*cdna_parts, role("3′ poly(C) tract")],
+                        mod5="biotin", label="Tailed first strand; the C-tract length is unassigned")
+    tailed_scene.strand("Co-carried tagged genomic DNA", dna_template.segments, mod5="biotin",
+                        label="Independent tagged DNA strand retained through cDNA tailing")
     tailed = g.product("c_tailed", "Poly(C)-tailed cDNA, tagged genomic DNA and co-carried digestion products",
                        MaterialKind.MOLECULAR, state=tailed_scene)
     g.react("c_tail", "Poly(C)-tail cDNA 3′ ends", StepKind.TAILING,
@@ -286,7 +296,6 @@ def protocol_graph():
                        state=three_prime_adaptor(), source=TABLE_S2)
     kapa2 = g.input("kapa_second_strand", "KAPA polymerase; 72 °C 5 min, 10 × (48 °C 1 min, 72 °C 1 min)",
                     MaterialKind.CATALYST)
-    dna_template, rna_template = coamplification_templates()
     templates = (dna_template, rna_template)
     ds_cdna = g.product("ds_cdna", "Double-stranded cDNA, tagged genomic DNA and other co-present material",
                         MaterialKind.MOLECULAR,

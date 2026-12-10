@@ -9,6 +9,13 @@ from storage import data_root
 from checks import Check, Source, have
 import chem
 c = Check()
+graph = chem.protocol_graph()
+proximal = graph.materials['proximal_labelled'].state.strands['proximal_path'].segs
+closed = graph.materials['dual'].state
+c('proximal hairpin is retained between the opposite genomic strands',
+  ''.join(segment.top for segment in proximal[1:-1]), chem.BLESS_PROXIMAL)
+c('the two printed hairpins cap opposite ends of the circular capture molecule',
+  (closed.left_adapter, closed.right_adapter), (chem.BLESS_PROXIMAL, chem.BLESS_DISTAL))
 bundle = data_root() / 'sources' / HERE.parent.name
 paper = Source(bundle / 'article.xml.txt', 'Original i-BLESS Methods')
 supp = Source(bundle / 'supplement.pdf.txt', 'Original i-BLESS Supplementary Table 4')

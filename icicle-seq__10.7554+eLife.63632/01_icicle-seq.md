@@ -79,3 +79,14 @@ Supplementary file 5, Table 5 gives SI-P5-22 and calls the Tn5ME-s7 arm compatib
 
 
 The two inferred barcoded DNA lineages are shown separately in the shared recovery. Each indexing view uses the matching representative in its allocated aliquot. Empty or multiply occupied GEMs have unresolved physical fate in the model.
+
+## ATAC entry into GEM barcoding
+
+Supplementary file 5 supplies the two top oligos and the phosphorylated
+mosaic-end bottom oligo. Each top oligo is drawn with its own paired
+bottom strand. Figure 3—figure supplement 1 places gap filling before
+bead-oligo copying in GEMs. The selected ATAC strand shows the inferred
+poly(A) contact copied from the Poly-T arm. Antibody-derived tags and
+other genomic classes remain independent. Later cycles copy the
+barcoded ATAC class linearly and amplify the antibody tags exponentially.
+[Published figure and Methods](https://doi.org/10.7554/eLife.63632)

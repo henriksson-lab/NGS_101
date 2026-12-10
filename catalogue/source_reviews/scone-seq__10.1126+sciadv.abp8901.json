@@ -141,6 +141,20 @@
       "deferred": [
         "The study-selected target panels, cleavage positions, post-treatment amplification and fragment recovery remain open."
       ]
+    },
+    {
+      "round": "15220",
+      "reviewer": "audit_15220_tag_continuity",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Native co-profiled genomic DNA and total RNA library from tagmentation through joint amplification.",
+      "locations": "Published PMC9812385 Results and Materials and Methods, lines 111 and 211–229. Published Supplementary Text molecular design, Fig. S1C legend and Table S2.",
+      "findings": "Show the source-qualified DNA tag and UMI in the selected One-Tn5 product and preserve that separate genomic strand during the RNA operations. Carry the exact shared RT prefix into first-strand synthesis and tailing. The opening route now shows both branches before co-amplification.",
+      "deferred": [
+        "Exact genomic tagmentation breakpoints and gap cohort, RT and 3′-adaptor occupancy, actual custom primer loading, index cycles and selected scDASH cuts. No public reads sampled."
+      ],
+      "oligo_scraper": "Ran the original-bundle scraper and verified the selected source entries directly.",
+      "verification": "Native construction suite, public wrapper build, direct graph gates, visible sequence and pairing lint."
     }
   ]
 }

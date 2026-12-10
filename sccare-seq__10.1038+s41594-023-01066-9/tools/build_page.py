@@ -22,9 +22,9 @@ def strand_rows(material, strand_name, label):
     return view.rows()
 
 
-def library_rows(library):
+def library_rows(library, label="library"):
     unknown = tuple(s.name + "'" for s in library if s.is_role_token())
-    return duplex_rows(library, label="library", unpaired=unknown)
+    return duplex_rows(library, label=label, unpaired=unknown)
 
 
 def retained_routes(graph, dna_rows, rna_rows):
@@ -35,9 +35,11 @@ def retained_routes(graph, dna_rows, rna_rows):
     dna_route.react("Record a contact in genomic DNA", chem._contact_scene().rows(),
                     name="Inferred contact-junction region",
                     note="Direct ligation of digested ends reconstitutes a GATC junction at the contact.")
-    dna_route.react("Tag and index the DNA-contact product", dna_rows,
-                    name="Tn5-tagged, DNA-directed indexed duplex",
-                    note="Shared well preamplification precedes DNA-directed indexing of one mixed aliquot.")
+    dna_route.react("Tag and preamplify the DNA-contact product",
+                    library_rows(chem.DNA_PREAMP, label="Inferred preamplified contact duplex"),
+                    note="The selected preamplified product retains the contact between the N5 and N7 arms.")
+    dna_route.react("Index the DNA-contact product", dna_rows, name="DNA-directed indexed duplex",
+                    note="DNA-directed indexing receives one aliquot of the mixed well.")
     rna_route = Workflow(MolecularState("RNA in the same nucleus",
                                         tuple(strand_rows(nucleus, "rna", "Native RNA"))),
                          track_graph=False)
@@ -45,10 +47,13 @@ def retained_routes(graph, dna_rows, rna_rows):
                     strand_rows(graph.materials["copied"], "cdna", "First-strand cDNA"),
                     name="Barcoded first-strand cDNA",
                     note="The oligo(dT) primer supplies the two identifiers before the common well workup.")
-    rna_route.react("Tag and index the transcript-derived product", rna_rows,
-                    name="Tn5-tagged, RNA-directed indexed duplex",
-                    note="Second-strand synthesis and shared well preamplification precede RNA-directed "
-                         "indexing of the other mixed aliquot.")
+    rna_route.react("Tag and preamplify the transcript-derived product",
+                    library_rows(chem.RNA_PREAMP, label="Inferred preamplified cDNA duplex"),
+                    note="After second-strand synthesis, the preamplified cDNA retains the RT barcode "
+                         "and UMI between the RT-derived and Tn5-derived ends.")
+    rna_route.react("Index the transcript-derived product", rna_rows,
+                    name="RNA-directed indexed duplex",
+                    note="RNA-directed indexing receives a separate aliquot of the same mixed well.")
     return [
         '<h3>DNA-contact route</h3>',
         workflow_panel(dna_route, cls="long"),

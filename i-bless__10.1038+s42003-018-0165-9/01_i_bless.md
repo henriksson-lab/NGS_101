@@ -111,3 +111,15 @@ with one sealed strand and one interrupted strand. This is a reference for
 the named kit family. The exact study revision, adapter bases and nick
 register remain open.
 [ThruPLEX DNA-seq guide QAM-108-003, Principle and Figure 3](https://takara.co.kr/file/manual/pdf/ThruPLEX-DNA-seq-Kit-Manual-QAM-108-003-updated-9_16_16.pdf#page=7)
+
+## The two hairpins before opening
+
+The native yeast route shows the proximal hairpin between the two
+genomic strands at the labelled break. Its internal biotin remains on
+the retained fragment through sonication and affinity capture. The
+distal hairpin joins the fragmentation-created end. The selected
+two-tag molecule is circular before I-SceI opens it. The display
+follows that molecule, with the opposite genomic interval left as a
+paired placeholder. Completeness of either end ligation and the
+precise released termini remain open.
+[Published Methods and Supplementary Table 4](https://doi.org/10.1038/s42003-018-0165-9)

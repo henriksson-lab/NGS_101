@@ -21,7 +21,8 @@ SUMMARY = "The walkthrough starts with size-selected, DMS-modified RNA carrying 
 CAVEAT = ("This page follows the genome-wide TGIRT branch. Targeted and UMI-targeted branches have different conversion. "
           "The 3′ dideoxy-C of linker-2 is a nucleotide, while the RT primer's internal iSp18 is a non-nucleotide spacer. "
           "Physical circles retain that spacer; the displayed PCR product is the primer-derived candidate excluding it. "
-          "The model checks one first-copy path through the native circle up to the P7 region. Behavior at iSp18 and later paired cycles remain unresolved.")
+          "The model checks a first-copy path through the native circle up to P7 and both "
+          "primer contacts on its derived duplex. Polymerase behavior at iSp18 remains open.")
 LINKER = "CACTCGGGCACCAAGGA"
 RT_HANDLE = "GATCGTCGGACTGTAGAACTCTGAACCTGTCG"
 RT_PRIMER = (RT_HANDLE + il.P7 + revcomp(LINKER))
@@ -30,16 +31,19 @@ INDEX_PCR_PREFIX = il.P5 + il.INDEX1_PRIMER
 INDEX_PCR_ANNEAL = "CGACAGGTTCAGAGTTC"
 INDEX_PCR = INDEX_PCR_PREFIX + "N" * 6 + INDEX_PCR_ANNEAL
 READ1 = revcomp(RT_HANDLE)
+INSERT_VIEW = "X" * 42
+RNA_INSERT = Segment("size-selected modified RNA fragment", INSERT_VIEW, placeholder=True,
+                     note="Schematic span. Insert sequence and lesion positions are unknown.")
 CDNA = Construct([Segment("RT-primer handle", RT_HANDLE, "r1"),
                   role("non-nucleotide iSp18 spacer; not 18 bases"),
                   Segment("P7 in RT primer", il.P7, "p7"),
                   Segment("linker-2 complement", revcomp(LINKER), "r2"),
-                  Segment("mutation-bearing cDNA", "X"*42, placeholder=True)],
+                  Segment("mutation-bearing cDNA", INSERT_VIEW, placeholder=True)],
                  name="DMS-MaPseq cDNA")
 FINAL_LIBRARY = Construct([
     Segment("P7", il.P7, "p7"),
     Segment("linker-2 complement", revcomp(LINKER), "r2"),
-    Segment("mutation-bearing cDNA", "X"*42, placeholder=True),
+    Segment("mutation-bearing cDNA", INSERT_VIEW, placeholder=True),
     Segment("oNTI202 binding site", RT_HANDLE, "r1"),
     Segment("sample index", "N"*6, "i7", placeholder=True,
             feature=feature("dms_mapseq_sample_index", "sample_index", "unknown",
@@ -98,9 +102,22 @@ def _single(parts, label, *, mod5="", mod3=""):
     return scene
 
 def linker_ligation_product():
-    scene = _single([role("size-selected modified RNA fragment"), *linker_parts()],
+    scene = _single([RNA_INSERT, *linker_parts()],
                     "3′-linker-ligated RNA", mod3="ddC")
     scene.junction("strand", "size-selected modified RNA fragment", "linker-2 core", "ligation")
+    return scene
+
+
+def reverse_transcription_product(linked_rna):
+    """Keep the original template with the copy until the hydrolysis step."""
+    template = linked_rna.strands["strand"]
+    scene = _single(CDNA, "cDNA strand", mod5="P", mod3="OH")
+    scene.anneal("template", template.segs, to="strand",
+                 pair=("linker-2 core", "linker-2 complement"),
+                 unpaired=("blocked terminal dideoxy-C",),
+                 label="original RNA with its ligated DNA linker", mod3=template.mod3)
+    scene.note("template", "The linker core anchors the hybrid. The terminal ddC is outside "
+                           "that contact. Insert sequence and lesion-related mismatches are unassigned.")
     return scene
 
 
@@ -160,8 +177,9 @@ def protocol_graph():
     rt_primer=graph.input("rt_primer","phosphorylated TGIRT reverse-transcription primer",
                           MaterialKind.OLIGO, state=_single(rt_primer_parts(), "oCJ200link2", mod5="P"))
     tgirt=graph.input("tgirt","TGIRT reverse transcriptase",MaterialKind.CATALYST)
-    cdna=graph.product("cdna","mutation-bearing phosphorylated cDNA",
-                       MaterialKind.MOLECULAR,state=_single(CDNA, "cDNA strand; iSp18 retained", mod5="P", mod3="OH"), chemical_state=CDNA)
+    cdna=graph.product("cdna","RNA–cDNA hybrid with the mutation-bearing copy",
+                       MaterialKind.MOLECULAR,
+                       state=reverse_transcription_product(depleted.state))
     graph.react("reverse_transcribe","Read through DMS lesions with TGIRT (57°C, 1.5 h)",
                 StepKind.REVERSE_TRANSCRIPTION,
                 ((depleted,InputRole.TEMPLATE),(rt_primer,InputRole.STRUCTURAL),
@@ -169,11 +187,14 @@ def protocol_graph():
     rnase=graph.input("rnase","NaOH RNA hydrolysis condition",MaterialKind.CONDITION)
     clean_cdna=graph.product("clean_cdna","Phosphorylated cDNA after RNA hydrolysis",
                              MaterialKind.MOLECULAR,state=_single(CDNA, "cDNA strand; iSp18 retained", mod5="P", mod3="OH"), chemical_state=CDNA)
-    rna_waste=graph.product("rna_waste","hydrolyzed RNA template",MaterialKind.MOLECULAR)
+    rna_waste=graph.product("rna_waste","Hydrolyzed RNA and linker-bearing material",
+                            MaterialKind.MOLECULAR)
     graph.react("remove_rna","Hydrolyze RNA with NaOH (95°C, 3 min)",StepKind.CHEMICAL_CONVERSION,
                 ((cdna,InputRole.TEMPLATE),(rnase,InputRole.CONDITION)),
                 (clean_cdna,rna_waste))
-    graph.mark_terminal(Terminal(rna_waste.id,Disposition.UNRESOLVED,reason="The source does not assign individual RNA hydrolysis fragments to recovered fractions."))
+    graph.mark_terminal(Terminal(
+        rna_waste.id, Disposition.UNRESOLVED,
+        reason="The source leaves the recovery of the RNA fragments and DNA linker unassigned."))
     precipitated=graph.product("precipitated_cdna","Ethanol-precipitated cDNA fraction",
                                MaterialKind.MOLECULAR,state=clean_cdna.state,chemical_state=CDNA)
     ethanol=graph.input("cdna_precipitation_ethanol","Ethanol precipitation condition",MaterialKind.CONDITION)
@@ -233,20 +254,50 @@ def protocol_graph():
         raise ValueError("The indexed first copy must reproduce the selected library sequence")
     copy=graph.product("index_first_copy",daughter.name,MaterialKind.MOLECULAR,
                        state=_single(daughter,daughter.name),chemical_state=daughter)
+    remaining_circle = graph.product("original_pcr_circle", "Original cDNA circle after the first copy",
+                                     MaterialKind.MOLECULAR, state=closed)
     graph.react("copy_indexed","Extend the indexed primer within the source PCR",
                 StepKind.EXTENSION,((circle,InputRole.TEMPLATE),(initial_reverse,InputRole.STRUCTURAL),
-                (polymerase,InputRole.CATALYST)),(copy,),geometry=initial)
+                (polymerase,InputRole.CATALYST)),(copy,remaining_circle),geometry=initial)
+    graph.mark_terminal(Terminal(
+        remaining_circle.id, Disposition.UNRESOLVED,
+        reason="The original circle is still present. Its full PCR product distribution is unresolved."))
+    first_forward = graph.product("initial_forward_primer", "oNTI231 used to form the complementary strand",
+                                  MaterialKind.OLIGO, state=forward_primer)
+    later_forward = graph.product("later_forward_primer", "Remaining oNTI231 from the same addition",
+                                  MaterialKind.OLIGO, state=forward_primer)
+    graph.react("allocate_forward_primer", "Account for oNTI231 use within one PCR",
+                StepKind.SPLIT, ((forward, InputRole.TEMPLATE),), (first_forward, later_forward))
+    complementary = PrimerExtension(
+        daughter, forward_primer, len(PCR_FORWARD),
+        "oNTI231 extends across the representative indexed copy. The copy has no iSp18.")
+    second = complementary.product("Complement of the first indexed PCR copy")
+    if not PrimerExtension.matches_reference(second, FINAL_LIBRARY):
+        raise ValueError("The complementary PCR strand must retain the selected sequence and index")
+    duplex = Scene()
+    duplex.strand("complement", list(second), label="oNTI231 extension product")
+    duplex.anneal("indexed_copy", list(daughter), to="complement",
+                  pair=(daughter.segments[-1].name, "oNTI231"), label="first indexed PCR copy")
+    pcr_template = graph.product(
+        "first_pcr_duplex", "Representative first double-stranded PCR product",
+        MaterialKind.MOLECULAR, state=duplex, chemical_state=second, inferred=True)
+    graph.react("copy_complement", "Extend oNTI231 across the first indexed copy",
+                StepKind.EXTENSION, ((copy, InputRole.TEMPLATE),
+                                    (first_forward, InputRole.STRUCTURAL),
+                                    (polymerase, InputRole.CATALYST)),
+                (pcr_template,), geometry=complementary)
     library=graph.product("library","PCR-completed DMS-MaPseq library",
                           MaterialKind.LIBRARY,state=FINAL_LIBRARY)
     graph.react("library_pcr","Complete indexing within the 9–13-cycle Phusion program",
                 StepKind.PCR,
-                ((copy,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),
+                ((pcr_template,InputRole.TEMPLATE),(later_forward,InputRole.STRUCTURAL),
                  (later_reverse,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),
                 (library,),geometry=StrandPCRGeometry(
-                    copy.state,
-                    (PCRStrandContact("strand", forward.id, forward_primer, len(PCR_FORWARD)),),
-                    "The oNTI231 contact is checked on the retained indexed first copy. "
-                    "Subsequent paired occupancy and polymerase behavior at iSp18 remain open."))
+                    duplex,
+                    (PCRStrandContact("indexed_copy", later_forward.id, forward_primer, len(PCR_FORWARD)),
+                     PCRStrandContact("complement", later_reverse.id, index_primer, len(INDEX_PCR_ANNEAL))),
+                    "Both primers contact the derived duplex after denaturation. This check is "
+                    "limited to the uninterrupted first-copy path."))
     graph.sequence(library,SequencingPlan(
         library=FINAL_LIBRARY, primers=SEQ_PRIMERS,
         acquired_roles=ACQUIRED_ROLES, read_lengths=READ_LENGTHS,
@@ -260,5 +311,6 @@ def protocol_graph():
         "phosphatase","dephosphorylate","linker","ligase","ligate_linker",
         "rt_primer","tgirt","reverse_transcribe","rnase","remove_rna",
         "cdna_precipitation_ethanol","precipitate_cdna","cdna_gel","gel_purify_cdna","circligase","circularize","pcr_forward","pcr_reverse","pcr_polymerase",
-        "allocate_index_primer","copy_indexed","library_pcr","library"),SOURCE)
+        "allocate_index_primer","copy_indexed","allocate_forward_primer","copy_complement",
+        "library_pcr","library"),SOURCE)
     return graph.require_publishable()

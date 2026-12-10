@@ -5,7 +5,7 @@ from types import SimpleNamespace
 from protocol_model import molecule, role
 from pcr import PCRGeometry, PCRPrimer
 from protocol_graph import Disposition, Terminal, SequencingPlan
-from chemdraw import Segment, Scene, feature, oligo
+from chemdraw import Segment, Scene, complement_segments, feature, oligo
 import illumina as il
 import nextera as nx
 import seqprimers as sp
@@ -61,8 +61,9 @@ def _cell_barcode():
                    feature=feature("snubar_cell", "cell_barcode", "unknown"),
                    note="16 bp, read as Index 2 (STAR Methods line 205). Junctions as in the "
                         "authors' Figure S1A cell-barcode primer "
-                        "AATGATACGGCGACCACCGAGATCTACAC-N16-TCGTCGGCAGCGTC; 10x guide "
-                        "CG000168 Rev A / CG000209 Rev D not inspected.")
+                        "AATGATACGGCGACCACCGAGATCTACAC-N16-TCGTCGGCAGCGTC. "
+                        "The inspected CG000168 Rev A guide supports the workflow. "
+                        "CG000209 Rev D and the actual barcode member remain open.")
 
 
 def atac_library():
@@ -189,8 +190,13 @@ def _tagged_chromatin(with_sbo=False):
     # Figure S1A step 1 shows SBO hybridization to the S5 tail, rather
     # than covalent insertion of the sample tag into the genomic strand.
     state = Scene()
-    state.strand("genomic", list(_atac_template())[2:-1],
-                 label="tagmented genomic strand (opposite strand not reconstructed)")
+    atac = list(_atac_template())
+    state.strand("genomic", atac[2:-1], label="Tagmented genomic top strand")
+    state.anneal("opposite strand", complement_segments(atac[3:]), to="genomic",
+                 pair=("left mosaic end'", "left mosaic end"),
+                 label="Opposite genomic strand with S7 tail")
+    state.note("genomic", "The paired region follows Figure S1A. The terminal S5 and "
+               "S7 tails extend beyond the genomic duplex.")
     if with_sbo:
         state.anneal("SBO", list(_sbo_oligo()), to="genomic", pair=("CST", "S5"), label="annealed SBO",
                      unpaired=("PCR handle", "UMI", "sample barcode", "universal sequence"))
@@ -199,15 +205,23 @@ def _tagged_chromatin(with_sbo=False):
 
 def _gap_filled_products():
     # Figure S1A step 2: a completed ATAC template and a distinct SBO.
-    state = Scene()
-    state.strand("ATAC", list(_atac_template())[2:], label="gap-filled ATAC (one strand shown)")
-    state.strand("SBO", list(_sbo_oligo()), label="separate SBO template")
+    atac = list(_atac_template())[2:]
+    state = Scene.duplex(atac, label="Gap-filled ATAC duplex")
+    state.strand("SBO", list(_sbo_oligo()), label="Independent SBO template")
     return state
 
 def _gem_products():
     state = Scene()
-    state.strand("ATAC", list(_atac_template()), label="ATAC branch (one strand shown)")
-    state.strand("SBO", list(_sbo_template()), label="SBO branch (one strand shown)")
+    atac = list(_atac_template())
+    state.strand("ATAC", atac, label="Cell-barcoded copy of the genomic ATAC template")
+    state.anneal("ATAC template", complement_segments(atac[2:]), to="ATAC",
+                 pair=("S5'", "S5"), label="Gap-filled template strand")
+    state.strand("SBO", list(_sbo_template()), label="Cell-barcoded copy of the SBO")
+    state.anneal("SBO template", list(_sbo_oligo()), to="SBO",
+                 pair=("CST", "CST complement (custom Read 1 site, part 1)"),
+                 label="Original SBO template strand")
+    state.note("SBO", "Representative first copy derived with the published single GEM primer. "
+               "The cell-barcode and P5 arm extend beyond the SBO template.")
     return state
 
 
@@ -331,12 +345,12 @@ def _local_graph(d, final, primers):
         source="Figure S1A step 3; Methods S1 step 5")
     gap_filled = graph.product("gap_filled", "gap-filled ATAC molecules and separate SBO templates", MaterialKind.MOLECULAR,
         state=_gap_filled_products())
-    graph.react("gem_gap_fill", "Gap-fill in GEMs (72 °C, 5 min)", StepKind.EXTENSION,
+    graph.react("gem_gap_fill", "Fill the ATAC adapter gaps and retain separate SBO templates", StepKind.EXTENSION,
         ((barcoded, InputRole.TEMPLATE), (cell_primer, InputRole.STRUCTURAL),
          (gem_enzyme, InputRole.CATALYST)), (gap_filled,))
     amplified = graph.product("gem_amplified", "cell-barcoded ATAC and SBO products of GEM linear amplification", MaterialKind.MOLECULAR,
         state=_gem_products())
-    graph.react("gem_linear_amplification", "Single-primer linear amplification in GEMs (12 cycles, 98/59/72 °C)", StepKind.EXTENSION,
+    graph.react("gem_linear_amplification", "Copy each template with the same droplet cell barcode", StepKind.EXTENSION,
         ((gap_filled, InputRole.TEMPLATE), (cell_primer, InputRole.STRUCTURAL), (gem_enzyme, InputRole.CATALYST)), (amplified,))
     dynabeads = graph.input("dynabeads_cleanup_mix", "Methods S1 step 6 SILANE cleanup mix",
                            MaterialKind.SELECTION)

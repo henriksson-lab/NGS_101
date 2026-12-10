@@ -183,3 +183,16 @@ strand’s spacer blocks the reciprocal seal.
 [July 2018 DNA SPRITE guide](https://guttmanlab.caltech.edu/wp-content/uploads/2021/07/SPRITE_Protocol_July_2018.pdf#page=8)
 
 The 2018 DNA SPRITE guide measures the recovered barcoded library with Qubit dsDNA HS and a High Sensitivity DNA Bioanalyzer assay before calculating library molarity. Both measurement aliquots now branch from the recovered stock, leaving the sequencing library separate. [Guttman lab DNA SPRITE guide, §6.2 steps 9–11](https://guttmanlab.caltech.edu/wp-content/uploads/2021/07/SPRITE_Protocol_July_2018.pdf#page=27)
+
+## The strand carried across successive tagging rounds
+
+The five reaction views follow a representative strand assembled from the
+Table S5 orders. The distal bottom oligo from each new tag extends the
+previous tag toward the strand’s 5′ end. The opposite DPM adapter and its
+3′ spacer stay at the other end of the genomic region. This is the
+productive strand described in §§3.1–3.4 of the 2018 DNA SPRITE guide. The
+model also checks the forward PCR contact on the retained DPM end and the
+reverse primer’s contact on the Terminal arm after the first copy. The
+whole sequenced amplicon, genomic sites, individual well choices and run
+index settings remain unassigned.
+[Published article](https://doi.org/10.1016/j.cell.2018.05.024)

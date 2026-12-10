@@ -10,6 +10,14 @@ from storage import sources_root
 import chem
 
 check = Check()
+graph = chem.protocol_graph()
+gap = graph.materials['gap_filled'].state
+amplified = graph.materials['gem_amplified'].state
+check('Gap filling retains the separate SBO ordered template',
+      gap.strands['SBO'].segs, list(chem._sbo_oligo()))
+check('The SBO copied product retains its complete complementary template interval',
+      ''.join(segment.top for segment in amplified.strands['SBO'].segs[2:]),
+      chem.revcomp(chem._sbo_oligo().top()))
 source = Source(sources_root() / HERE.parent.name /
                 'j.molcel.2021.09.026_1-s2.0-S1097276521007954-mmc1.pdf.txt',
                 'Wang et al. 2021 published Document S1, Figure S1A and Methods S1')

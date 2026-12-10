@@ -136,3 +136,12 @@ Supplementary Table 1 prints both the RT handle and A5-PreA. The latter's
 strand. The RNA-side contact is checked on the actual mixed preamplification
 input. The other primer contacts and complete founding products remain
 unassigned.
+
+## Retained contact and transcript intervals before indexing
+
+The DNA-contact route follows one fragment that retains the inferred
+reconstituted MboI site through tagging, preamplification and indexing.
+The transcript route follows the RT barcode and UMI through the same
+well's preamplification. The displayed products are selected molecular
+classes within the two mixed aliquots. Their tagmentation sites and
+native gap geometries remain open. [Published Methods](https://doi.org/10.1038/s41594-023-01066-9)

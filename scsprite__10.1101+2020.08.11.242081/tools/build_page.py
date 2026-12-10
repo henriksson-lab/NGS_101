@@ -16,24 +16,21 @@ from protocol_views import WorkflowSection, assemble_page, sequencing_limitation
 OUT = HERE.parent / "scsprite.html"
 
 
-def retained_route(graph, plan):
+def retained_route(graph):
     states = graph.materials
-    three_tag = Scene()
-    three_tag.strand("cell barcode", plan.library.segments[:4],
-                     label="Logical tag order on one DNA fragment before nuclear lysis")
     route = Workflow(MolecularState("Prepared genomic DNA ends in intact nuclei",
                                     tuple(states["washed_tailed_nuclei"].state.rows())),
                      track_graph=False)
-    route.react("Attach the three nucleus tags", three_tag.rows(),
+    route.react("Attach the three nucleus tags", states["cell_barcoded_nuclei"].state.rows(),
                 name="Cell barcode retained on tagged DNA",
                 note="Each nucleus stays intact through the DPM, Odd and Even rounds.")
     route.react("Release and immobilize the crosslinked complexes",
-                states["immobilized_complexes"].state.rows(), name="Bead-associated spatial complex",
+                states["immobilized_complexes"].state.rows(), name="Tagged DNA on a bead-associated spatial complex",
                 note="Separate DNA fragments remain associated in a complex after nuclear lysis.")
     route.react("Extend the retained tags with Odd, Even and Y-even",
-                states["six_tagged_complexes"].state.rows(), name="INFERRED — tagged local junctions",
+                states["six_tagged_complexes"].state.rows(), name="INFERRED — retained six-tag strand interval",
                 note="The extra three tags assign the bead-associated fragments to the same cluster. "
-                     "Only local sequence windows are established.")
+                     "The selected strand carries the first three tags through both spatial ligations. The Y-even junction remains open.")
     route.react("Release, amplify and recover the six-tag library",
                 states["library"].state.rows(), name="Regional library after crosslink reversal",
                 note="Crosslink reversal releases individual tagged DNA fragments. "
@@ -64,7 +61,7 @@ def render() -> str:
         '<p>The published Methods specify six tags. The pipeline image shows five and its '
         'experimental scope is unassigned. The diagram follows the Methods.</p>',
         '<h2>Retained molecular route</h2>',
-        retained_route(graph, plan),
+        retained_route(graph),
         '<details><summary>Full in-nucleus tagging, complex recovery and library preparation</summary>',
         WorkflowSection("Complete molecular preparation"), '</details>',
         '<details><summary>Source tag orders, local contacts and parser scope</summary>',

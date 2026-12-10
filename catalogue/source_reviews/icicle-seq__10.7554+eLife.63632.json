@@ -363,6 +363,20 @@
       "deferred": [
         "Additional panel product members and historical vendor revisions"
       ]
+    },
+    {
+      "round": "15220",
+      "reviewer": "audit_15220_joint",
+      "date": "2026-12-10",
+      "scope": "Native PBMC joint ATAC and antibody-tag capture from adapter assembly through GEM barcoding",
+      "documents": 2,
+      "locations": "Published Swanson PMC8034981 Methods, ICICLE-seq lines 704–722 and Figure 3—figure supplement 1 panels a–c. Original Supplementary file 5, Table 5 rows 3–5.",
+      "findings": "Two physically independent source oligo duplexes use checked mosaic-end pairing. The inferred filled end exposes a poly(A) contact on the selected Poly-T/R2N class. The open view distinguishes linear ATAC copying from exponential antibody-tag amplification.",
+      "deferred": [
+        "The full GEM contact, exact vendor bead scaffold, selected adapter/fragment occupancy and loaded ADT read/index sites remain open. No reads were sampled."
+      ],
+      "oligo_scraper": "Ran the defining source bundle scraper and checked relevant hits in the original published sources.",
+      "verification": "10 native checks, direct build, publishable graph, visible reaction sequence and zero pairing findings."
     }
   ],
   "checkpoint_5360_scope": "Confirm vendor assay as separate from production and native sequencing. The cited older 10x ATAC guide belongs to the standalone scATAC comparator."

@@ -16,9 +16,16 @@ OUT = HERE.parent / "scone-seq.html"
 
 
 def retained_route(graph, library_rows):
-    input_material = graph.materials["co_templates"]
-    workflow = Workflow(MolecularState("Tagged genomic DNA and transcript-derived duplexes",
-                                       input_material.state.rows), track_graph=False)
+    materials = graph.materials
+    workflow = Workflow(MolecularState("One-Tn5 adds the DNA tag and UMI",
+                                       materials["released"].state.rows()), track_graph=False)
+    workflow.react("Copy RNA with the tagged RT primers", materials["rt_products"].state.rows(),
+                   name="Tagged DNA and first-strand cDNA",
+                   note="The three RT primers supply the same tag and UMI prefix. "
+                        "A genomic strand remains a separate molecule in the mixture.")
+    workflow.react("Copy the poly(C)-tailed cDNA into a duplex", materials["co_templates"].state.rows,
+                   name="Tagged genomic DNA and transcript-derived duplexes",
+                   note="The 3′ adaptor provides the opposite common amplification handle.")
     amplified = graph.materials["purified_preamp"]
     workflow.react("Co-amplify both tagged molecule classes", amplified.state.rows,
                    name="Recovered mixed preamplification",

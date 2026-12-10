@@ -73,3 +73,25 @@ sequence. Polymerase behavior at iSp18 and later paired amplification remain ope
 The production PCR checks oNTI231 on the retained indexed first copy.
 This confirms the local contact while leaving subsequent paired occupancy,
 polymerase behavior at iSp18 and complete PCR geometry unresolved.
+
+## What survives reverse transcription
+
+The genome-wide Methods place RNA hydrolysis after reverse transcription.
+The representative hybrid retains the original linker-ligated RNA alongside
+the cDNA. Supplementary Table 1 specifies their linker-core contact. The
+terminal linker ddC is outside that contact, and the cDNA retains its 5′
+phosphate and internal spacer. Hydrolysis removes the RNA strand from the
+retained cDNA. The source leaves the recovery of RNA fragments and
+linker-bearing material open.
+
+On the representative first indexed copy, oNTI231 produces the complementary
+strand, including the sample-index interval. Both primers have checked
+contacts on the resulting duplex. The original circle still carries iSp18,
+and polymerase behavior at that spacer remains open.
+
+The cited Rouskin DMS-seq method uses linker-1 and selects reverse
+transcription stops. The genome-wide MaPseq route uses linker-2 and records
+lesions as substitutions. The 2016 genome-wide Protocol Exchange companion
+is a follow-up source for this route. No public sequencing reads were sampled
+in this pass.
+[DMS-MaPseq Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC5508988/) · [DMS-seq published reprint](https://compbio.mit.edu/publications/Rouskin_Nature_14.pdf) · [Genome-wide Protocol Exchange original](https://doi.org/10.1038/protex.2016.068)

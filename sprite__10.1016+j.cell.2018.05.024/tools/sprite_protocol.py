@@ -2,16 +2,14 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"lib"))
 from chemdraw import Construct, Row, Scene, Segment, bases_pair, feature, revcomp
-from batch_ngs import joined_scene
 from endprep import blunt_duplex_scene, dA_tailed_scene, repair_and_dA_tail
 import illumina as il
 import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry, PCRPrimer, PrimerExtension
+from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from assembly_geometry import pcr_product
 from interaction_capture import FixedMolecularComplex
-from protocol_model import Drawing
-from protocol_graph import (AnnotationSlot, Disposition, Highlight, InputRole, MaterialKind,
+from protocol_graph import (AnnotationSlot, DetailView, Disposition, Highlight, InputRole, MaterialKind,
                             ProtocolGraph, SequencingPlan, SourceClaim,
                             SourceDiscrepancy, StepKind, Terminal)
 from sprite import CompositeIdentifier, ligation_round_rows
@@ -164,11 +162,31 @@ def _tag_contact(previous_index, stock_index):
     return joined, (donor, recipient)
 
 
-def _tagged_scene(parts):
-    chain = [Segment("genomic fragment", "X" * 30, placeholder=True), *parts]
-    joins = tuple((left.name, right.name, f"ligation round {i}")
-                  for i, (left, right) in enumerate(zip(chain, chain[1:]), 1))
-    return joined_scene(chain, joins, label="split-pool tag chain", duplex=False)
+def _tagged_scene(completed_rounds, genomic_fragment):
+    """One inferred continuous strand using representative Table S5 orders."""
+    top, bottom, top_core, bottom_core = _dpm_domains()
+    segments = [
+        Segment("DPM distal arm", bottom[:len(DPM_QC_REVERSE)], inferred=True),
+        Segment("DPM barcode-side core", bottom_core, inferred=True),
+        Segment("DPM 3′ ligation T", bottom[-1:], inferred=True),
+        genomic_fragment,
+        Segment("Genomic 3′ dA", "A", inferred=True),
+        Segment("Opposite DPM core", top_core, inferred=True),
+        Segment("DPM forward-primer site", top[len(top_core):], inferred=True),
+    ]
+    distal_tags = [
+        Segment(f"{label} bottom oligo", ORDERING_OLIGOS[2 * index + 1][1].removeprefix("/5Phos/"),
+                inferred=True)
+        for label, index in reversed(completed_rounds)
+    ]
+    scene = Scene()
+    scene.strand("retained strand", [*distal_tags, *segments], mod3="SpC3",
+                 label="INFERRED — continuous strand for representative tag orders")
+    for left, right in zip(distal_tags, (*distal_tags[1:], segments[0])):
+        scene.junction("retained strand", left.name, right.name, "Sealed tag-strand junction")
+    scene.junction("retained strand", segments[2].name, genomic_fragment.name, "DPM to fragment")
+    scene.junction("retained strand", segments[4].name, segments[5].name, "Fragment to opposite DPM")
+    return scene
 
 
 def _dpm_qc_branch(graph, tagged):
@@ -332,7 +350,8 @@ def protocol_graph():
     round_ids=("dpm","odd_1","even","odd_2","terminal")
     round_labels=("DPM","Odd 1","Even","Odd 2","Terminal")
     previous_index = 0
-    for number,(identifier,label,stock_index) in enumerate(zip(round_ids,round_labels,(0,1,2,1,3)),1):
+    completed_rounds = []
+    for identifier,label,stock_index in zip(round_ids,round_labels,(0,1,2,1,3)):
         stock = _tag_stock(stock_index)
         adapter=graph.input(identifier+"_adapter",label+" split-pool tag adapter",
                             MaterialKind.ADAPTER,state=stock)
@@ -347,13 +366,15 @@ def protocol_graph():
             geometry = AdapterLigationGeometry.known(
                 "cohesive", current.state, stock, contact_scene, contact_pairs=(pair,),
                 statement="Cell Table S5 and the July 2018 DNA SPRITE guide §3.1–3.3 support "
-                          "this local seven-base 5′ contact. The preceding whole tag chain remains "
-                          "schematic. The first DPM spacer blocks the opposing seal, and the final "
+                          "this local seven-base 5′ contact. The first DPM spacer blocks the "
+                          "opposing seal, and the final "
                           "Terminal bottom strand lacks a 5′ phosphate.")
         previous_index = stock_index
+        if stock_index:
+            completed_rounds.append((label, stock_index))
         product=graph.product(identifier+"_tagged",label+"-tagged bead complex",
                               MaterialKind.MOLECULAR,
-                              state=_tagged_scene(TAGS[:number]))
+                              state=_tagged_scene(completed_rounds, fragment_body), inferred=True)
         graph.react("ligate_"+identifier,"Ligate the "+label+" split-pool tag",
                     StepKind.LIGATION,
                     ((current,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),
@@ -372,7 +393,7 @@ def protocol_graph():
                          MaterialKind.CONDITION)
     released=graph.product("released_tagged_dna","released five-part-tagged DNA",
                            MaterialKind.MOLECULAR,
-                           state=Drawing(tuple(ligation_round_rows(TAGS))))
+                           state=current.state, inferred=True)
     graph.react("reverse_crosslinks","Reverse crosslinks and release tagged DNA",
                 StepKind.DEPROTEINIZATION,
                 ((current,InputRole.TEMPLATE),(reversal,InputRole.CONDITION)),(released,))
@@ -384,17 +405,26 @@ def protocol_graph():
                 ((released,InputRole.TEMPLATE),(zymo,InputRole.SELECTION)),(purified,zymo_flow))
     graph.discard(zymo_flow,"unbound digestion material removed by the column")
     released=purified
-    fwd=graph.input("dpm_pcr_primer","DPM-arm library PCR primer",MaterialKind.OLIGO, state=Segment("PCR forward",PCR_FORWARD))
-    rev=graph.input("terminal_pcr_primer","Terminal-arm library PCR primer",MaterialKind.OLIGO, state=Segment("PCR reverse",PCR_REVERSE))
+    fwd_body = Construct([Segment("PCR forward", PCR_FORWARD)], name="DPM-arm library PCR primer")
+    rev_body = Construct([Segment("PCR reverse", PCR_REVERSE)], name="Terminal-arm library PCR primer")
+    fwd = graph.input("dpm_pcr_primer", fwd_body.name, MaterialKind.OLIGO, state=fwd_body)
+    rev = graph.input("terminal_pcr_primer", rev_body.name, MaterialKind.OLIGO, state=rev_body)
     pol=graph.input("pcr_polymerase","Q5 Hot-Start Mastermix (NEB)",MaterialKind.CATALYST)
     amplified=graph.product("amplified_library","amplified SPRITE library before bead cleanup",MaterialKind.LIBRARY,state=FINAL_LIBRARY)
+    geometry = StrandPCRGeometry(
+        released.state, (PCRStrandContact("retained strand", fwd.id, fwd_body, len(DPM_QC_FORWARD)),),
+        "The 2018 DNA guide §3.4 starts with the forward primer on the opposite DPM arm. "
+        "Only the terminal 21 bases are used for that contact.")
     graph.react("library_pcr","PCR-complete the SPRITE library",StepKind.PCR,
                 ((released,InputRole.TEMPLATE),(fwd,InputRole.STRUCTURAL),
-                 (rev,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(amplified,),
-                geometry=PCRGeometry.unavailable(
-                    released.state, reason="The column-purified tagged material is the PCR input. "
-                    "The published DPM- and terminal-arm primer orders bound the end classes, "
-                    "while the compact released-DNA view does not resolve occupied strand registers."))
+                 (rev,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(amplified,), geometry=geometry)
+    first_copy = geometry.bindings()[0].product("Representative first library copy")
+    terminal_overlap = ORDERING_OLIGOS[-1][1].removesuffix("TATTATGGT")
+    reverse_contact = PrimerExtension(
+        first_copy, rev_body, len(terminal_overlap),
+        "The reverse primer's 3′ suffix pairs after the forward primer copies the Terminal bottom arm.")
+    graph.annotate(DetailView("library_pcr", "Reverse PCR contact on the first library copy",
+                              reverse_contact.statement, state=reverse_contact.rows()))
     library = amplified
     cleanup_scope = []
     for repeat, recovered_id in ((1, "first_spri_eluate"), (2, "library")):

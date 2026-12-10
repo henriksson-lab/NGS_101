@@ -780,6 +780,20 @@
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "16 focused checks and public build"
+    },
+    {
+      "round": "15220",
+      "reviewer": "audit_15220_tag_continuity",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Native DNA SPRITE tag continuity and staged library-PCR contacts.",
+      "locations": "Published Cell PMC6548320 Methods, Split-and-Pool Tagging, Final DNA structure and Final Library Amplification Primers. Original Cell Table S5 DPM, Odd, Even and Terminal members. July 2018 DNA SPRITE guide §§3.1–3.4.",
+      "findings": "Carry a representative continuous strand through the selected tag joins, pooling washes, release and column recovery. Check the forward DPM contact on the retained strand and the reverse Terminal contact on its daughter.",
+      "deferred": [
+        "Whole reciprocal ligation products, complete explicitly assembled sequencing endpoint, actual well path, acquired index and fixed cycle counts. No public reads sampled."
+      ],
+      "oligo_scraper": "Ran the original-bundle scraper and verified the selected source entries directly.",
+      "verification": "16 native checks, public wrapper build, clean graph gates, visible sequence and pairing lint."
     }
   ],
   "checkpoint_5400_scope": "Native analytical contact library. Final QC and physical production pool remain distinct, with no quantitative pool claim inferred."

@@ -127,11 +127,31 @@ def protocol_graph():
                 "ligations, formamide-stripping between primers",StepKind.HYBRIDIZATION,
                 ((puck,InputRole.TEMPLATE),(decoders,InputRole.STRUCTURAL)),(mapped,),
                 changes_molecule=False)
+    bead_parts = [
+        Segment("TruSeq primer site", TRUSEQ_PCR),
+        Segment("First bead barcode", "J" * 8, placeholder=True, feature=SPATIAL),
+        Segment("Bead bridge", BEAD_BRIDGE),
+        Segment("Second bead barcode", "J" * 7, placeholder=True, feature=SPATIAL),
+        Segment("UMI", "N" * 8, placeholder=True, feature=UMI_FEATURE),
+        Segment("oligo-dT", "T" * 30),
+    ]
+    rna_parts = [
+        Segment("Tissue RNA", "[transcript RNA]", placeholder=True),
+        Segment("Representative poly(A) contact", "A" * 30, inferred=True),
+    ]
+    capture = Scene()
+    capture.strand("bead oligo", bead_parts, label="Chemgenes capture region on the bead")
+    capture.anneal("original RNA", rna_parts, "bead oligo",
+                   pair=("Representative poly(A) contact", "oligo-dT"),
+                   unpaired=("Tissue RNA",), label="Tissue RNA with an inferred poly(A) contact")
+    capture.note("original RNA", "One supported local poly(A)/oligo-dT contact. "
+                 "Actual RNA tail length and pairing register remain open.")
     rna=graph.input("tissue_rna","polyadenylated RNA from the 10-µm tissue section",
                     MaterialKind.MOLECULAR)
     hyb=graph.input("hyb_buffer","6× SSC, 2 U/µl RNase inhibitor, 30 min room temperature",
                     MaterialKind.CONDITION)
-    captured=graph.product("captured","bead-captured tissue mRNA",MaterialKind.MOLECULAR)
+    captured=graph.product("captured","bead-captured tissue mRNA",MaterialKind.MOLECULAR,
+                           state=capture, inferred=True)
     graph.react("capture","Hybridize tissue mRNA to spatially decoded bead oligo-dT",
                 StepKind.HYBRIDIZATION,
                 ((mapped,InputRole.TEMPLATE),(rna,InputRole.STRUCTURAL),
@@ -139,32 +159,35 @@ def protocol_graph():
     rt=graph.input("reverse_transcriptase","Maxima H− RT in Maxima RT buffer, dNTPs, RNase "
                    "inhibitor; 1.5 h at 52 °C",MaterialKind.CATALYST)
     bead=graph.input("bead_oligo","bead-tethered barcode–UMI–oligo-dT capture oligo (RT primer)",
-                     MaterialKind.OLIGO)
-    first_parts = [
-        Segment("TruSeq primer site", TRUSEQ_PCR),
-        Segment("First bead barcode", "J" * 8, placeholder=True, feature=SPATIAL),
-        Segment("Bead bridge", BEAD_BRIDGE),
-        Segment("Second bead barcode", "J" * 7, placeholder=True, feature=SPATIAL),
-        Segment("UMI", "N" * 8, placeholder=True, feature=UMI_FEATURE),
-        Segment("oligo-dT", "T" * 30),
-        Segment("Copied tissue RNA", "[transcript cDNA]", placeholder=True),
-    ]
+                     MaterialKind.OLIGO, state=Construct(bead_parts))
+    first_parts = [*bead_parts, Segment("Copied tissue RNA", "[transcript cDNA]", placeholder=True)]
     first_view = Scene()
     first_view.strand("bead cDNA", first_parts, label="Bead-associated first-strand cDNA")
-    first_view.strand("original RNA", [Segment("Original tissue RNA", "[RNA]", placeholder=True)])
+    first_view.strand("original RNA", rna_parts, label="Original RNA, exact occupancy open")
     cdna=graph.product("cdna","bead-barcode- and UMI-bearing first-strand cDNA",
                        MaterialKind.MOLECULAR, state=first_view)
     graph.react("reverse_transcribe","Copy bead-captured tissue RNA from the bead oligo-dT",
                 StepKind.REVERSE_TRANSCRIPTION,
                 ((captured,InputRole.TEMPLATE),(bead,InputRole.STRUCTURAL),
                  (rt,InputRole.CATALYST)),(cdna,))
+    if not TSO.startswith(SMART_PCR):
+        raise ValueError("The published template-switch oligo must supply the SMART region.")
+    tso_tract = TSO[len(SMART_PCR):]
+    tso_state = Construct([
+        Segment("SMART interval", SMART_PCR),
+        Segment("Remaining TSO bases", tso_tract.replace("r", "").replace("+", ""),
+                note="Published ordering notation: " + tso_tract),
+    ])
     tso=graph.input("tso","Slide-seqV2 template-switch oligo "+TSO+" (50 µM, 10 µl in 200 µl RT)",
-                    MaterialKind.OLIGO,source=SOURCE+" Supplementary Table 6")
-    switched_parts = [*cdna.state.strands["bead cDNA"].segs,
-                      Segment("Template-switch-derived end", "[TSO-derived end]", placeholder=True)]
+                    MaterialKind.OLIGO,state=tso_state,source=SOURCE+" Supplementary Table 6")
+    switched_parts = [*first_parts,
+                      Segment("Template-switch junction", "[switch junction]", placeholder=True),
+                      Segment("Copied SMART interval", revcomp(SMART_PCR), inferred=True)]
     switched_view = Scene()
     switched_view.strand("bead cDNA", switched_parts, label="Selected template-switched cDNA")
     switched_view.strand("original RNA", cdna.state.strands["original RNA"].segs)
+    switched_view.note("bead cDNA", "INFERRED — the fixed SMART sequence is copied from the "
+                      "printed template-switch oligo. The native switch junction remains open.")
     switched=graph.product("switched","template-switched spatial cDNA (where switching succeeded)",
                            MaterialKind.MOLECULAR, state=switched_view)
     graph.react("template_switch","Install the distal SMART handle in the same RT reaction",
@@ -413,14 +436,14 @@ def protocol_graph():
                                           acquired_roles=tuple(READ_LENGTHS),
                                           read_lengths=READ_LENGTHS,read_uses=READ_USES))
     graph.annotate(SourceDiscrepancy("decode","Custom bead version 2 barcode length",
-        (SourceClaim("Online Methods 'Barcoded beads', JATS text line 105 (vs2 oligo)",
+        (SourceClaim("Version of Record, Online Methods 'Barcoded beads' (vs2 oligo)",
                      "JJJJJJJJ…JJJJJJ: 8 + 6 split-pool J bases, then 7 N and VV before T30"),
-         SourceClaim("Online Methods 'Bead synthesis', JATS text line 111",
+         SourceClaim("Version of Record, Online Methods 'Bead synthesis'",
                      "split-pool procedure repeated 15 times (two blocks of 8 and 7 cycles)")),
         "Model only the Chemgenes oligo (J8 + J7); vs1/vs2 are listed as printed.",
-        "Both passages were read in the PMC author-manuscript JATS; the Chemgenes and vs1 oligos print 8 + 7 J.",
-        "Whether vs2 has 14 split-pool bases or the printed oligo omits one J is unresolved; "
-        "the publisher PDF was not available for rendered comparison."))
+        "The publisher PDF and PMC manuscript agree on the printed barcode sequences. "
+        "The Chemgenes and vs1 oligos have 8 + 7 J.",
+        "The discrepancy leaves the as-made architecture of the custom vs2 bead open."))
     graph.declare_reviewed_scope((
         "puck","decoders","decode","tissue_rna","hyb_buffer","capture","bead_oligo","reverse_transcriptase",
         "reverse_transcribe","tso","template_switch","tissue_digestion","digest_tissue",

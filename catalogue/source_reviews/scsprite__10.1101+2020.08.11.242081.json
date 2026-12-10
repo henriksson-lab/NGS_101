@@ -439,6 +439,20 @@
       ],
       "verification": "all 7 checks passed; visible sequence passes; publication graph passes",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "15220",
+      "reviewer": "audit_15220_tag_continuity",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Retained cell barcode and subsequent spatial tags on the selected native mESC strand.",
+      "locations": "Published PMC11588347 Methods, In-nuclei combinatorial barcoding, Sonication, NHS coupling and Spatial barcoding, lines 157–185. Cited SPRITE Table S5 DPM6bot1, Odd2Bo1 and Even2Bo1, and July 2018 guide §§3.1–3.3.",
+      "findings": "Follow three selected cell tag intervals after nuclear selection, sonication and bead coupling. Add the successive inherited bottom Odd and Even intervals to the same strand. Keep the final Y-even ordering strand and junction open.",
+      "deferred": [
+        "Native DPM/genomic junction, exact Y-even orders and contact, occupied PCR sites and sequencing entrance. No public reads sampled."
+      ],
+      "oligo_scraper": "Ran the original-bundle scraper and verified the selected source entries directly.",
+      "verification": "7 native checks, public wrapper build, clean graph gates, visible sequence and pairing lint."
     }
   ],
   "checkpoint_6080": {

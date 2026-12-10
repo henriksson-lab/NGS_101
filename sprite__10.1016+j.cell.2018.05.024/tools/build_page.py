@@ -31,8 +31,8 @@ def render() -> str:
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
         '<p>Read 1 starts with the DPM tag and continues into genomic DNA. '
         'Read 2 reads the remaining split-pool tags from the opposite end. '
-        'Together the five tags identify the spatial cluster. The printed i7 '
-        'indexes the sample.</p>',
+        'Together the five tags identify the spatial cluster. The printed primer example '
+        'contains a sample-index sequence. Index acquisition for the selected run remains open.</p>',
         sp.read_spec_table(M.READ_SPECS, plan.limitation),
         panel(duplex_rows(library, label="library", unpaired=unpaired),
               cls="long", caption=M.FINAL_CAPTION),
@@ -51,7 +51,7 @@ def render() -> str:
         '<seq>', *oligo_rows(M.oligos()), '</seq>',
         sp.section(library, plan.primers, required_roles=plan.required_roles,
                    show_read_content=False, unassigned_roles=plan.unassigned_roles),
-        info(M.SEQUENCING_UNAVAILABLE), info(M.CAVEAT), HandoffSection(),
+        info(M.SEQUENCING_UNAVAILABLE), info(M.CAVEAT), AnnotationSlot.AFTER_WORKFLOW, HandoffSection(),
         '</details></main>',
     ), collapse_detail_views=True)
 

@@ -11,6 +11,16 @@ c("published complete RT-primer bases around iSp18", M.RT_PRIMER,
 c("published oNTI231", M.PCR_FORWARD, "CAAGCAGAAGACGGCATACGA")
 c("published oNTI202", M.READ1, "CGACAGGTTCAGAGTTCTACAGTCCGACGATC")
 graph = M.protocol_graph()
+hybrid = graph.materials["cdna"].state
+c("reverse transcription retains the original linked template",
+  hybrid.strands["template"].segs,
+  graph.materials["rrna_depleted"].state.strands["strand"].segs)
+c("the blocked ddC is outside the primer contact",
+  hybrid.strands["template"].unpaired, ("blocked terminal dideoxy-C",))
+c("hydrolysis preserves just the cDNA and its spacer",
+  {name: strand.segs for name, strand in
+   graph.materials["clean_cdna"].state.strands.items()},
+  {"strand": hybrid.strands["strand"].segs})
 plan = graph.sequencing["library"]
 c("source read length belongs only to Read 1", plan.read_lengths, {"Read 1": 50})
 c("physical index width does not assign acquisition", plan.unassigned_roles, ("Index 1 (i7)",))

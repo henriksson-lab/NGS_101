@@ -200,3 +200,15 @@ gel selection carries the representative duplex into the column eluate,
 QC transfer and sequencing input. The older SPRITE primer check remains
 a conditional comparison while the study-specific index-PCR sites and
 individual molecular recoveries are unresolved.
+
+## Carrying the nuclear tags into the spatial rounds
+
+The retained-route diagrams follow the same three nuclear tag intervals
+through selection, sonication and bead coupling. The two on-bead internal
+tag ligations extend that strand toward its 5′ end. The examples use
+SPRITE Table S5 bottom orders DPM6bot1, Odd2Bo1 and Even2Bo1, the cited July
+2018 SPRITE guide and the scSPRITE Methods. The drawn strand follows a
+selected barcode-bearing genomic interval after sonication. The
+DPM–genomic junction, full Y-even ordering strand and sequencing and PCR
+contacts remain open.
+[Published scSPRITE Methods](https://doi.org/10.1038/s41587-021-00998-1) · [SPRITE predecessor](https://doi.org/10.1016/j.cell.2018.05.024)

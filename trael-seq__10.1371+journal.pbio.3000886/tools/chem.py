@@ -58,8 +58,21 @@ def adapter1_parts():
 def adapter1_scene():
  sc=Scene();sc.strand('adapter1',adapter1_parts(),label='source hairpin1; two dU flank biotin-bearing loop',mod5='rApp');sc.ligation_end('adapter1','UMI',kind='single-strand',polarity='5-prime',owner='adapter',text='activated5′App');return sc
 
+def adapter2_parts():
+ return [Segment('Adapter 2 first stem arm',ADAPTER2[:31]),
+         Segment('Adapter 2 dU4 loop',ADAPTER2[31:35],note='Four deoxyuridines'),
+         Segment('Adapter 2 second stem arm',ADAPTER2[35:66]),
+         Segment('Adapter 2 terminal 3′ dT',ADAPTER2[66:],
+                 note='Preceded by the printed phosphorothioate bond')]
+
+
 def adapter2_scene():
- sc=Scene();sc.strand('adapter2',[Segment('stem1',ADAPTER2[:31]),Segment('dU4 loop',ADAPTER2[31:35],note='four deoxyuridines'),Segment('stem2',ADAPTER2[35:66]),Segment('terminal3′T',ADAPTER2[66:],note='preceded by source phosphorothioate bond *')],label='source hairpin2,31bp stem and terminal*T',mod5='p');sc.ligation_end('adapter2','terminal3′T',kind='cohesive',polarity='3-prime',owner='adapter',text='single3′T');return sc
+ parts=adapter2_parts()
+ sc=Scene()
+ sc.strand('adapter2',parts,label='Hairpin 2 with 31-base-pair stem and terminal dT',mod5='p')
+ sc.ligation_end('adapter2',parts[-1].name,kind='cohesive',polarity='3-prime',
+                 owner='adapter',text='Single 3′ dT')
+ return sc
 
 def end_state(*,tailed=False,tagged=False):
  sc=Scene();parts=[role('genomic DNA upstream of native3′OH')]
@@ -71,21 +84,30 @@ def end_state(*,tailed=False,tagged=False):
                             polarity='3-prime',owner='substrate',text='Terminal 3′ OH on variable rA tail')
  return sc
 
-def extended_state():
+def extended_state(*,fragmented=False):
  sc=Scene()
- parts=[role('genomic capture strand'),role('variable1–4rA tail'),*adapter1_parts(),Segment('copied adapter1 prefix',revcomp(ADAPTER1[8:18])),Segment('copied UMI','N'*8,'umi',placeholder=True,feature=UMI_FEATURE),role('T copy of variable rA tail'),role('new genomic complementary copy')]
- sc.strand('hairpin-connected DNA',parts,label='one covalent original–hairpin1–Bst-copy polymer; full duplex fold not reconstructed')
+ span = 'Retained original genomic interval' if fragmented else 'Original genomic strand'
+ complement = 'Retained genomic complementary copy' if fragmented else 'New genomic complementary copy'
+ parts=[role(span),role('variable1–4rA tail'),*adapter1_parts(),Segment('copied adapter1 prefix',revcomp(ADAPTER1[8:18])),Segment('copied UMI','N'*8,'umi',placeholder=True,feature=UMI_FEATURE),role('T copy of variable rA tail'),role(complement)]
+ sc.strand('hairpin-connected DNA',parts,label='One covalent path through the original, hairpin 1 and Bst copy')
  return sc
 
 def endprep_state():
- product=EndPreparedDuplex(Construct([role('biotin-hairpin1-tagged genomic fragment'),Segment('retained UMI lineage','N'*8,'umi',placeholder=True,feature=UMI_FEATURE)]),five_prime_phosphate=False,three_prime_overhang='A',overhang_inferred=True)
+ product=EndPreparedDuplex(Construct([role('biotin-hairpin1-tagged genomic fragment'),Segment('retained UMI lineage','N'*8,'umi',placeholder=True,feature=UMI_FEATURE)]),five_prime_phosphate=None,three_prime_overhang='A',overhang_inferred=True)
  sc=dA_tailed_scene(product,label='INFERRED—TA-compatible kit EndPrep; historical revision unassigned')
  sc.strand('carrier',[role('independent salmon-sperm carrier DNA; end geometry/partition unassigned')],label='carrier molecule population, not genomic capture strand')
  return sc
 
-def dual_state():
+def dual_state(fragment):
  sc=Scene()
- sc.strand('capture construct',[role('hairpin1-connected original/copy body with hairpin2 at opposite end; full native nick/seal/closure topology unassigned'),Segment('UMI lineage','N'*8,'umi',placeholder=True,feature=UMI_FEATURE)],label='one two-hairpin molecular object; UMI region shown, full strand order unassigned')
+ capture=fragment.strands['hairpin-connected DNA'].segs
+ tail=Segment('Kit-compatible 3′ dA tail','A',inferred=True)
+ adapter=adapter2_parts()
+ sc.strand('capture construct',[*capture,tail,*adapter],
+           label='INFERRED — representative covalent path through both hairpins')
+ sc.junction('capture construct',tail.name,adapter[0].name,'Inferred copied-strand junction')
+ sc.note('capture construct','The printed stem-loop bodies are shown as a continuous path. '
+         'Opposite-strand sealing and the full native fold remain unassigned.')
  sc.strand('carrier',[role('independent carrier/ligation background; recovery unassigned')],label='carrier DNA population')
  return sc
 
@@ -175,17 +197,17 @@ def protocol_graph():
  rec2=g.product('recovered2','precipitated extended DNA in130µlTE',MaterialKind.MOLECULAR,state=filled.state);w2=g.product('precip2_waste','post-Bst precipitation supernatant',MaterialKind.WASTE)
  g.react('precipitate2','Ethanol precipitate after Bst extension',StepKind.CLEANUP,((filled,InputRole.TEMPLATE),(ethanol,InputRole.CONDITION)),(rec2,w2));g.discard(w2,'Physical precipitation fraction.')
  sonication=g.input('sonication','CovarisE220 source sonication settings',MaterialKind.CONDITION)
- fragmented=g.product('fragmented','sonicated biotin-tagged fragments and other DNA',MaterialKind.MOLECULAR,state=filled.state)
+ fragmented=g.product('fragmented','sonicated biotin-tagged fragments and other DNA',MaterialKind.MOLECULAR,state=extended_state(fragmented=True))
  g.react('sonicate','Fragment extended capture DNA',StepKind.FRAGMENTATION,((rec2,InputRole.TEMPLATE),(sonication,InputRole.CONDITION)),(fragmented,))
  beads=g.input('beads','MyOne streptavidinC1',MaterialKind.SELECTION)
- captured=g.product('captured','washed bead-bound biotin capture fragments',MaterialKind.MOLECULAR,state=filled.state);uncaptured=g.product('uncaptured','unbound DNA and capture-wash material',MaterialKind.WASTE)
+ captured=g.product('captured','washed bead-bound biotin capture fragments',MaterialKind.MOLECULAR,state=fragmented.state);uncaptured=g.product('uncaptured','unbound DNA and capture-wash material',MaterialKind.WASTE)
  g.react('capture','Bind biotin fragments and wash with salt/TE',StepKind.AFFINITY_CAPTURE,((fragmented,InputRole.TEMPLATE),(beads,InputRole.SELECTION)),(captured,uncaptured));g.discard(uncaptured,'Source binding supernatant/washes; exact species partition unassigned.')
  prep=g.input('endprep_mix','NEBNext UltraII EndPrep named in paper; v6.1_5/20 kit interpretation',MaterialKind.CATALYST)
  carrier=g.input('carrier','1ng sonicated salmon-sperm carrier DNA',MaterialKind.MOLECULAR)
  prepared=g.product('prepared','INFERRED—TA-compatible on-bead end-prepared DNA plus carrier',MaterialKind.MOLECULAR,state=endprep_state())
  g.react('endprep','On-bead EndPrep20°C30min/65°C30min; historical kit revision unassigned',StepKind.END_REPAIR,((captured,InputRole.TEMPLATE),(prep,InputRole.CATALYST),(carrier,InputRole.SPIKE_IN)),(prepared,))
  a2=g.input('adapter2','source5′P hairpin2 with dU4 and terminal*T',MaterialKind.ADAPTER,state=adapter2_scene());ligase=g.input('ligase2','UltraII ligation mix/enhancer',MaterialKind.CATALYST)
- dual=g.product('dual','bead-bound two-hairpin capture DNA plus ligation mixture',MaterialKind.MOLECULAR,state=dual_state())
+ dual=g.product('dual','bead-bound two-hairpin capture DNA plus ligation mixture',MaterialKind.MOLECULAR,state=dual_state(captured.state),inferred=True)
  g.react('ligate2','INFERRED—TA-compatible adapter2 ligation20°C30min',StepKind.LIGATION,((prepared,InputRole.TEMPLATE),(a2,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(dual,),geometry=AdapterLigationGeometry.known('cohesive',prepared.state,a2.state,statement='Source adapter2 has one3′T outside its31bp stem. Source-named kit EndPrep dA activity described by May2020 manual; exact historical kit revision remains unassigned.'))
  salt=g.input('bead_wash','source salt and0.1×TE bead washes',MaterialKind.SELECTION)
  clean=g.product('clean','washed bead-bound two-adapter material',MaterialKind.MOLECULAR,state=dual.state);dimers=g.product('ligation_waste','ligation supernatant/adapter2 homodimer-containing wash fraction',MaterialKind.WASTE)

@@ -228,6 +228,20 @@
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "Wrapper source fixture and build; pairing lint and direct dependency check"
+    },
+    {
+      "round": "15220",
+      "reviewer": "audit_15220_joint",
+      "date": "2026-12-10",
+      "scope": "Chemgenes bead capture of native tissue transcripts and template-switching on the same cDNA",
+      "documents": 2,
+      "locations": "Stickels Version of Record Online Methods, Barcoded beads and Bead synthesis (PDF text lines 1046–1078) and Slide-seqV2 library preparation: RNA hybridization and First-strand synthesis (lines 1265–1273). Published Supplementary Table 6, Template Switch Oligo, SMART PCR primer and dN-SMRT rows.",
+      "findings": "The visible capture input shows the printed bead barcode and UMI architecture in a checked representative oligo-dT/poly(A) contact. The retained cDNA gains a copied SMART interval from the source TSO, with the switch junction explicitly open. The publisher PDF confirms the printed custom vs2 barcode count and the contrasting cycle description.",
+      "deferred": [
+        "Full native tail occupation and template-switch junction remain open. This source review does not resolve the historical Nextera XT preparation or assign the read-layout discrepancy to a particular deposit. No reads were sampled."
+      ],
+      "oligo_scraper": "Ran the defining source bundle scraper and checked relevant hits in the original published sources.",
+      "verification": "Native architecture check, direct build, publishable graph, visible reaction sequence and zero pairing findings."
     }
   ]
 }

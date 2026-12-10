@@ -711,6 +711,21 @@
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "2 focused checks, public build and rendered readout comparison"
+    },
+    {
+      "round": "15220",
+      "reviewer": "checkpoint_15220_source_reader",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Native wild-type budding-yeast post-capture continuity",
+      "locations": "Kara et al. Figure 1A(ii–vii), Methods lines 203–225 and S2 File DNA processing and Library preparation. NEB E7645 version 6.1_5/20 workflow page 4.",
+      "oligo_scraper": "Ran the defining source bundle scraper and checked the retained sequence and modifications against the reported orderings.",
+      "findings": "Retains the first hairpin, original, UMI and copied region through sonication and bead capture. Appends both verified arms, the dU loop and dT of adapter 2 to the same inferred covalent path.",
+      "deferred": [
+        "Historical kit revision, actual dA at the study junction, opposite-strand sealing and complete released ends, and exact PCR/index geometry remain open.",
+        "No raw sequencing reads sampled."
+      ],
+      "verification": "4 native checks, direct build, visible sequence and pairing lint passed."
     }
   ],
   "checkpoint_4920_scope": "The publication names the analyzers and reagent products for both the test and final library. The NEBNext E7335S example is not enough to assign a specific physical index primer to the study. KAPA v8.17 establishes KK4835 kit identity only.",

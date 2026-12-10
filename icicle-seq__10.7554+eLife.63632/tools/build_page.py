@@ -27,7 +27,7 @@ def atac_walkthrough(graph):
         track_graph=False)
     workflow.react("Copy the ATAC and antibody-tag molecules from GEM bead oligos",
                    states["first_atac_copy"].state.rows())
-    workflow.react("Amplify the two bead-barcoded molecular classes",
+    workflow.react("Copy ATAC linearly and amplify antibody tags exponentially",
                    states["barcoded"].state)
     workflow.react("Index the ATAC-directed aliquot and recover the library",
                    duplex_rows(states["atac_spri_kept"].state))
@@ -62,7 +62,8 @@ def render():
         '<p>Index 1 separates samples in each library. The source reports the antibody '
         'read and its i7 acquisition. Their loaded primer placements remain open.</p>',
         '<h2>From the barcoded GEM to the ATAC library</h2>',
-        '<p>Bead-primed copying gives both molecular classes their cell identifiers. '
+        '<p>Gap filling creates the poly(A) interval that accepts the bead oligo on '
+        'the selected ATAC fragment. Bead-primed copying gives both molecular classes their cell identifiers. '
         'After recovery and selection, separate aliquots supply the ATAC and antibody indexing PCRs.</p>',
         workflow_panel(atac_walkthrough(graph)),
         '<details><summary>Antibody-tag library structure, indexing and reads</summary>',

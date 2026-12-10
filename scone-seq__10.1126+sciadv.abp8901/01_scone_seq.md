@@ -62,3 +62,15 @@ under *In vitro Cas9 digestion*, describes a separate post-treatment
 AMPure cleanup. The graph shows this inherited cleanup conditionally.
 Study-specific cuts, post-treatment enrichment, and the optional
 double-selection fractions remain unresolved.
+
+## Branch identifiers before joint amplification
+
+Table S2 supplies the branch-specific tag and random eight-base UMI on
+One-Tn5 and on the three RT primers. The selected genomic projection
+carries the same One-Tn5 sequence after the tagmentation and KAPA step,
+enzyme removal and reverse transcription. The first cDNA strand carries
+the common RT primer prefix and its own UMI through cleanup and poly(C)
+tailing. The two strands are shown separately in the mixed preparation.
+The retained projection leaves the genomic cut and fill sites, transcript
+priming register and C-tail length open.
+[Published article and supplement](https://doi.org/10.1126/sciadv.abp8901)

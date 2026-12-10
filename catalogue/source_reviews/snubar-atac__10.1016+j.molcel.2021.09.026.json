@@ -254,6 +254,21 @@
       "deferred": [
         "Sample-specific pool amounts and exact comparative kit assignments remain open."
       ]
+    },
+    {
+      "round": "15220",
+      "reviewer": "checkpoint_15220_source_reader",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "ATAC-only native mammalian chromatin and SBO continuity",
+      "locations": "Published Document S1 Figure S1A rendered PDF page 3 (steps 1–3), Methods S1 ATAC steps 5–7 and 10; published STAR Methods tagmentation and sample barcoding (PMC8611914 lines 185–193).",
+      "oligo_scraper": "Ran the defining source bundle scraper and checked the retained sequence and modifications against the reported orderings.",
+      "findings": "Pairs the retained genomic duplex and verified 14-base SBO contact. Displays the gap-filled ATAC and SBO separately, then shows representative cell-barcoded first copies paired to their own templates.",
+      "deferred": [
+        "The original CG000209 Rev D guide, native oligo member and exact SBO i7/Read 2 contacts remain open.",
+        "No raw sequencing reads sampled."
+      ],
+      "verification": "9 native checks, direct build, visible sequence and pairing lint passed."
     }
   ],
   "checkpoint_5020_scope": "Disentangled the two cited 10x documents for ARC from the ATAC-only kit guide requirements. Keep original CG000209 Rev D and CG000365 Rev A pending."

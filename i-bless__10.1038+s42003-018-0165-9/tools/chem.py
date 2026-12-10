@@ -1,6 +1,7 @@
 """Protocol-owned source, oligos, molecular workflow and reaction graph."""
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
 from chemdraw import Construct, Scene, Segment, feature, revcomp
+from dumbbell import Dumbbell
 from restriction import RestrictionEnzyme
 from pcr import PCRGeometry, PCRStrandContact, StrandPCRGeometry
 from protocol_graph import Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
@@ -59,9 +60,8 @@ def trimmed_insert():
 TITLE = 'i-BLESS — immobilized Breaks Labeling, Enrichment on Streptavidin and Sequencing'
 NOTES = '01_i_bless.html'
 SOURCE = 'Biernacka et al., Communications Biology (2018); <a href="https://doi.org/10.1038/s42003-018-0165-9">doi:10.1038/s42003-018-0165-9</a>.'
-SUMMARY = ("The view starts with DNA recovered from the beads. Earlier in-bead ligation "
-           "marks native breaks with the proximal hairpin. Later fragmentation creates the "
-           "opposite end, which receives the distinct distal tag.")
+SUMMARY = ("In-bead ligation marks each captured native break with the proximal hairpin. "
+           "Later fragmentation creates the opposite end for the distinct distal hairpin.")
 CAVEAT = "The published i-BLESS hairpins and insert-PCR primers are shown exactly. Final ThruPLEX geometry and study index assignment remain unassembled. The September 2016 guide is a conditional kit reference: it offers single- and dual-index products, so no single index configuration is assigned to every study library."
 FINAL_CAPTION = 'Representative retained proximal and distal tags. ThruPLEX arms and read orientation relative to the tags remain open.'
 READ_LENGTHS = {'Read 1': 75, 'Read 2': 75}
@@ -89,6 +89,23 @@ SEQ_PRIMERS = ()
 
 def oligos():
     return (f'proximal hairpin — 5′-/5Phos/{BLESS_PROXIMAL[:45]}/iBiodT/{BLESS_PROXIMAL[46:]}-3′', f'distal hairpin — 5′-/5Phos/{BLESS_DISTAL}-3′', f'proximal PCR primer — 5′-{BLESS_PCR_PROXIMAL}-3′', f'distal PCR primer — 5′-{BLESS_PCR_DISTAL}-3′')
+
+
+def proximal_path(label):
+    """Show the covalent path across the selected sealed hairpin junctions."""
+    forward = Segment("Native genomic strand toward break", "X" * 24, placeholder=True)
+    return_path = Segment("Opposite native genomic strand", revcomp(forward.top), placeholder=True)
+    biotin = Segment("Internal biotin-dT", BLESS_PROXIMAL[45], note="Printed [BtndT]")
+    left = Segment("Proximal hairpin before biotin", BLESS_PROXIMAL[:45])
+    right = Segment("Proximal hairpin after biotin", BLESS_PROXIMAL[46:])
+    scene = Scene()
+    scene.strand("proximal_path", [forward, left, biotin, right, return_path], label=label)
+    scene.junction("proximal_path", forward.name, left.name, "Native-break junction")
+    scene.junction("proximal_path", right.name, return_path.name, "Opposite native-break junction")
+    scene.note("proximal_path", "Covalent path through the selected hairpin. The two genomic "
+               "intervals are opposite strands of one duplex. Folded stem is shown separately.")
+    return scene
+
 
 def protocol_graph():
     source = SOURCE
@@ -124,12 +141,7 @@ def protocol_graph():
                                   MaterialKind.CATALYST)
     labelled = graph.product("proximal_labelled", "proximal-hairpin-labelled native breaks",
                              MaterialKind.MOLECULAR,
-                             state=molecule("proximal-labelled break", (
-                                 role("biotinylated proximal hairpin"),
-                                 role("break-adjacent genomic DNA")),
-                                 junctions=(("biotinylated proximal hairpin",
-                                             "break-adjacent genomic DNA",
-                                             "proximal ligation"),)))
+                             state=proximal_path("Selected sealed native-break hairpin"))
     graph.react("ligate_proximal", "Ligate the proximal hairpin in situ",
                 StepKind.LIGATION,
                 ((repaired, InputRole.TEMPLATE), (proximal, InputRole.STRUCTURAL),
@@ -145,7 +157,9 @@ def protocol_graph():
     extracted = graph.product("recovered_dna", "DNA recovered from agarose", MaterialKind.MOLECULAR, state=first.state)
     graph.react("recover_dna", "Recover total DNA from agarose", StepKind.EXTRACTION,
                 ((first, InputRole.TEMPLATE), (recovery, InputRole.CONDITION)), (extracted,))
-    fragments = graph.product("fragments", "proximal-labelled fragments after second sonication (~400 bp)", MaterialKind.MOLECULAR, state=extracted.state)
+    fragments = graph.product("fragments", "proximal-labelled fragments after second sonication (~400 bp)",
+                              MaterialKind.MOLECULAR,
+                              state=proximal_path("Retained proximal hairpin and new distal ends"))
     graph.react("fragment", "Sonicate recovered DNA again to about 400 bp", StepKind.FRAGMENTATION,
                 ((extracted, InputRole.TEMPLATE), (sonication, InputRole.CONDITION)), (fragments,))
     streptavidin = graph.input("streptavidin", "streptavidin beads (Invitrogen)",
@@ -171,13 +185,14 @@ def protocol_graph():
     distal_ligase = graph.input("distal_ligase", "distal-adapter DNA ligase (enzyme not named in Methods)",
                                 MaterialKind.CATALYST)
     dual = graph.product("dual", "dual-hairpin break fragments", MaterialKind.MOLECULAR,
-                         state=molecule("dual-hairpin break fragment", (
-                             role("proximal hairpin"), role("break-to-random genomic DNA"),
-                             role("distal hairpin")),
-                             junctions=(("proximal hairpin", "break-to-random genomic DNA",
-                                         "native-break ligation"),
-                                        ("break-to-random genomic DNA", "distal hairpin",
-                                         "distal ligation"))))
+                         state=Dumbbell(
+                             Construct([Segment("Break-to-fragmentation genomic duplex",
+                                                "X" * 24, placeholder=True)]),
+                             BLESS_PROXIMAL, BLESS_DISTAL,
+                             name="Selected circular i-BLESS capture molecule",
+                             insert_overhang="", adapter_overhang="",
+                             left_stem_length=STEM_NT, right_stem_length=STEM_NT,
+                         ))
     graph.react("ligate_distal", "Ligate the distinct distal hairpin",
                 StepKind.LIGATION,
                 ((distal_ready, InputRole.TEMPLATE), (distal, InputRole.STRUCTURAL),

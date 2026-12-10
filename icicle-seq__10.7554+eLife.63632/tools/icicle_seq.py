@@ -53,6 +53,35 @@ def bead_scaffold():
             Segment("VN anchor","VN",placeholder=True,inferred=True,length_bp=2)]
 
 
+def mosaic_duplexes():
+    """Two independent oligo pairs from Supplementary file 5."""
+    scene = Scene()
+    for arm, tail in (
+        ("Poly-T", [Segment("poly(T)", POLY_T_TOP),
+                    Segment("VN", "VN", placeholder=True, length_bp=2)]),
+        ("R2N", [Segment("Nextera R2N region", TN5ME_S7_TOP[:-len(nx.ME)])]),
+    ):
+        top = arm + " top"
+        scene.strand(top, [*tail, Segment("mosaic end", nx.ME)])
+        scene.anneal(arm + " bottom", [Segment("opposite mosaic end", MOSAIC_BOT)],
+                     top, pair=("opposite mosaic end", "mosaic end"), mod5="5′ phosphate")
+    return scene
+
+
+def gap_filled_fragments():
+    """Keep the inferred Poly-T-derived bead-facing interval in the selected class."""
+    scene = Scene()
+    scene.strand("selected ATAC template", [
+        Segment("R2N and genomic sequence", "[opposite end + gDNA]", placeholder=True),
+        Segment("mosaic end reverse complement", nx.ME_RC, inferred=True),
+        Segment("complementary degenerate region", revcomp("VN"), placeholder=True, inferred=True),
+        Segment("Poly-T complement", "A" * len(POLY_T_TOP), inferred=True),
+    ], label="INFERRED — Poly-T/R2N fragment after gap filling")
+    scene.strand("independent antibody tags", [role("Antibody-tag templates")])
+    scene.strand("other genomic fragments", [role("Poly-T/Poly-T and R2N/R2N classes")])
+    return scene
+
+
 def atac_precursor():
     # Fig. 3-S1b-c: bead extension across a Poly-T/R2N fragment, then F BC Primer copies.
     return Construct([*bead_scaffold(),
@@ -160,7 +189,7 @@ def protocol_graph():
  bot=g.input("mosaic_bot","MOSAIC_Bot (5′ phosphate)",MaterialKind.OLIGO,state=Construct([Segment("MOSAIC_Bot",MOSAIC_BOT)]),source=TABLE5)
  buffer=g.input("anneal_buffer","2× Dialysis Buffer, 95°C 5 min then 5°C steps every 2 min to 20°C",MaterialKind.CONDITION)
  duplexes=g.product("me_duplexes","Poly-T/MOSAIC_Bot and Tn5ME-s7/MOSAIC_Bot duplexes mixed 1:1",MaterialKind.ADAPTER,
-     state=molecule("mosaic-end duplex mix",(role("Poly-T overhang duplex"),role("R2N overhang duplex"))))
+     state=mosaic_duplexes())
  g.react("anneal","Anneal top oligos to MOSAIC_Bot and mix complexes 1:1",StepKind.HYBRIDIZATION,
      ((bot,InputRole.TEMPLATE),(polyt,InputRole.STRUCTURAL),(s7top,InputRole.STRUCTURAL),(buffer,InputRole.CONDITION)),(duplexes,))
  tn5=g.input("tn5","Tn5 transposase (Beta Lifescience TN5-BL01) + NaCl, complexed with the duplex mix at 25°C 60 min",MaterialKind.CATALYST)
@@ -195,7 +224,8 @@ def protocol_graph():
  g.react("partition","Partition cells with barcoding master mix and gel beads",StepKind.PARTITION,((tagged,InputRole.TEMPLATE),(chip,InputRole.CONDITION)),(gems,empty),changes_molecule=False)
  g.mark_terminal(Terminal(empty.id, Disposition.UNRESOLVED,
      "The source does not identify a physical separation of droplets by occupancy."))
- filled=g.product("gap_filled","gap-filled fragments with poly(A) complement at the Poly-T end",MaterialKind.MOLECULAR,state=gems.state)
+ filled=g.product("gap_filled","gap-filled fragments with poly(A) complement at the Poly-T end",
+     MaterialKind.MOLECULAR,state=gap_filled_fragments(),inferred=True)
  g.react("gap_fill","Gap-fill at 72°C 5 min (Fig. 3—S1b)",StepKind.EXTENSION,((gems,InputRole.TEMPLATE),(q5,InputRole.CATALYST)),(filled,))
  atac_reference = atac_precursor()
  adt_reference = adt_precursor()

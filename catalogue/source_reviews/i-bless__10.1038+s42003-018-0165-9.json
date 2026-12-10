@@ -364,6 +364,21 @@
       ],
       "oligo_scraper": "Ran the cached source-bundle locator and checked relevant regions against the originals.",
       "verification": "Scoped source-review schema and existing protocol self-test."
+    },
+    {
+      "round": "15220",
+      "reviewer": "checkpoint_15220_source_reader",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Native baker’s-yeast DNA break capture and hairpin topology",
+      "locations": "Published i-BLESS Methods i-BLESS labeling and sequencing, lines 131–139, Supplementary Table 4, September 2016 ThruPLEX guide QAM-108-003 Principle.",
+      "oligo_scraper": "Ran the defining source bundle scraper and checked the retained sequence and modifications against the reported orderings.",
+      "findings": "Shows the full proximal hairpin in the retained path and the two exact hairpins at opposite ends of the reported circular product. Both sequence-bearing transitions appear in the first reading.",
+      "deferred": [
+        "Study-specific genomic end chemistry at proximal sealing, released I-SceI termini, dated ThruPLEX applicability and native read/technical-index contact remain open.",
+        "No raw sequencing reads sampled."
+      ],
+      "verification": "10 native checks, direct build, visible sequence and pairing lint passed."
     }
   ],
   "checkpoint_5720_scope": "Verified that the graph emits two 75-base mates and the shared rendered fallback does not list unresolved indexes.",

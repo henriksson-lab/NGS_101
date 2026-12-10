@@ -8960,3 +8960,28 @@ the matched large-RNA and hashtag preparations. Keep it as an additional
 deposited read until its physical index assignment is established. Use the
 same distinction for other deposits, including RADD-seq, where the selected
 run stores one 51-base read and the instrument Methods give 50 cycles.
+
+### Checkpoint 15220 revisit reaction gaps on public schematics
+
+Recheck candidates from the historical molecular-state queue against the
+current graph and assembled page. Start with reported sequence intervals
+that should persist across ligation, copying or cleanup. If the current
+model already accounts for the candidate, review the next consequential
+sequence or continuity gap on the selected route. Distinguish an
+unverified handoff in the paper from a state the renderer drops.
+Keep the first view focused on the retained molecule and its readout.
+
+Run independent reviews for DNA-end capture, joint-library workflows and
+split-pool identifier workflows. Check each published Methods section and
+the most relevant original sequence table first. For older commercial
+finishing steps, record the dated predecessor or kit evidence and separate
+verified common regions from unresolved study-specific termini. Check the
+assembled public pages as well as native tests before the twenty-protocol push.
+
+The [round ledger](../catalogue/curation_rounds/2026-12-10-first-reading-15220.tsv)
+records the evidence and remaining limits for each route. In DMS-MaPseq,
+retain the RNA template through reverse transcription and remove it at
+hydrolysis. Then check each PCR contact on the strand where that contact
+first becomes available. The uninterrupted first-copy path establishes
+the derived duplex within the illustrated interval. Polymerase behavior
+at the spacer on the original circle remains a separate question.
