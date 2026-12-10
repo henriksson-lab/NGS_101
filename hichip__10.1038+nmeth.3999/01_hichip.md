@@ -70,3 +70,22 @@ inward primer sites using Supplementary Table 4. The actual composition
 of the on-bead tagmentation products remains unresolved.
 
 In the PAGE alternative, the amplified library first transfers off the bead fraction on a magnet. The transferred liquid is purified and concentrated to 10 µL on a DNA Clean and Concentrator column before loading the PAGE gel. [Mumbach et al., HiChIP library size selection](https://pmc.ncbi.nlm.nih.gov/articles/PMC5501173/)
+
+## Retained contact and matched archive
+
+The illustrated contact duplex carries the derived MboI fill-and-ligate
+junction through protein-associated selection, DNA recovery, biotin
+capture and the representative amplified library. The genomic flanks
+and tagmentation sites remain symbolic. The final library represents
+one contact-retaining fragment class with a representative Ad2 primer.
+
+The Methods report paired 75-base sequencing. GEO sample GSM2138324
+identifies the native GM12878 cohesin replicate, and its SRA run records
+variable stored mate lengths. Both mates average 75.29 bases, with
+standard deviations of 2.55 and 2.56 bases. The archive statistics and
+the published setting describe different parts of the readout record.
+The original cycle settings and index acquisition remain open. No reads
+were sampled.
+[Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC5501173/)
+· [Matched GEO sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2138324)
+· [Original run](https://www.ncbi.nlm.nih.gov/sra/SRR3467175)

@@ -98,6 +98,20 @@
       "deferred": [
         "The private preview still lacks whole feature capture substrate and exact native product contacts."
       ]
+    },
+    {
+      "round": "15280",
+      "reviewer": "checkpoint_15280_native_reader",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Native analytical library and first-reading acquisition summary for the indicated human specimen.",
+      "locations": "Published PMC12859477 STAR Methods line 486, native ATAC and GEX sequencing; 10x CG000338 Rev. B Appendix p. 80, GEX library schematic; paired NovaSeq X ENA run summary SRX27603056/SRR32265752, with GEO GSE288996 family metadata used to crosswalk GSM8780566.",
+      "findings": "Opened the host GEX readout with source-programmed 28/10/10/90 cycles and the guide-supported inferred internal R1/R2 and index layout. Matched the deposit to the K562 DMSO reference, replicate 1, and separated archive layout from physical sequencing cycles. Kept outer arms unspecified.",
+      "deferred": [
+        "Exact study-native contact and completed structure, assigned index words, run-specific index-read delivery and feature-library publication blockers remain open. No raw reads were sampled."
+      ],
+      "oligo_scraper": "Ran the defining source bundle scraper and checked relevant evidence against the originals.",
+      "verification": "28 native checks, direct private build and graph audit; visible sequence yes, 0 pairing findings, 63 graph findings."
     }
   ],
   "linked_information": {

@@ -262,6 +262,20 @@
       "deferred": [
         "Study-specific motor/adapter assembly and exact historical kit contacts remain open."
       ]
+    },
+    {
+      "round": "15280",
+      "reviewer": "checkpoint_15280_native_reader",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Native analytical library and first-reading acquisition summary for the indicated human specimen.",
+      "locations": "Published PMC7704922 Nanopore sequencing Methods line 145 and Data availability; SRA full experiment metadata SRX5354359 and SRX8465925, each matched to its primary run and supported by GEO GSE155791 family metadata.",
+      "findings": "Moved the selected native readout up and documented one variable read per spot for SRR8552583 on GridION and SRR11919529 on PromethION. Archive means are about 7,355 and 9,984 bases, respectively, kept distinct from input-fragment target sizes and the combined library N50.",
+      "deferred": [
+        "Study-native historical genomic ligation guide and exact leader/motor contacts remain open. The PromethION record instrument and experiment-description physical flow-cell wording differ. No exact preparation-stage crosswalk or raw-read sampling."
+      ],
+      "oligo_scraper": "Ran the defining source bundle scraper and checked relevant evidence against the originals.",
+      "verification": "12 native checks, direct private build and graph audit; visible sequence yes, 0 pairing findings, 2 graph findings."
     }
   ],
   "work_status_reason": "Next action is ordinary reading/retrieval of identified historical kit/source scopes or independent review. The selected capped pass did not establish a specific access barrier; model geometry remains unresolved. No absence conclusion.",

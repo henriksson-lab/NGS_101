@@ -9032,3 +9032,26 @@ copy becomes available on the conditional route. The historical starting
 strand remains open because the later protocol changes the linker and
 introduces a strand-removal step. CapSeq separates the 34- and 89-base
 deposited spans from instrument settings.
+
+### Checkpoint 15280 distinguish retained molecules from the measurement
+
+Start with the exact native specimen and arm. For held preparations,
+check whether the defining source or archive resolves the specific
+remaining linker, primer or read assignment. Keep the physical sequencing
+molecule, the deposited length and the reported aligned interval distinct.
+Document an actual remaining dependency if the selected preparation
+cannot clear publication.
+
+For the public candidates, trace each visible molecular diagram from its
+producing reaction to the named readout. Use checked local contacts and
+show independent molecules in separate groups. Fold analytical branches
+and unchanged handling. Prefer one verified continuity or readout repair
+over extra diagrams that leave the same ambiguity in the main route.
+
+The [round ledger](../catalogue/curation_rounds/2026-12-10-first-reading-15280.tsv)
+records the native routes and remaining holds. In CAGE the same selected
+first strand now passes through end oxidation, cleanup, biotinylation
+and RNase trimming before capture. The first-reading diagram identifies
+the linker overlap in the read window. The RAMPAGE and HiChIP sample
+records establish deposited mate lengths separately from the reported
+acquisition settings.

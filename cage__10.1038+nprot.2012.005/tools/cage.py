@@ -93,7 +93,7 @@ def final_library() -> tuple[Construct, tuple]:
 
 FINAL_LIBRARY, SEQ_PRIMERS = final_library()
 FINAL_CAPTION = ("The 96-bp single-read product. The custom primer reads the three-base "
-                 "sample barcode and EcoP15I site before the 27-nt transcript 5′ tag.")
+                 "sample barcode and EcoP15I site before the 27-position cap-tag window.")
 SEQUENCING_INTRO = ("This protocol explicitly uses its Table 1 custom CAGE sequencing "
                     "primer and lists 36-cycle GAIIx and 50-cycle HiSeq 2000 single-read runs.")
 
@@ -131,18 +131,28 @@ def _rt_scene() -> Scene:
     return sc
 
 
-def _captured_scene() -> Scene:
+def _cap_hybrid(cap: str, *, exposed_end: str = "", capture: bool = False) -> Scene:
     sc = Scene()
-    sc.strand("RNA", [Segment("biotinylated cap", "m7G", "w1", placeholder=True),
-                       Segment("cap-protected RNA", "R" * 34, placeholder=True)],
-              label="oxidized, biotinylated capped RNA")
-    sc.anneal("cDNA", [Segment("cap-complete cDNA", "Y" * 34, placeholder=True),
-                        Segment("RT EcoP15I handle", RT_ECOP[:15], "r1")],
-              to="RNA", pair=("cap-complete cDNA", "cap-protected RNA"),
-              unpaired=("RT EcoP15I handle",), label="cap-complete first strand")
-    sc.mark("RNA", "biotinylated cap", "streptavidin-selected cap")
+    handle, primer, copied = _released_first_strand()
+    rna = [
+        Segment(cap, "[m7G cap]", "w1", placeholder=True),
+        Segment("RNA copied up to the cap", "N" * len(copied), placeholder=True),
+        Segment("RNA under the N15 primer", "N" * len(primer), placeholder=True),
+    ]
+    if exposed_end:
+        rna.append(Segment(exposed_end, "NNNN", placeholder=True,
+                           note="Representative unpaired RNA beyond the primer. Length unassigned."))
+    sc.strand("RNA", rna, label="Selected cap-complete RNA template")
+    sc.anneal("cDNA", [handle, primer, copied], to="RNA",
+              pair=(copied.name, "RNA copied up to the cap"),
+              unpaired=(handle.name,), label="Cap-complete first-strand cDNA")
+    sc.mark("RNA", cap, "Streptavidin-bound cap" if capture else cap)
     sc.labels("cDNA")
     return sc
+
+
+def _captured_scene() -> Scene:
+    return _cap_hybrid("Biotinylated cap", capture=True)
 
 
 def _five_prime_linker_scene() -> Scene:
@@ -287,42 +297,78 @@ def protocol_graph():
     rt=graph.input("reverse_transcriptase","PrimeScript reverse transcriptase, sorbitol/trehalose",
                    MaterialKind.CATALYST)
     hybrid=graph.product("hybrid","first-strand RNA/cDNA hybrids",
-                         MaterialKind.MOLECULAR,state=tuple(_rt_scene().rows()))
+                         MaterialKind.MOLECULAR,
+                         state=_cap_hybrid("RNA cap", exposed_end="Unpaired RNA 3′ end"))
     graph.react("reverse_transcribe","Reverse-transcribe toward the RNA cap",
                 StepKind.REVERSE_TRANSCRIPTION,
                 ((rna,InputRole.TEMPLATE),(rt_primer,InputRole.STRUCTURAL),
                  (rt,InputRole.CATALYST)),(hybrid,))
-    cap_chemistry=graph.input("cap_chemistry","NaIO4 diol oxidation, then long-arm biotin hydrazide",
-                              MaterialKind.CONDITION)
-    biotinylated=graph.product("biotinylated","hybrids biotinylated at cap and RNA 3′ diols",
-                               MaterialKind.MOLECULAR)
-    graph.react("biotinylate_cap","Oxidize RNA diols and biotinylate cap and 3′ ends",
+    cap_source = "Takahashi et al. 2012, Procedure steps 11–18 and Fig. 1."
+    cap_chemistry = graph.input("cap_chemistry", "Periodate diol oxidation",
+                               MaterialKind.CONDITION, source=cap_source)
+    oxidized = graph.product("oxidized_caps", "Hybrids with oxidized RNA ends",
+                              MaterialKind.MOLECULAR,
+                              state=_cap_hybrid("Oxidized cap", exposed_end="Oxidized RNA 3′ end"))
+    graph.react("oxidize_caps", "Oxidize the cap and exposed RNA 3′ diols",
                 StepKind.CHEMICAL_CONVERSION,
-                ((hybrid,InputRole.TEMPLATE),(cap_chemistry,InputRole.CONDITION)),
-                (biotinylated,))
+                ((hybrid, InputRole.TEMPLATE), (cap_chemistry, InputRole.CONDITION)),
+                (oxidized,), source=cap_source)
+    oxidation_cleanup = graph.input("oxidation_rnaclean", "RNAClean XP recovery after oxidation",
+                                    MaterialKind.SELECTION, source=cap_source)
+    oxidized_kept = graph.product("oxidized_kept", "Purified oxidized RNA–cDNA hybrids",
+                                   MaterialKind.MOLECULAR, state=oxidized.state)
+    oxidation_waste = graph.product("oxidation_waste", "Separated oxidation reagents and washes",
+                                    MaterialKind.WASTE)
+    graph.react("recover_oxidized", "Recover oxidized hybrids before biotinylation", StepKind.CLEANUP,
+                ((oxidized, InputRole.TEMPLATE), (oxidation_cleanup, InputRole.SELECTION)),
+                (oxidized_kept, oxidation_waste), source=cap_source)
+    graph.discard(oxidation_waste, "Procedure steps 13–14 retain the cleaned hybrids.")
+    biotin = graph.input("biotin_hydrazide", "Long-arm biotin hydrazide", MaterialKind.CONDITION,
+                         source=cap_source)
+    biotinylated=graph.product("biotinylated","hybrids biotinylated at cap and RNA 3′ diols",
+                               MaterialKind.MOLECULAR,
+                               state=_cap_hybrid("Biotinylated cap", exposed_end="Biotinylated RNA 3′ end"))
+    graph.react("biotinylate_cap","Attach biotin to oxidized RNA ends",
+                StepKind.CHEMICAL_CONVERSION,
+                ((oxidized_kept,InputRole.TEMPLATE),(biotin,InputRole.CONDITION)),
+                (biotinylated,), source=cap_source)
     rnase=graph.input("rnase_i","RNase ONE (RNase I)",MaterialKind.CATALYST)
     trimmed=graph.product("rnase_trimmed","hybrids with unprotected single-stranded RNA removed",
-                          MaterialKind.MOLECULAR)
+                          MaterialKind.MOLECULAR, state=_cap_hybrid("Biotinylated cap"))
     ss_rna=graph.product("ss_rna_fragments","cleaved unprotected RNA, including biotinylated 3′ ends and caps of incomplete cDNAs",
-                         MaterialKind.WASTE)
+                         MaterialKind.MOLECULAR)
     graph.react("rnase_digest","Digest single-stranded RNA not protected by cDNA",
                 StepKind.DIGESTION,((biotinylated,InputRole.TEMPLATE),(rnase,InputRole.CATALYST)),
                 (trimmed,ss_rna))
-    graph.discard(ss_rna,"removed by RNAClean XP purification before capture")
+    cap_cleanup = graph.input("cap_rnaclean", "RNAClean XP recovery after RNase I",
+                              MaterialKind.SELECTION, source=cap_source)
+    cleaned = graph.product("trimmed_hybrids_kept", "Cleaned RNA–cDNA hybrids before cap trapping",
+                            MaterialKind.MOLECULAR, state=trimmed.state)
+    removed = graph.product("trimmed_rna_excluded", "Short RNA products and wash fractions",
+                            MaterialKind.WASTE)
+    graph.react("recover_trimmed", "Separate short RNA products from the retained hybrids",
+                StepKind.CLEANUP, ((trimmed, InputRole.TEMPLATE), (ss_rna, InputRole.TEMPLATE),
+                                   (cap_cleanup, InputRole.SELECTION)),
+                (cleaned, removed), source=cap_source)
+    graph.discard(removed, "Procedure steps 17–18 remove the short fragments before cap trapping.")
+    graph.declare_reviewed_scope(("oxidize_caps", "oxidation_rnaclean", "recover_oxidized",
+                                  "biotin_hydrazide", "cap_rnaclean", "recover_trimmed"), cap_source)
     streptavidin=graph.input("streptavidin","tRNA-coated MPG Streptavidin beads; four wash buffers",
                             MaterialKind.SELECTION)
     captured=graph.product("captured","bead-bound cap-complete RNA/cDNA hybrids",
-                           MaterialKind.MOLECULAR,state=tuple(_captured_scene().rows()))
+                           MaterialKind.MOLECULAR,state=_captured_scene())
     incomplete=graph.product("incomplete","unbound non-cap-complete cDNA",MaterialKind.WASTE)
     graph.react("cap_trap","Capture cDNA that protects a biotinylated RNA cap",
                 StepKind.AFFINITY_CAPTURE,
-                ((trimmed,InputRole.TEMPLATE),(streptavidin,InputRole.SELECTION)),
+                ((cleaned,InputRole.TEMPLATE),(streptavidin,InputRole.SELECTION)),
                 (captured,incomplete))
     graph.discard(incomplete,"left in the cleared solution and washes")
     naoh=graph.input("naoh_release","50 mM NaOH, then Tris neutralization; AMPure XP",
                      MaterialKind.CONDITION)
     released=graph.product("ss_cdna","released cap-selected single-strand cDNA",
-                           MaterialKind.MOLECULAR,state=_released_first_strand())
+                           MaterialKind.MOLECULAR,
+                           state=Construct(captured.state.strands["cDNA"].segs,
+                                           name=_released_first_strand().name))
     bead_rna=graph.product("bead_rna","beads with biotinylated RNA",MaterialKind.WASTE)
     graph.react("release_cdna","Release cap-selected cDNA from the beads with alkali",
                 StepKind.STRAND_SEPARATION,

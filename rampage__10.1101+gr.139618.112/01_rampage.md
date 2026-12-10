@@ -106,3 +106,16 @@ two modeled founding copies. Each view checks the primer that
 extends in that copy. The original Genome Research supplement
 index could be located, but its attachments remain unavailable.
 [Publisher supplemental index](https://genome.cshlp.org/content/suppl/2012/10/11/gr.139618.112.DC1.html)
+
+## Matched embryo read layout
+
+GEO GSM883767 identifies the native Drosophila 4–5 hour embryo
+sample and links the HiSeq 2000 experiment to SRX124957. The original
+SRA statistics for SRR424687 record two fixed 101-base reads per
+spot. The Methods identify the first six Read 1 bases as the library
+barcode and the first fifteen Read 2 bases as the random-primer
+interval. Both intervals are removed before alignment. The exact
+inline barcode for this sample remains open. No reads were sampled.
+[Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC3530677/)
+· [Matched GEO sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM883767)
+· [Original run](https://www.ncbi.nlm.nih.gov/sra/SRR424687)

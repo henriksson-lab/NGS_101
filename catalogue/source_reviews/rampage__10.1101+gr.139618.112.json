@@ -154,6 +154,34 @@
       "source_version": "Genome Research 23:169–180 supplement index",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "selected_geo_15280",
+      "role": "linked_material",
+      "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM883767",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "paper",
+      "pass_1": {
+        "reviewer": "checkpoint-15280",
+        "date": "2026-12-10",
+        "locations": "GSM883767 specimen, library and relations",
+        "finding": "Native 4–5 hour drosophila embryo linked to SRX124957."
+      }
+    },
+    {
+      "id": "selected_sra_15280",
+      "role": "linked_material",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX124957&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "selected_geo_15280",
+      "pass_1": {
+        "reviewer": "checkpoint-15280",
+        "date": "2026-12-10",
+        "locations": "SRR424687 spot read length statistics",
+        "finding": "Both deposited mates are fixed at 101 bases, confirming the specimen read layout reported in the article. The exact library barcode remains open."
+      }
     }
   ],
   "linked_information": {
@@ -314,6 +342,20 @@
         "Exact supplement contents and study sample-specific barcode assignment."
       ],
       "verification": "Focused suite, source inventory, private source comparison and pairing passed."
+    },
+    {
+      "round": "15280",
+      "reviewer": "checkpoint-15280",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "native 4–5 hour Drosophila embryo",
+      "locations": "Batut et al. published PMC3530677 Methods lines 141–149; GEO GSM883767 specimen and relations; original SRX124957 statistics for SRR424687.",
+      "findings": "Confirm a matched HiSeq 2000 embryo specimen and two fixed 101-base deposited mates, separate from the inline trimming and adult GAIIx branch.",
+      "deferred": [
+        "Exact embryo inline barcode and original study supplement remain open. No reads sampled."
+      ],
+      "verification": "Six native checks, public preview, publication gate and duplex lint.",
+      "oligo_scraper": "Ran the defining source bundle scraper."
     }
   ],
   "conclusion_update": "2026-10-17 (agent-K-second-reader): the author thesis copy of Table 25B.11.1 is now retrieved and read by two readers; the 40-member barcode family is resolved from that reproduction. Per-sample assignments, the author-manuscript Supplementary File 1 and the Genome Research supplement remain open. The conclusion above is the earlier state and is kept unchanged.",

@@ -82,6 +82,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "15280",
+      "reviewer": "checkpoint_15280_rna_reader",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Matched native HEK293T replicate 1 and the published oligo table.",
+      "locations": "GSM2459873 GSE93651 family SOFT lines 50–83, including processing lines 67–71, and published supplementary Table S5 1-s2.0-S1097276517302034-mmc6.xlsx.",
+      "findings": "Cutadapt receives the reported Read 1 -g and Read 2 -A motifs before merging. Treat each as a computational motif independently of its physical positioning. The compact workflow now distinguishes the possible founder copy from the later indexed duplex.",
+      "deferred": [
+        "The original 2017 STAR Methods publisher PDF was inaccessible. The loaded primers and physical indexing and cycle mask remain open. No reads were sampled."
+      ],
+      "oligo_scraper": "Cached defining-source bundle scanned. Relevant retained oligo roles were checked against the original published tables. No newly assigned oligo orders.",
+      "verification": "9 native checks, private build, visible sequence and pairing clean. One defining-methods graph finding."
+    },
+    {
       "round": "post-7620",
       "reviewer": "checkpoint_7620_source_reader",
       "date": "2026-12-06",

@@ -404,7 +404,7 @@ def v2_preamplification_geometry(first_strand, forward, reverse):
 
 
 def full_v2_graph():
-    from protocol_graph import DetailView,SequencingPlan,SourceCoverage
+    from protocol_graph import DepositedReadLayout, DetailView, SequencingPlan, SourceCoverage
     from pcr import PCRGeometry, PCRPrimer, PrimerExtension
     g=graph_for_version(2,collection=True)
     # The prefix represents the complete reaction collection, not one cell copied eight times.
@@ -687,7 +687,11 @@ def full_v2_graph():
     g.sequence(pool, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2', 'Index 1', 'Index 2'),
         read_lengths={'Read 1': 30, 'Read 2': 112, 'Index 1': 12, 'Index 2': 12},
-        read_uses={'Read 1': 'extract', 'Read 2': 'include', 'Index 1': 'include', 'Index 2': 'include'},
+        deposited_reads=(DepositedReadLayout(
+            'SRR14068615', (('Read 1', 30), ('Read 2', 112)),
+            'https://www.ncbi.nlm.nih.gov/sra/SRR14068615',
+        ),),
+        read_uses={'Read 1': 'extract', 'Read 2': 'include', 'Index 1': 'undetermined', 'Index 2': 'undetermined'},
         limitation='The published v2 Methods give the NextSeq 500 cycles. The archived v2 HEK293T '
                    'example GSM5211026/SRR14068615 reproduces the 30/112-base mate lengths. A tag at '
                    'cycle 17 in sampled Read 1 records supports the modeled UMI boundary. The authors’ '
@@ -704,28 +708,61 @@ def full_v2_graph():
 
 def render_page():
     from protocol_graph import AnnotationSlot
-    from page import head,info,table
-    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from page import head, info
+    from chemdraw import MolecularState, Workflow, duplex_rows, workflow_from_protocol_graph, workflow_panel
     from protocol_views import assemble_page, OligoSection, OligoEntry, render_annotations
+    from seqprimers import read_spec, read_spec_table
     graph = protocol_graph()
     v1 = graph_for_version(1)
     plan = graph.sequencing['loading_selected']
+    states = graph.materials
+    archive = plan.deposited_reads[0]
+    route = Workflow(MolecularState(
+        'Selected first-strand preparation after UDG',
+        tuple(states['abasic_tso'].state.rows())), track_graph=False)
+    preamplified = states['preamplify_product'].state
+    route.react('Copy the cDNA with its retained UMI and transcript interval',
+                duplex_rows(preamplified,
+                            unpaired=tuple(part.name + "'" for part in preamplified
+                                           if part.is_role_token())),
+                name='INFERRED — preamplified cDNA')
+    route.react('Index the per-well cDNA before plate pooling',
+                states['index_pcr_product'].state.rows(),
+                name='INFERRED — one indexed well library')
+    route.react('Retain a library interval through depletion and size selection',
+                states['plate1_size_kept'].state.rows(),
+                name='INFERRED — retained interval and unresolved index connections')
     return assemble_page(graph,(head('Smart-seq-total v2'),'<div class="wrap"><h1>Smart-seq-total v2</h1>',AnnotationSlot.INTRO,
       '<p class="research-notes"><a href="01_smart_total.html">Research notes</a></p>',
       '<h2>Sequencing readout</h2>',
-      table(('Read', 'Reported cycles'),
-            [(read, str(plan.read_lengths[read])) for read in plan.acquired_roles]),
-      info(plan.limitation),
-      '<h3>Published custom Read 1 discrepancy</h3><p>Main Methods133 prints TCGTCGGCAGCGTCAGTTGTATCAACTCAGAC. Original Table S2 p.37 prints TCGGCAGCGTCAGTTGTATCAACTCAGACATGGG, repeating its v1 custom-primer value. The exact v2 primer and its contact remain unresolved.</p>',
+      info('The analysis extracts the first 16 bases of Read 1 as a UMI for the UMI-bearing class. '
+           'Read 2 supplies transcript sequence. The methods report two 12-cycle index reads. '
+           'Their archived payload and physical primer contacts remain unassigned.'),
+      f'<p>The HEK293T v2 run <a href="{archive.source_url}">{archive.accession}</a> deposited '
+      f'{archive.reads[0][1]} and {archive.reads[1][1]} bases per mate on NextSeq 500.</p>',
+      '<p>The v2 Methods and Table S2 give different custom Read 1 primer orders. '
+      'The depicted UMI boundary is supported by the sequenced tag. The loaded primer remains unresolved.</p>',
       '<h2>v2 RNA-to-library workflow</h2>',
-      info('Private preview of the source v2 direct-index route. The model preserves actual compartment collections and eight plate pools, with occupied well counts unassigned. The inferred cap represents an eligible 5′ triphosphate RNA. Whole-well end composition, occupied RNA/cDNA/library structures and amplification efficiency remain unassigned. Unknown structures do not imply absent source information.'),
-      workflow_panel(workflow_from_protocol_graph(graph, 'loading_selected')),
-      '<details><summary>v2 oligos, pooling and concentration measurements</summary>',
+      info('The selected molecule carries its UMI into cDNA preamplification, indexing and the '
+           'retained plate material. The full view records the independent plate pools and their subsequent combination.'),
+      workflow_panel(route),
+      '<details><summary>Full v2 preparation and physical pooling</summary>',
+      workflow_panel(workflow_from_protocol_graph(graph, 'loading_selected')), '</details>',
+      '<details><summary>v2 sequencing settings, oligos and concentration measurements</summary>',
+      read_spec_table((
+          read_spec('Read 1', plan.read_lengths['Read 1'],
+                    'First 16 bases carry the UMI in the UMI-bearing class.', plan.read_uses['Read 1']),
+          read_spec('Read 2', plan.read_lengths['Read 2'],
+                    'Transcript sequence for mapping.', plan.read_uses['Read 2']),
+          read_spec('Index 1 (i7)', plan.read_lengths['Index 1'],
+                    'Author-reported index read. Exact payload open.', plan.read_uses['Index 1']),
+          read_spec('Index 2 (i5)', plan.read_lengths['Index 2'],
+                    'Author-reported custom index read. Exact payload open.', plan.read_uses['Index 2']),
+      ), plan.limitation),
+      '<h3>Published custom Read 1 discrepancy</h3><p>Methods line 133 prints TCGTCGGCAGCGTCAGTTGTATCAACTCAGAC. '
+      'Table S2 p. 37 prints TCGGCAGCGTCAGTTGTATCAACTCAGACATGGG, repeating its v1 primer value.</p>',
       OligoSection('Source v2 anchored RT primer', (OligoEntry('5′ biotinylated v2 oligo(dT)',tuple(oligo_dt(2))),),note_html='The ordered primer has a5′biotin. NNNHNNNHNNHNNHNN is the source constrained16-base UMI, followed by source linker andT22VN. Modification is not an extra nucleotide.'),
       '<h3>Modified template-switch oligo</h3><p>Source v2 TSO:5′biotin-AdUGGCdUCGGAGAdUGdUGdUAdUAAGAGACAGdUCdUrGrG+G-3′. Internal dU is DNA uracil. Terminal rG/rG/+G retains RNA/RNA/LNA sugar identities. Base excision preserves backbone positions.</p>',
-      info('The <a href="https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRR14068615">'
-           'official SRR14068615 record</a> corroborates NextSeq 500 paired acquisition with a mean '
-           'of 142 bases per spot for one archived SMART-seq-total v2 cell.'),
       '<h2>Actual pools and source conditions</h2><p>Measured cDNA supplies1.5ul per occupied well for direct indexing. Distinct well products pool within their original plates; plate pools undergo guide/Cas9 digestion, proteinase K, cleanup and210–600bp Pippin selection. Eight normalized2nM plate pools contribute equal volumes;10percent PhiX is added before selecting a final loading aliquot. All QC fractions and untransferred stocks remain explicit.</p>',
       '<h2>Per-well cDNA fluorescence measurement</h2>',
       workflow_panel(workflow_from_protocol_graph(graph, 'measured_picogreen_aliquots')),

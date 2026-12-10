@@ -5,12 +5,14 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct, Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, feature, panel,
+                      revcomp, workflow_from_protocol_graph, workflow_panel)
 from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from page import head, info
 from protocol_graph import (AnnotationSlot, DetailView, Disposition, InputRole, MaterialKind,
                             ProtocolGraph, SequencingPlan, SourceItem, StepKind, Terminal)
 from protocol_views import render_annotations
+from seqprimers import read_spec, read_spec_table
 
 TITLE = "NAD captureSeq — selected 2015 AdaptorA route"
 PAGE_FILE = "nad-captureseq.html"
@@ -256,10 +258,10 @@ def protocol_graph():
     g.declare_reviewed_scope(("b1_library_preparation", library.id), gel_source)
     g.sequence(library, SequencingPlan(
         acquisition="unspecified",
-        limitation="Extended Data Figure 2 describes strand-specific sequence counts for B1 "
-                   "and the independently prepared A1 control. The forward and reverse "
-                   "counts are analytical strand groups. Exact acquired read roles and index "
-                   "cycles remain open.",
+        limitation="Supplementary Data 1 reports forward and reverse strand counts for B1 and "
+                   "the independently prepared A1 control. Extended Data Figure 2 identifies the "
+                   "120–160 bp cDNA selection used to prepare those libraries. Acquired read roles, "
+                   "read lengths and index cycles remain open.",
     ))
     g.annotate(DetailView(
         'b1_gel_retained', 'B1 and the minus-ADPRC A1 control use separate libraries',
@@ -284,20 +286,41 @@ def protocol_graph():
 
 def render_page():
     graph = protocol_graph()
+    states = graph.materials
+    route = Workflow(MolecularState(
+        'Selected released cDNA',
+        tuple(states['recovered_cdna'].state.rows())), track_graph=False)
+    for action, identifier, label in (
+        ('Show the compatible cDNA tail and attached anchor',
+         'anchored_cdna', 'INFERRED — anchor-bearing cDNA'),
+        ('Copy from the forward inline-barcoded primer',
+         'b1_forward_copy', 'INFERRED — forward-primer copy'),
+        ('Copy from the reverse inline-barcoded primer',
+         'b1_reverse_copy', 'INFERRED — reverse-primer copy'),
+        ('Select the 120–160 bp cDNA window before library preparation',
+         'b1_gel_retained', 'INFERRED — representative B1 cDNA from the selected fraction'),
+    ):
+        route.react(action, states[identifier].state.rows(), name=label)
     return "\n".join((
         head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
         '<h2>Sequencing readout</h2>',
         info(graph.sequencing['b1_solexa_library'].limitation),
+        panel(states['b1_gel_retained'].state.rows(),
+              caption='INFERRED — B1 pre-library cDNA reference with both inline primer barcodes. '
+                      'The final sequenced molecule remains open.'),
         '<h2>Selected B1 cDNA preparation</h2>',
-        info("Private view. The inferred molecular interfaces combine the published Figure 1 "
-             "orientation with the AdaptorA and RTprimerA orders in Supplementary Table 1. "
-              "The conditional cDNA recovery and tailing use the later procedural reference. "
-             "The B1 gel-selected drawing retains the conditional barcode-bearing duplex. "
-             "The 2015 tail chemistry, exact anchor ligation and later library steps remain open."),
-        workflow_panel(workflow_from_protocol_graph(graph, "b1_solexa_library",
-                                                    stop_steps={"recover_cdna"})),
+        info("The conditional copy path uses the 2015 primer orders. A later procedure supports "
+             "the illustrated cDNA recovery and tailing reference. The actual 2015 tail, "
+             "anchor occupancy and sequencing-library assembly remain open."),
+        workflow_panel(route),
         '<details><summary>Full selected preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, "b1_solexa_library")), '</details>',
+        '<details><summary>B1 sequencing evidence</summary>',
+        read_spec_table((read_spec('Sequencing output', 'Unassigned',
+                                   'Published data set 1 reports forward and reverse strand annotation counts.',
+                                   'undetermined'),),
+                        'Supplementary Data 1 describes processed counts. The acquired read and index layout remains open.'),
+        '</details>',
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
         '<p><a href="01_nad-captureseq.html">Research notes</a></p></main>',
     ))

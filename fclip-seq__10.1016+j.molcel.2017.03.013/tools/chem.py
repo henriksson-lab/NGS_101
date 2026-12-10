@@ -276,18 +276,17 @@ def protocol_graph():
     if not TRUSEQ_SMALL_RNA_RA5.endswith(trim5):
         raise ValueError("The declared 5′ trim motif must match the published adapter interval")
     trim_view = Scene()
-    trim_view.strand("Read 1 reference", [
-        Segment("5′ adapter suffix used by Cutadapt", trim5, inferred=True),
-        Segment("Read 1 insert sequence", "X" * 24, placeholder=True),
+    trim_view.strand("Read 1 Cutadapt match", [
+        Segment("Listed suffix of the RNA 5′ adapter", trim5),
     ])
-    trim_view.strand("Read 2 reference", [
-        Segment("Read 2 insert sequence", "X" * 24, placeholder=True),
-        Segment("3′ adapter string used by Cutadapt", TRUSEQ_SMALL_RNA_RA3, inferred=True),
+    trim_view.strand("Read 2 Cutadapt match", [
+        Segment("Listed RNA 3′ adapter body", TRUSEQ_SMALL_RNA_RA3),
     ])
-    graph.annotate(DetailView("library_eluate", "INFERRED — computational trimming intervals",
-                              "Author deposit GSM2459873 lists a 5′ motif on read 1 and a 3′ motif "
-                              "on read 2 before paired-read merging. These are processing intervals; "
-                              "the physical read starts and loaded primers remain open.", state=trim_view))
+    graph.annotate(DetailView("library_eluate", "Computational trimming motifs",
+                              "GSM2459873 assigns a 5′-adapter motif to Read 1 and a 3′-adapter motif "
+                              "to Read 2 before paired-read merging. The motifs are shown separately "
+                              "from the physical library to leave actual read starts open.",
+                              state=trim_view))
     acquisition = "Author sample GSM2459873 and SRA run SRR5179103"
     sequencer = graph.input("hiseq_2500", "HiSeq 2500 paired-read acquisition context",
                             MaterialKind.CONDITION, source=acquisition)
@@ -307,8 +306,8 @@ def protocol_graph():
             "https://www.ncbi.nlm.nih.gov/sra/SRR5179103",
         ),),
         read_uses={
-            "Read 1": "Read from the RNA 5′ adapter side. Trim its listed motif before merging.",
-            "Read 2": "Read from the RNA 3′ adapter side. Trim its listed motif before merging.",
+            "Read 1": "Remove the listed 5′-adapter motif before merging.",
+            "Read 2": "Remove the listed 3′-adapter motif before merging.",
         },
         limitation="For the HiSeq 2500 preparation GSM2459873, the GEO processing entry reports Cutadapt "
                    "trimming, PEAR merging and STAR "
@@ -357,6 +356,11 @@ def render_page():
     route.react('Prime the copied strand on the 3′ adapter', states['cdna'].state.rows(),
                 name='INFERRED — extended first-strand RNA:cDNA hybrid',
                 note='The primer’s 5′ G pairs with the 3′ adapter’s terminal dideoxy-C.')
+    founder = states['amplified_cdna'].state.strands['Possible first PCR daughter']
+    founder_view = Scene()
+    founder_view.strand('First PCR daughter', founder.segs, label=founder.label)
+    route.react('Copy the first cDNA to expose the indexed-primer site',
+                founder_view.rows(), name='INFERRED — 5′ primer-founded copy')
     route.react('Add the sample index by PCR and recover the selected library band',
                 states['library_submitted'].state.rows(), name='Selected indexed duplex')
     return "\n".join([

@@ -112,3 +112,14 @@ unchanged. No reads were sampled.
 [GEO series](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE55306)
 [SRA TBP replicate 1](https://www.ncbi.nlm.nih.gov/sra/SRX475444)
 [SRA TBP replicate 2](https://www.ncbi.nlm.nih.gov/sra/SRX475445)
+
+## Circle opening and the first B01 contact
+
+Part E circularizes the retained single strand and anneals the cut
+oligo at the BamHI window. The public route now shows the circle
+before opening and checks that opening rotates the same bases and
+identifier positions. The supporting primer view shows the B01
+footprint on the reopened strand before extension. The modeled
+footprint includes the inferred genomic-side dA. B01 remains a
+representative component, with no assigned K562 TBP run index.
+[Published Supplementary Protocol 1, Part E](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnbt.3121/MediaObjects/41587_2015_BFnbt3121_MOESM434_ESM.pdf)

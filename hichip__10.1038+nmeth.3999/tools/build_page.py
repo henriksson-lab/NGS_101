@@ -25,7 +25,7 @@ def render() -> str:
         f'<h1>{M.TITLE}</h1>', info(M.SOURCE),
         f'<p class="research-notes"><a href="{M.NOTES}">Research notes</a></p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        '<p>Read 1 and Read 2 sequence 75 bases from opposite ends of each '
+        '<p>The Methods report 75 bases for each mate. Read 1 and Read 2 start from opposite ends of each '
         'protein-enriched library fragment. The analysis maps each mate to a genomic '
         'MboI restriction fragment and keeps valid pairs for the contact matrix. '
         'The internal <code>GATCGATC</code> junction records the proximity join. '
@@ -55,6 +55,11 @@ def render() -> str:
             ("page_selected_library", "page_input"),
         )),
         '<details><summary>Read table and acquisition details</summary>',
+        f'<p>The matched GM12878 replicate deposits variable mate lengths in '
+        f'<a href="{M.GM_RUN_URL}">{M.GM_RUN}</a>. The archive reports means of '
+        f'{M.GM_READ_STATS[0][0]:.2f} and {M.GM_READ_STATS[1][0]:.2f} bases, with standard '
+        f'deviations of {M.GM_READ_STATS[0][1]:.2f} and {M.GM_READ_STATS[1][1]:.2f}. '
+        'The run record leaves the actual cycle settings open.</p>',
         sp.read_content_table(plan.library, plan.primers, plan.read_lengths, plan.read_uses,
                               plan.acquired_roles, unassigned_roles=plan.unassigned_roles),
         '</details>',

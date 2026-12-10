@@ -20,12 +20,17 @@ OUT = HERE.parent / "cage.html"
 def retained_tag(graph):
     """Follow the selected molecule through the source graph's drawn states."""
     materials = graph.materials
-    route = Workflow(MolecularState("Capped RNA with its RT primer", materials["hybrid"].state),
+    route = Workflow(MolecularState("First-strand RNA–cDNA hybrid",
+                                    tuple(materials["hybrid"].state.rows())),
                      track_graph=False)
-    route.react("Copy toward the cap and retain cap-complete hybrids", materials["captured"].state,
+    route.react("Biotinylate the oxidized RNA ends", materials["biotinylated"].state.rows(),
+                name="Biotinylated RNA–cDNA hybrid",
+                note="Oxidation precedes biotin addition. In the illustrated cap-complete hybrid, "
+                     "the cap and the exposed RNA 3′ end can both carry biotin.")
+    route.react("Remove exposed RNA and capture cap-complete hybrids", materials["captured"].state.rows(),
                 name="Cap-trapped RNA–cDNA hybrid",
-                note="Biotinylation marks the RNA cap. RNase I removes unprotected RNA "
-                     "before the tethered cap is trapped on streptavidin beads.")
+                note="RNase I removes exposed RNA. The cleaned hybrid retains its cap biotin "
+                     "and binds to streptavidin.")
     released = Scene()
     released.strand("cDNA", materials["ss_cdna"].state.segments)
     route.react("Release the captured first-strand cDNA", released.rows(), name="Selected ssDNA",
@@ -57,7 +62,7 @@ def render() -> str:
     plan, = graph.sequencing.values()
     reads = sp.read_spec_table((
         sp.read_spec("Read 1", plan.read_lengths["Read 1"],
-                     "Three-base sample barcode, EcoP15I site and 27-base transcript 5′ tag",
+                     "Three-base sample barcode, EcoP15I site and 27-position cap-tag window",
                      "extract_then_include"),
     ), "Selected HiSeq 2000 single-read run. Step 61 also offers a 36-cycle GAIIx run.")
     return assemble_page(graph, (
@@ -66,7 +71,8 @@ def render() -> str:
         f'<p class="research-notes"><a href="{M.NOTES}">Research notes</a></p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
         '<p>The custom CAGE primer reads the three-base sample barcode, the EcoP15I '
-        'site and the 27-base transcript tag from the capped 5′ end. The selected '
+        'site and the 27-position cap-tag window. Its last two positions lie in the '
+        '3′ linker overlap. The selected '
         'HiSeq 2000 run uses 50 single-read cycles.</p>',
         panel(duplex_rows(plan.library, label="library"), cls="long", caption=M.FINAL_CAPTION),
         '<h2>From the RNA cap to a barcoded 27-base tag</h2>',

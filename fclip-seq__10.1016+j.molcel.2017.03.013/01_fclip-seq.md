@@ -128,7 +128,7 @@ do not establish the acquisition mask or primer occupancy. The exact
 
 ## Reading the selected HEK293T library
 
-The authors’ GSM2459873 processing entry assigns the 5′ adapter trimming motif to Read 1 and the 3′ motif to Read 2. The mates are merged and aligned for DROSHA cleavage-site analysis. The sequencing panel shows the inferred complete copied strand pair and both variable windows, without assigning an identifier role to either window. The folded workflow preserves RNA recovery and end treatment ahead of the visible selected library preparation. Native loaded primer sites and the physical cycle recipe remain open.
+The authors’ GSM2459873 processing entry reports a Read 1 5′ motif and a Read 2 3′ motif for Cutadapt. The processed mates are merged and aligned for DROSHA cleavage-site analysis. The two computational motifs are drawn separately from the inferred physical library. The visible preparation shows the possible first PCR daughter before the indexed duplex. The folded workflow preserves RNA recovery and end treatment. The physical positions of the reported trims, the loaded primers and the acquisition mask remain open.
 
 [Published Table S5](https://ars.els-cdn.com/content/image/1-s2.0-S1097276517302034-mmc6.xlsx) · [Study sample GSM2459873](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2459873)
 

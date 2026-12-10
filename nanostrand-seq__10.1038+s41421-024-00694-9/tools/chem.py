@@ -9,8 +9,10 @@ AUTHORITY='Published PMC11231365 main76/172–194; publishedSI FigS1caption and 
 INITIAL='Source GM12878 cultured cells for RO3306 synchronization and24hBrdU exposure; mouse concentrations separate'
 CELL_INPUT=True
 READOUT = ('The Methods name PromethION 48, R9.4.1 and SQK-LSK109. BioProject PRJNA961850 '
-           'lists single-read PromethION runs for GM12878, including SRR27447640. The long '
-           'reads follow amplified derivatives of parental template strands and have variable length.')
+           'lists SRR27447640 as a single-read PromethION run for GM12878. The SRA record '
+           'reports one read per spot and a deposited mean of 2,251 bases for that run. '
+           'The archived experiment identifies sc0333. Its correspondence to the displayed '
+           'workbook cell remains open.')
 DEFERRED='The historical Vazyme guide, exact PromethION SQK-LSK109 implementation and complete primer/end geometry remain open. Linked author demultiplexing files establish one named HG001 barcode pair and its 24-base sequences. The repeated published Table S1 entries, physical order membership and the linkage of this named library to SRR27447640 remain open. Main Methods specify ME with 5′ phosphate and 3′ amine; Table S1 lists only 5′ phosphate.'
 BARCODE_EXAMPLE = ('20220418_S5CSTreat.sc001', 'AACTAGGCACAGCGAGTCTTGGTT',
                    'AAGAAAGTTGTCGGTGTCTTTGTG')  # Barcode.1st = Bar9; Barcode.2nd = Bar1
@@ -318,7 +320,7 @@ PAGE_FILE = 'nanostrand-seq.html'
 
 
 def render_page():
-    from chemdraw import panel, workflow_from_protocol_graph, workflow_panel
+    from chemdraw import MolecularState, Workflow, panel, workflow_from_protocol_graph, workflow_panel
     from page import head, info
     from protocol_graph import AnnotationSlot
     from protocol_views import render_annotations
@@ -327,7 +329,9 @@ def render_page():
     graph = protocol_graph()
     title = 'NanoStrand-seq — private source preview'
     parts = ['<!doctype html><html lang="en">', head(title),
-             '<main class="wrap">', f'<h1>{title}</h1>', info('Selected GM12878 genomic library. The source provides the amplification primer and representative amplified derivative. Study barcode assignments, exact initial primer registers and native sequencing contacts remain open.')]
+             '<main class="wrap">', f'<h1>{title}</h1>',
+             info('Selected GM12878 genomic library. Exact initial primer registers and '
+                  'native sequencing adapter contacts remain open.')]
     for slot in (AnnotationSlot.INTRO, AnnotationSlot.BEFORE_WORKFLOW):
         parts.append(render_annotations(graph, slot))
     parts.append('<h2 id="sequencing-readout">Sequencing readout</h2>')
@@ -336,6 +340,9 @@ def render_page():
                  'A template read starts with the second barcode and ends in the '
                  'reverse-complemented first barcode. Non-template reads have '
                  'the opposite arrangement and are reoriented in analysis.</p>')
+    parts.append('<p>GM12878 run SRR27447640 stores one read per spot. The archive '
+                 'names cell sc0333. The diagram below uses a separately '
+                 'identified workbook cell.</p>')
     cell, first_barcode, second_barcode = BARCODE_EXAMPLE
     example = amplified_reference(first_code=first_barcode, second_code=second_barcode)
     parts.append(info(f'The authors’ demultiplexing workbook assigns Bar9 first and Bar1 '
@@ -348,17 +355,22 @@ def render_page():
     parts.append(info('The Methods specify a 3′ amino group on the ME oligo. Supplementary '
                       'Table S1 lists the 5′ phosphate and omits the amino group.'))
     for endpoint, plan in graph.sequencing.items():
+        stages = graph.materials
+        start = stages['tag2_clean_kept']
+        retained = Workflow(MolecularState(start.label, tuple(start.state.rows())),
+                            track_graph=False)
+        for material, title, description in (
+            ('pcr_product', 'The duplex acquires both copied barcodes',
+             'The copied genomic duplex retains the end barcodes.'),
+            ('long_clean2_kept', 'Long fragments continue from the pool',
+             'The retained fraction feeds sequencing-library preparation.'),
+            ('ont_recovered', 'The ligated library carries the sequencing adapter',
+             'The adapter junction remains unresolved.'),
+        ):
+            state = stages[material]
+            retained.react(title, state.state.rows(), name=state.label, note=description)
         parts.extend(('<h2>From the tagged strands to the sequenced library</h2>',
-                      '<p>The tagged DNA is copied and pooled. Long fragments '
-                      'are selected before library adaptation. The barcode-bearing '
-                      'amplicon is retained in the ligation, cleanup and loading '
-                      'views. The adapter junction remains unresolved.</p>',
-                      workflow_panel(workflow_from_protocol_graph(
-                          graph, 'pcr_product', stop_steps={'tag2_clean'})),
-                      workflow_panel(workflow_from_protocol_graph(
-                          graph, 'long_clean2_kept', stop_steps={'pool'})),
-                      workflow_panel(workflow_from_protocol_graph(
-                          graph, 'ont_recovered', stop_steps={'ont_aliquot'})),
+                      workflow_panel(retained),
                       '<details><summary>Read table and run evidence</summary>',
                       read_spec_table(
                           (read_spec('Read 1', 'variable', 'Genomic sequence with '

@@ -5,7 +5,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 import illumina as il
 import nextera as nx
 import seqprimers as sp
-from chemdraw import Construct, Segment, feature, revcomp
+from chemdraw import Construct, Scene, Segment, feature, revcomp
 from pcr import PCRGeometry, PCRPrimer
 from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             StepKind, Terminal)
@@ -17,15 +17,24 @@ SOURCE = 'Defining source: <a href="https://doi.org/10.1038/nmeth.3999">Mumbach 
 SUMMARY = ("Two 75-base mates report opposite ends of protein-associated contact fragments. "
            "The MboI ligation scar marks the contact junction. The representative primer pair "
            "carries an eight-base i7; its acquisition cycles remain unassigned.")
-CAVEAT = "The contact panel derives the original MboI fill and GATCGATC ligation scar. The opposite-strand biotin is present in the duplex but only the top-strand biotin is separately coloured; the final example uses published Ad1_noMX and Ad2.1_TAAGGCGA, a single-i7 design without i5. Exact tagmentation population geometry remains unresolved."
+CAVEAT = ("The contact panel derives the GATCGATC junction from two filled MboI ends. "
+          "The final example uses the published Ad1_noMX and Ad2.1_TAAGGCGA primer pair. "
+          "The actual Ad2 member and tagmentation end distribution remain open.")
+GM_RUN = "SRR3467175"
+GM_RUN_URL = "https://www.ncbi.nlm.nih.gov/sra/" + GM_RUN
+GM_READ_STATS = ((75.29, 2.55), (75.29, 2.56))
 # Published Supplementary Table 4: representative first indexed primer member.
 AD1 = il.P5 + nx.READ1_PRIMER[:21]
 AD2_INDEX_WRITTEN = "TCGCCTTA"
 AD2 = il.P7 + AD2_INDEX_WRITTEN + nx.READ2_PRIMER[:21]
-CONTACT = Segment("protein-enriched contact fragment", "X" * 36, placeholder=True)
+CONTACT = (
+    Segment("Contact arm A", "X" * 14, placeholder=True),
+    Segment("Filled MboI ligation junction", "GATC" * 2, inferred=True),
+    Segment("Contact arm B", "X" * 14, placeholder=True),
+)
 GAP_FILLED_CONTACT = Construct([
     Segment("Read 1 site", nx.READ1_PRIMER, "r1", inferred=True),
-    CONTACT,
+    *CONTACT,
     Segment("Read 2 site reverse complement", revcomp(nx.READ2_PRIMER), "r2", inferred=True),
 ], name="Inferred gap-filled S5/S7 contact")
 FINAL_LIBRARY = Construct([
@@ -74,11 +83,11 @@ def protocol_graph():
                  (fill_polymerase, InputRole.CATALYST)), (filled,))
     ligase = graph.input("proximity_ligase", "T4 DNA ligase",
                          MaterialKind.CATALYST)
+    contact_duplex = Scene.duplex(CONTACT, label="INFERRED — representative biotin-bearing contact")
+    contact_duplex.mark("top", CONTACT[1].name, "Biotin-bearing junction region")
     contacts = graph.product(
         "contacts", "biotin-bearing in-situ proximity-ligation products",
-        MaterialKind.MOLECULAR,
-        state=molecule("HiChIP contact chromatin", (
-            role("protein-associated chromatin"), role("biotin-marked GATCGATC junction"))))
+        MaterialKind.MOLECULAR, state=contact_duplex, inferred=True)
     graph.react("proximity_ligation", "Ligate spatially adjacent filled restriction ends",
                 StepKind.PROXIMITY_LIGATION,
                 ((filled, InputRole.TEMPLATE), (ligase, InputRole.CATALYST)), (contacts,))
@@ -158,13 +167,14 @@ def protocol_graph():
                 tuple((fraction, InputRole.TEMPLATE) for fraction in eluted), (pooled,))
     proteinase = graph.input("proteinase_k", "Proteinase K", MaterialKind.CATALYST)
     treated = graph.product("reverse_crosslinked_dna", "Post-ChIP DNA and digestion products",
-                            MaterialKind.MOLECULAR)
+                            MaterialKind.MOLECULAR, state=contact_duplex)
     graph.react("release_dna", "Treat with Proteinase K and heat to reverse crosslinks",
                 StepKind.DEPROTEINIZATION, ((pooled, InputRole.TEMPLATE),
                                             (proteinase, InputRole.CATALYST)), (treated,))
     column = graph.input("post_chip_column", "Zymo DNA Clean & Concentrator column",
                          MaterialKind.SELECTION)
-    purified = graph.product("purified_dna", "Column-recovered post-ChIP DNA", MaterialKind.MOLECULAR)
+    purified = graph.product("purified_dna", "Column-recovered post-ChIP DNA",
+                             MaterialKind.MOLECULAR, state=treated.state)
     excluded = graph.product("post_chip_column_excluded", "Fractions not recovered from the column",
                              MaterialKind.WASTE)
     graph.react("recover_post_chip_dna", "Recover post-ChIP DNA from the column", StepKind.CLEANUP,

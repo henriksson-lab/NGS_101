@@ -55,6 +55,9 @@ def render_page():
              'CpG methylation and marks at GCH report accessible GpCs. '
              'At GCG, either origin is possible. The study excludes those '
              'cytosines from interpretation while they remain present on the DNA.</p>',
+             '<p>The GM12878 archive records one variable-length read per spot '
+             'for the GridION and PromethION examples. The illustrated 10 kb '
+             'value is the selected shearing target.</p>',
              panel(states[endpoint].state.scene().rows(), cls='long',
                    caption='Native duplex with a representative GCG context and an associated leader'),
              info('Private incomplete model. ' + CAVEAT),
@@ -68,6 +71,11 @@ def render_page():
              )),
              read_spec_table((read_spec('Read 1', 'variable',
                                         'Native DNA sequence and strand-associated methylation signal', 'include'),)),
+             table(('Matched GM12878 deposit', 'Archive library label', 'Instrument',
+                    'Mean deposited read length'), (
+                 ('SRR8552583', 'GM12878_nanoNOMe_1', 'GridION', '7,355 bases'),
+                 ('SRR11919529', 'GM12878_nanoNOMe_9', 'PromethION', '9,984 bases'),
+             )),
              sequencing_limitation(plan), '</details>',
              '<details><summary>Source-defined GpC labeling and GCG ambiguity</summary>',
              workflow_panel(workflow_from_protocol_graph(g, 'marked', stop_steps={'nuclei_pellet_step'})),
@@ -348,12 +356,13 @@ def protocol_graph():
                    'The nominal shearing target describes the input DNA. Nanopore read lengths vary. '
                    'Supplementary Table 5 assigns three PromethION flow cells to GM12878 and '
                    'identifies the other tabulated flow cells as MinION. The study-wide Methods '
-                   'also list GridION. The graph does not assign an individual load to a run. '
-                   'ENA PRJNA510783 identifies GM12878 single-read runs on both '
-                   'GridION (SRR8552580) and PromethION (SRR8552577). Those records '
-                   'identify platforms separately from the table’s flow-cell classes '
-                   'and do not resolve which fragment-size preparation entered either '
-                   'specific run. Full leader adapter orders and the study kit revision remain unresolved.'))
+                   'also list GridION. GEO GSM4712207 links SRR8552583 and SRR11919529 '
+                   'to GM12878. The SRA records report GridION and PromethION respectively, with '
+                   'one variable-length read per spot in each. The latter experiment description '
+                   'also names FLO-MIN106 even though its instrument field is PromethION. '
+                   'Its exact flow-cell assignment and the correspondence of individual loads '
+                   'to the illustrated fragment-size route remain open. The archive confirms '
+                   'the kit family. Full leader adapter orders and the study kit revision remain unresolved.'))
     g.declare_reviewed_scope(('loaded_library', flow_cell.id, acquisition.id, 'load_flow_cell', running.id), loading_source)
     # Literal associated-main operational scope; no graph-enumerated coverage.
     g.declare_reviewed_scope(('cells','nuclei_lysis_stock','nuclei_lysis','nuclei_pellet_condition','nuclei_pellet_step','mcvi','sam','gpc_mark','stop_stock','stop','proteinase_stock','proteinase','organic_condition','organic_step','ethanol_condition','ethanol_step','shear_first_stock','shear_first','shear_stock','shear','end_prep_stock','end_prep_mix_components','end_prep','end_cleanup_condition','end_cleanup_step','leader_motor','adapter_components','ligase','ligate','library_bind_condition','library_bind_step','library_bind','allocate_loading'),g.authority)

@@ -12,7 +12,7 @@ from batch_page import oligo_rows
 from chemdraw import (duplex_rows, panel, protocol_graph_panels,
                       workflow_from_protocol_graph, workflow_panel)
 from page import head, info
-from protocol_views import sequencing_limitation
+from protocol_views import deposited_read_layouts, sequencing_limitation
 
 OUT = HERE.parent / "rampage.html"
 
@@ -47,7 +47,8 @@ def render(protocol) -> str:
         '<details><summary>Read settings and processing</summary>',
         info(protocol.SEQUENCING_INTRO),
         sp.read_content_table(library, plan.primers, plan.read_lengths,
-                              plan.read_uses, plan.acquired_roles), '</details>',
+                              plan.read_uses, plan.acquired_roles),
+        deposited_read_layouts(plan, "4–5 hour Drosophila embryo sample"), '</details>',
         '<details><summary>RAMPAGE primer orders and inline barcode provenance</summary><seq>',
         *oligo_rows(protocol.oligos()), '</seq>', info(protocol.CAVEAT), '</details>',
         '<details><summary>Custom Read 1 and SBS8 primer contacts</summary>',

@@ -189,6 +189,20 @@
       ],
       "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals.",
       "verification": "21 native checks, direct build, early readout and visible sequence, zero pairing findings. Graph findings dropped from 62 to one."
+    },
+    {
+      "round": "15280",
+      "reviewer": "checkpoint_15280_native_reader",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Native analytical library and first-reading acquisition summary for the indicated human specimen.",
+      "locations": "Published PMC11231365 Methods lines 194–198 and Data availability line 262; author demultiplexing workbook for the existing cell example; SRA full experiment metadata SRX23119764, run SRR27447640.",
+      "findings": "Matched GM12878 sc0333 to one variable read per spot on PromethION and a mean of about 2,251 bases. Kept the archive example distinct from the existing workbook-assigned sc001 barcode illustration. Open walkthrough now follows tagged material through copying, selection, and sequencing-adapter attachment.",
+      "deferred": [
+        "Ordered barcode oligo membership, the illustrated cell deposit crosswalk, Vazyme Tn5 guide and historical SQK-LSK109 loading geometry remain open. No public reads sampled."
+      ],
+      "oligo_scraper": "Ran the defining source bundle scraper and checked relevant evidence against the originals.",
+      "verification": "21 native checks, direct private build and graph audit; visible sequence yes, 0 pairing findings, 1 graph finding."
     }
   ],
   "pending_linked_targets": [

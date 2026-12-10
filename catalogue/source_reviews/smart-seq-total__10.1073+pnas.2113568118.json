@@ -209,6 +209,20 @@
   "preliminary_history": "2026-10-28 task paused before completed source review. Preliminary pointers/fetches are not a separate independent reader or completed pass. Resumed2026-10-29 inspection scope is listed here.",
   "bounded_checks": [
     {
+      "round": "15280",
+      "reviewer": "checkpoint_15280_rna_reader",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected v2 library and the matched archived HEK293T single-cell acquisition.",
+      "locations": "PMC8713755 Methods line 133, Supplemental Table S2 p. 37, and SRR14068615 run XML RUN/Statistics at https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR14068615&rettype=full&retmode=xml",
+      "findings": "The matched GSM5211026 NextSeq 500 run has fixed mate lengths 30 and 112 across 1,070,186 spots. The author-reported pair of 12-cycle index reads is recorded separately. The compact route follows a selected adapter-bearing first cDNA through preamplification, indexing and intact plate selection.",
+      "deferred": [
+        "Native loaded Read 1 order remains ambiguous between the published Methods and Supplemental Table S2. Physical indexed-library acquisition and source review of remaining preparations remain open. No new FASTQ sampled."
+      ],
+      "oligo_scraper": "Cached defining-source bundle scanned. Relevant retained oligo roles were checked against the original published tables. No newly assigned oligo orders.",
+      "verification": "21 native checks, private build, visible sequence and pairing clean. One unreviewed-remaining-preparation graph finding."
+    },
+    {
       "round": "7860",
       "reviewer": "bounded-read-check-7860",
       "date": "2026-12-06",

@@ -29,7 +29,7 @@ def unknown_scene():
     s=Scene();s.strand('unassembled',[Segment('source products unassembled','[unassembled]',placeholder=True)]);return s
 
 from nextera import ADAPTOR_S5
-from illumina import P5,P7,TRUSEQ_READ2
+from illumina import P5,P7,TRUSEQ_READ1,TRUSEQ_READ2
 AUTHORITY='PublishedPMC12859477main122/379–425/486 andDocumentS1MethodS1originalp16–20; actualp16/p19 tables read. Two originals only.'
 CS1='TTGCTAGGACCGGCCTTAAAGC'
 RT_ORDERING='/5Phos/'+ADAPTOR_S5+'N'*12+CS1
@@ -138,11 +138,25 @@ def protocol_graph():
             source=gex_reference)
     polymerase = b.stock('gex_pcr_mix', 'Multiome GEX sample-index PCR mix', source=gex_reference)
     indexed = Scene.duplex(
-        b.x.state.strands['top'].segs,
-        label='INFERRED — cDNA interval retained in an indexed GEX product',
+        (Segment('P5-side interval', 'XXXXXXXX', placeholder=True),
+         Segment('i5 sample index', 'N' * 10, placeholder=True,
+                 feature=feature('cat_atac.gex.i5', 'sample_index', 'unknown')),
+         Segment('Read 1 arm', TRUSEQ_READ1, inferred=True),
+         Segment('Host cell barcode', 'N' * 16, placeholder=True,
+                 feature=feature('cat_atac.cell', 'cell_barcode', 'unknown')),
+         Segment('Host transcript UMI', 'N' * 12, placeholder=True,
+                 feature=feature('cat_atac.gex.umi', 'umi', 'random')),
+         Segment('Poly(dT) tract', 'T' * 30, inferred=True),
+         Segment('Degenerate poly(dT) anchor', 'VN', placeholder=True),
+         *fragment.segments,
+         Segment('Read 2 arm complement', revcomp(TRUSEQ_READ2), inferred=True),
+         Segment('i7 sample index', 'N' * 10, placeholder=True,
+                 feature=feature('cat_atac.gex.i7', 'sample_index', 'unknown')),
+         Segment('P7-side interval', 'XXXXXXXX', placeholder=True)),
+        label='INFERRED — conventional host GEX library reference',
     )
-    indexed.note('top', 'The retained insert is shown. Complete PCR-derived arms and '
-                        'sample-index placement remain open.')
+    indexed.note('top', 'The internal arms and identifiers follow the Rev. B appendix. '
+                        'The historical adapter orders and actual sample index bases remain open.')
     b.op('gex_index_pcr', 'INFERRED — amplify and index the GEX library', S.PCR,
          ((forward, R.STRUCTURAL), (reverse, R.STRUCTURAL), polymerase),
          geometry=PCRGeometry.unavailable(
@@ -156,7 +170,8 @@ def protocol_graph():
          'gex_postligation_cleanup_condition', 'gex_postligation_cleanup', index_well.id,
          'gex_index_well_components', 'gex_pcr_mix', 'gex_index_pcr', 'gex_post_pcr_cleanup_condition',
          'gex_post_pcr_cleanup'),
-        'CAT-ATAC Document S1, Method S1 step 7 delegates GEX workup; ' + gex_reference,
+        'CAT-ATAC Document S1, Method S1 step 7 delegates GEX workup; '
+        + gex_reference + ' and Appendix p. 80 support the internal GEX reference.',
     )
     gex_run_source = 'Published CAT-ATAC Methods, sequencing, PMC12859477 line 486'
     gex_device = g.input('gex_sequencer', 'Illumina NovaSeq X', K.CONDITION,
@@ -167,11 +182,14 @@ def protocol_graph():
             changes_molecule=False, source=gex_run_source)
     g.declare_reviewed_scope((gex_device.id, 'gex_load'), gex_run_source)
     g.sequence(glib, SequencingPlan(
-        acquired_roles=('Read 1', 'Index 1', 'Index 2', 'Read 2'),
-        read_lengths={'Read 1': 28, 'Index 1': 10, 'Index 2': 10, 'Read 2': 90},
+        acquired_roles=('Read 1', 'Index 1 (i7)', 'Index 2 (i5)', 'Read 2'),
+        read_lengths={'Read 1': 28, 'Index 1 (i7)': 10, 'Index 2 (i5)': 10, 'Read 2': 90},
         limitation='The published Methods specify the separate NovaSeq X GEX run and its '
-                   'cycle counts. The study guide revision, native primer contacts and '
-                   'sample indexes remain open.'))
+                   'cycle counts. The Rev. B gene-expression appendix supplies the reported '
+                   'library-family interpretation. GEO GSM8780566 and ENA SRR32265752 identify '
+                   'a paired K562 host GEX deposit. The archive summary leaves the mate '
+                   'lengths and index fields open. The study guide revision, native primer '
+                   'contacts and sample indexes remain open.'))
     b.x = atac
     atac_reference = '10x CG000338 Rev. B, ATAC library construction, steps 5.1–5.2'
     atac_primer_b = b.stock('atac_primer_b', 'Multiome ATAC SI-PCR Primer B',
@@ -237,23 +255,52 @@ PAGE_FILE = 'cat-atac.html'
 
 
 def render_page():
-    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from chemdraw import MolecularState, Workflow, panel, workflow_from_protocol_graph, workflow_panel
     from page import head, info
+    from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
-    title = 'CAT-ATAC library preparation'
-    workflow = workflow_from_protocol_graph(graph, 'gex_library', stop_steps={'library_allocations'})
-    annealing = workflow_from_protocol_graph(graph, 'rt_splint')
+    title = 'CAT-ATAC — host gene-expression library'
+    states = graph.materials
+    plan = graph.sequencing['gex_library']
+    start = states['gex_preligation_cleanup_kept']
+    retained = Workflow(MolecularState(start.label, tuple(start.state.rows())),
+                        track_graph=False)
+    for material, title_text in (
+        ('gex_adapter_ligation_product', 'Ligate adapters to the prepared cDNA'),
+        ('gex_index_pcr_product', 'Amplify the indexed cDNA library'),
+    ):
+        state = states[material]
+        retained.react(title_text, state.state.rows(), name=state.label)
+    roles = (('Read 1', 'Cell barcode and transcript UMI', 'extract'),
+             ('Index 1 (i7)', 'Sample index', 'demultiplex'),
+             ('Index 2 (i5)', 'Sample index', 'demultiplex'),
+             ('Read 2', 'Host cDNA', 'include'))
     return "\n".join((
         head(title),
         '<main class="wrap"><h1>' + title + '</h1>',
         '<p><a href="01_cat-atac.html">Research notes</a></p>',
-        info('INFERRED — the documented Multiome workflow supplies regional end-preparation geometry for the host GEX library. The study guide edition and occupied adapter junctions remain open.'),
-        '<h2>Feature-library oligo annealing</h2>',
-        info('The published oligo pair establishes a local 15-base contact. The occupied bead contact and complete feature-library product remain open.'),
-        workflow_panel(annealing),
-        '<h2>Host gene-expression library</h2>',
-        workflow_panel(workflow),
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        '<p>Read 1 carries the cell barcode and transcript UMI. Read 2 carries '
+        'host cDNA. Two index reads identify the sample in the conventional '
+        'gene-expression library.</p>',
+        '<p>The paper reports 28/10/10/90 cycles on the NovaSeq X. The K562 '
+        'replicate 1 GEX deposit SRR32265752 is filed as paired. Its run summary '
+        'leaves the individual mate lengths and index-read fields unassigned.</p>',
+        panel(states['gex_library'].state.rows(),
+              caption='INFERRED — internal host GEX library regions from the 10x Rev. B appendix'),
+        info('The guide-based diagram follows the retained host cDNA. The study guide '
+             'edition, outer adapter orders and occupied contacts remain open.'),
+        '<h2>From the prepared cDNA to the sequenced host library</h2>',
+        workflow_panel(retained),
+        '<details><summary>Host gene-expression read assignments</summary>',
+        read_spec_table((read_spec(role, plan.read_lengths[role], content, use)
+                         for role, content, use in roles), plan.limitation),
+        '</details>',
+        '<details><summary>Full host gene-expression library finishing</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'gex_library',
+                                                     stop_steps={'library_allocations'})),
+        '</details>',
         '</main>',
     ))
 

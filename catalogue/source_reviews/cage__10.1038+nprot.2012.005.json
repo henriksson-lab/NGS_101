@@ -220,6 +220,20 @@
         "An actual split or paired run of one historical stock remains unassigned."
       ],
       "verification": "Local suite/build, direct graph and visible sequence checks"
+    },
+    {
+      "round": "15280",
+      "reviewer": "audit_15280",
+      "date": "2026-12-10",
+      "documents": 1,
+      "scope": "Cap selection and continuity in the published mammalian CAGE RNA library.",
+      "locations": "Associated PMC4094379, Procedure steps 11–21 and Table 1.",
+      "oligo_scraper": "Ran the defining source bundle scraper. Existing source-exact RT and library oligos were retained.",
+      "findings": "Separated oxidation, cleanup, biotinylation and post-RNase cleanup. The cap-complete ancestor retains the same primer-derived and copied cDNA intervals through capture and release. The reading guide distinguishes the 27-position tag window from its two linker-overlap positions.",
+      "deferred": [
+        "Exact genomic tag bases and complete sample-specific historical run selection remain open. No reads were sampled."
+      ],
+      "verification": "15 native checks, direct graph publication, source schema, build, visible sequence and pairing passed."
     }
   ],
   "final_analytical_handoff_review": {

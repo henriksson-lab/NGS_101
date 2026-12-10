@@ -122,6 +122,9 @@ def selected_relinearization(sealed):
     cut_at = sum(len(part) for part in insert) + len(tail.top) + cut
     if opened.top() != precursor.top()[cut_at:] + precursor.top()[:cut_at]:
         raise ValueError("opening must rotate the entire retained strand at the BamHI cut")
+    features = precursor.feature_axis()
+    if opened.feature_axis() != features[cut_at:] + features[:cut_at]:
+        raise ValueError("opening must retain identifier positions across the BamHI cut")
     return filled, precursor, circle, hybrid, opened
 
 
@@ -409,6 +412,7 @@ def render_page():
     graph = protocol_graph()
     geometry = graph.steps['pcr'].geometry
     plan = graph.sequencing["library"]
+    first_extension, _, _ = library_pcr_geometry(graph.materials['postcut_resuspend_product'].state)
     return '\n'.join((
         head(TITLE), '<main class="wrap" data-protocol-complete="true">', '<h1>ChIP-nexus</h1>',
         '<p><a href="https://doi.org/10.1038/nbt.3121">He et al. (2015)</a>, '
@@ -440,7 +444,8 @@ def render_page():
             ("ligated", "wash_tail_kept"),
             ("fill_product", "wash_ligate_kept"),
             ("lambda_product", "wash_trim_kept"),
-            ("bamhi_product", "circle_input"),
+            ("circle_product", "circle_input"),
+            ("bamhi_product", "circle_product"),
             ("gel_kept", "postcut_resuspend_product"),
         )),
         '<details><summary>Read content and original K562 TBP run metadata</summary>',
@@ -450,6 +455,7 @@ def render_page():
         '</details>',
         '<details><summary>PCR contacts after BamHI reopening and computed Read 1 landing</summary>',
         '<h2>Primer binding after BamHI reopening</h2>',
+        panel(first_extension.rows(), caption='INFERRED — B01 primer on the reopened strand'),
         panel(geometry.rows(), caption='INFERRED — representative first-copy-derived duplex'),
         sp.section(plan.library, plan.primers, required_roles=plan.required_roles,
                    read_lengths=plan.read_lengths, read_uses=plan.read_uses,

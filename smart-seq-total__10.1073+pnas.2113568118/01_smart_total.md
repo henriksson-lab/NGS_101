@@ -122,16 +122,15 @@ unassigned.
 
 ### Archived SMART-seq-total v2 acquisition
 
-GEO GSM5211026 identifies a v2 single HEK293T cell and links it
-to SRX10443149. The official SRR14068615 run record reports a paired
-NextSeq 500 library with 151,966,412 bases across 1,070,186 spots,
-an average of 142 bases per spot. This corroborates the Methods'
-combined 30 + 112 genomic read cycles for the v2 method. The
-archive does not assign that total between mates, identify the
-indexing preparation, or settle the competing Read 1 primer orders.
-No reads were sampled.
+GEO GSM5211026 identifies a v2 single HEK293T cell and links it to
+SRX10443149. The SRR14068615 run XML identifies the NextSeq 500 and
+records fixed mate lengths of 30 and 112 bases across all 1,070,186
+spots. This corroborates the two genomic read lengths reported for
+the v2 method. The two 12-cycle index reads come from the Methods.
+The loaded custom Read 1 order and index payloads remain unassigned.
+This metadata check sampled no additional reads.
 [GEO GSM5211026](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM5211026) ·
-[Official SRX10443149 RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX10443149)
+[Official SRR14068615 run XML](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR14068615&rettype=full&retmode=xml)
 
 ### Conditional custom Index 2 contact
 

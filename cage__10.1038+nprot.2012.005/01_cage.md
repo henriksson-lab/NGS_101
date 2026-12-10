@@ -99,3 +99,17 @@ The custom Table 1 primer site is calculated on the duplex reference.
 The procedure gives 36-cycle GAIIx and 50-cycle HiSeq 2000 single-read
 alternatives. Detailed flow-cell cluster chemistry remains delegated to
 the historical standard cluster-generation procedure.
+
+### What cap trapping retains
+
+The selected first strand keeps its random-primer interval and its
+copied sequence through cap and RNA-end oxidation, cleanup and
+biotinylation. RNase I removes exposed RNA. A separate RNA cleanup
+removes the short digestion products before streptavidin captures
+hybrids that still carry cap biotin. Alkali releases the same first
+strand from the bead-bound RNA. [Published procedure, steps 11–21](https://pmc.ncbi.nlm.nih.gov/articles/PMC4094379/)
+
+The readout shows the 27-position cap-tag window. In the 96-base
+construct model, its last two positions overlap the 3′ linker's
+degenerate end. The diagram does not assign individual genomic
+bases at that junction.

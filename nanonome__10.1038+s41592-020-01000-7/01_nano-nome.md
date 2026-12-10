@@ -149,3 +149,21 @@ A same-kit AMX 1D example supports a conditional local dA/dT contact.
 It leaves the native adapter order, occupied leader junction and the
 applicable revision of the genomic kit guide open.
 [Associated manuscript, Results and Nanopore sequencing Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC7704922/)
+
+## Native acquisition examples
+
+The selected native genome preparation has a 10 kb input-fragment target. The
+article separately reports a 20 kb workup for GM12878 samples 8 and 9 and a
+14 kb combined read N50. The matched archive records each describe one variable
+read per spot. The archive reports a mean of about 7,355 bases for
+GM12878_nanoNOMe_1 on GridION (SRR8552583) and about 9,984 bases for
+GM12878_nanoNOMe_9 on PromethION (SRR11919529). These are run-level means from
+experiment metadata. The archive aliases do not uniquely identify the depicted
+preparation stage. SRX8465925 names PromethION as the instrument and also uses
+FLO-MIN106 wording in its description, leaving the exact physical flow cell
+unassigned. The historical genomic kit revision and full leader contacts remain
+open.
+
+[Published article](https://pmc.ncbi.nlm.nih.gov/articles/PMC7704922/)
+· [GridION run](https://www.ncbi.nlm.nih.gov/sra/SRR8552583)
+· [PromethION run](https://www.ncbi.nlm.nih.gov/sra/SRR11919529)

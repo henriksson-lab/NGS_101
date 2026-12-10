@@ -288,6 +288,20 @@
   "conclusion": "Capped positive source scope only; no full original/linked or accepted absence audit. Private first-adaptor/RT graph; central NAD preparation and the sequencing endpoint remain blocked.",
   "bounded_checks": [
     {
+      "round": "15280",
+      "reviewer": "checkpoint_15280_rna_reader",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected laboratory JM109 B1 native analytical library and A1 control context.",
+      "locations": "Published article Extended Data Fig. 2 and deposition statement, Supplementary Table 1 barcode primers, Supplementary Data 1 Contents and data set 1 strand-specific worksheets.",
+      "findings": "The B1 workflow hands off its 120–160 bp PCR cDNA fraction to a separately required library-assembly stage. Supplementary Data 1 documents forward and reverse strand annotation counts for B1 and A1. The conditional cDNA view shows both printed primer barcode regions and selected cDNA copying and gel selection.",
+      "deferred": [
+        "Exact original 2015 Methods remain inaccessible via publisher routes. The GeneProf site could not be reached to inspect the article-listed submissions. Final library and read configuration remain open. No raw read sampling attempted."
+      ],
+      "oligo_scraper": "Cached defining-source bundle scanned. Relevant retained oligo roles were checked against the original published tables. No newly assigned oligo orders.",
+      "verification": "6 native checks, private build, visible sequence and pairing clean. One defining-methods graph finding."
+    },
+    {
       "round": "post-7800",
       "reviewer": "checkpoint_7800_source_reader",
       "date": "2026-12-06",

@@ -62,3 +62,23 @@ classes, with unused stock tracked separately. The basis of the reported
 5:1 mixing ratio, the exact sample-index choices and the full primer
 contacts remain unresolved.
 [Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC12859477/)
+
+## Native host gene-expression readout
+
+The selected host readout uses the standard gene-expression library described in
+STAR Methods. The paper reports programmed R1, i7, i5 and R2 cycles of
+28, 10, 10 and 90. GEO identifies the reference example as K562 DMSO replicate
+1 (GSM8780566). Its ENA experiment identifies the gene-expression run
+SRR32265752 as paired on NovaSeq X. These records establish the sample and
+archive layout. The cycle schedule comes from the paper; deposited mate lengths
+and separate index-read delivery remain unassigned.
+
+The internal R1, R2, cell barcode, UMI and index arrangement is marked inferred
+from the manufacturer’s CG000338 Rev. B Appendix p. 80. The inferred layout
+leaves the outer arms, study-specific index words and exact native molecular
+contacts open. This preview follows the host expression route.
+
+[Published article](https://pmc.ncbi.nlm.nih.gov/articles/PMC12859477/)
+· [GEO sample GSM8780566](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM8780566)
+· [ENA run SRR32265752](https://www.ebi.ac.uk/ena/browser/view/SRR32265752)
+· [Manufacturer guide CG000338 Rev. B](https://teichlab.github.io/scg_lib_structs/data/10X-Genomics/CG000338_ChromiumNextGEM_Multiome_ATAC_GEX_User_Guide_RevB.pdf#page=80)

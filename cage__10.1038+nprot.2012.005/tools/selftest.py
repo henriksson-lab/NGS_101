@@ -28,4 +28,12 @@ for group in range(1, 3):
     c(f"CAGE bulk pool {group} traces back to separate same-stock aliquots",
       tuple(graph.steps[f"bulk_{i}_pcr"].inputs[0].material for i in tubes),
       tuple(f"bulk_template_{i}" for i in tubes))
+selected_copies = tuple(
+    tuple(graph.materials[key].state.strands["cDNA"].segs)
+    for key in ("hybrid", "oxidized_kept", "biotinylated", "trimmed_hybrids_kept", "captured")
+)
+c("The selected first strand survives cap processing and release",
+  selected_copies, (tuple(graph.materials["ss_cdna"].state),) * len(selected_copies))
+c("Short RNA products enter physical cleanup after RNase I",
+  graph.steps["recover_trimmed"].inputs[1].material, "ss_rna_fragments")
 c.report(exit_on_fail=True)

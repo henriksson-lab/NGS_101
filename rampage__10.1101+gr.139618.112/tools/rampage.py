@@ -18,7 +18,7 @@ import seqprimers as sp
 from batch_ngs import seg
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
-from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
+from protocol_graph import (DepositedReadLayout, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             StepKind, Terminal, Disposition)
 
 TITLE = "RAMPAGE — paired-end promoter profiling"
@@ -121,6 +121,9 @@ SEQ_PRIMERS = (
 # Batut et al. 2013 Methods: HiSeq 2x101 for embryo, larva/pupa libraries;
 # the adult library was GAIIx 2x76.
 READ_LENGTHS = {"Read 1": 101, "Read 2": 101}
+EMBRYO_DEPOSIT = DepositedReadLayout(
+    "SRR424687", tuple(READ_LENGTHS.items()), "https://www.ncbi.nlm.nih.gov/sra/SRR424687",
+)
 if sp.verify(FINAL_LIBRARY, SEQ_PRIMERS, required_roles=("Read 1", "Read 2")):
     raise ValueError("RAMPAGE custom sequencing primers do not land on the final library")
 FINAL_CAPTION = ("Paired-end RAMPAGE library (embryo and larva/pupa HiSeq runs, 2×101; the "
@@ -454,7 +457,7 @@ def protocol_graph():
                 reason="The detailed protocol gives the 10 nM target. The study does not report its exact production dilution.")
     acquisition_source = ("Batut et al. 2012, Library preparation and sequencing; "
                           "Batut and Gingeras detailed protocol, PMC4372803 JATS lines 726–734.")
-    instrument = graph.input("hiseq", "Illumina HiSeq, defining study 2 × 101 branch",
+    instrument = graph.input("hiseq", "Illumina HiSeq 2000, selected embryo run GSM883767",
                              MaterialKind.CONDITION, source=acquisition_source)
     loaded = graph.product("loaded_library", "RAMPAGE library presented for paired-end acquisition",
                            MaterialKind.LIBRARY, state=stock.state)
@@ -467,6 +470,7 @@ def protocol_graph():
                                            primers=tuple(SEQ_PRIMERS),
                                            acquired_roles=("Read 1", "Read 2"),
                                            read_lengths=READ_LENGTHS,
+                                           deposited_reads=(EMBRYO_DEPOSIT,),
                                            read_uses={"Read 1": "extract_then_include", "Read 2": "extract_then_include"},
                                            limitation="The selected immature-stage HiSeq run acquired paired 101-base reads. "
                                                       "The adult GAIIx run acquired paired 76-base reads. "

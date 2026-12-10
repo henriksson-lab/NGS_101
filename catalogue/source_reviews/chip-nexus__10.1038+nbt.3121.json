@@ -317,6 +317,20 @@
       "round": "checkpoint-9140",
       "reviewer": "checkpoint-9140-root",
       "date": "2026-12-06"
+    },
+    {
+      "round": "15280",
+      "reviewer": "checkpoint-15280",
+      "date": "2026-12-10",
+      "documents": 1,
+      "scope": "Selected December 2014 Part E topology and representative B01 first contact.",
+      "locations": "Published MOESM434 Part E, single-stranded DNA circularization, cut oligo annealing and BamHI digestion, and listed B01 PCR oligo.",
+      "findings": "Show the circular intermediate in the selected route. Validate the order of both the bases and identifier positions across reopening. Render the checked B01 first contact on the retained reopened strand.",
+      "deferred": [
+        "Exact native genomic boundaries, occupied first-copy register, and the sample index member and read mask remain open. No reads sampled."
+      ],
+      "verification": "12 native checks, public build and graph audit, zero duplex lint.",
+      "oligo_scraper": "Ran the defining source bundle scraper."
     }
   ],
   "independent_implementation_review": {
