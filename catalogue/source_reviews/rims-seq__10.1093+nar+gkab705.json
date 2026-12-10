@@ -109,6 +109,20 @@
         "Relevant SI and other downstream read architecture outside this pass"
       ],
       "oligo_scraper": "Bundle scrape ran and reported three hits across three files. The added geometry is based on the relevant published Methods and historical vendor Figure 1."
+    },
+    {
+      "round": "15380",
+      "reviewer": "checkpoint_15380_dna_source_review",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Native K-12 methylcytosine conversion and paired readout",
+      "locations": "Published PMC8565308 Library Preparation and Principle of RIMS-seq, including paper Figure 1A–B and K-12 C-to-T motif results; published supplementary Figure S1; official SRR13921556 and SRR13921549 read statistics.",
+      "findings": "Show the same illustrative Dcm CCTGG context through loop adapter ligation, USER opening and limited genomic deamination. Preserve distinct unchanged, T-bearing and uracil-bearing original classes. The compatible copied contexts record unchanged C or methyl-C-derived T, with uracil-blocked material kept out of the selected daughter view. Both matched K-12 NovaSeq 6000 runs store 100/100 fixed mate lengths.",
+      "deferred": [
+        "Native ordered E7645/E7337A stocks, occupied contacts, sample index and instrument mask remain open. No reads sampled."
+      ],
+      "verification": "10 native checks, structured four-step private view, visible Dcm sequence, and zero pairing findings. One source obligation remains.",
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence was checked against the selected originals."
     }
   ],
   "linked_information": {

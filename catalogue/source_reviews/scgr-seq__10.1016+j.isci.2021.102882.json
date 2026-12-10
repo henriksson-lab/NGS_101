@@ -122,6 +122,20 @@
         "Exact study revision, occupied primer sites and the separate glycan tag chemistry. Retain the disabled gate."
       ],
       "verification": "Private suite and preview, direct graph gates, pairing lint and source review validator"
+    },
+    {
+      "round": "15380",
+      "reviewer": "checkpoint_15380_analytical_reader",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Native lectin-tag read indicators and retained analytical template.",
+      "locations": "Published PMC8349903 STAR Methods lines 338–350, Table S1 rPVL order, Table S15 i5/i7 orders; matched A03 aggregate independently checked in ENA SRX8454229.",
+      "findings": "Conditional standard TruSeq contacts on the derived rPVL duplex put the complete tag at Read 1 cycles 4–25 and part of the reverse-complement tag at cycles 6–26 of Read 2. Published removal of three bases is compatible with the example first mate. Read table keeps 26-base MiSeq lectin mates and paired 151-base NovaSeq RNA mates distinct. Analytical qPCR uses the actual retained aliquot drawing.",
+      "deferred": [
+        "Actual MiSeq sequencing primers, which mate the reported three-base clipping applies to, physical index acquisition and historical native RamDA kit scope remain open. No raw reads sampled."
+      ],
+      "oligo_scraper": "Cached defining-bundle scraper rerun. Checked source orders and analytical roles against the stated originals.",
+      "verification": "17 native checks, direct private build with three visible reactions, source schema and guarded oligos, visible sequence and zero pairing findings."
     }
   ],
   "linked_information": {

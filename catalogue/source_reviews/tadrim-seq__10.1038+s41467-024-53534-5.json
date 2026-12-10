@@ -109,6 +109,20 @@
       ],
       "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals. The large TaDRIM source-data figure workbooks were outside the chemistry scope.",
       "verification": "20 native checks, direct build, sequencing-first layout, visible sequence and zero pairing findings. Audit findings reduced from 87 to one."
+    },
+    {
+      "round": "15380",
+      "reviewer": "checkpoint_15380_analytical_reader",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Native CTCF branch bridge continuity, linker roles and archive match.",
+      "locations": "Published PMC11811046 Methods lines 185–191 and processing lines 209–243; Vazyme TD501 manual v6.2 reference; selected GSM7457637/SRX20601942/SRR24837574 archive metadata.",
+      "findings": "Keep the determined reverse-bridge bases and biotin-bearing physical strand visible in a representative second-strand product, tagged library and M280-bound input. Copy the same bridge sequence into the mature pool and leave native indexed ends unassigned. Readout reports the published 150-base paired schedule and characteristic RNA–DNA and RNA–RNA analysis signatures. The matched HiSeq X Ten deposit reports 300 bases per paired spot on aggregate.",
+      "deferred": [
+        "Complete proximity seals, actual historical preparation stock, original delegated computational-method scope, native primer contacts and exact per-block archive statistics remain open. No raw reads sampled."
+      ],
+      "oligo_scraper": "Cached defining-bundle scraper rerun. Checked source orders and analytical roles against the stated originals.",
+      "verification": "21 native checks, direct private build with five visible reactions, source schema and guarded oligos, visible sequence and zero pairing findings."
     }
   ],
   "linked_information": {

@@ -7,6 +7,7 @@ from page import head,info
 from pcr import PCRGeometry, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_views import render_annotations
 from protocol_model import role
+import seqprimers as sp
 PAGE_FILE='chem.html'
 
 def operations(g):
@@ -91,13 +92,13 @@ def rna_library_qc(g, library):
     source = 'Published scGR-seq Methods, Single-cell RNA sequencing'
     forward = g.input('rna_qa_forward', 'Analytical qPCR forward primer role', K.OLIGO, source=source)
     reverse = g.input('rna_qa_reverse', 'Analytical qPCR reverse primer role', K.OLIGO, source=source)
-    template = Construct([role('Single-cell cDNA library, analytical primer sites unresolved')])
     reaction = g.product('rna_qa_mixture', 'Amplified analytical aliquot with SYBR Green', K.MOLECULAR)
     g.react('rna_qa', 'Amplify the separate library aliquot for quantification', S.PCR,
             ((aliquot, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
              (enzyme, R.CATALYST), (nts, R.STRUCTURAL), (buffer, R.CONDITION), (dye, R.STRUCTURAL)),
             (reaction,), source=source,
-            geometry=PCRGeometry.unavailable(template, reason='The source names the assay and master mix. Exact primers and occupied sites remain open.'))
+            geometry=PCRGeometry.unavailable(
+                aliquot.state, reason='The source names the assay and master mix. Exact primers and occupied sites remain open.'))
     standard = g.input('dna_standards', 'Takara DNA standards for library quantification',
                        K.MOLECULAR, source=source)
     reference = g.product('dna_standard_reference', 'Separate standard calibration reference',
@@ -373,6 +374,9 @@ def protocol_graph():
     return incomplete(g)
 def render_page():
     g = protocol_graph()
+    lectin = g.sequencing['barcode_at_acquisition']
+    rna = g.sequencing['rna_at_acquisition']
+    windows = barcode_read_windows(g)
     return '\n'.join((
         head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
         '<p><a href="01_scgr.html">Research notes</a></p>',
@@ -380,14 +384,32 @@ def render_page():
         info('Paired MiSeq reads identify the released lectin tags for glycan analysis. '
              'The cell identities originate in the barcode PCR indexing primers. '
              'Paired NovaSeq reads from the corresponding cell pellet supply transcript alignments.'),
+        '<h3>Lectin-barcode library</h3>',
+        sp.read_spec_table((
+            sp.read_spec('Read 1', lectin.read_lengths['Read 1'],
+                         'Lectin barcode. On the candidate rPVL strand, the first three bases precede the tag.',
+                         'extract'),
+            sp.read_spec('Read 2', lectin.read_lengths['Read 2'],
+                         'Opposing mate on the lectin-tag library. Its native processing is unassigned.',
+                         'extract'),
+        ), 'The Methods describe removing three bases before barcode matching. The '
+           'published i5 and i7 primer families identify the cell well. Acquired index cycles remain open.'),
+        '<h3>RNA library from the same cell</h3>',
+        sp.read_spec_table(tuple(
+            sp.read_spec(role, rna.read_lengths[role], 'Transcript-derived DNA', 'include')
+            for role in rna.acquired_roles
+        ), 'The Methods report paired 151-base RNA reads.'),
         '<h2>Recovered lectin tags to the barcode library</h2>',
         info('The Results specify a photocleavable linker and the Methods abbreviate the '
              'reagent as DBCO-NHS. The released tag has an unresolved 5′ remnant.'),
         workflow_panel(workflow_from_protocol_graph(
             g, 'barcode_cleanup_kept', stop_steps={'separate'})),
         '<details><summary>Read settings for the barcode and RNA libraries</summary>',
-        info(g.sequencing['barcode_at_acquisition'].limitation),
-        info(g.sequencing['rna_at_acquisition'].limitation),
+        info(lectin.limitation), info(rna.limitation),
+        info(f'Inferred rPVL example with compatible standard TruSeq contacts. Read 1 covers '
+             f'the barcode at cycles {windows["Read 1"][0]}–{windows["Read 1"][1]}. Read 2 '
+             f'covers its opposite strand at cycles {windows["Read 2"][0]}–{windows["Read 2"][1]}, '
+             'where the cycle limit cuts the barcode window short.'),
         '</details>',
         '<details><summary>Full lectin-tag preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(g, 'barcode_at_acquisition')),
@@ -401,6 +423,21 @@ def render_page():
         '</details>',
         '</main>',
     ))
+
+
+def barcode_read_windows(graph):
+    """Local TruSeq compatibility on the reconstructed reporter duplex."""
+    daughter = graph.materials['barcode_pcr'].state.strands['top'].segs
+    library = Construct(daughter, name='Conditional indexed rPVL library')
+    lengths = graph.sequencing['barcode_at_acquisition'].read_lengths
+    compatible = (sp.TRUSEQ['R1'], sp.TRUSEQ['R2'])
+    return {
+        hit.read: (hit.cycle_start, hit.cycle_end)
+        for hit in sp.feature_spans(library, compatible, lengths)
+        if hit.feature.role == 'feature_barcode'
+    }
+
+
 def selftest():
     from checks import Check
     from storage import sources_root
@@ -411,7 +448,11 @@ def selftest():
     c('RNA continues from the cell pellet',g.steps['rna_prepare'].inputs[0].material,'cell_pellet')
     c('RNA qPCR allocation follows library purification',
       g.steps['rna_qa_allocation'].inputs[0].material, 'ramda_library_cleanup_kept')
+    c('qPCR geometry retains the separate analytical aliquot state',
+      g.steps['rna_qa'].geometry.template is g.materials['rna_qa_analytical'].state, True)
     c('Released DNA tags feed a PCR reaction',g.steps['barcode_pcr_step'].kind,S.PCR)
+    c('Candidate TruSeq contacts expose the three-base prefix and opposing partial tag',
+      barcode_read_windows(g), {'Read 1': (4, 25), 'Read 2': (6, 26)})
     daughter = g.materials['barcode_pcr'].state
     c('Purification, sizing allocation and loading retain the indexed tag duplex',
       all(g.materials[name].state is daughter for name in (

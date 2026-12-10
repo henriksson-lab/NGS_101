@@ -124,6 +124,20 @@
       ],
       "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
       "verification": "21 focused checks pass; graph remains blocked and no repository-local renderer exists"
+    },
+    {
+      "round": "15380",
+      "reviewer": "checkpoint_15380_source_reader",
+      "date": "2026-12-10",
+      "oligo_scraper": "Ran the required source bundle scraper. Sequence evidence follows the reviewed originals.",
+      "documents": 2,
+      "scope": "Endogenous host transcriptome preparation and readout only.",
+      "locations": "Associated PMC13401910 Methods 246–252, whole-transcriptome host cDNA branch, and Data and code availability line 182. Stickels et al. published Slide-seqV2 Methods, reported PCR cleanup and Nextera Tagmentation, PMC8606189 lines 313–333.",
+      "findings": "Preserve the printed bead-derived regions, UMI and host insert on the independent transcriptome allocation. Follow the cited Slide-seqV2 tagmentation and enrichment to the candidate host library. Report the associated manuscript's 50-base mates and eight-base i7 span independently of the earlier Slide-seqV2 run. Keep the printed-versus-prose UMI length discrepancy visible.",
+      "deferred": [
+        "Final body applicability, exact host UMI boundary, intact oligo and sample-index assignments, and occupied adapter and PCR contacts remain open. Host transcriptome is linked to Single Cell Portal at study level and the named GEO series is for the separate lineage datasets. No matching host run mask verified or reads sampled."
+      ],
+      "verification": "22 native checks, direct build, 3 visible linked reactions after the readout, visible sequence and zero pairing findings. Audit retains 50 source and run-inventory findings."
     }
   ],
   "linked_information": {

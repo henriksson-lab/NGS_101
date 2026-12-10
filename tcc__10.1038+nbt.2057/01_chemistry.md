@@ -80,3 +80,18 @@ HindIII junction through those stages and marks its seal on both
 strands. The post-shear view selects a molecule with the internal
 junction retained. Its outer genomic sequence and physical fragment
 ends remain open before end repair.
+
+### Selected library and matched archive
+
+The selected PCR copy preserves the filled HindIII junction between the
+same two genomic intervals. The nucleotide biotin and phosphorothioate
+bonds belonged to the original capture substrate. The PCR mixture keeps
+possible original-template carryover separate, and the band-excision
+view shows the selected copy.
+
+The GM12878 tethered HindIII catalogue SRX030110 records four runs with
+two fixed 40-base reads. Its platform field says Genome Analyzer II.
+The corrected supplement names Genome Analyzer IIx and also specifies
+40 bases per mate. The historical adapter stock, primer contacts, and
+any acquired index remain open.
+[Matched archive](https://www.ncbi.nlm.nih.gov/sra/SRX030110)

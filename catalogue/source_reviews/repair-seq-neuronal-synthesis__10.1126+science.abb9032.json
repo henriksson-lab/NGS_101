@@ -111,6 +111,20 @@
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "10 focused checks; graph only because no page module; publication blocked"
+    },
+    {
+      "round": "15380",
+      "reviewer": "checkpoint_15380_dna_source_review",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Endogenous neuronal repair tract, biotin selection and paired genomic reads",
+      "locations": "Published Science Supplementary Materials abb9032_reid_sm.pdf p. 5 Repair-Seq section; Reid and Gage linked Bio-protocol prep1011 steps 26–56; exact PRJNA699309 H1 untreated EdU one-day replicate SRR12810020 / SRX9278603 XML.",
+      "findings": "Add the published post-sonication recovery before biotin click labeling. Carry the original EdU-bearing repair tract through Swift 21096 adapter preparation and streptavidin selection to the on-bead template. The selected daughter shows conventional DNA at the representative site. The matched processed BAM archive has a NovaSeq 6000/SINGLE header and two variable read fields averaging 75.00 and 74.92 bases, separate from the reported paired NextSeq 500 acquisition.",
+      "deferred": [
+        "Historical Swift adapter orders, joined ends, on-bead primer occupancy, bead input-volume disagreement and instrument/index cycle assignments remain open. The native EdU illustration supplies one known base and cannot clear the visible sequence gate. No reads sampled."
+      ],
+      "verification": "11 native checks, structured four-step private view and zero pairing findings. Native visible sequence correctly remains below threshold. One source obligation remains.",
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence was checked against the selected originals."
     }
   ],
   "linked_information": {

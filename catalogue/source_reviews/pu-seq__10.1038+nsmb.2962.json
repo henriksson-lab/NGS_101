@@ -183,6 +183,20 @@
       "deferred": [
         "Exact paired-state precursor, historical adapter and primer species remain unresolved."
       ]
+    },
+    {
+      "round": "15380",
+      "reviewer": "checkpoint_15380_dna_source_review",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Fission yeast alkaline cleavage and selected original-strand readout",
+      "locations": "Associated PMC4789492 Library production and sequencing lines 113–115 and analysis; author GSE62108 samples GSM1519714 and GSM1519715; linked NCBI SRA SRX727119/120 and SRR1605684/85 metadata.",
+      "findings": "Carry one illustrative downstream genomic A through the dUTP copy, adapter-bearing duplex, delayed USER separation and conventional paired PCR daughter. The independently matched Pol-ε and Pol-δ samples each store 100/100 fixed bases on HiSeq 2000, distinct from the manuscript equipment statement.",
+      "deferred": [
+        "Exact historical adapter and primer strands, occupied contacts and final issue-version comparison remain open. The selected downstream base is a one-base physical illustration and cannot clear the native sequence gate. No reads sampled."
+      ],
+      "verification": "16 native checks, structured five-step private view, and zero pairing findings. Native visible sequence correctly remains below threshold. One source obligation remains.",
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence was checked against the selected originals."
     }
   ],
   "unlinked_page_adjudication": {

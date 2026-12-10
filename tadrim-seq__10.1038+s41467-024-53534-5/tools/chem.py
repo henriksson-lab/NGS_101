@@ -2,12 +2,12 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene, Segment, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import MolecularState, Scene, Segment, Workflow, revcomp, workflow_from_protocol_graph, workflow_panel
 from nextera import ME_RC
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
-from protocol_model import molecule, role
+from protocol_model import role
 PAGE_FILE = 'tadrim-seq.html'
 TITLE='TaDRIM-seq: selected mammalian targeted RNA/DNA proximity preparation'
 AUTHORITY='PublishedPMC11811046main69–71/169–193 and SI1SupplementaryNote1 originalPDF13–16 selectedsourceorderings/stocktables/downstream200nginput. Vazyme TruePrep TD501 V2 manual v6.2 informs the conditional library handoff.'
@@ -133,25 +133,39 @@ def protocol_graph():
     op('carrier_add','SourceSIstep22add2ulGlycoBluecarrierbeforeprecipitation',S.GENERIC,(inp('glycoblue','Source2ulGlycoBluemolecularcarrier;concentrationandquantitativecarryoverunassigned',K.MOLECULAR,R.STRUCTURAL),),product='SourceaqueousDNA/RNApreparationplusGlycoBluecarrier;recovery/carryoverunassigned')
     clean('precipitate','Sourceglycoblue/acetate/isopropanol-80C30min/13000g15min2x75percentEtOH/elute50ul')
     op('gap_fill','SourceSI100ulgapfill:50ulDNA/10ulbuffer/8ul10mMdNTP/6ulT4pol/26ulwaterRT40min;main1mMlabelretainedasdiscrepancy',S.EXTENSION,(inp('t4pol','SourceT4DNApolymerase'),nt('gap_nt','SourceSI8ul10mMdNTP;main1mMlabeldiffers,conventionunassigned')));clean('gap_clean','SourceAMPure/elute50ul')
+    reverse_stem, overhang_copy = retained_bridge.strands['reverse'].segs[:2]
+    original_bridge = Segment('Retained reverse bridge and copied overhang',
+                              reverse_stem.top + overhang_copy.top, inferred=True,
+                              note='The original reverse bridge carries an internal biotin-dT.')
+    contact_interval = Segment('DNA or RNA-derived contact interval', 'XXX...XXX', placeholder=True)
+    cdna_interval = Segment('RNA-derived cDNA interval', 'XXX...XXX', placeholder=True)
+    second_strand_view = Scene.duplex(
+        [contact_interval, original_bridge, cdna_interval], on=original_bridge.name,
+        label='INFERRED — retained bridge-containing DNA and cDNA',
+    )
+    second_strand_view.mark('top', original_bridge.name, 'Biotin-bearing bridge')
     op('second_strand', 'Synthesize second-strand cDNA from the gap-filled preparation',
        S.EXTENSION,
        (inp('second_strand_stock', '4 µL NEBNext Second Strand Synthesis Enzyme Mix'),
         cond('second_strand_buffer', '8 µL kit reaction buffer and 18 µL water added to '
              '50 µL gap-filled sample. Incubate at 16 °C for 1 h.')),
        product='Second-strand cDNA and other reaction components before bead cleanup; '
-               'native extension boundaries and enzyme-mix composition unassigned')
-    clean('second_clean', 'Recover nucleic acid with AMPure XP and elute in 50 µL EB')
-    used=g.product('library200ng','Source200ngDNA-cDNAcomplexesselected',K.MOLECULAR);rem=g.product('complex_remainder','UntransferredDNA-cDNAstock;mass/fateunassigned',K.MOLECULAR);g.react('library_aliquot','Source200ngaliquot',S.SPLIT,((x,R.TEMPLATE),),(used,rem));g.mark_terminal(Terminal(rem.id,Disposition.UNRESOLVED,'Untransferredstock.'));x=used
+               'native extension boundaries and enzyme-mix composition unassigned',
+       state=second_strand_view)
+    clean('second_clean', 'Recover nucleic acid with AMPure XP and elute in 50 µL EB',
+          state=second_strand_view)
+    used=g.product('library200ng','Source200ngDNA-cDNAcomplexesselected',K.MOLECULAR,state=x.state);rem=g.product('complex_remainder','UntransferredDNA-cDNAstock;mass/fateunassigned',K.MOLECULAR);g.react('library_aliquot','Source200ngaliquot',S.SPLIT,((x,R.TEMPLATE),),(used,rem));g.mark_terminal(Terminal(rem.id,Disposition.UNRESOLVED,'Untransferredstock.'));x=used
     stock = g.input("trueprep_stock", "TD501 TruePrep Tagment Enzyme Mix", K.MOLECULAR)
     td501 = g.product("trueprep_enzyme", "TruePrep tagmentation enzyme", K.CATALYST)
     adapter = g.product("trueprep_adapters", "Loaded TruePrep adapters", K.ADAPTER)
     g.react("trueprep_stock_components", "Identify enzyme and loaded adapters within one TruePrep stock",
             S.GENERIC, ((stock, R.STRUCTURAL),), (td501, adapter), changes_molecule=False)
-    tagmentation_state = molecule("Representative bridge-bearing DNA fragment", (
-        role("TruePrep adapter region", inferred=True),
-        role("retained biotinylated bridge-containing fragment", inferred=True),
-        role("opposite TruePrep adapter region", inferred=True),
-    ))
+    tagmentation_state = Scene.duplex([
+        Segment('TruePrep adapter-bearing region', 'XXX...XXX', placeholder=True),
+        *x.state.strands['top'].segs,
+        Segment('Opposite TruePrep adapter-bearing region', 'XXX...XXX', placeholder=True),
+    ], on=original_bridge.name, label='INFERRED — tagged class retaining the biotinylated bridge')
+    tagmentation_state.mark('top', original_bridge.name, 'Biotin-bearing bridge')
     tagged = g.product("trueprep_product", "TruePrep-tagmented DNA preparation",
                        K.MOLECULAR, state=tagmentation_state, inferred=True, source=AUTHORITY)
     g.react("trueprep", "INFERRED — TruePrep-tag the 200 ng DNA–cDNA preparation",
@@ -196,10 +210,13 @@ def protocol_graph():
     amplification_buffer = g.input("td501_amplification_buffer", "Reference 5× TruePrep Amplify Buffer (TAB)",
                                    K.CONDITION, inferred=True, source=pcr_source)
     g.declare_reviewed_scope(("td501_amplification_buffer",), pcr_source)
-    retained_reporter = bound.state.strands["molecule"].segs[1]
-    enriched_view = Scene.duplex([retained_reporter],
-                                   label="INFERRED — retained bridge-containing reporter interval",
-                                   unpaired=(retained_reporter.name + "'",))
+    retained_reporter = bound.state.strands["top"].segs[2]
+    copied_bridge = Segment('PCR-copied bridge interval', retained_reporter.top, inferred=True)
+    enriched_view = Scene.duplex([
+        Segment('Unassigned enriched end one', 'XXX...XXX', placeholder=True),
+        contact_interval, copied_bridge, cdna_interval,
+        Segment('Unassigned enriched end two', 'XXX...XXX', placeholder=True),
+    ], on=copied_bridge.name, label="INFERRED — copied bridge-containing reporter interval")
     enriched_view.note("top", "The occupied PCR sites and completed indexed ends are outside this view.")
     amplified = g.product("pcr_product", "PCR-enriched bridge-bearing library preparation",
                           K.MOLECULAR, state=enriched_view, inferred=True)
@@ -212,7 +229,7 @@ def protocol_graph():
                                     "The study's selected primer bodies, indexes and exact "
                                     "binding geometry remain unresolved."))
     x = amplified
-    clean("size_select", "Select enriched library fragments with AMPure XP beads")
+    clean("size_select", "Select enriched library fragments with AMPure XP beads", state=amplified.state)
     run_source = 'Published TaDRIM-seq, DNA library preparation, PCR Enrichment, and sequencing, PMC11811046 line 191'
     platform = g.input('hiseq_x_ten', 'Illumina HiSeq X Ten', K.CONDITION, source=run_source)
     lib = g.product('library', 'Size-selected TaDRIM DNA sequencing library', K.LIBRARY, state=x.state)
@@ -266,12 +283,27 @@ def protocol_graph():
 
 def render_page():
     from page import head, info
-    from seqprimers import unresolved_read_content_table
+    from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
     plan = graph.sequencing['library']
-    bridge_workflow = workflow_from_protocol_graph(graph, 'proximal_ligate_product',
-                                                  stop_steps={'pnk_wash'})
+    start = graph.materials['pnk_wash_kept'].state
+    retained = Workflow(MolecularState('Selected RNA acceptor', tuple(start.rows())), track_graph=False)
+    for key, action, note in (
+        ('rna_ligate_product', 'Attach the biotinylated bridge to the RNA',
+         'An inferred RNA 3′ end joins the forward bridge.'),
+        ('rt_product', 'Extend the reverse bridge into the RNA-derived cDNA',
+         'The reverse strand retains the biotin-bearing bridge sequence as it copies the RNA.'),
+        ('proximal_ligate_product', 'Join proximal molecular ends',
+         'The retained RNA and cDNA stay attached to their respective bridge strands in this regional view. '
+         'The partner and its complete seal remain open.'),
+        ('biotin_bound', 'Retain the tagged reporter through biotin capture',
+         'The selected molecule carries the original bridge through second-strand synthesis and library tagmentation.'),
+        ('library', 'Amplify and recover the bridge-containing library',
+         'The copied bridge sequence stays in the library. Indexed primer sites remain open.'),
+    ):
+        output = graph.materials[key]
+        retained.react(action, output.state.rows(), name=output.label, note=note)
     title = 'TaDRIM-seq'
     return '\n'.join((
         head(title),
@@ -280,17 +312,25 @@ def render_page():
         info('Private preview of the selected mammalian preparation. The inferred local '
              'RNA–bridge junction illustrates a representative retained template. Complete '
              'proximity ligation and indexing geometry remain open.'),
-        '<h2>Sequencing readout</h2>',
-        unresolved_read_content_table(None, plan.limitation, plan.read_lengths,
-                                      plan.acquired_roles, declared_only=True,
-                                      read_uses=plan.read_uses),
-        info('The authors recognize different linker signatures for RNA–DNA and RNA–RNA '
-             'contact reporters. Bridge flanks supply mapping intervals after splitting. '
-             'Both mates contribute, and no fixed mate-to-molecule assignment is assumed.'),
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        read_spec_table(tuple(
+            read_spec(role, plan.read_lengths[role], 'One mate of the bridge-containing '
+                      'contact reporter. Both mates feed junction classification and mapping.', 'include')
+            for role in plan.acquired_roles
+        ), 'The paper and GEO record GSM7457637 report 150 bases per mate on HiSeq X Ten. '
+           'The matched K562 CTCF archive records 300 bases per paired spot on aggregate.'),
+        info('The observed linker signature assigns the flanks. The RNA–DNA pattern combines the bridge '
+             'with the targeted DNA adapter. The RNA–RNA pattern combines two bridge-derived tracts.'),
         '<h2>From RNA attachment to the contact reporter precursor</h2>',
-        workflow_panel(bridge_workflow),
+        workflow_panel(retained),
         '<details><summary>Full nuclear preparation, enrichment and sequencing handoff</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        '</details>',
+        '<details><summary>Linker patterns and archive evidence</summary>',
+        info(f'Published RNA–DNA pattern A is <code>{F + B}</code>. '
+             f'The RNA–RNA pattern is <code>{F + RBR + revcomp(F[:1])}</code>.'),
+        info('The matched <a href="https://www.ebi.ac.uk/ena/browser/view/SRR24837574">SRR24837574</a> '
+             'reports a paired layout. Per-block run statistics remain open.'),
         '</details>',
         '</main>',
     ))
@@ -315,6 +355,12 @@ def selftest():
       g.steps["trueprep"].inputs[0].material, "library200ng")
     c("M280 capture receives the purified reference tagmentation products",
       g.steps["capture"].inputs[0].material, "trueprep_cleaned")
+    bridge_fragment, = (part for part in g.materials['biotin_bound'].state.strands['top'].segs
+                        if part.name == 'Retained reverse bridge and copied overhang')
+    read_fragment, = (part for part in g.materials['library'].state.strands['top'].segs
+                     if part.name == 'PCR-copied bridge interval')
+    c('Library retains the captured bridge sequence through amplification and size selection',
+      read_fragment.top, bridge_fragment.top)
     c('Actual200ngstockremainder',g.terminals['complex_remainder'].disposition,Disposition.UNRESOLVED)
     c('Molecularcarrierprecedesprecipitation',g.steps['precipitate'].inputs[0].material=='carrier_add_product'and any(p.material=='glycoblue'and p.role==R.STRUCTURAL for p in g.steps['carrier_add'].inputs),True)
     path=sources_root()/Path(__file__).resolve().parents[1].name/'s41467-024-53534-5_PMC11811046.xml.txt'

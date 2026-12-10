@@ -1,11 +1,12 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, MolecularState, Scene, Segment, Workflow, feature, revcomp, workflow_from_protocol_graph, workflow_panel
 from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan
 from protocol_views import render_annotations
 from illumina import P7
 from page import head,info
+from seqprimers import read_spec, read_spec_table
 PAGE_FILE='chem.html'
 
 def operations(g):
@@ -46,6 +47,15 @@ class DetectionDNA:
     def scene(self):
         sc=Scene();sc.strand('tag',[Segment('sourcePCRhandle',HANDLE),Segment('sourceIFNGreporteridentity',self.core,feature=feature('traps.ifng_'+str(self.member),'feature_barcode','fixed',note='Source namedbarcode1/2;exacttimepulseassignmentunreviewed,notUMI.')),Segment('sourcepolyA','A'*27)],label='Source5primeBiotin-TEG;'+HANDLE+self.core+'A'*25+'*A*A',mod5='Biotin-TEG')
         sc.note('tag','Two terminalphosphorothioatelinks onsourceDNA;27Aasprinted. Exactantibodyassociationgeometryunreviewed;notdirectprotein→DNAconversion.');sc.physical_reporter=self;return sc
+
+
+def conditional_reporter_copy(reporter):
+    source = reporter.strands['tag'].segs[1]
+    return Construct([
+        Segment('Unassigned bead-primer and tail-copy interval', 'XXX...XXX', placeholder=True),
+        Segment('Copied IFN-γ reporter identity', revcomp(source.top), 'cbc', feature=source.feature, inferred=True),
+        Segment('Copied reporter handle', revcomp(HANDLE), inferred=True),
+    ], name='Conditional full traversal of the published IFN-γ tag')
 
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE)
@@ -107,13 +117,17 @@ def protocol_graph():
                 changes_molecule=False, source=run_source,
                 reason='The Reporting Summary assigns the platform without resolving protein-library pooling.')
         g.declare_reviewed_scope((submission, loaded.id), run_source)
+        archive_note = (' The primary T-cell cytokine deposit GSM6042329 '
+                        'records a paired HiSeq X Ten run, SRR18735443. '
+                        'Run-block assignments remain open.'
+                        if library is cytokine else '')
         g.sequence(loaded, SequencingPlan(
             acquisition='unspecified',
             limitation='The Reporting Summary assigns protein libraries to MiSeq Reagent Kit v3 '
                        'with custom sequencing primers. Illumina MiSeq guide 15041638 v01 '
                        'distinguishes Read 1, index and Read 2 custom-primer settings. Which '
                        'settings the study used, the exact primer orders, pooling and run '
-                       'geometry remain open.',
+                       'geometry remain open.' + archive_note,
         ))
     g.declare_reviewed_scope(('detection_dna','coupling_conditions','antibody_sa_coupling','reporter_assembly','probe','droplet_primers','partition'),SOURCE)
     g.add_source_item(SourceItem('defining_methods_unread','Definingpublishedcorecapture/pulse/libraryMethods','Fullarticle notavailablethroughinitialpublisheraccess;do notfillbyCITE-seq/SEC-seqanalogy.'))
@@ -123,7 +137,8 @@ def protocol_graph():
 
 def bead_cleanup(graph, key, template, label):
     beads = graph.input(key + '_beads', label, K.SELECTION)
-    eluate = graph.product(key + '_eluate', 'Recovered DNA preparation', K.MOLECULAR)
+    eluate = graph.product(key + '_eluate', 'Recovered DNA preparation', K.MOLECULAR,
+                           state=template.state)
     waste = graph.product(key + '_discard', 'Separated bead cleanup fractions', K.WASTE)
     graph.react(key, label, S.CLEANUP, ((template,R.TEMPLATE),(beads,R.SELECTION)),
                 (eluate,waste))
@@ -135,15 +150,24 @@ def library_preparation(graph, partitioned, barcode_primers):
     from pcr import PCRGeometry, PrimerExtension
     from protocol_model import molecule, role
 
-    precursor = molecule('Selected DNA precursor', (role('Native end geometry unresolved'),))
+    reporter_copy = conditional_reporter_copy(partitioned.state)
+    copied_view = Scene()
+    copied_view.strand('ifng copy', reporter_copy.segments,
+                       label='INFERRED — selected IFN-γ reporter copy')
+    copied_view.strand('transcript-derived DNA',
+                       [role('Independent transcript-derived interval, native ends open')])
+    tag_view = Scene.duplex(list(reporter_copy), label='INFERRED — retained IFN-γ tag interval')
+    tag_view.note('top', 'The copied reporter and handle are present in this conditional '
+                         'product. Native end geometries remain open.')
     rt = graph.input('rt_mix', 'Chromium 3′ v3.1 RT preparation', K.CATALYST)
-    copying = graph.product('copied_pool', 'cDNA and copied DNA tag preparation', K.MOLECULAR)
+    copying = graph.product('copied_pool', 'cDNA and copied DNA tag preparation', K.MOLECULAR,
+                            state=copied_view, inferred=True)
     graph.react('gem_rt', 'Copy RNA and reporter templates within the partitions',
                 S.REVERSE_TRANSCRIPTION, ((partitioned,R.TEMPLATE),(barcode_primers,R.STRUCTURAL),
                                           (rt,R.CATALYST)), (copying,))
     recovered = bead_cleanup(graph, 'silane', copying, 'Recover barcoded DNA using Silane beads')
     aliquot = graph.product('preamp_aliquot', '35 µL of Silane eluate for preamplification',
-                            K.MOLECULAR, state=precursor)
+                            K.MOLECULAR, state=recovered.state)
     remainder = graph.product('preamp_remainder', 'Untransferred Silane eluate, if any', K.MOLECULAR)
     graph.react('take_preamp', 'Use 35 µL of the recovered material',
                 S.SPLIT, ((recovered,R.TEMPLATE),), (aliquot,remainder))
@@ -157,18 +181,13 @@ def library_preparation(graph, partitioned, barcode_primers):
     mix = graph.input('preamp_mix', 'Preamplification enzyme mixture', K.CATALYST)
     program = graph.input('preamp_program', 'Twelve-cycle preamplification program',
                           K.CONDITION, source='GSM6042328 deposited extraction protocol')
-    amplified = graph.product('preamp_product', 'Preamplified cDNA and reporter products', K.MOLECULAR)
+    amplified = graph.product('preamp_product', 'Preamplified cDNA and reporter products', K.MOLECULAR,
+                              state=copied_view, inferred=True)
     graph.react('preamp', 'Preamplify the joint preparation for 12 cycles', S.PCR,
                 ((aliquot,R.TEMPLATE),(mix,R.CATALYST),(program,R.CONDITION),
                  *((p,R.STRUCTURAL) for p in primers)),
                 (amplified,), geometry=PCRGeometry.unavailable(
                     aliquot.state, reason='Native cDNA and reporter primer contacts remain unassigned.'))
-    reporter_copy = Construct(
-        [Segment('Copied reporter region toward primer extension', 'XXXXXXXX', placeholder=True,
-                 inferred=True),
-         Segment('copied reporter handle', revcomp(HANDLE), inferred=True)],
-        name='Conditional reporter-copy terminal window',
-    )
     additive = Construct(
         [Segment('surface protein first additive primer', 'CCTTGGCACCCGAGAATTCC')],
         name='Table 2 surface protein first additive primer',
@@ -190,7 +209,8 @@ def library_preparation(graph, partitioned, barcode_primers):
     cdna_state = molecule('Recovered transcript-derived DNA', (role('cDNA interval and unresolved ends'),))
     cdna = graph.product('cdna_fraction', 'Recovered transcript-derived fraction',
                          K.MOLECULAR, state=cdna_state)
-    tags = graph.product('tag_fraction', 'Recovered oligo-tag library fraction', K.MOLECULAR)
+    tags = graph.product('tag_fraction', 'Recovered oligo-tag library fraction',
+                         K.MOLECULAR, state=tag_view, inferred=True)
     discarded = graph.product('spri_waste', 'Separated SPRI workup fractions', K.WASTE)
     graph.react('fractionate', 'Separate the transcript-derived and tag fractions',
                 S.CLEANUP, ((clean,R.TEMPLATE),(spri,R.SELECTION)), (cdna,tags,discarded))
@@ -203,9 +223,9 @@ def library_preparation(graph, partitioned, barcode_primers):
                 reason='The sample identifies the kit family and the cDNA input. '
                        'The exact edition and resulting full stock and geometry remain open.')
     protein = graph.product('protein_aliquot', '5 µL for surface-marker and cytokine library',
-                            K.MOLECULAR, state=precursor)
+                            K.MOLECULAR, state=tags.state)
     hashtag = graph.product('hashtag_aliquot', 'Separate 5 µL for hashtag library',
-                            K.MOLECULAR, state=precursor)
+                            K.MOLECULAR, state=molecule('Hashtag fraction', (role('Unassigned hashtag template ends'),)))
     tag_remainder = graph.product('tag_remainder', 'Untransferred tag fraction, if any', K.MOLECULAR)
     graph.react('allocate_tags', 'Transfer two 5 µL tag aliquots to separate preparations',
                 S.SPLIT, ((tags,R.TEMPLATE),), (protein,hashtag,tag_remainder))
@@ -214,7 +234,8 @@ def library_preparation(graph, partitioned, barcode_primers):
     kapamix = graph.input('tag_kapa', 'KAPA HiFi Master Mix', K.CATALYST)
     hto = graph.product('hto_library', 'Hashtag-derived library', K.LIBRARY)
     surface = graph.product('surface_library', 'Surface-marker-derived library class', K.LIBRARY)
-    cytokine = graph.product('cytokine_library', 'Cytokine-reporter-derived library class', K.LIBRARY)
+    cytokine = graph.product('cytokine_library', 'Cytokine-reporter-derived library class',
+                             K.LIBRARY, state=protein.state, inferred=True)
     for key, aliquot, products in (
         ('finish_hashtag', hashtag, (hto,)), ('finish_protein', protein, (surface,cytokine)),
     ):
@@ -256,10 +277,46 @@ def library_preparation(graph, partitioned, barcode_primers):
 
 def render_page():
     graph = protocol_graph()
-    return (head(TITLE)+'<main class="wrap"><h1>'+TITLE+'</h1>'+info(LIMIT)
-            +'<p><a href="01_traps.html">Research notes</a></p>'
-            +workflow_panel(workflow_from_protocol_graph(graph,'cytokine_library_miseq'))
-            +render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW)+'</main>')
+    template = graph.materials['partitioned_cells'].state
+    retained = Workflow(MolecularState('Partitioned cells carrying the IFN-γ reporter',
+                                       tuple(template.rows())), track_graph=False)
+    for key, action, note in (
+        ('copied_pool', 'Copy the antibody reporter and endogenous RNA',
+         'The selected reporter copy preserves the cytokine identity and its priming handle.'),
+        ('tag_fraction', 'Recover the tag-DNA fraction',
+         'The reporter-derived interval remains in the separated preparation.'),
+        ('cytokine_library', 'Amplify the allocated protein-tag preparation',
+         'The retained reporter sequence is shown. Complete indexed ends remain open.'),
+    ):
+        output = graph.materials[key]
+        retained.react(action, output.state.rows(), name=output.label, note=note)
+    return '\n'.join((
+        head(TITLE), '<main class="wrap"><h1>TRAPS-seq</h1>',
+        '<p><a href="01_traps.html">Research notes</a></p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        read_spec_table((
+            read_spec('Sequencing output', 'Native mask unassigned',
+                      'Cytokine and surface-marker reporter tags are counted by the cell barcode. '
+                      'RNA reads report transcripts and sample hashtags identify the sample.', 'extract_then_include'),
+        ), 'The Reporting Summary assigns the protein libraries to MiSeq with custom primers. '
+           'The matched primary T-cell cytokine record instead lists a paired HiSeq X Ten run. '
+           'Library-specific cycle settings remain open.'),
+        '<h2>From the partitioned cytokine reporter to the tag library</h2>',
+        workflow_panel(retained),
+        '<details><summary>Full cytokine reporter preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph,'cytokine_library_miseq')),
+        '</details>',
+        '<details><summary>Independent cDNA, hashtag and surface-marker library paths</summary>',
+        *(workflow_panel(workflow_from_protocol_graph(graph, endpoint))
+          for endpoint in ('hiseq_pool', 'surface_library_miseq')),
+        '</details>',
+        '<details><summary>Library platform evidence and conditional contacts</summary>',
+        info('The matched <a href="https://www.ebi.ac.uk/ena/browser/view/SRR18735443">SRR18735443</a> '
+             'record identifies the cytokine cDNA preparation. It leaves the deposited read structure open.'),
+        info(LIMIT), info(graph.sequencing['cytokine_library_miseq'].limitation),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW), '</details>',
+        '</main>',
+    ))
 def selftest():
     from checks import Check
     from storage import sources_root
@@ -280,6 +337,10 @@ def selftest():
       ("mrna_library", "hto_library"))
     c("Protein library acquisition stays separate from the HiSeq pool",
       tuple(g.sequencing), ("hiseq_pool", "surface_library_miseq", "cytokine_library_miseq"))
+    copied = g.materials['copied_pool'].state.strands['ifng copy'].segs[1]
+    c('Selected cytokine tag identity remains on the copied strand through library production',
+      (copied.top, copied in g.materials['cytokine_library'].state.strands['top'].segs),
+      (revcomp(IFNG1), True))
     c('Mainunreadpreventsfinishedpublication',g.publishable,False)
     p=sources_root()/Path(__file__).resolve().parents[1].name/'s41592-023-01841-y_41592_2023_1841_MOESM1_ESM.pdf.txt'
     if p.exists():

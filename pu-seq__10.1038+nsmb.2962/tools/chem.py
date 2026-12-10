@@ -1,17 +1,21 @@
 """Protocol-owned source-limited model; no finished-publication marker."""
 from copy import deepcopy
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
-from chemdraw import Scene, Segment, Construct, feature, revcomp, oligo, panel, workflow_from_protocol_graph, workflow_panel
+from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, complement_segments,
+                      feature, oligo, panel, revcomp, workflow_from_protocol_graph, workflow_panel)
 from protocol_model import role, molecule
-from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceItem, SequencingPlan
+from protocol_graph import (DepositedReadLayout, Disposition, InputRole as R, MaterialKind as K,
+                            ProtocolGraph, SequencingPlan, SourceItem, StepKind as S, Terminal)
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from pcr import PCRGeometry
 from page import head, info
+from protocol_views import deposited_read_layouts
+from seqprimers import read_spec, read_spec_table
 
 def mixture(*species):
     sc = Scene()
@@ -30,17 +34,39 @@ def cleanup(g, ident, source, template, state):
 def render_page():
     import html
     g = protocol_graph()
+    plan = g.sequencing['submitted_library']
+    states = g.materials
+    start = states['hydrolysis_input_selected']
+    retained = Workflow(MolecularState(start.label, tuple(start.state.rows())), track_graph=False)
+    for key, title, note in (
+        ('alkali_product', 'Cleave DNA immediately after an embedded ribonucleotide',
+         'The new 5′ end belongs to the downstream DNA fragment.'),
+        ('copy_product', 'Recover a selected single strand and copy it using dUTP',
+         'The depicted A pairs with physical dU on the complementary copy.'),
+        ('insert_selection', 'Repair, ligate adapters and select the insert',
+         'The dU-bearing copy stays in the represented duplex until delayed USER treatment.'),
+        ('user_product', 'Cleave the dU-bearing copy with USER',
+         'The adapter-bearing original strand and fragments of the digested copy are shown separately.'),
+        ('submitted_library', 'Amplify the retained original-strand class for sequencing',
+         'The new paired library records the same genomic interval.'),
+    ):
+        output = states[key]
+        retained.react(title, output.state.rows(), name=output.label, note=note)
     parts = [head(TITLE), '<main class="wrap"><h1>' + html.escape(TITLE) + '</h1>',
              '<p><a href="' + NOTES + '">Research notes</a></p>', info(SOURCE),
-             '<h2>Sequencing readout</h2>',
+             '<h2 id="sequencing-readout">Sequencing readout</h2>',
              '<p>Both mates are aligned to the fission yeast genome. The mapped 5′ end of '
              'Read 1 locates the downstream fragment from alkaline cleavage. The upstream '
              'ribonucleotide position and strand-specific polymerase usage are inferred from the alignment.</p>',
-             info(READOUT),
-             info('Private incomplete model. ' + CAVEAT),
-             '<h2>From the recovered DNA strand to the sequencing library</h2>',
-             workflow_panel(workflow_from_protocol_graph(
-                 g, 'submitted_library', stop_steps=frozenset({'gel_extraction_step'})))]
+             '<p>The matched Pol-ε and Pol-δ fission yeast deposits store two fixed '
+             '100-base reads per spot on HiSeq 2000.</p>',
+             '<h2>From the ribonucleotide cleavage to the selected original strand</h2>',
+             workflow_panel(retained),
+             '<details><summary>Read assignments, archive records and source limits</summary>',
+             read_spec_table((
+                 read_spec('Read 1', '100 deposited', plan.read_uses['Read 1'], 'include'),
+                 read_spec('Read 2', '100 deposited', plan.read_uses['Read 2'], 'include'),
+             ), READOUT), deposited_read_layouts(plan), info(CAVEAT), '</details>']
     for label, terminal in PREVIEWS:
         parts.extend(['<details><summary>' + html.escape(label) + '</summary>',
                       workflow_panel(workflow_from_protocol_graph(g, terminal)), '</details>'])
@@ -78,10 +104,10 @@ SOURCE='Associated manuscript EMS61634 Methods115 Libraryproductionandsequencing
 CAVEAT='Original Pu-seq alkali-fragmentation plus dUTP-complement/delayedUSER route. Full final-VOR applicability, Historical NEBNext Ultra adapter and primer strands remain unresolved. The E7370 manual supports the inferred ligation-ready DNA ends for the named kit family. The inferred BioPrime priming and enzyme follow the catalog-matched Invitrogen guide. Source native rNMP boundary differs from canonical readout; no perfect selection/strand erasure/copying or biological polymerase assignment guaranteed.'
 READOUT = (
     'The associated Methods report 100-base paired HiSeq 2500 or 150-base paired NextSeq 500 reads. '
-    'The <a href="https://www.ncbi.nlm.nih.gov/sra/SRR1605697">archived wild-type S-phase example</a> '
-    'is paired on HiSeq 2000, with 102 submitted bases per spot on average. Its accession is '
-    'scoped to the wild-type comparison, and individual mate lengths and cycle settings remain open.'
+    'The exact archived Pol-ε and Pol-δ examples (GSM1519714 and GSM1519715) store fixed '
+    '100-base mates on HiSeq 2000. Original cycle and index settings remain open.'
 )
+PU_RUNS = ('SRR1605684', 'SRR1605685')
 PREVIEWS=(('Original alkaline cleavage/dUTPcopy route','submitted_library'),)
 @dataclass(frozen=True)
 class RiboseCleavage:
@@ -108,26 +134,40 @@ def select_source_input(g,key,current,label):
 
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE,representation='published_instance')
+    site = Segment('Illustrative A of the selected downstream fragment', 'A', inferred=True)
+    flank = Segment('Unassigned downstream genomic interval', 'X' * 24, placeholder=True)
+    selected_interval = (site, flank)
+    precursor_view = Scene.duplex(
+        (Segment('Upstream genomic DNA', 'X' * 12, placeholder=True),
+         Segment('Embedded ribonucleotide of unassigned identity', 'N', placeholder=True),
+         *selected_interval),
+        on=site.name, label='Representative genomic ribonucleotide boundary',
+    )
     cells=g.input('cells','Individual sourceearly-logS.pombe strains, rnh201 background/polymerasemutants not pooledbiologicaldefaults',K.MOLECULAR,state=pop('source genomicDNA with embeddedrNMP sites and othercellularmaterial'),primary=True)
     preparation = 'Published Pu-seq Methods, DNA preparation and sequencing (PMC4789492, line 115)'
     harvested = cleanup(g, 'harvest_cells', 'Harvest the early-log fission yeast by centrifugation',
                         cells, cells.state)
     x = op(g, 'extract', 'Extract genomic DNA using the QIAGEN 100/G Genomic-tip',
            S.EXTRACTION, harvested,
-           pop('Recovered genomic DNA with unassigned native ends and embedded ribonucleotide sites'),
+           precursor_view,
            'QIAGEN 100/G Genomic-tip. The exact study preparation and buffer stocks remain open.')
     g.declare_reviewed_scope(('cells', 'harvest_cells_condition', 'harvest_cells_step',
                               'extract_stock', 'extract'), preparation)
     x=select_source_input(g,'hydrolysis_input',x,'Actual20ug genomicDNA input to alkaline treatment')
     naoh=g.input('naoh','Actual0.23M NaOH molecular reagent',K.MOLECULAR)
-    x=op(g,'alkali','Source20µgDNA/0.23MNaOH55C2h; cleavage3′ofembeddedrNMP',S.CHEMICAL_CONVERSION,x,pop('upstream rNMP2′,3′cyclicphosphate classes plusdownstreamDNA5′OH fragments and all other cleavage/background/remnant classes'),'Source55C2h reaction environment; molecular NaOH supplied separately',additional=((naoh,R.STRUCTURAL),))
+    hydrolyzed = Scene()
+    hydrolyzed.strand('upstream product', precursor_view.strands['top'].segs[:2],
+                      mod3='2′,3′ cyclic phosphate', label='Representative upstream rNMP-bearing product')
+    hydrolyzed.strand('downstream product', selected_interval, mod5='OH',
+                      label='Representative downstream DNA fragment')
+    x=op(g,'alkali','Source20µgDNA/0.23MNaOH55C2h; cleavage3′ofembeddedrNMP',S.CHEMICAL_CONVERSION,x,hydrolyzed,'Source55C2h reaction environment; molecular NaOH supplied separately',additional=((naoh,R.STRUCTURAL),))
     x=select_source_input(g,'gel_input',x,'Actual10ug source ssDNA loaded for gel separation')
     x = cleanup(g, 'gel', 'Run the 2% TBE gel at 100 V for 2 h, stain with 5 µg/mL acridine orange for 2 h, '
                 'destain overnight, and excise the 300–500 bp interval',
                 x, pop('Selected gel interval containing single-stranded DNA and gel matrix'))
     selected_ssdna = Scene()
-    selected_ssdna.strand('recovered ssDNA', [role('Representative retained ssDNA fragment interval')],
-                           label='Original DNA recovered from the 300–500 bp gel region; native ends open')
+    selected_ssdna.strand('recovered ssDNA', hydrolyzed.strands['downstream product'].segs,
+                           mod5='OH', label='Representative downstream DNA recovered from the 300–500 bp gel region')
     selected_ssdna.strand('co-recovered species', [role('Additional recovered DNA and other carryover')])
     x = cleanup(g, 'gel_extraction', 'Recover selected single-stranded DNA with NucleoSpin',
                 x, selected_ssdna)
@@ -140,10 +180,12 @@ def protocol_graph():
                            K.OLIGO, state=mixture(('random primer pool', (octamer,))))
     copy_buffer=g.product('copy_buffer','Actual DNA-copy reaction-buffer class; recipe unreviewed',K.CONDITION)
     g.react('copy_components','Expose source DNA-copy supply classes; inventory grouping, not a documented premix',S.GENERIC,((supplies,R.STRUCTURAL),),(copy_nt,copy_enzyme,copy_priming,copy_buffer),changes_molecule=False)
-    copy_body, = x.state.strands['recovered ssDNA'].segs
-    copy_view = Scene.duplex((copy_body,), unpaired=(copy_body.name + "'",),
+    original = tuple(x.state.strands['recovered ssDNA'].segs)
+    copy_body = (replace(original[0], bottom='U'), original[1])
+    copy_view = Scene.duplex(copy_body, on=site.name,
                              label='Representative original DNA paired with a dU-bearing copy')
-    copy_view.note('bottom', 'For the representative pair, the copied strand incorporates dU instead of dT.')
+    copy_view.note('bottom', 'One local A is chosen to demonstrate incorporation of dU. '
+                   'Its actual sequence and coordinate remain open.')
     copy_view.strand('other species', [role('incomplete products, priming oligos and reaction remnants')])
     copied=g.product('copy_product','Original ssDNA with dU-bearing complementary DNA and incompletely copied/reagent classes; exact geometry unassembled',K.MOLECULAR,state=copy_view)
     g.react('copy', 'INFERRED — BioPrime random-octamer extension with Klenow and source dUTP substitution',
@@ -159,7 +201,7 @@ def protocol_graph():
     g.mark_terminal(Terminal(bio.id,Disposition.QC,'Analytical material is not production library input.'))
     x=all_dna
     prepared_view = dA_tailed_scene(
-        EndPreparedDuplex(Construct([copy_body]), five_prime_phosphate=True,
+        EndPreparedDuplex(Construct(copy_body), five_prime_phosphate=True,
                           overhang_inferred=True),
         label='Representative original DNA paired with a dU-bearing copy',
     )
@@ -178,12 +220,15 @@ def protocol_graph():
                     K.ADAPTER, state=pop('Historical adapter strands and terminal modifications unassigned'))
     ligase = g.input('ligase', 'NEBNext Blunt/TA Ligase Master Mix (kit reference)', K.CATALYST)
     enhancer = g.input('ligation_enhancer', 'NEBNext Ligation Enhancer (kit reference)', K.CONDITION)
-    ligation_view = deepcopy(x.state)
-    ligation_view.strand('selected ligated DNA', [
-        role('Adapter-bearing DNA; occupied seals unassigned'),
-    ], label='Separately represented ligated product class')
-    ligation_view.note('top', 'Possible original prepared duplex before insert selection. '
-                       'Its dU-bearing copy and opposite dA ends are retained in this view.')
+    left = Segment('Adapter-derived region at first end', 'X' * 8, placeholder=True)
+    right = Segment('Adapter-derived region at the opposite end', 'X' * 8, placeholder=True)
+    ligation_view = Scene()
+    ligation_view.strand('selected ligated DNA', (left, *copy_body, right),
+                         label='Representative adapter-bearing original strand')
+    copy_partner = complement_segments(copy_body)
+    ligation_view.anneal('dU-bearing strand', copy_partner, to='selected ligated DNA',
+                          pair=(copy_partner[-1].name, site.name),
+                          label='Complementary copy containing dU in the known local model')
     ligated = g.product('ligated', 'Adapter-ligated duplex DNA preparation before USER',
                         K.MOLECULAR, state=ligation_view)
     g.react('ligate', 'INFERRED — NEBNext Ultra adapter ligation with USER deferred',
@@ -213,9 +258,7 @@ def protocol_graph():
             changes_molecule=False, source=library_source)
     g.discard(excluded, 'Physical size selection workup outside the sequencing library.')
     user_view = mixture(
-        ('selected original strand', (
-            role('adapter-derived region'), copy_body, role('adapter-derived region at opposite end'),
-        )),
+        ('selected original strand', (left, *original, right)),
         ('other molecular classes', (role('USER-cleaved dU-copy fragments and possible surviving molecules'),)),
     )
     user_view.note('s0', 'The copy-removal model preserves the original strand. The adapter bodies, '
@@ -234,7 +277,7 @@ def protocol_graph():
     program = g.input('pcr_program', '13-cycle program after delayed USER treatment',
                       K.CONDITION, source='Pu-seq Methods: Library production and sequencing')
     recovered_view = Scene.duplex(
-        [copy_body], unpaired=(copy_body.name + "'",),
+        original, on=site.name,
         label='INFERRED — regional paired insert from the selected original strand',
     )
     recovered_view.note('top', 'Native adapter ends and index assignments lie outside this view.')
@@ -250,10 +293,17 @@ def protocol_graph():
         beads.id, 'insert_selection_step', 'end_clean', 'adapter', 'ligate', 'user_stock', 'user',
         'primer_forward', 'primer_reverse',
     ), library_source + '; operation and reagent roles only, exact kit orders remain open.')
+    g.declare_reviewed_scope((
+        'hydrolysis_input', 'naoh', 'alkali_stock', 'alkali', 'gel_input',
+        'gel_condition', 'gel_step', 'gel_extraction_condition', 'gel_extraction_step',
+        'copy_input', 'copy_supplies', 'copy_components', 'copy', 'copy_cleanup_condition',
+        'copy_cleanup_step', 'end_prep_mix', 'end_repair_buffer', 'ligase', 'ligation_enhancer',
+        'pcr_supply', 'pcr_components',
+    ), library_source + '; associated GSM1519714/GSM1519715 sample extraction scope')
     x = cleanup(g, 'library', 'Recover the final library by AMPure XP purification',
                 amp, recovered_view)
-    acquisition_source = 'Associated EMS61634 Methods, Library production and sequencing, line 115'
-    instruments = g.input('illumina_platform', 'Illumina HiSeq 2500 or NextSeq 500', K.CONDITION,
+    acquisition_source = 'GSE62108 original GSM1519714/GSM1519715 with SRA SRX727119/SRX727120'
+    instruments = g.input('illumina_platform', 'Illumina HiSeq 2000 in the matched fission yeast archive', K.CONDITION,
                           source=acquisition_source)
     submitted = g.product('submitted_library', 'Purified Pu-seq library at sequencing submission',
                           K.LIBRARY, state=x.state)
@@ -261,15 +311,16 @@ def protocol_graph():
             S.GENERIC, ((x, R.TEMPLATE), (instruments, R.CONDITION)), (submitted,),
             changes_molecule=False, source=acquisition_source)
     g.declare_reviewed_scope(('copy_qa_allocations', program.id, 'pcr', 'library_condition',
-                              'library_step', instruments.id, 'submit_library'), acquisition_source)
+                              'library_step'), library_source)
+    g.declare_reviewed_scope((instruments.id, 'submit_library', submitted.id), acquisition_source)
     g.sequence(submitted, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
+        deposited_reads=tuple(DepositedReadLayout(
+            run, (('Read 1', 100), ('Read 2', 100)), f'https://www.ncbi.nlm.nih.gov/sra/{run}'
+        ) for run in PU_RUNS),
         read_uses={'Read 1': 'Mapped 5′ end locates the downstream hydrolysis product',
                    'Read 2': 'Mate for paired alignment'},
-        limitation='The associated Methods report 100-base paired HiSeq 2500 and 150-base '
-                   'paired NextSeq 500 routes. The graph does not assign one instrument '
-                   'or cycle layout to the selected library. Exact sequencing contacts and '
-                   'index acquisition remain open.'))
+        limitation=READOUT))
     g.add_source_item(SourceItem('historical_assembly','Historical NEBNext Ultra adapter and primer assembly and final publication applicability','The Nature Protocols nprot.2015.116 PDF redirects to the subscription preview. '
                           'The preview identifies Fig. 3 library preparation, but that image did not load. '
                           'The Daigaku Methods support the selected ligated fraction and delayed USER. '
@@ -282,6 +333,10 @@ def selftest():
     c('HydrolyzedrNMP belongsupstream,notfirstdownstreambase',(x.upstream,x.downstream),('ACG','ATCA'))
     c('Alkalineendclassesaredistinct',(x.upstream_end,x.downstream_end),('rNMP2′,3′cyclicphosphate class','5′OH'))
     c('SelecteddUTPcopyiscomplementaryandphysicalU-bearing',x.selected_complement(),'UGAU')
+    c('Delayed USER receives the selected native dU-bearing copy',
+      g.materials['insert_selection'].state.strands['dU-bearing strand'].segs[-1].top,'U')
+    c('The final amplified copy pairs the same example boundary with DNA T',
+      g.materials['submitted_library'].state.strands['bottom'].segs[-1].top, 'T')
     c('USERconsumesphysicallysizeselectedligatedDNA',g.steps['user'].inputs[0].material,'insert_selection')
     c('USERremnantsretaineduntilPCR/physicalcleanup',g.steps['user'].outputs,('user_product',))
     c('PCRusespostUSERpreparation',g.steps['pcr'].inputs[0].material,'user_product')

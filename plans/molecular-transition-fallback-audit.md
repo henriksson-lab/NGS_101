@@ -9160,3 +9160,26 @@ intermediate and carries that region between the two genomic copies
 into the selected human target library. The batch also separates
 matched instrument and archive read layouts for several barcoding
 protocols.
+
+### Checkpoint 15380 distinguish copied DNA from the original capture substrate
+
+Give the next ten untouched held entries a first reading. Prioritize
+cases where the graph loses the selected DNA or RNA around a transfer,
+enrichment or PCR. Follow the same sequence interval through copying.
+Record which covalent modifications belong to the template and which
+features persist in the product. Distinguish the paper's instrument
+settings from deposited read lengths and distinguish aggregate run
+statistics from fixed per-mate lengths.
+
+Review TCC, RIMS-seq, Pu-seq, Repair-seq for neuronal synthesis,
+Sprox-seq, SPACE-seq, pairSEQ, TRAPS-seq, scGR-seq and TaDRIM-seq.
+Verify both ten-entry batches together before the scheduled push.
+
+The [round ledger](../catalogue/curation_rounds/2026-12-10-first-reading-15380.tsv)
+records ten private repairs. TCC carries the filled HindIII junction
+through PCR and gel selection. Its matched archive confirms 40 bases
+per mate. scGR-seq checks both compatible read windows on one duplex
+and keeps its analytical PCR aliquot separate. TaDRIM-seq retains the
+reverse bridge through selection and PCR. SPACE-seq now follows the bead
+cDNA into the cited library route. The remaining source, geometry and
+visible sequence gates stay attached to their individual preparations.

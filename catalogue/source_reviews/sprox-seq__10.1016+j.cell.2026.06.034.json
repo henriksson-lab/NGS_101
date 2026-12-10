@@ -145,6 +145,20 @@
       "deferred": [
         "Exact study guide revision, supplied adapters and occupied primers remain unresolved and the visible sequence gate still fails."
       ]
+    },
+    {
+      "round": "15380",
+      "reviewer": "checkpoint_15380_source_reader",
+      "date": "2026-12-10",
+      "oligo_scraper": "Ran the required source bundle scraper. Sequence evidence follows the reviewed originals.",
+      "documents": 3,
+      "scope": "Native tonsil D1 transcriptome library after physical separation from proximity products.",
+      "locations": "Cell publisher proof STAR Methods p. e3, Sprox-seq on 10x Visium platform, and p. e4, Next generation sequencing. Original CG000239 Rev F Steps 4.1–4.6 and 5, plus Appendix Reagent & Library Construction diagrams. Original GEO GSM9156297 title, library construction, instrument and SRX link.",
+      "findings": "Carry the selected reference capture-primer region and RNA-derived cDNA through fragmentation, adapter addition and indexing. Distinguish the 16-base spot barcode, 12-base UMI, two 10-base sample-index spans and Read 2 insert. Confirm both conditional TruSeq contacts on the reference duplex. The matched D1 RNA sample GSM9156297 links NextSeq 2000 to SRX30024278.",
+      "deferred": [
+        "Study Visium guide revision, exact oligo stocks, sample indexes, native occupied bonds and independent proximity-library chemistry remain open. No reads sampled."
+      ],
+      "verification": "5 native checks, direct build, 3 visible linked reactions after the readout, visible sequence and zero pairing findings. Audit retains 23 source and reference-inventory findings."
     }
   ],
   "linked_information": {

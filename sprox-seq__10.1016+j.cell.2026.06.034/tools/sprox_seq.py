@@ -5,8 +5,9 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Scene, Segment, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, MolecularState, Scene, Segment, Workflow, feature, revcomp, workflow_from_protocol_graph, workflow_panel
 from endprep import EndPreparedDuplex, dA_tailed_scene
+from illumina import P5, P7_RC, TRUSEQ_READ1, TRUSEQ_READ2
 from pcr import PCRGeometry
 from page import head, info
 from protocol_graph import (
@@ -17,12 +18,33 @@ from protocol_graph import (
 PAGE_FILE = "sprox-seq.html"
 TITLE = "Sprox-seq RNA library handoff"
 SOURCE = "Wang, Xia et al., Cell (2026), DOI 10.1016/j.cell.2026.06.034, STAR Methods"
+VISIUM_REFERENCE = "10x Visium CG000239 Rev F, Step 5 read structure and Appendix Reagent & Library Construction diagrams"
+RNA_SAMPLE = "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM9156297"
 READ_CYCLES = {
     "Read 1": 28,
     "Index 1 (i7)": 10,
     "Index 2 (i5)": 10,
     "Read 2": 90,
 }
+READ_ROLES = {
+    "Read 1": "Visium reference 16-base spatial barcode followed by a 12-base molecular identifier",
+    "Index 1 (i7)": "Sample identifier read from the i7 index region",
+    "Index 2 (i5)": "Sample identifier read from the i5 index region",
+    "Read 2": "RNA-derived cDNA insert for expression mapping",
+}
+
+
+def rna_reference_insert():
+    return (
+        Segment("Visium read 1 partial handle", TRUSEQ_READ1[11:], inferred=True),
+        Segment("Spatial barcode", "N" * 16, placeholder=True,
+                feature=feature("sprox_rna.spot", "spatial_barcode", "unknown")),
+        Segment("Molecular UMI", "N" * 12, placeholder=True,
+                feature=feature("sprox_rna.umi", "umi", "random")),
+        Segment("Capture poly(dT)", "T" * 30, inferred=True),
+        Segment("Capture anchor", "VN", placeholder=True),
+        Segment("Retained RNA-derived cDNA interval", "X" * 24, placeholder=True),
+    )
 
 
 def protocol_graph():
@@ -34,8 +56,9 @@ def protocol_graph():
     beads = graph.input(
         "spriselect", "Published SPRIselect separation",
         MaterialKind.SELECTION, source=source)
+    cdna_view = Scene.duplex(rna_reference_insert(), label="INFERRED — selected Visium-compatible cDNA interval")
     cdna = graph.product("rna_fraction", "Bead fraction containing mRNA-derived cDNA",
-                         MaterialKind.MOLECULAR)
+                         MaterialKind.MOLECULAR, state=cdna_view, inferred=True)
     proximity = graph.product("proximity_fraction", "Separate proximity-product supernatant",
                               MaterialKind.MOLECULAR)
     graph.react("separate_libraries", "Separate amplified material into two library inputs",
@@ -60,7 +83,9 @@ def protocol_graph():
     graph.declare_reviewed_scope((instrument.id, phix.id, "load_rna", loaded.id), sequencing)
     graph.sequence(loaded, SequencingPlan(
         acquired_roles=tuple(READ_CYCLES), read_lengths=READ_CYCLES,
-        limitation="Published RNA run cycles. Exact index members and occupied sites remain open."))
+        read_uses=READ_ROLES,
+        limitation="The publisher proof specifies the RNA cycle mask. The Visium guide gives "
+                   "the corresponding read assignments. Exact study index members and occupied sites remain open."))
     graph.add_source_item(SourceItem(
         "visium_revision", "Exact source-qualified Visium preparation and library geometry",
         "Publisher proof STAR Methods and the referenced Visium User Guide."))
@@ -69,11 +94,11 @@ def protocol_graph():
 
 
 def finish_visium_rna_library(graph, cdna, source):
-    guide = source + "; Visium CG000239 Rev F §4.1–4.6, kit-family reference"
-    insert = Segment("Retained cDNA interval", "XXXXXX", placeholder=True)
-    duplex = Scene.duplex([insert])
+    guide = source + "; " + VISIUM_REFERENCE + ", §§4.1–4.6 kit-family reference"
+    insert = cdna.state.strands["top"].segs
+    duplex = cdna.state
     prepared_ends = dA_tailed_scene(
-        EndPreparedDuplex((insert,), five_prime_phosphates=(None, None), overhang_inferred=True),
+        EndPreparedDuplex(Construct(insert), five_prime_phosphates=(None, None), overhang_inferred=True),
         label="INFERRED — cDNA ends in the Rev F kit reference",
     )
     template = cdna
@@ -147,11 +172,23 @@ def finish_visium_rna_library(graph, cdna, source):
     graph.react("visium_mix_inventory", "INFERRED — track contributions of the guide Amp Mix",
                 StepKind.GENERIC, ((mix, InputRole.TEMPLATE),), (enzyme, reagents),
                 changes_molecule=False, source=guide)
+    indexed_view = Scene.duplex([
+        Segment("P5 flow-cell arm", P5, inferred=True),
+        Segment("i5 sample index", "N" * 10, placeholder=True,
+                feature=feature("sprox_rna.i5", "sample_index", "unknown")),
+        Segment("TruSeq Read 1 site", TRUSEQ_READ1, inferred=True),
+        *insert[1:],
+        Segment("Complementary TruSeq Read 2 site", revcomp(TRUSEQ_READ2), inferred=True),
+        Segment("i7 sample index", "N" * 10, placeholder=True,
+                feature=feature("sprox_rna.i7", "sample_index", "unknown")),
+        Segment("Complementary P7 flow-cell arm", P7_RC, inferred=True),
+    ], label="INFERRED — selected dual-index Visium reference library")
     transfer("index_visium_cdna", "Amplify and index the adapter-bearing library", StepKind.PCR,
              ((forward, InputRole.STRUCTURAL), (reverse, InputRole.STRUCTURAL),
               (enzyme, InputRole.CATALYST), (reagents, InputRole.STRUCTURAL)),
              geometry=PCRGeometry.unavailable(template.state,
-                 reason="The guide reference assigns a single dual-index well. The study stock revision, selected primer orders and occupied contacts remain open."))
+                 reason="The guide reference assigns a single dual-index well. The study stock revision, selected primer orders and occupied contacts remain open."),
+             state=indexed_view)
     beads = stock("visium_index_cleanup", "Post-index SPRIselect cleanup stock", MaterialKind.SELECTION)
     transfer("select_indexed_library", "Recover the final size-selected RNA library",
              StepKind.CLEANUP, ((beads, InputRole.SELECTION),), final=True)
@@ -159,22 +196,47 @@ def finish_visium_rna_library(graph, cdna, source):
 
 
 def render_page():
+    from seqprimers import read_spec, read_spec_table
+
     graph = protocol_graph()
+    plan = graph.sequencing["loaded_rna"]
+    start = graph.materials["rna_fraction"]
+    retained = Workflow(MolecularState(start.label, tuple(start.state.rows())), track_graph=False)
+    for key, title, caption in (
+        ("select_prepared_cdna_output", "INFERRED — prepare and select cDNA fragments",
+         "The selected barcode-bearing class retains the capture-primer region and its RNA-derived insert."),
+        ("ligate_visium_adapters_output", "INFERRED — attach library adapters",
+         "The cDNA interval persists. Occupied adapter bonds remain open."),
+        ("loaded_rna", "INFERRED — index and recover the RNA library",
+         "The Visium comparator retains the spatial barcode, molecule identifier and both sample-index regions."),
+    ):
+        output = graph.materials[key]
+        retained.react(title, output.state.rows(), name=output.label, note=caption)
     return "".join((
         head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
         '<p><a href="01_source_pending.html">Research notes</a></p>',
         info("Private preview starting with the amplified material. The Visium RNA steps follow the "
              "CG000239 Rev F kit-family reference. The study guide revision, occupied contacts and "
              "separate proximity library remain open."),
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        read_spec_table((read_spec(read, plan.read_lengths[read], plan.read_uses[read], use)
+                         for read, use in zip(READ_CYCLES, ("extract", "extract", "extract", "include"), strict=True)),
+                        plan.limitation),
+        info(f'The author-deposited tonsil D1 RNA sample matches the NextSeq 2000 route. '
+             f'The independent proximity products use a separate preparation and run. '
+             f'<a href="{RNA_SAMPLE}">GSM9156297 / SRX30024278</a>'),
+        '<h2>From the recovered mRNA-derived cDNA to the Visium RNA library</h2>',
+        workflow_panel(retained),
+        '<details><summary>Full library preparation and separate proximity fraction</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, "loaded_rna")),
-        info("The RNA sequencing run uses 28 cycles for Read 1, 10 for i7, 10 for i5, "
-             "and 90 for Read 2."),
+        '</details>',
         "</main>",
     ))
 
 
 def selftest():
     from checks import Check
+    from seqprimers import TRUSEQ, locate
 
     graph = protocol_graph()
     checks = Check()
@@ -182,6 +244,16 @@ def selftest():
            graph.steps["fragment_cdna"].inputs[0].material, "rna_fraction")
     checks("The RNA sequencing plan preserves the published cycle assignment",
            tuple(graph.sequencing["loaded_rna"].read_lengths.values()), (28, 10, 10, 90))
+    checks("The retained cDNA interval and its identifiers match the selected reference state",
+           [(part.feature.id, len(part.top))
+            for part in graph.materials["loaded_rna"].state.strands["top"].segs
+            if part.feature], [("sprox_rna.i5", 10), ("sprox_rna.spot", 16),
+                               ("sprox_rna.umi", 12), ("sprox_rna.i7", 10)])
+    reference = Construct(graph.materials["loaded_rna"].state.strands["top"].segs)
+    contacts = [locate(reference, TRUSEQ[role]) for role in ("R1", "R2")]
+    checks("Both candidate primers pair fully and face the expected retained intervals",
+           [(contact.free5, contact.reads_from) for contact in contacts],
+           [(0, "Spatial barcode"), (0, "Retained RNA-derived cDNA interval")])
     checks("Open source item blocks publication",
            any("visium_revision" in problem for problem in graph.publication_problems()), True)
     checks.report()

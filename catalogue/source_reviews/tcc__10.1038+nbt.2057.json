@@ -162,6 +162,20 @@
       ],
       "verification": "Focused private tests and build, pairing lint and source-oligo guard.",
       "oligo_scraper": "Cached bundle scraper run. Source fact confirmed at located original."
+    },
+    {
+      "round": "15380",
+      "reviewer": "checkpoint_15380_source_reader",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Native GM12878 tethered HindIII junction from the retained PCR input to the selected sequencing library.",
+      "locations": "Author-hosted version of record Figure 1 and Online Methods. Corrected July 2012 Supplementary Information library preparation, sequencing and filtering. SRA SRX030110 experiment, sample, platform and four per-run read-statistics records.",
+      "oligo_scraper": "Ran the required source-bundle scraper. It found no candidate oligo strings. The corrected supplement explicitly describes the expected HindIII ligation junction in its read-processing section.",
+      "findings": "The selected PCR copy retains the same two genomic intervals and the filled HindIII junction. Original biotin-labelled template carryover is represented separately before band selection. The corrected supplement establishes the inventory for protein tethering, nucleotide-biotin capture, adapter stock roles and preparative PCR. All four SRX030110 runs store two fixed 40-base reads. The archive labels the platform Genome Analyzer II, and the corrected supplement specifies IIx.",
+      "deferred": [
+        "Exact historical paired-end adapter stock, occupied contacts and any indexing. The relationship between the archive platform label and the device name in the corrected supplement remains open. No raw reads were sampled."
+      ],
+      "verification": "Eighteen native checks, structured six-reaction first reading, visible sequence, source review, one historical source hold and zero pairing findings."
     }
   ],
   "source_revision_disposition": {

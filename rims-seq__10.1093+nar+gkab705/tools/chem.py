@@ -2,23 +2,49 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment
+from chemdraw import Construct, MolecularState, Scene, Segment, Workflow, complement_segments
 from endprep import dA_tailed_scene, repair_and_dA_tail
 import illumina as il
-from protocol_graph import DetailView,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem,SourceClaim,SourceDiscrepancy
+from protocol_graph import (DepositedReadLayout, DetailView, ProtocolGraph, MaterialKind as K,
+                            InputRole as R, StepKind as S, Terminal, Disposition, SequencingPlan,
+                            SourceItem, SourceClaim, SourceDiscrepancy)
 from pcr import PCRGeometry
 
 def unknown(label):
  s=Scene();s.strand('preparation',[Segment('unassembled','['+label+']',placeholder=True)]);return s
 
-def selected_pcr_template():
-    """One selected strand of the cleaned, adapter-opened DNA population."""
+DCM_CONTEXT = 'CCTGG'
+NATIVE_RUNS = ('SRR13921556', 'SRR13921549')
+
+
+def adapter_regions(motif):
+    return (
+        Segment('Adapter arm at 5′ end; occupancy unresolved', 'X' * 8, placeholder=True),
+        Segment('Selected Dcm motif interval', motif, inferred=True),
+        Segment('Adapter arm at 3′ end; occupancy unresolved', 'X' * 8, placeholder=True),
+    )
+
+
+def adapter_duplex(label):
     sc = Scene()
-    sc.strand('adapter-bearing original DNA', [
-        Segment('opened 5′ adapter arm', '[opened 5′ adapter arm]', placeholder=True),
-        Segment('treated genomic insert', '[treated genomic DNA]', placeholder=True),
-        Segment('opened 3′ adapter arm', '[opened 3′ adapter arm]', placeholder=True),
-    ])
+    parts = adapter_regions(DCM_CONTEXT)
+    sc.strand('selected tagged DNA', parts, label=label)
+    genomic = parts[1]
+    partner, = complement_segments((genomic,))
+    sc.anneal('genomic complement', (partner,), to='selected tagged DNA',
+              pair=(partner.name, genomic.name), label='Paired genomic interval')
+    return sc
+
+
+def selected_pcr_template():
+    """Illustrated outcomes at the Dcm context after limited deamination."""
+    sc = Scene()
+    for key, motif, label in (
+        ('unchanged', DCM_CONTEXT, 'Original strand with an unchanged Dcm site'),
+        ('methylcytosine deaminated', 'CTTGG', 'Original strand with T formed from the methylated second C'),
+        ('cytosine deaminated', 'UCTGG', 'Original strand with uracil formed from an unmodified C'),
+    ):
+        sc.strand(key, adapter_regions(motif), label=label)
     return sc
 
 
@@ -74,12 +100,17 @@ def assay(g, key, template, label):
 
 def pcr(g,key,x,label,primers):
  ps=[g.input(key+'_p'+str(i),lab,K.OLIGO,state=state) for i,(lab,state) in enumerate(primers)];e=g.input(key+'_enzyme','Ultra II Q5 Master Mix in the E7645 version 6.1 PCR reference; exact study lot unassigned',K.CATALYST, inferred=True, source='NEB E7645 version 6.1_5/20, PCR Enrichment of Adaptor-ligated DNA')
- retained_regions = tuple(x.state.strands['adapter-bearing original DNA'].segs)
- copies = Scene.duplex(retained_regions,
-                      label='Representative library copy of the previously adapter-bearing region',
-                      unpaired=tuple(part.name + "'" for part in retained_regions if part.is_role_token()))
- copies.note('top', 'Physical primer additions remain open. No particular base-conversion or '
-             'amplification outcome is assigned to this window.')
+ copies = Scene()
+ for lineage in ('unchanged', 'methylcytosine deaminated'):
+     retained_regions = x.state.strands[lineage].segs
+     motif = retained_regions[1]
+     partner, = complement_segments((motif,))
+     copies.strand(lineage, retained_regions, label='Representative copied strand: ' + lineage)
+     copies.anneal(lineage + ' complement', (partner,), to=lineage,
+                   pair=(partner.name, motif.name), label='Paired genomic copy')
+ copies.strand('other source material', (
+     Segment('Unassigned remnants', '[original strands and PCR companions]', placeholder=True),
+ ), label='Original and other reaction material')
  y=g.product(key+'_product','New DNA copies plus original DNA/free primers/reagents',K.MOLECULAR,state=copies)
  geom=PCRGeometry.unavailable(
      x.state, reason='The selected PCR input retains the opened adapter arms on treated genomic DNA. '
@@ -98,6 +129,10 @@ def finish(g,x,limitation):
  g.declare_reviewed_scope((instrument.id, 'library_identity', lib.id), source)
  g.sequence(lib, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
                                 read_uses={'Read 1': 'include', 'Read 2': 'include'},
+                                deposited_reads=tuple(DepositedReadLayout(
+                                    run, (('Read 1', 100), ('Read 2', 100)),
+                                    f'https://www.ncbi.nlm.nih.gov/sra/{run}'
+                                ) for run in NATIVE_RUNS),
                                 limitation=limitation))
  g.add_source_item(SourceItem('pending',
                               'Full source-specific substrate/adapter/end/read geometry and historical kit originals',
@@ -108,13 +143,13 @@ SOURCE='Published RIMS-seq main PMC8565308 Methods114–120/Results188–212 and
 def protocol_graph():
  g=ProtocolGraph('RIMS-seq — source limited alkaline treatment',authority=SOURCE,representation='published_instance')
  motif = [
-     Segment('Representative Dcm context', 'CCTGG',
+     Segment('Representative Dcm context', DCM_CONTEXT,
              note='The published CCWGG motif permits A or T at W. This T example shows the second-C target.'),
  ]
  x=g.input('genomic_dna','Selected isolated E. coli K-12 MG1655 genomic DNA',K.MOLECULAR,
            state=Scene.duplex(motif, label='Representative K-12 Dcm motif; genomic flanks and coordinate unresolved'),
            primary=True)
- x=op(g,'sonication',x,'Source CovarisS2 in50ul1xTE,nominal200bp insert setting; actual distribution not predicted',S.FRAGMENTATION,'Source mechanical fragmentation conditions')
+ x=op(g,'sonication',x,'Source CovarisS2 in50ul1xTE,nominal200bp insert setting; actual distribution not predicted',S.FRAGMENTATION,'Source mechanical fragmentation conditions',state=x.state)
  end_source = 'NEB E7645 manual v6.1_5/20, Figure 1 and NEBNext End Prep'
  end_enzyme = g.input('end_prep_enzyme', 'Ultra II End Prep Enzyme Mix', K.CATALYST,
                       inferred=True, source=end_source)
@@ -140,10 +175,7 @@ def protocol_graph():
                 source=ligation_source)
  enhancer=g.input('ligation_enhancer', 'Guide NEBNext Ligation Enhancer', K.CONDITION,
                   source=ligation_source)
- loop_bearing = Scene()
- loop_bearing.strand('Selected adapter-bearing DNA', [
-     Segment('Ligated DNA region', '[genomic DNA with loop adapter; sealed ends unassigned]', placeholder=True),
- ])
+ loop_bearing = adapter_duplex('Selected Dcm interval after loop adapter ligation')
  loop_bearing.strand('Other ligation material', [
      Segment('Co-present material', '[unligated fragments and free adapter]', placeholder=True),
  ])
@@ -156,18 +188,15 @@ def protocol_graph():
          geometry=AdapterLigationGeometry.unavailable(
              'The guide specifies same-mixture ligation. Study-specific oligo orders, ends and occupied '
              'junctions remain open.', x.state, adapter.state))
- opened = Scene()
- opened.strand('Selected opened adapter-bearing DNA', [
-     Segment('USER-processed material', '[native insert and opened adapter regions; ends unassigned]', placeholder=True),
- ])
+ opened = adapter_duplex('Selected Dcm interval after USER opening of the adapter')
  opened.strand('Other reaction material', [
      Segment('Possible processing companions', '[cleaved adapter material and unprocessed classes]', placeholder=True),
  ])
  x=op(g,'user',y,'Add USER directly to the ligation mixture before alkaline exposure',
       S.DIGESTION,'Source kit USER reagent',state=opened)
- x=op(g,'limited_deamination',x,'Selected source add1MNaOHpH13stock to0.1Mfinal,60C3h; limitedm5C→T/C→U and other original/damaged classes retained, no perfect conversion prediction',S.CHEMICAL_CONVERSION,'Source NaOH and heat; no invented enzyme-mediated conversion')
- x=op(g,'neutralization',x,'Source immediately cool onice and add1Maceticacidstock to0.1Mfinal; other0.5/1MNaOH conditions are separate source tests',S.QUENCHING,'Source acetic acid and cooling; actual final pH not assumed from nominal equal molarity')
- x=cleanup(g,'zymo',x,'Source ZymoOligoCleanandConcentratorD4060;20ul0.1xTE eluate. No skip-cleanup shortcut imported from an untested discussion suggestion',state=selected_pcr_template())
+ x=op(g,'limited_deamination',x,'Selected source add1MNaOHpH13stock to0.1Mfinal,60C3h; limitedm5C→T/C→U and other original/damaged classes retained, no perfect conversion prediction',S.CHEMICAL_CONVERSION,'Source NaOH and heat; no invented enzyme-mediated conversion',state=selected_pcr_template())
+ x=op(g,'neutralization',x,'Source immediately cool onice and add1Maceticacidstock to0.1Mfinal; other0.5/1MNaOH conditions are separate source tests',S.QUENCHING,'Source acetic acid and cooling; actual final pH not assumed from nominal equal molarity',state=x.state)
+ x=cleanup(g,'zymo',x,'Source ZymoOligoCleanandConcentratorD4060;20ul0.1xTE eluate. No skip-cleanup shortcut imported from an untested discussion suggestion',state=x.state)
  x=pcr(g,'library_pcr',x,'Source historicalUltraII ER7645 protocol with E7337A multiplexoligos; sample-specificPCRcycles optimized, actual study primer orders and cycle count unassigned',(('Source multiplex PCR primer 1; exact historical oligo unassembled',None),('Source multiplex PCR primer 2; exact historical oligo and sample index unassembled',None)))
  g.annotate(SourceDiscrepancy(
      'library_pcr', 'E7337A component assignment in the PCR method',
@@ -195,10 +224,9 @@ def protocol_graph():
       'library_pcr', 'post_pcr_condition', 'post_pcr'),
      'Published PMC8565308 Methods, native RIMS-seq preparation. The E7645 version 6.1 '
      'reference supports the named functional classes. Native ordered oligos remain open.')
- return finish(g, x, 'Native K-12 runs SRR13921556 and SRR13921549 each report paired '
-               'NovaSeq 6000 data with 200 mean deposited bases per spot. The archive '
-               'summaries leave individual mate lengths, the precise cycle mask and index '
-               'reads open. The analysis compares C-to-T calls in Read 1 against Read 2; '
+ return finish(g, x, 'Native K-12 runs SRR13921556 and SRR13921549 each deposit two '
+               'fixed 100-base reads on NovaSeq 6000. The instrument cycle mask and index '
+               'reads remain open. The analysis compares C-to-T calls in Read 1 against Read 2; '
                'the reverse complement of a Read 1 C-to-T event is G-to-A.')
 
 PAGE_FILE = 'rims-seq.html'
@@ -209,27 +237,44 @@ def render_page():
     from chemdraw import workflow_from_protocol_graph, workflow_panel
     from page import head, info
     from protocol_graph import AnnotationSlot
-    from protocol_views import render_annotations
+    from protocol_views import deposited_read_layouts, render_annotations
 
     graph = protocol_graph()
     plan = graph.sequencing['library']
     title = 'RIMS-seq — native K-12 methylation readout'
+    start = graph.materials['historical_preligation_product']
+    retained = Workflow(MolecularState(start.label, tuple(start.state.rows())), track_graph=False)
+    for key, label, note in (
+        ('adapter_ligation_product', 'Attach the unmethylated loop adapters', 'The Dcm site stays in the insert.'),
+        ('user_product', 'Open the loop adapters with USER', 'The genomic C state remains unchanged in this step.'),
+        ('limited_deamination_product', 'Expose the genomic DNA to limited deamination',
+         'Methylcytosine can become T. Unmodified C can become uracil.'),
+        ('library_pcr_product', 'Amplify the compatible template classes',
+         'The source accounts for surviving T-bearing templates separately from uracil-blocked copies.'),
+    ):
+        output = graph.materials[key]
+        retained.react(label, output.state.rows(), name=output.label, note=note)
     return '\n'.join((
         head(title), f'<main class="wrap"><h1>{title}</h1>',
         '<p><a href="01_rims-seq.html">Research notes</a></p>',
         info('Private preview of the selected nonpathogenic E. coli K-12 MG1655 library.'),
-        '<h2>Sequencing readout</h2>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        info('An excess of C-to-T calls in Read 1 identifies a methylated sequence context. '
+             'The corresponding reverse-complement change is G-to-A in Read 2. '
+             'The matched K-12 deposits store two fixed 100-base reads.'),
+        '<h2>From the Dcm context to the amplified library</h2>',
+        workflow_panel(retained),
+        '<details><summary>Read assignments and matched K-12 archive records</summary>',
         sp.read_spec_table(
-            (sp.read_spec('Read 1', None, 'Genomic sequence with the foreground C-to-T signal',
+            (sp.read_spec('Read 1', '100 deposited', 'Genomic sequence with the foreground C-to-T signal',
                           plan.read_uses['Read 1']),
-             sp.read_spec('Read 2', None, 'Opposite genomic end used for the C-to-T background',
+             sp.read_spec('Read 2', '100 deposited', 'Opposite genomic end used for the C-to-T background',
                           plan.read_uses['Read 2'])), plan.limitation),
-        '<h2>Attach and open the adapter, deaminate genomic DNA and copy the library</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'library_pcr_product',
-                                                    stop_steps={'historical_preligation'})),
+        deposited_read_layouts(plan), '</details>',
         '<details><summary>Full selected preparation and separate TapeStation assay</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'library')), '</details>',
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
+        '<details><summary>Historical adapter component and primer reference</summary>',
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW), '</details>',
         '</main>',
     ))
 
@@ -241,6 +286,12 @@ def selftest():
  c('USER precedes alkaline genomic deamination',order.index('user')<order.index('limited_deamination'),True)
  c('Acid neutralization precedes physical column',order.index('neutralization')<order.index('zymo'),True)
  c('Genomic deamination is chemical conversion',g.steps['limited_deamination'].kind,S.CHEMICAL_CONVERSION)
+ c('Deaminated methylcytosine and unmodified cytosine remain distinct physical branches',
+   tuple(s.segs[1].top for s in g.materials['zymo_kept'].state.strands.values()),
+   ('CCTGG','CTTGG','UCTGG'))
+ c('The retained genome copies record the unchanged and T-bearing contexts',
+   tuple(g.materials['library'].state.strands[k].segs[1].top
+         for k in ('unchanged', 'methylcytosine deaminated')), ('CCTGG','CTTGG'))
  c('QC is a separate analytical fraction','tapestation_1'in g.terminals,True)
  c('Sample-specific PCR and full library geometry remain incomplete',bool(g.publication_problems()),True)
  src=Source(sources_root()/'rims-seq__10.1093+nar+gkab705'/'nar_gkab705_PMC8565308.xml.txt','PublishedmainMethods114–120 andseparatebisulfite122–130')

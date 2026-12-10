@@ -3,11 +3,12 @@ from dataclasses import dataclass, replace
 from copy import deepcopy
 from pathlib import Path
 import sys
+import xml.etree.ElementTree as ET
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, MolecularState, Scene, Segment, Workflow, workflow_from_protocol_graph, workflow_panel
 from page import head, info
 import illumina as il
-from protocol_graph import DetailView,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import DepositedReadLayout,DetailView,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PrimerExtension
 from endprep import blunt_duplex_scene, dA_tailed_scene, repair_and_dA_tail
@@ -27,11 +28,15 @@ def hindiii_contact():
     return mark_hindiii_junction(view)
 
 
-def mark_hindiii_junction(view):
+def mark_hindiii_junction(view, *, copied=False):
     view.junction("top", "left filled end", "right filled end", "Proximity ligation")
     view.junction("bottom", "left filled end'", "right filled end'", "Proximity ligation")
-    view.note("top", "Conditional junction from two filled HindIII ends. The source "
-              "describes biotin-dC and phosphorothioate bonds introduced by fill-in.")
+    if copied:
+        view.note("top", "The copy retains the HindIII junction bases. The nucleotide biotin and "
+                  "phosphorothioate bonds belonged to the original substrate.")
+    else:
+        view.note("top", "Conditional junction from two filled HindIII ends. The source "
+                  "describes biotin-dC and phosphorothioate bonds introduced by fill-in.")
     return view
 
 def scene(label):
@@ -89,7 +94,17 @@ def preparative_pcr(g, template):
     f = g.input("pcr_f", "Illumina paired-end PCR primer, forward species", K.OLIGO)
     r = g.input("pcr_r", "Illumina paired-end PCR primer, reverse species", K.OLIGO)
     enzyme = g.input("pcr_enzyme", "Platinum Pfx with dNTPs and MgSO4", K.CATALYST)
-    out = g.product("pcr_product", "PCR copies and template/reagent carryover", K.MOLECULAR)
+    genomic_parts = template.state.strands["top"].segs[:-1]
+    copy = mark_hindiii_junction(Scene.duplex((
+        Segment("Left terminal interval", "XXXX...XXXX", placeholder=True, inferred=True),
+        *genomic_parts,
+        Segment("Right terminal interval", "XXXX...XXXX", placeholder=True, inferred=True),
+    ), label="Selected PCR copy of the contact region"), copied=True)
+    products = deepcopy(copy)
+    products.strand("original template", [Segment("Original template carryover",
+                    "[possibly bead-associated biotin-labelled input]", placeholder=True)])
+    out = g.product("pcr_product", "PCR copies and possible original template carryover",
+                    K.MOLECULAR, state=products)
     geometry = PCRGeometry.unavailable(
         template.state,
         reason="The corrected Methods assign the washed C1 bead suspension and both Illumina PE "
@@ -98,12 +113,16 @@ def preparative_pcr(g, template):
     g.react("pcr", "Platinum Pfx amplification with both Illumina PE primers (printed 15-cycle profile)",
             S.PCR, ((template, R.TEMPLATE), (f, R.STRUCTURAL), (r, R.STRUCTURAL),
                     (enzyme, R.CATALYST)), (out,), geometry=geometry)
-    return out
+    return out, copy
 
 
 MAIN_SOURCE = 'Kalhor et al. 2012, version of record, Figure 1 and Online Methods, TCC'
 SOURCE = ('Kalhor et al. 2012, doi:10.1038/nbt.2057; version-of-record Figure 1 and Online Methods, '
           'TCC. Corrected July 3 2012 supplementary Methods pp. 38–45 govern the detailed HindIII recipe.')
+HINDIII_DEPOSIT = DepositedReadLayout(
+    "SRR071231", (("Read 1", 40), ("Read 2", 40)),
+    "https://www.ncbi.nlm.nih.gov/sra/SRR071231",
+)
 @dataclass(frozen=True)
 class MarkedStrand:
     sequence:str
@@ -155,12 +174,21 @@ def protocol_graph():
            product='SDS and Triton remain in the mixture entering HindIII digestion')
     x=op(g,'hindiii',x,'SourceHindIII/DTT37Covernightdigestion',S.DIGESTION,reagent='SourceHindIII/NEBuffer2/DTT',catalyst=True,product='Crosslinkedprotein-biotinDNAfragmentsplusuncutDNA/freeDNA/reagents;cleavagenotphysicalselection')
     x=cleanup(g,'dialysis',x,'Source20kDcutoffdialysis4hRT/bufferrenewal3h;excessIPBremovedwithoutperfectpurityclaim')
+    g.declare_reviewed_scope((
+        'cells', 'fix', 'fix_stock', 'quench', 'quench_stock', 'cell_pellet', 'cell_pellet_condition',
+        'lyse', 'lyse_stock', 'nuclei_wash', 'nuclei_wash_condition', 'solubilize', 'solubilize_stock',
+        'chromatin_cooling', 'cool_chromatin', 'ipb', 'label_condition', 'protein_label',
+        'dilute_sds', 'dilute_sds_stock', 'neutralize_sds', 'neutralize_sds_stock',
+        'hindiii', 'hindiii_stock', 'dialysis', 'dialysis_condition',
+    ), 'Corrected TCC supplementary protocol, pp. 38–39, crosslinking through dialysis')
     aliquots=[]
     for i in range(5):aliquots.append(g.product('aliquot_'+str(i),'Sourceoneoffiveequaldialyzedaliquots,approximately500uleach',K.MOLECULAR))
     g.react('five_aliquots','Sourcefiveseparateequalaliquotsforparallelhandling',S.SPLIT,((x,R.TEMPLATE),),tuple(aliquots))
     t1=g.input('t1_stock','Source400ulMyOneT1physicalbeadstock',K.MOLECULAR);t1=cleanup(g,'prepare_t1',t1,'SourceT1stockthreePBSTwashesthenresuspend2mlbeforealiquotallocation')
     bead_parts=[g.product('t1_part_'+str(i),'Source400ulonefifthofwashed2mlT1suspension',K.MOLECULAR) for i in range(5)]
     g.react('allocate_t1','SourcefivealiquotsofpreviouslywashedT1suspension',S.SPLIT,((t1,R.TEMPLATE),),tuple(bead_parts))
+    g.declare_reviewed_scope(('five_aliquots', 't1_stock', 'prepare_t1_condition', 'prepare_t1', 'allocate_t1'),
+                             'Corrected TCC supplementary protocol, pp. 39–40, T1 immobilization')
     recovered=[]
     filled_end = blunt_duplex_scene(
         Construct([Segment("Selected filled HindIII fragment", "X" * 16, placeholder=True,
@@ -174,6 +202,9 @@ def protocol_graph():
         z=bind(g,k+'tether',a,beads,'Sourceproteinbiotin-streptavidintether30minRT;unboundchromatinstillintube')
         blocker=g.input(k+'blocker','SourceIPBneutralizedequimolar2-mercaptoethanol;5ulperaliquot',K.MOLECULAR);z=bind(g,k+'block',z,blocker,'Source15minRTblocksremainingbeadbiotinsitesbeforeDNA-biotinfill')
         z=cleanup(g,k+'wash_tether',z,'SourceTPBS/washbufferphysicalremovalofunboundchromatin/reagents')
+        g.declare_reviewed_scope(tuple(k + suffix for suffix in (
+            'tether', 'blocker', 'block', 'wash_tether_condition', 'wash_tether',
+        )), 'Corrected TCC supplementary protocol, p. 40, tethering and pre-fill washes')
         z=op(g,k+'fill',z,'SourceKlenowRT40minbluntfillusingdATP/dTTP/dGTPalphaS/Biotin14dCTP',S.EXTENSION,reagent='SourceKlenow/SpdGTPalphaS/Biotin14dCTP;selectednewDNAmarkpositionsunassembled',catalyst=True,product='SelectedDNAcopieswithPSbond5primetoGandbiotinC3primetoPSplusoriginalDNA/uncopiedends/nucleotides/beads/proteins',state=filled_end)
         z=op(g,k+'stop_fill',z,'SourceEDTAquench',S.QUENCHING,reagent='SourceEDTA',state=z.state)
         z=cleanup(g,k+'wash_fill',z,'Sourcetwowashes/resuspend500ul/transfernew15mltube',state=z.state)
@@ -265,6 +296,8 @@ def protocol_graph():
     bead_contacts.anneal('opposite', opposite, to='top',
                          pair=(opposite[-1].name, top[0].name),
                          label='Paired genomic interval; ends unassigned')
+    bead_contacts.junction('top', 'left filled end', 'right filled end', 'Proximity ligation')
+    bead_contacts.junction('opposite', "left filled end'", "right filled end'", 'Proximity ligation')
     bead_contacts.note('top', 'One adapter region is indicated. Native adapter bodies, occupied ends and sealed junctions remain open.')
     original_top = x.state.strands['top']
     original_bottom = x.state.strands['bottom']
@@ -322,7 +355,18 @@ def protocol_graph():
             ((x, R.TEMPLATE),), (chosen, rest))
     g.mark_terminal(Terminal(rest.id, Disposition.UNRESOLVED,
                              "Optional pilot and later fate are unassigned."))
-    x = preparative_pcr(g, chosen)
+    x, selected_copy = preparative_pcr(g, chosen)
+    g.declare_reviewed_scope((
+        'c1', 'prepare_c1_condition', 'prepare_c1', 'capture_junction', 'wash_junction_bw_condition',
+        'wash_junction_bw', 'wash_junction_condition', 'wash_junction',
+        'adapter', 'adapter_ligase', 'adapter_ligation_buffer', 'adapter_ligate',
+        'stop_adapter_stock', 'stop_adapter', 'wash_adapter_bw_1_condition', 'wash_adapter_bw_1',
+        'wash_adapter_bw_2_condition', 'wash_adapter_bw_2', 'wash_adapter_te_1_condition',
+        'wash_adapter_te_1', 'wash_adapter_te_2_condition', 'wash_adapter_te_2',
+        'pcr_resuspension_water', 'resuspend_pcr_beads', 'allocate_pcr',
+        'pcr_f', 'pcr_r', 'pcr_enzyme', 'pcr',
+    ), 'Corrected TCC supplementary protocol, pp. 43–44, C1 capture, named ligation stocks '
+       'and the preparative PCR. Primer and adapter roles only.')
     run_source = 'Corrected published TCC Supplementary Information, pp. 44–45'
     matrix = g.input('preparative_gel', '2% low-range agarose gel',
                      K.SELECTION, source=run_source)
@@ -346,7 +390,7 @@ def protocol_graph():
             S.GENERIC, ((stained, R.TEMPLATE), (imager, R.CONDITION)),
             (inspected, band_location), changes_molecule=False, source=run_source)
     excised = g.product('excised_library_band', 'Excised 350–550 bp TCC band',
-                        K.MOLECULAR, state=x.state)
+                        K.MOLECULAR, state=selected_copy)
     rest = g.product('unselected_gel', 'Gel outside selected size interval', K.WASTE)
     g.react('select_library_band', 'Excise the target region of the stained TCC gel',
             S.SELECTION, ((inspected, R.TEMPLATE), (band_location, R.SELECTION)), (excised, rest),
@@ -399,16 +443,41 @@ def protocol_graph():
         read_uses={role: 'Trim beyond any detected ligation-junction midpoint and align each '
                          'mate independently before grouping both positions into a contact.'
                    for role in ('Read 1', 'Read 2')},
+        deposited_reads=(HINDIII_DEPOSIT,),
         limitation='The corrected supplement reports paired-end 40-base acquisition. '
-                   'Exact GAIIx read-primer footprints and any index acquisition remain open.'))
+                   'The matched GM12878 HindIII archive also records fixed 40-base mates. '
+                   'It labels the instrument Genome Analyzer II, and the supplement names '
+                   'Genome Analyzer IIx. Exact run-primer footprints and any index acquisition remain open.'))
     g.add_source_item(SourceItem('pending','Historical Illumina kit identity, exact HindIII-route TCC primer/adapter selection and sequencing geometry','The version of record confirms GM12878 TCC, the nucleotide-marked HindIII path and paired sequencing. The corrected supplementary recipe governs the selected route. Actual historical library stocks and occupied end configurations remain open.'))
     return g
 PAGE_FILE = 'tcc.html'
 
 
+def retained_contact_route(graph):
+    start = graph.materials['a0_wash_fill_kept']
+    retained = Workflow(MolecularState(start.label, tuple(start.state.rows())), track_graph=False)
+    for key, title, note in (
+        ('a0_ligated', 'Join filled HindIII fragments on the tether',
+         'The selected junction connects two genomic regions. Protein biotin provides the original tether.'),
+        ('qiaquick_shear_kept', 'Recover and shear the contact DNA',
+         'The selected DNA fragment retains the filled junction after protein removal.'),
+        ('a_tail_product', 'Repair the sheared ends and add dA',
+         'End preparation keeps the genomic contact inside a duplex with opposing 3′ dA ends.'),
+        ('junction_bound', 'Capture the contact through nucleotide biotin',
+         'Biotin on the filled DNA supplies this later capture.'),
+        ('adapter_product', 'Attach paired-end adapters on the beads',
+         'The selected genomic interval is retained. The complete historical adapter junctions remain open.'),
+        ('library', 'Amplify and recover the selected TCC library',
+         'The copy retains the contact junction bases. The original biotin and phosphorothioate marks are not copied.'),
+    ):
+        output = graph.materials[key]
+        retained.react(title, output.state.rows(), name=output.label, note=note)
+    return workflow_panel(retained)
+
+
 def render_page():
     from protocol_graph import AnnotationSlot
-    from protocol_views import render_annotations
+    from protocol_views import deposited_read_layouts, render_annotations
     from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
@@ -416,23 +485,34 @@ def render_page():
     return '\n'.join((
         head('TCC'), '<main class="wrap"><h1>TCC</h1>',
         '<p><a href="01_chemistry.html">Research notes</a></p>',
-        info('Private schematic. ' + 'This depicts the tethered HindIII path for human chromatin. The inferred filled contact and late library views are regional. Exact native junction populations and study PCR stocks remain open.'),
-        '<h2>Sequencing readout</h2>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        '<p>The paired reads map the two genomic ends of a TCC molecule. The analysis trims '
+        'each detected junction at its midpoint before mapping. The corrected supplement '
+        'reports 40 bases per mate on Genome Analyzer IIx. The matched GM12878 HindIII archive '
+        'also stores 40 bases per mate and labels its platform Genome Analyzer II.</p>',
         read_spec_table(
             (read_spec(role, plan.read_lengths[role], plan.read_uses[role], 'include')
              for role in plan.acquired_roles),
-            'Illumina GAIIx, paired 40-base reads. Exact run-primer footprints and '
-            'any index acquisition remain open.',
+            'The observed library uses the HindIII route. Exact read-primer footprints '
+            'and index acquisition remain open.',
         ),
-        '<h2>Library preparation</h2>',
+        '<h2>From the tethered HindIII junction to the sequencing library</h2>',
+        retained_contact_route(graph),
+        '<details><summary>Matched HindIII archive run</summary>',
+        deposited_read_layouts(plan), '</details>',
+        '<details><summary>Full chromatin tethering, contact enrichment and preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        '</details>',
+        '<details><summary>Conditional adapter, copying and analytical references</summary>',
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
+        '</details>',
         '</main>',
     ))
 
 
 def selftest():
     from checks import Check
+    from storage import sources_root
     c=Check();a=MarkedStrand('AGCT',(2,),(0,));kept,debris=a.selected_3prime_resection(2)
     c('selectedExoIIIretainsphysicalDNAinventory',kept.sequence+debris.sequence,a.sequence)
     c('biotinreleasedontoDNAremnantnoterased',(kept.biotin_c,debris.biotin_c),((),(0,)))
@@ -448,6 +528,28 @@ def selftest():
     c('Band excision consumes the inspected gel and its visualization result',
       tuple(port.material for port in g.steps['select_library_band'].inputs),
       ('inspected_library_gel', 'library_band_location'))
+    library = g.materials['library'].state
+    before_pcr = g.materials['pcr_input'].state.strands['top'].segs[:-1]
+    c('The same selected genomic interval reaches the sequenced PCR copy',
+      tuple(library.strands['top'].segs[1:-1]), tuple(before_pcr))
+    c('The selected band keeps the filled HindIII junction in the PCR copy',
+      ''.join(s.top for s in library.strands['top'].segs if 'filled end' in s.name), 'AAGCTAGCTT')
+    c('Original template carryover is represented separately before band selection',
+      (g.materials['pcr_product'].state.strands['original template'].partner,
+       'original template' in library.strands), (None, False))
+    archive = sources_root() / Path(__file__).resolve().parents[1].name / 'sra-SRX030110-full.xml'
+    if archive.is_file():
+        record = ET.parse(archive)
+        c('Archive identifies the GM12878 tethered HindIII preparation and platform',
+          (record.findtext('.//EXPERIMENT/TITLE'), record.findtext('.//SAMPLE/TITLE').split()[0],
+           record.findtext('.//INSTRUMENT_MODEL')),
+          ('Tethered HindIII Catalogue (TCC-HindIII)', 'GM12878', 'Illumina Genome Analyzer II'))
+        runs = record.findall('.//RUN')
+        c('Matched archive runs have two fixed 40-base reads',
+          (len(runs), {tuple((read.get('average'), read.get('stdev')) for read in run.findall('.//Statistics/Read'))
+                       for run in runs}), (4, {(('40', '0'), ('40', '0'))}))
+    else:
+        c.skip('Matched HindIII archive metadata', 'External source absent')
     first, second = historical_pe_copying()
     c("historical PE2 copies from the adapter and junction dA",
       first.template.top()[first.site()[0]:first.site()[1]], "A" + PE_LIGATED_ARM)

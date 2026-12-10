@@ -56,6 +56,17 @@
         "finding": "The correction specifies equations 1 and 6, outside the downstream library handoff."
       },
       "pass_2": null
+    },
+    {
+      "id": "primary-supplement-dc1",
+      "role": "supplement",
+      "locator": "https://www.sciencetranslationalmedicine.org/cgi/content/full/7/301/301ra131/DC1",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "discovered_from": "corrected-pdf-followup",
+      "reason": "The corrected paper p. 10 links this supplement and names Tables S1–S3. The cited DC1 route and the publisher route https://www.science.org/doi/suppl/10.1126/scitranslmed.aac5624/suppl_file/aac5624_sm.pdf both returned HTTP 403. The table contents remain unread.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -88,13 +99,27 @@
         "Published Supplementary Materials and oligo table applicable to downstream library",
         "Exact index assignment, adapter junctions and sequencing-primer landing"
       ]
+    },
+    {
+      "round": "15380",
+      "reviewer": "checkpoint_15380_source_reader",
+      "date": "2026-12-10",
+      "oligo_scraper": "Ran the required source bundle scraper. Sequence evidence follows the reviewed originals.",
+      "documents": 2,
+      "scope": "Native endogenous receptor-chain library from human blood.",
+      "locations": "Corrected 14 October 2015 original paper via the indexed PDF, pp. 6–7, Amplification of cognate pairs, and p. 10, supplemental index and data statement. Original Invitrogen VILO guide part 100002609 Rev 15 Apr 2008, Description and kit components. Retried paper's DC1 path and publisher supplemental PDF URL.",
+      "findings": "Keep the same representative rearranged and constant regions of a single chain through RT, selection and both PCRs. Distinguish the 15-cycle barcode read and single 150-cycle constant-side insert read from the eight-base physical tag at each end. Fold the full well preparation and pool measurement.",
+      "deferred": [
+        "The DC1 supplement and publisher supplemental PDF path return HTTP 403. Tables S1–S3, study C-side primer contacts, well-tag identity and a matched primary read archive remain open. Native visible sequence still missing. No reads sampled."
+      ],
+      "verification": "3 native checks, direct private build, 4 visible linked reactions after the readout and zero pairing findings. Audit retains 3 source findings and missing visible native sequence."
     }
   ],
   "linked_information": {
     "result": "enumerated",
     "pass_1": null,
     "pass_2": null,
-    "notes": "Only actual defining article and erratum identities established. Supplement identities and preparation boundary remain open questions, not invented unavailable documents."
+    "notes": "The corrected defining article lists Tables S1–S3 and links the publisher supplement. The supplement remains inaccessible through the tested routes. The named historical preparation instructions remain open."
   },
   "missing_claims": [],
   "conclusion": "Corrected published Methods support a limited downstream human library handoff. Supplemental and exact molecular review remain open."

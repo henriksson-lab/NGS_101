@@ -128,6 +128,20 @@
       ],
       "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
       "verification": "13 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
+    },
+    {
+      "round": "15380",
+      "reviewer": "checkpoint_15380_analytical_reader",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Cells carrying endogenous cytokine reporters and the matched protein archive.",
+      "locations": "Published Supplementary Information MOESM1 Table 2 protein reporter and additive primer orders; MOESM2 Reporting Summary Data collection; matched GEO GSM6042329 and ENA SRX14835582/SRR18735443.",
+      "findings": "The selected IFN-γ reporter sequence and handle survive the first-copy interval, tag fraction and inferred cytokine library. Readout separates cell barcode, cytokine or surface tag, RNA and sample hashtag roles. The Reporting Summary describes MiSeq for protein; the matched cytokine deposit lists paired HiSeq X Ten. Keep read roles and cycle masks open.",
+      "deferred": [
+        "Defining full capture/pulse/NGS Methods remain inaccessible in the selected publisher route. Actual native stock, as-run layout and index/primer placements remain open. No raw reads sampled."
+      ],
+      "oligo_scraper": "Cached defining-bundle scraper rerun. Checked source orders and analytical roles against the stated originals.",
+      "verification": "14 native checks, direct private build with three visible reactions, source schema and guarded oligos, visible sequence and zero pairing findings."
     }
   ],
   "linked_information": {
