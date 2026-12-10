@@ -421,6 +421,20 @@
       ],
       "oligo_scraper": "Ran bundle scraper; 57 hits. Four oversized datasets/manuscript assets were skipped by the scraper, while the published Table 1 and protocol were scanned and read. No absence claim or read sampling.",
       "verification": "Fifteen native checks, direct build, source review, visible sequence and zero pairing. Audit 42 findings to 26, with pending_originals and upstream/intact RNA inventory unresolved."
+    },
+    {
+      "round": "15320",
+      "reviewer": "checkpoint_15320_source_reader",
+      "date": "2026-12-10",
+      "oligo_scraper": "Ran the required source bundle scraper and checked the relevant oligos and methods in the identified originals.",
+      "documents": 3,
+      "scope": "Selected endogenous human RNA downstream footprint library, with the separate intact RNA readout identified.",
+      "locations": "Published Supplementary Table 1 items 28–39 (MOESM1 lines 263–331), published Supplementary Protocol (MOESM3 steps 88–109), and associated PMC6289640 JATS lines 178–186 for library and read processing.",
+      "findings": "Carry the unknown eight-base adapter-variant interval into the complete-copy first strand and conditional footprint amplicon. Check the printed forward primer on each actual PCR template view for the selected class with a complete 5′ adapter copy, keeping the co-carried original RNA separate. Put the footprint diagnostic substitutions and separate intact transcript readout before the selected molecular route.",
+      "deferred": [
+        "Selected RPI and 3′ adapter variant, distal adapter modification, native first-strand occupancy and reverse PCR site, original complete published Methods assignment, and intact RNA historical kit and acquisition remain open. No raw reads sampled."
+      ],
+      "verification": "17 native checks, private build, 4 visible linked reactions after the readout, visible sequence and zero pairing findings. Audit retains 26 source and upstream/intact RNA inventory findings."
     }
   ],
   "checkpoint_5480_scope": "Downstream native recovered RNA analytical scope. Associated manuscript PDF checked. Historical kit revision, published applicability and sample-specific adapter geometry still block publication."

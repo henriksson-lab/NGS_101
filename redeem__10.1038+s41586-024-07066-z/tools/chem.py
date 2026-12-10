@@ -47,6 +47,12 @@ N70X_INDEXES = {"N701": "TCGCCTTA", "N702": "CTAGTACG", "N703": "TTCTGCCT",
                 "N704": "GCTCAGGA", "N705": "AGGAGTCC", "N706": "CATGCCTA"}
 REDEEM_P5 = "AATGATACGGCGACCACCGAGA"
 REDEEM_P7 = il.P7
+# Supplementary Data 1, MitoProbe_v1(human), chrM interval 0–120.
+V1_PROBE_NAME = "Hs_mtDNA_r1.1_1"
+V1_PROBE = (
+    "GATCACAGGTCTATCACCCTATTAACCACTCACGGGAGCTCTCCATGCATTTGGTATTTTCGTCT"
+    "GGGGGGTGTGCACGCGATAGCATTGCGAGACGCTGGAGCCGGAGCACCCTATGTC"
+)
 
 
 def n70x_primer(index: str) -> str:
@@ -69,7 +75,8 @@ def atac_shell(name: str, insert: str) -> Construct:
 
 
 ATAC_LIBRARY = atac_shell("ReDeeM ATAC library", "accessible-DNA insert")
-MT_LIBRARY = atac_shell("ReDeeM enriched mtDNA library", "mtDNA fragment (Tn5 start–end)")
+MT_INSERT = "mtDNA fragment (Tn5 start–end)"
+MT_LIBRARY = atac_shell("ReDeeM enriched mtDNA library", MT_INSERT)
 # CG000338 Rev A prints the GEX P5 arm as AATGATACGGCGACCACCGAGATCT before N10.
 GEX_LIBRARY = Construct([
     seg("P5 (Rev A arm)", il.P5[:-4], "p5"),
@@ -167,6 +174,21 @@ def capture_state():
     sc.strand("probes",[role("biotinylated mtDNA capture probes; exact bound-strand extent unassigned")],label="independent probe oligos")
     sc.strand("background",[role("co-retained off-target indexedDNA; quantitative specificity unassigned")],label="independent background")
     return sc
+
+
+def v1_probe_contact():
+    """Illustrate a complementary molecule with the full reported probe interval."""
+    library = list(MT_LIBRARY)
+    insert = next(i for i, segment in enumerate(library) if segment.name == MT_INSERT)
+    site = seg("inferred complementary mtDNA interval", revcomp(V1_PROBE), inferred=True)
+    library[insert:insert + 1] = [
+        role("unassigned mtDNA flank"), site, role("unassigned mtDNA flank"),
+    ]
+    scene = Scene()
+    scene.strand("indexed fragment", library, label="Inferred compatible indexed mtDNA strand")
+    scene.anneal("capture probe", [seg(V1_PROBE_NAME, V1_PROBE)], to="indexed fragment",
+                 pair=(V1_PROBE_NAME, site.name), label=V1_PROBE_NAME)
+    return scene
 
 def protocol_graph():
     source=SOURCE

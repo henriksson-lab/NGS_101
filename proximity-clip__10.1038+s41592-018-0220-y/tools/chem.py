@@ -3,14 +3,15 @@ from dataclasses import dataclass,replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct,Scene,Segment,revcomp,feature,oligo,workflow_from_protocol_graph,workflow_panel
+from chemdraw import Construct,MolecularState,Scene,Segment,Workflow,revcomp,feature,oligo,workflow_from_protocol_graph,workflow_panel
 from illumina import P5, P7, TRUSEQ_SMALL_RNA_RA3, TRUSEQ_SMALL_RNA_RA5
 from page import head,info
 from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph,SourceClaim,SourceDiscrepancy,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry, PrimerExtension
+from pcr import PCRGeometry, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from protocol_views import render_annotations
+from seqprimers import read_spec, read_spec_table
 
 PAGE_FILE = 'proximity_clip.html'
 TITLE = 'Proximity-CLIP human RNA footprint library'
@@ -63,15 +64,29 @@ def rpi_segments():
     )
 
 
-def first_strand_view():
-    scene = Scene()
-    scene.strand('cDNA strand', (
+def conditional_first_strand():
+    return Construct([
         *rpi_segments(),
-        Segment('Copied RNA footprint and 5′ adapter', 'X' * 24,
+        Segment('Copy of unassigned eight-base 3′ adapter prefix', 'XXXXXXXX',
                 placeholder=True, inferred=True),
-    ), label='INFERRED — first strand initiated by one of the Table 1 RPIs')
-    scene.note('cDNA strand', 'This selected class retains the initiating primer. '
-               'Sample identity, residual RNA and the cDNA extension length remain unresolved.')
+        Segment('Footprint-derived DNA', 'X' * 24, placeholder=True, inferred=True),
+        Segment('Complete copied 5′ adapter', revcomp(TRUSEQ_SMALL_RNA_RA5), inferred=True),
+    ], name='Conditional full copy of the doubly adapted footprint')
+
+
+def forward_pcr_primer():
+    return Construct([Segment('P5 tail', P5), Segment('Forward primer arm', FORWARD_PRIMER_ARM)],
+                     name='Table 1 forward primer')
+
+
+def first_strand_view(footprint):
+    scene = Scene()
+    scene.strand('cDNA strand', list(conditional_first_strand()),
+                 label='INFERRED — full-extension cDNA class initiated by a Table 1 RPI')
+    scene.note('cDNA strand', 'The represented class includes complete copying of the 5′ adapter. '
+               'The native distribution of cDNA lengths and the chosen RPI remain open.')
+    scene.strand('Original adapter-bearing RNA', footprint.segs,
+                 label='Co-carried RNA template, pairing and former peptide attachment open')
     return scene
 
 
@@ -118,13 +133,7 @@ def forward_primer_contact():
 
 
 def conditional_footprint_amplicon():
-    first = Construct([
-        *rpi_segments(),
-        Segment('Footprint-derived DNA', 'X' * 24, placeholder=True, inferred=True),
-        Segment('Complete copied 5′ adapter', revcomp(TRUSEQ_SMALL_RNA_RA5), inferred=True),
-    ])
-    f = Construct([Segment('Forward primer', P5 + FORWARD_PRIMER_ARM, inferred=True)])
-    f_copy = PrimerExtension(first, f, len(FORWARD_PRIMER_ARM),
+    f_copy = PrimerExtension(conditional_first_strand(), forward_pcr_primer(), len(FORWARD_PRIMER_ARM),
                              'Select the first strand that copies through the 5′ adapter.')
     reverse = Construct(rpi_segments())
     r_copy = PrimerExtension(f_copy.product(), reverse, len(RPI_SHARED_3P),
@@ -136,6 +145,20 @@ def render_page():
     from protocol_views import PlanLimitationSection
 
     graph = protocol_graph()
+    start = graph.materials['foot_recovered_rna']
+    retained = Workflow(MolecularState(start.label, tuple(start.state.rows())), track_graph=False)
+    for key, title, caption in (
+        ('ligation3_selected_band', 'Attach the 3′ adapter to the footprint',
+         'The two Table 1 candidates share the RPI contact interval. The study-selected variant remains open.'),
+        ('ligation5_selected_band', 'Attach the 5′ RNA adapter',
+         'The additional adapter supplies the reverse-transcribed forward-primer contact.'),
+        ('cdna', 'INFERRED — copy the doubly ligated footprint',
+         'In the displayed full-copy class, cDNA retains the initiating RPI and the 5′ adapter copy.'),
+        ('pippin_kept', 'Amplify the cDNA and recover the footprint-sized library',
+         'The conditional duplex uses the checked founding forward contact. The chosen RPI and actual read initiation remain open.'),
+    ):
+        output = graph.materials[key]
+        retained.react(title, output.state.rows(), name=output.label, note=caption)
     return '\n'.join((
         head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
         '<p><a href="01_proximity_clip.html">Research notes</a></p>',
@@ -144,15 +167,24 @@ def render_page():
              'The ligated footprint shows the 5′ RNA adapter and the body shared by both 3′ adapter variants in Supplementary Table 1. '
              'The forward-primer detail is conditional on a complete 5′ adapter copy. '
              'The exact 3′ adapter variant, historical kit and acquisition cycles remain open.'),
-        '<h2>Sequencing readout</h2>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
         '<p>The footprint Read 1 supplies protected RNA sequence for mapping and diagnostic '
         'T-to-C cluster calls. A separate intact RNA Read 1 supplies transcript sequence.</p>',
+        read_spec_table((
+            read_spec('Read 1', 'Footprint cycles open',
+                      'Protected RNA insert used for mapping and diagnostic T-to-C cluster calls', 'include'),
+            read_spec('Read 1', 'Intact RNA cycles open',
+                      'Transcript sequence in the separate intact RNA preparation', 'include'),
+        ), 'The matching footprint deposit contains two single-end runs with unequal deposited spans. '
+           'The exact index assignments and sequencing-primer geometry remain open.'),
         PlanLimitationSection('pippin_kept', 'footprints').render(graph),
-        PlanLimitationSection('intact_library_kept', 'intact RNA').render(graph),
         render_annotations(graph, AnnotationSlot.INTRO),
         '<h2>From the recovered footprint to its selected library</h2>',
+        workflow_panel(retained),
+        '<details><summary>Full footprint library preparation and PCR selection</summary>',
         workflow_panel(workflow_from_protocol_graph(
             graph, 'pippin_kept', stop_steps=frozenset({'foot_gel_precipitate'}))),
+        '</details>',
         '<details><summary>Footprint size selection and RNA recovery</summary>',
         workflow_panel(workflow_from_protocol_graph(
             graph, 'foot_gel_precipitate_retained', stop_steps={'foot_ethanol'})),
@@ -167,6 +199,7 @@ def render_page():
         '</details>',
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
         '<details><summary>Separate captured intact RNA library</summary>',
+        PlanLimitationSection('intact_library_kept', 'intact RNA').render(graph),
         info('Published step 79 specifies 10-minute fragmentation and reserves rRNA '
              'depletion for total-RNA controls. Inferred stages follow the later E7530 '
              'manual. The study kit revision, adapter stock and exact finish remain open.'),
@@ -416,8 +449,12 @@ def protocol_graph():
         scope.extend((reagent.id, key))
     water = g.input('foot_gel_resuspension_water', 'Water for the dried footprint RNA pellet',
                     K.CONDITION, source=gel_recovery_source)
+    recovered_view = Scene()
+    recovered_view.strand('Footprint RNA', [
+        Segment('Footprint RNA', '[footprint RNA]', placeholder=True),
+    ], label='Selected RNA footprint, native ends unresolved')
     recovered = g.product('foot_recovered_rna', 'Footprint RNA submitted to the first adapter ligation',
-                          K.MOLECULAR)
+                          K.MOLECULAR, state=recovered_view)
     g.react('foot_size', 'Dry and resuspend the footprint RNA pellet', S.GENERIC,
             ((x, R.TEMPLATE), (water, R.CONDITION)), (recovered,),
             changes_molecule=False, source=gel_recovery_source)
@@ -487,7 +524,7 @@ def protocol_graph():
                           'The selected variant, index, terminal block and occupied molecule remain open.',
                           state=rt_primer_contact()))
     cdna=g.product('cdna','Source first-strand products with original RNA/peptide remnants retained; selected T-to-C copying signature is not RNA mutation',K.MOLECULAR,
-                   state=first_strand_view(), inferred=True)
+                   state=first_strand_view(heated_rna.state.strands['Doubly ligated footprint']), inferred=True)
     nts=g.input('rt_nt','Actual source RT dNTP substrates; supply packaging unassigned',K.MOLECULAR)
     g.react('rt','INFERRED — SSIII reverse transcription with a Table 1 RPI',S.REVERSE_TRANSCRIPTION,((heated_rna,R.TEMPLATE),(primer,R.STRUCTURAL),(rt,R.CATALYST),(nts,R.STRUCTURAL)),(cdna,))
     g.annotate(DetailView(cdna.id, 'INFERRED — Forward primer on a complete 5′ adapter copy',
@@ -532,7 +569,7 @@ def protocol_graph():
         outputs=[]
         for i,tube in enumerate(tubes):
             f=g.product(key+'_f_'+str(i),'Copresent forward PCR primer; Supplementary Table 1 item 29',K.OLIGO,
-                        state=Construct([Segment('P5 tail', P5), Segment('Forward primer arm', FORWARD_PRIMER_ARM)]))
+                        state=forward_pcr_primer())
             r=g.product(key+'_r_'+str(i),'Copresent reverse PCR primer; Supplementary Table 1 candidates with sample assignment open',K.OLIGO)
             enzyme=g.product(key+'_taq_'+str(i),'CopresentPlatinumTaq fromsameactualpreparedreaction',K.CATALYST)
             nts=g.product(key+'_nt_'+str(i),'CopresentdNTPs fromsameactualpreparedreaction',K.MOLECULAR)
@@ -540,7 +577,11 @@ def protocol_graph():
             g.react(key+'_components_'+str(i),'Reactioncomponent bookkeeping, nofreshreagentaddition',S.GENERIC,((tube,R.TEMPLATE),),(target,f,r,enzyme,nts),changes_molecule=False)
             product=g.product(key+'_amp_'+str(i),'SourcePCRDNAproducts plusoriginaltemplates/reagents',K.MOLECULAR,
                               state=footprint_amplicon, inferred=True)
-            g.react(key+'_pcr_'+str(i),'SourcePlatinumTaqPCR '+str(cycles[i])+'cycles' if key=='diagnostic' else 'SourcePlatinumTaqPCR atdiagnosticallyselectedcyclecount',S.PCR,((target,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(enzyme,R.CATALYST),(nts,R.STRUCTURAL)),(product,),geometry=PCRGeometry.unavailable(target.state,reason='The companion view verifies the forward contact on a complete adapter copy. Actual first-strand boundaries, reverse-primer occupancy and PCR products remain unresolved.'))
+            founding_contact = StrandPCRGeometry(
+                target.state, (PCRStrandContact('cDNA strand', f.id, f.state, len(FORWARD_PRIMER_ARM)),),
+                'INFERRED — the printed forward primer contacts the selected cDNA with a complete 5′ adapter copy. '
+                'Reverse-primer occupancy and the population of native first-strand lengths remain unresolved.')
+            g.react(key+'_pcr_'+str(i),'SourcePlatinumTaqPCR '+str(cycles[i])+'cycles' if key=='diagnostic' else 'SourcePlatinumTaqPCR atdiagnosticallyselectedcyclecount',S.PCR,((target,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(enzyme,R.CATALYST),(nts,R.STRUCTURAL)),(product,),geometry=founding_contact)
             g.declare_reviewed_scope((key+'_components_'+str(i), key+'_pcr_'+str(i)),
                                      'Published Supplementary Protocol, steps 103–107')
             outputs.append(product)
@@ -635,5 +676,11 @@ def selftest():
     c('actual Pippin aliquot leaves library stock remainder',tuple(g.steps['pippin_allocate'].outputs),('pippin_input','library_remainder'))
     c('radioactive wash marker survives as source QC rather than waste',g.terminals['pnk_wash_qc'].disposition,Disposition.QC)
     c('PNK cleanup partitions marker and remaining wash separately',tuple(g.steps['pnk_wash'].outputs),('pnk_wash_kept','pnk_wash_qc','pnk_wash_separated'))
+    c('Each preparative PCR checks the printed forward primer against its own cDNA input',
+      tuple(g.steps[f'preparative_pcr_{i}'].geometry.contacts[0].primer_id for i in range(3)),
+      tuple(f'preparative_f_{i}' for i in range(3)))
+    c('The conditional amplicon preserves the eight-base variable adapter interval',
+      any('eight-base 3′ adapter prefix' in seg.name and len(seg.top) == 8
+          for seg in g.materials['pippin_kept'].state.strands['top'].segs), True)
     c('published protocol leaves source/geometry publication boundary',bool(g.publication_problems()),True);c.report()
 if __name__=='__main__':selftest()

@@ -167,6 +167,20 @@
       "deferred": [
         "The inaccessible Supplemental Methods still block historical end/oligo specification."
       ]
+    },
+    {
+      "round": "15320",
+      "reviewer": "checkpoint_15320_dna_source_review",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Budding yeast predigestion start versus post-digestion coverage",
+      "locations": "Published PMC4158761 Figure 1A–B and Library Methods JATS line 118; Bryan dissertation Chapter 2 Table 2.2 and predigestion/post-digestion sample descriptions; matched NCBI archive SRR1015389/90 experiment and run metadata.",
+      "findings": "Expose independent sequencing readout and paths. The predigestion sample has 31 deposited bases on Genome Analyzer II and post-digestion has 51 on MiSeq. Carry the two adapter-bearing broken pieces and internal bases separately while the intact post-digestion strand can seed amplification.",
+      "deferred": [
+        "Exact published Supplemental Methods, enzyme identity confirmation, native adapter and occupied PCR contacts, instrument cycles and workup remain open. Thesis oligos apply only to the comparative views. No reads sampled."
+      ],
+      "verification": "4 native checks, private build, structured readout first, visible sequence and pairing pass. One published Supplemental Methods source hold.",
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence was checked against the selected originals."
     }
   ],
   "integration_verification": {

@@ -26,7 +26,8 @@ def render_page():
         '<h2>Sequencing readout</h2>',
         '<h3>Enriched mtDNA library</h3>',
         sp.read_spec_table(chem.READ_SPECS["Enriched mtDNA library"],
-                           "Fragment ends and the cell barcode identify mitochondrial molecules for genotyping."),
+                           "The two mapped fragment ends and the cell barcode group mitochondrial "
+                           "reads for genotyping. The grouping uses genomic coordinates."),
         panel(duplex_rows(chem.MT_LIBRARY, label="enriched mtDNA"), cls="long",
               caption="Rev A library architecture with the ReDeeM sample index retained after capture."),
         '<h3>ATAC library</h3>',
@@ -45,6 +46,12 @@ def render_page():
              "between supplements. The model uses Supplementary Data 1 for the sequences."),
         workflow_panel(workflow_from_protocol_graph(
             graph, "mt_library", stop_steps={"split_atac_library"}), cls="long"),
+        '<details><summary>Example mitoV1 probe contact on a captured strand</summary>',
+        panel(chem.v1_probe_contact().rows(), cls="long",
+              caption="Inferred contact with a strand containing the full complementary interval. "
+                      "Supplementary Data 1 gives the probe sequence. The library fragment ends, "
+                      "probe attachment site and recovery of this particular fragment remain open."),
+        '</details>',
         '<details><summary>ATAC indexing before mitochondrial capture</summary>',
         workflow_panel(workflow_from_protocol_graph(
             graph, "atac_library", stop_steps={"split_branches"}), cls="long"), '</details>',

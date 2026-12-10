@@ -260,6 +260,20 @@
       "deferred": [
         "Exact historical adapter and primer assignments, cited library preparation and inaccessible publisher supplement remain open."
       ]
+    },
+    {
+      "round": "15320",
+      "reviewer": "checkpoint_15320_dna_source_review",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "IMR90 occupancy and endogenous methylation calls",
+      "locations": "Published PMC3514679 Library construction and sequencing and Sequence alignment and extraction of CG and GC methylation levels, JATS lines 119–135; registered SRA SRX186031 metadata for GSM1001125.",
+      "findings": "Use one representative GCA site to show an accessible GpC mark and an unmarked outcome. Follow its single-stranded bisulfite U and copied T through the retained route. Explain the two biological signals and keep the published 76-base setting separate from 95- or 105-base deposited reads.",
+      "deferred": [
+        "Exact publisher DC1 material, Miranda isolation procedure, native adapter termini and PCR contacts, and published-to-deposited read mask remain open. Paired-end GBM is outside this IMR90 route. No reads sampled."
+      ],
+      "verification": "10 native checks, private build, structured readout first, visible sequence and pairing pass. Three source holds remain.",
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence was checked against the selected originals."
     }
   ],
   "local_validation": {

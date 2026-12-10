@@ -22,4 +22,10 @@ check("Second selection uses material retained in the first",
       graph.steps["hybrid_selection"].inputs[0].material, "captured_library_first")
 check("Quantification follows post-capture PCR",
       graph.steps["quantify"].inputs[0].material, "post_capture_amplified")
+check("Clinical PCR retains the selected paired insert from the ligated precursor",
+      graph.materials["amplified_library"].state.strands["insert complement"].segs,
+      graph.materials["ligation_cleanup_kept"].state.strands["insert complement"].segs)
+check("Native adapter and PCR evidence remains a publication requirement",
+      graph.publication_problems(),
+      ["authoritative source item 'native_adapters_and_pcr' is not accounted for"])
 check.report()

@@ -237,6 +237,20 @@
         "The study-selected revision, exact oligo orders and occupied contacts remain open. No reads sampled."
       ],
       "verification": "Empty-source focused checks and private build passed. Pairing and source schema checked."
+    },
+    {
+      "round": "15320",
+      "reviewer": "checkpoint_15320_source_reader",
+      "date": "2026-12-10",
+      "oligo_scraper": "Ran the required source bundle scraper and checked the relevant oligos and methods in the identified originals.",
+      "documents": 2,
+      "scope": "Selected host RNA library readout and represented retention after RNA cleavage.",
+      "locations": "Published PMC6609220 RNA library construction and NGS data analysis lines 167–175. Cached candidate NR801 Version 7.1, introduction, components and library assembly.",
+      "findings": "The kit-manual example duplex and N813 index belong solely to a compatibility reference. Exclude both from the physical study PCR, selected gel and loading states. Keep a single retained RNA-to-DNA production view with the terminal-versus-internal ACA measurement ahead of the molecular diagrams.",
+      "deferred": [
+        "Study-selected NR801 revision, oligo orders and occupied terminal and index geometry. No raw reads sampled."
+      ],
+      "verification": "8 native checks, private build, 6 visible linked reactions after the readout, visible sequence and zero pairing findings. Audit retains 2 source obligations."
     }
   ],
   "superseded_sources": [

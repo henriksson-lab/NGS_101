@@ -10,7 +10,7 @@ from chemdraw import (duplex_rows, panel, protocol_graph_panels,
                       workflow_from_protocol_graph, workflow_panel)
 from page import head, info
 from protocol_graph import AnnotationSlot
-from protocol_views import handoff_section, render_annotations, sequencing_limitation
+from protocol_views import deposited_read_layouts, handoff_section, render_annotations, sequencing_limitation
 import seqprimers as sp
 import dogma_seq as model
 
@@ -24,8 +24,10 @@ def render():
              f'<p class="research-notes"><a href="{model.NOTES}">Research notes</a></p>',
              info(model.SOURCE),
              '<h2 id="sequencing-readout">Sequencing readout</h2>',
-             '<p>The compatible layouts pair transcript, accessibility and antibody-tag data '
-             'through cell barcodes. Actual acquired cycle counts are unassigned.</p>']
+             f'<p>{model.SUMMARY}</p>',
+             '<p>The matched digitonin-control deposits contain two RNA blocks, three ATAC '
+             'blocks and two antibody-tag blocks. The lengths describe archived data. '
+             'Instrument cycle settings remain open.</p>']
     primer_details = []
     read_tables = []
     terminals = ("rna_library", "atac_library", "adt_library")
@@ -41,9 +43,11 @@ def render():
                               "This library follows CG000338 Rev A."))
         if terminal == "atac_library":
             parts.append('<p>The i7 end carries a sample index.</p>')
-        parts.extend((panel(duplex_rows(library, label="library", unpaired=unknown),
-                                         cls="long", caption=caption),
-                      sequencing_limitation(plan)))
+        parts.append(panel(duplex_rows(library, label="library", unpaired=unknown),
+                           cls="long", caption=caption))
+        lengths = " / ".join(str(length) for _, length in plan.deposited_reads[0].reads)
+        parts.append(f'<p>Deposited block lengths in order for the digitonin control are '
+                     f'{lengths} bases.</p>')
         read_tables.extend((f'<h3>{heading}</h3>',
                             sp.read_content_table(library, plan.primers, plan.read_lengths,
                                                   plan.read_uses, plan.acquired_roles,
@@ -51,7 +55,8 @@ def render():
                                                   unassigned_roles=plan.unassigned_roles,
                                                   unplaced_reads=plan.unplaced_reads,
                                                   read_length_basis=plan.read_length_basis)))
-        primer_details.extend((f'<details><summary>{heading} sequencing primer placements</summary>',
+        primer_details.extend((f'<details><summary>{heading} primer placements and archive evidence</summary>',
+                               sequencing_limitation(plan), deposited_read_layouts(plan),
                                sp.section(library, plan.primers, required_roles=plan.required_roles,
                                           read_lengths=plan.read_lengths, read_uses=plan.read_uses,
                                           show_read_content=False,

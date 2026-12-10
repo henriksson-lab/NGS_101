@@ -7,7 +7,7 @@ import nomecool as M
 import seqprimers as sp
 from chemdraw import duplex_rows, panel, protocol_graph_panels
 from page import head, info
-from protocol_views import assemble_page
+from protocol_views import assemble_page, deposited_read_layouts
 
 OUT = Path(__file__).resolve().parents[1] / "scnome-seq.html"
 
@@ -26,18 +26,19 @@ def render() -> str:
         info('Defining source: <a href="https://doi.org/10.7554/eLife.23203">'
              'Pott, <i>eLife</i> (2017)</a>.'),
         '<p><a href="01_scnome-seq-sccool-seq.html">Research notes</a></p>',
-        '<h2>Sequencing readout</h2>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
         sp.read_content_table(library, plan.primers, plan.read_lengths, plan.read_uses,
-                              plan.acquired_roles),
+                              plan.acquired_roles, unassigned_roles=plan.unassigned_roles),
         panel(duplex_rows(library, label="GM_3 library"), cls="long",
               caption="GM_3 library with the published INDEX16 primer. Inferred inner junctions remain open."),
-        '<p>Both 100-base HiSeq 4000 mates report converted genomic DNA. INDEX16 '
-        'identifies the GM_3 well with a six-base sequence. The source leaves '
-        'instrument index cycles open. Read processing trims six bases from '
-        'both ends for GM12878.</p>',
-        '<p>Read C at unambiguous GpC sites reports methylation deposited at accessible '
-        'chromatin. Read C at unambiguous CpG sites reports endogenous methylation. '
-        'The analysis excludes GCG because the two contexts overlap.</p>',
+        '<p>The reported HiSeq 4000 run and the matched GM_3 deposit both have 100 bases '
+        'per mate. Both mates report converted genomic DNA. The INDEX16 primer gives '
+        'this well the six-base sample identifier <code>GGACGG</code>. Instrument index '
+        'cycles remain open. The GM12878 analysis trims six bases from each end.</p>',
+        '<p>After alignment, C at an unambiguous GpC site reports an accessibility mark. '
+        'C at an unambiguous CpG site reports endogenous methylation. Unprotected C '
+        'is converted to U and its copied sequence reports T in the original strand '
+        'orientation. The analysis excludes GCG because the two contexts overlap.</p>',
         '<h2>From the accessible GpC mark to the indexed library</h2>',
         '<p>M.CviPI adds a methyl mark to accessible GpC sites. Bisulfite '
         'deaminates unprotected C to U. The Pico kit copies converted DNA and '
@@ -52,8 +53,10 @@ def render() -> str:
                         ("library", "libraryamp_clean")),
         ),
         '<details><summary>Oligo orders, compatible primer sites and read processing</summary>',
+        deposited_read_layouts(plan),
         oligos(M.SCNOME),
         sp.section(library, plan.primers, required_roles=plan.required_roles,
+                   unassigned_roles=plan.unassigned_roles,
                    show_read_content=False),
         '<p>The analysis aligns mates separately to hg38 in non-directional '
         'mode, retains trimmed reads longer than 20 bases, and removes '

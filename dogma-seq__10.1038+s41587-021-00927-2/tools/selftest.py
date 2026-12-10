@@ -22,4 +22,11 @@ c("ADT amplification retains the precursor and primer identifier annotations",
   [claim.status for claim in check_graph(g)
    if claim.target == "adt_pcr" and claim.question == M.MolecularRelation.PCR_PRODUCT.value],
   [Status.CONDITIONAL])
+atac_plan = g.sequencing["atac_library"]
+adt_plan = g.sequencing["adt_library"]
+c("archive block lengths stay separate from library acquisition cycles",
+  (atac_plan.deposited_reads[0].reads, atac_plan.read_lengths,
+   adt_plan.deposited_reads[0].reads, adt_plan.read_lengths),
+  ((("Block 1", 61), ("Block 2", 24), ("Block 3", 121)), {},
+   (("Block 1", 28), ("Block 2", 30)), {}))
 c.report()

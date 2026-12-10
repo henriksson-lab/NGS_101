@@ -319,6 +319,20 @@
       ],
       "scope": "Bounded native analytical route and visible sequence check.",
       "verification": "Cached and empty-source focused suites passed. Private render passes visible reaction sequence and pairing."
+    },
+    {
+      "round": "15320",
+      "reviewer": "checkpoint_15320_source_reader",
+      "date": "2026-12-10",
+      "oligo_scraper": "Ran the required source bundle scraper and checked the relevant oligos and methods in the identified originals.",
+      "documents": 3,
+      "scope": "Native Arabidopsis chromatin-bound MinION cDNA library, probe-to-read continuity, and archive metadata.",
+      "locations": "Published Nature Plants DOI 10.1038/s41477-020-0688-1, institutional facsimile Methods lines 1257–1285, 1370–1389 and 1442–1443. Clontech Super SMART PT3656-1 PR762285 p. 9, list of components. NCBI SRX7222211 XML library cb-nanopore1, MinION, SRR10538401, Run Statistics Read index 0.",
+      "findings": "Put the native RNA 3′ linker, read orientation and signal-based tail estimate first. Give the independently retained pilot and production cDNA aliquots a checked founding contact at the copied common switch handle using the explicitly labelled historical PCR comparator. Carry the linker-derived interval through the selected AMX endpoint. Match cb-nanopore1 to a single MinION read averaging 786.58 deposited bases without treating the mean as a fixed read length.",
+      "deferred": [
+        "Exact cited PacBio PN 101-070-200 Version 05 original, study SMARTer kit revision and full native primer and switch geometry remain open. No raw reads sampled."
+      ],
+      "verification": "6 native checks, private build, 6 visible linked reactions after the readout, visible sequence and zero pairing findings. Audit retains 2 source obligations."
     }
   ],
   "integration_verification": {

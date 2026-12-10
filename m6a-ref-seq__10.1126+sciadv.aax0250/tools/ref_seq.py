@@ -323,11 +323,9 @@ def add_library_boundary(graph, arm, recovered):
         label='Selected PCR library duplex with retained RNA-derived interval',
         unpaired=(left.name + "'", right.name + "'"),
     )
-    guide_reference = nr801_library_reference(retained_insert)
-    guide_duplex = Scene.duplex(list(guide_reference), label='INFERRED — NR801/N813 guide library reference')
     pcr_mixture = MolecularState(
         'Amplified duplex and possible co-carried first-strand preparation',
-        tuple(amplified_duplex.rows()) + tuple(guide_duplex.rows()) + tuple(cdna.state.rows()),
+        tuple(amplified_duplex.rows()) + tuple(cdna.state.rows()),
     )
     library = graph.product(arm + '_amplified', 'Source amplified DNA library', K.LIBRARY,
                             state=pcr_mixture)
@@ -344,10 +342,6 @@ def add_library_boundary(graph, arm, recovered):
     denatured_view = Scene()
     denatured_view.strand('selected library strand', amplified_duplex.strands['top'].segs,
                           label='Selected library strand, sequence and pairing after recovery unassigned')
-    denatured_view.strand('NR801/N813 guide strand', guide_reference.segments,
-                           label='INFERRED — guide-reference strand through denaturing selection')
-    denatured_view.note('NR801/N813 guide strand', 'This library architecture and index example come '
-                          'from the vendor guide. The study-selected kit lot and index are unassigned.')
     retained = graph.product(arm + '_library', 'Gel-purified DNA library', K.LIBRARY,
                              state=denatured_view)
     rejected = graph.product(arm + '_excluded', 'Material excluded by gel purification', K.WASTE)
@@ -464,8 +458,7 @@ def render_page():
     from protocol_views import deposited_read_layouts
 
     g = protocol_graph()
-    reference = Construct(g.materials['minus_loading'].state.strands['NR801/N813 guide strand'].segs,
-                          name='NR801 reference library with N813 example index 1')
+    reference = nr801_library_reference()
     r1 = P5[-8:] + TRUSEQ_SMALL_RNA_RA5
     primers = (
         sp.custom('Read 1', 'TruSeq Small RNA Read 1 reference', r1,
@@ -478,31 +471,53 @@ def render_page():
               'library architecture. The study’s loaded primers and index acquisition remain open.',
         required_roles=tuple(primer.role for primer in primers), show_read_content=False,
     )
+    minus = g.sequencing['minus_loading']
+    retained = Workflow(MolecularState('Matched minus-FTO RNA',
+                                       g.materials['minus_heated'].state), track_graph=False)
+    for key, title, caption in (
+        ('minus_digested', 'Split RNA at susceptible ACA sites',
+         'Figure 2B gives a reference cleavage window. The selected RNA pool can also contain uncut intervals.'),
+        ('minus_repaired', 'Prepare the recovered RNA ends for ligation',
+         'End treatment precedes the library preparation. The post-treatment termini remain open.'),
+        ('minus_rl5_joined', 'INFERRED — attach RNA library adapters',
+         'The guide supports the order of the adapter additions. Occupied study junctions remain open.'),
+        ('minus_cdna', 'INFERRED — copy the adapter-bearing RNA',
+         'The first strand retains the RNA-derived interval. Its exact adapter-derived ends remain open.'),
+        ('minus_amplified', 'Amplify the cDNA library',
+         'The study reports amplification. Primer binding and complete library ends remain open.'),
+        ('minus_loading', 'Recover the sequencing library from the selected gel band',
+         'The represented strand retains its RNA-derived interval. The study library index remains open.'),
+    ):
+        output = g.materials[key]
+        rows = output.state
+        if isinstance(rows, (Scene, MolecularState)):
+            rows = rows.rows() if isinstance(rows, Scene) else rows.rows
+        retained.react(title, rows, name=output.label, note=caption)
     return ('<!doctype html><html lang="en">' + head('m6A-REF-seq — source-limited prefixes') +
             '<main class="wrap"><h1>m6A-REF-seq</h1>' +
             '<p><a href="01_m6a-ref-seq.html">Research notes</a></p>' +
-            '<h2>Sequencing readout</h2>' +
-            '<p>Both mates supply RNA alignments. The analysis distinguishes terminal '
-            'ACA motifs from internal ACA motifs in matched minus- and plus-FTO libraries. '
-            'Instrument cycles and index acquisition remain open.</p>' +
+            '<h2 id="sequencing-readout">Sequencing readout</h2>' +
+            '<p>Both reads supply aligned RNA sequence. The analysis compares ACA at the '
+            'ends of reads with ACA within reads across the matched minus- and plus-FTO '
+            'libraries. Instrument cycles and index acquisition remain open.</p>' +
+            sp.read_spec_table(
+                (sp.read_spec(read, 'Acquisition open', 'RNA-derived sequence used for terminal and internal ACA calls',
+                              minus.read_uses[read]) for read in minus.acquired_roles),
+                'The two 150-base intervals are deposited read lengths for HEK293T replicate 1.') +
             deposited_read_layouts(g.sequencing['minus_loading'], 'Minus FTO') +
             deposited_read_layouts(g.sequencing['plus_loading'], 'Plus FTO') +
-            info('Private incomplete model. Figure 2B shows an 18S rRNA example, used here '
-                 'as an observed reference window. The protocol starts with purified mRNA, '
-                 'and the selected cleavage example carries no recovery or abundance estimate. '
-                 'New end chemistry comes from the source-named MazF reagent sheet.') +
-            info('The manufacturer NR801 version 7.1 is a candidate reference. Its generic input '
-                 'and gel instructions differ from the study. The study-specific kit revision, '
-                 'oligos and read geometry remain unresolved.') +
-            f'<p><a href="{MAZF_ENDS_SOURCE}">MazF terminal chemistry</a> · '
-            f'<a href="{NR801_CANDIDATE}">NR801 candidate manual</a></p>' +
+            info('The study starts with purified mRNA. The 18S rRNA sequence in the cleavage '
+                 'view comes from the Figure 2B reference window. The study-selected NR801 '
+                 'revision, oligos and read geometry remain unresolved.') +
             '<h2>Minus-FTO library preparation</h2>' +
-            workflow_panel(workflow_from_protocol_graph(g, 'minus_loading',
-                                                        stop_steps={'minus_denature'})) +
-            '<details><summary>Full minus-FTO route and matched plus-FTO library</summary>' +
+            workflow_panel(retained) +
+            '<details><summary>Full minus-FTO library preparation</summary>' +
             workflow_panel(workflow_from_protocol_graph(g, 'minus_loading')) +
+            '</details><details><summary>Matched plus-FTO library preparation</summary>' +
             workflow_panel(workflow_from_protocol_graph(g, 'plus_loading')) +
             '</details><details><summary>Historical kit and enzyme references</summary>' +
+            f'<p><a href="{MAZF_ENDS_SOURCE}">MazF terminal chemistry</a> · '
+            f'<a href="{NR801_CANDIDATE}">NR801 candidate manual</a></p>' +
             '<h2>Conditional T4 PNK reference</h2>' + pnk_reference_panel() +
             f'<p><a href="{PNK_SHEET}">Vazyme N102 v21.1 sheet</a> · '
             f'<a href="{PNK_MECHANISM}">T4 PNK cyclic phosphate mechanism</a></p>' +
@@ -536,7 +551,11 @@ def selftest():
         else:
             rejected = False
         c('represented route rejects ' + label, rejected, True)
-    c('unreviewed historical kit blocks finished publication', protocol_graph().publishable, False)
+    graph = protocol_graph()
+    c('unreviewed historical kit blocks finished publication', graph.publishable, False)
+    c('The example vendor index is absent from both native loading states',
+      tuple(tuple(graph.materials[arm + '_loading'].state.strands) for arm in ('minus', 'plus')),
+      (('selected library strand',), ('selected library strand',)))
     c.report()
 
 

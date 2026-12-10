@@ -9079,3 +9079,35 @@ retained route. Nano3P-seq and TAPS identify which parts of their readout
 are reported and which parts of the final structure are inferred. Keep
 the six held pages private while their original-source and geometry
 questions remain open.
+
+### Checkpoint 15320 verify read-stream names and mixed aliquot continuity
+
+Review the high-frequency fallbacks on public OAK, ReDeeM, scNOMe-seq
+and DOGMA-seq. Trace which input population survives each indexing and
+selection step. Keep instrument read and index names distinct from
+archive FASTQ names. Compare the lengths only for a matched specimen and
+modality. Record discrepancies at the schematic and retain unresolved
+native contacts where the checked originals leave them open.
+
+In parallel, review the held duplex-repair, bulk NOMe-seq, Excision-seq,
+m6A-REF-seq, FLEP-seq and Proximity-CLIP diagrams for an actual repair
+before reconsidering their publication status.
+
+The [round ledger](../catalogue/curation_rounds/2026-12-10-first-reading-15320.tsv)
+records four public updates and six private repairs. OAK now keeps the
+possible cDNA background separate from the indexed ATAC duplex and shows
+the retinal FASTQ stream order alongside the published run settings.
+DOGMA-seq identifies lengths for three matched archive modalities, and
+scNOMe-seq ties the reported sample identifier to the GM_3 library.
+The duplex-repair clinical route preserves the terminal dA ends. Its
+published assay oligos belong to separate experiments, leaving clinical
+adapter and primer sequences open and the private page below the visible
+sequence gate.
+
+The first-reading ledgers now name 619 of 839 current catalogue entries.
+Of the 220 entries outside those ledgers, 212 are disabled, six are
+sequencing schematics, and two are construct pages. Count each catalogue
+directory once when planning coverage. Give the untouched entries a
+first pass before another broad revisit of public pages. Keep concrete
+publication regressions and recoverable source blockers in the active
+queue. A first-reading ledger entry measures coverage of that pass.

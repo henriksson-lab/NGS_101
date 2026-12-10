@@ -255,6 +255,20 @@
       "deferred": [
         "Historical product-member documents"
       ]
+    },
+    {
+      "round": "15320",
+      "reviewer": "checkpoint_15320_public_reader",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Matched digitonin-control archival lengths for independently recovered native RNA, ATAC and antibody-tag libraries.",
+      "locations": "Three original NCBI SRA experiment records SRX10030165, SRX10030166 and SRX10030167, identifiers, library designation, platform and Run/Statistics/Read. Accessions identified via defining Data Availability GSE166188/GSM5065530–32 and existing published Methods plus CG000338 Rev A review.",
+      "findings": "The matched NovaSeq 6000 records list fixed archive blocks 61/24/121 bases for ATAC (SRR13632719/20), 61/121 for RNA (SRR13632721) and 28/30 for antibody tags (SRR13632722). The first reading reports the blocks in archive order. Compatible molecular primer placements and acquired instrument cycles remain separate claims.",
+      "deferred": [
+        "Native GEX/ATAC primer contacts, exact historical RNA and ATAC indexing stocks and tag Read 2/i7 binding sites remain open. No raw reads sampled."
+      ],
+      "oligo_scraper": "Bundle oligo scraper rerun. Archive run lengths come from the original SRA records.",
+      "verification": "Native suite, protocol build, closed first-reading render, publication gate and pairing lint."
     }
   ],
   "checkpoint_5360_scope": "Verify actual native final-library analytical roles and historical Multiome scaffold without assigning reagent sequences to a study lot."

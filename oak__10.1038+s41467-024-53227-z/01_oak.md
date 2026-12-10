@@ -51,6 +51,21 @@ The archived PMC PDF and JATS Methods print PN 20002714 for the 4 µL pre-amplif
 
 The mixed RNA-derived cDNA and ATAC fragments still enter a single 10-cycle pre-amplification. The graph derives both primer roles from one commercial mix addition. The oligo species, their input contacts, and subsequent modality-specific geometries remain open. No reads were sampled. [Archived Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC11499997/) · [Publisher PDF p. 9](https://www.nature.com/articles/s41467-024-53227-z.pdf#page=9)
 
+## Retinal aliquot 1 read files
+
+The matched OAK RNA and ATAC libraries both list NovaSeq 6000. The RNA
+deposit has 28- and 90-base files. The ATAC deposit has fixed 50-, 24- and
+50-base files named FASTQ R1, R2 and R3. The 24-base stream matches the
+reported i5 droplet-barcode read, and FASTQ R3 is the second genomic
+mate. The Methods specify 49 cycles for that genomic mate. The archive
+reports 50 bases. The reason for the difference and the full physical
+primer sites remain open.
+[RNA archive](https://www.ncbi.nlm.nih.gov/sra/SRR30903004) · [ATAC archive](https://www.ncbi.nlm.nih.gov/sra/SRR30902999)
+
+The selected ATAC library comes from a mixed preamplified aliquot. The
+ATAC PCR diagram keeps possible cDNA carryover separate from the indexed
+ATAC duplex. Its recovery after size selection is unassigned.
+
 ## GEX fragment-end preparation
 
 The published RNA-only Methods delegate sub-library construction

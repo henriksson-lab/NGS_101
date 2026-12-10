@@ -6,15 +6,15 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "lib"))
 
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
-from chemdraw import Construct, Scene, Segment, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, MolecularState, Scene, Segment, Workflow, revcomp, workflow_from_protocol_graph, workflow_panel
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from page import head, info
-from pcr import PCRGeometry, PrimerExtension
+from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_graph import AnnotationSlot, DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceCoverage, SourceItem, StepKind, Terminal
 from protocol_model import role
 from protocol_views import render_annotations
 from rt import SMART_HANDLE
-from seqprimers import unresolved_read_content_table
+from seqprimers import ReadContent, read_spec_table
 
 PAGE_FILE = "flep-seq.html"
 SOURCE = "Jia et al., Nature Plants (2020), doi:10.1038/s41477-020-0688-1, Methods, Adapter ligation and cDNA synthesis"
@@ -25,7 +25,10 @@ RT_PRIMER = Construct([
 ], name="Replacement SMART CDS Primer II A")
 AMPLIFICATION_SOURCE = "Jia et al., Nature Plants (2020), Methods, Library construction and sequencing using Nanopore and PacBio"
 SMARTER_REFERENCE = "Clontech SMARTer PCR cDNA Synthesis Kit 634926, PT4097-1 v040114, pp. 3, 5–6 and 10–12"
+PCR_COMPARATOR = "Clontech Super SMART PCR cDNA Synthesis Kit, PT3656-1 PR762285, p. 9"
+PCR_COMPARATOR_URL = "https://www.takara.co.kr/file/manual/pdf/PT3656-1.pdf"
 ONT_REFERENCE = "Oxford Nanopore SQK-LSK109 Lambda checklist, CDE_9062_v109_revA_23May2018, pp. 2–5"
+MINION_DEPOSIT = "https://www.ncbi.nlm.nih.gov/sra/SRR10538401"
 NEB_LIGASE = "https://www.neb.com/en/products/m0242-t4-rna-ligase-2-truncated"
 NEB_LINKER = "https://www.neb.com/en-us/products/s1315-universal-mirna-cloning-linker"
 SWITCH_HANDLE = Segment("SMARTer II A disclosed handle", SMART_HANDLE + "AC", inferred=True)
@@ -203,7 +206,7 @@ def protocol_graph():
     graph.annotate(DetailView(
         production.id, "INFERRED — PCR primer on the copied switch handle",
         contact.statement + " The sequence comes from the earlier Super SMART manual "
-        "PT3656-1. The FLEP-seq study stock remains unassigned.",
+        "PT3656-1. The FLEP-seq study kit revision and primer stock remain unassigned.",
         state=contact.rows()))
     reciprocal = PrimerExtension(
         contact.product("Conditional first PCR copy"), reference_primer, len(SMART_HANDLE),
@@ -216,7 +219,14 @@ def protocol_graph():
         reciprocal.statement, state=reciprocal,
     ))
     primer = graph.input("cdna_pcr_primer", "Inferred SMARTer PCR Primer II A species",
-                         MaterialKind.OLIGO, inferred=True, source=SMARTER_REFERENCE)
+                         MaterialKind.OLIGO, state=reference_primer, inferred=True,
+                         source=PCR_COMPARATOR)
+    founding_contact = StrandPCRGeometry(
+        switched_cdna.state,
+        (PCRStrandContact("strand", primer.id, reference_primer, len(SMART_HANDLE)),),
+        "INFERRED — the historical comparator pairs to the copied switch handle on the represented cDNA. "
+        "The study kit revision, primer order, full switch junction and occupied native template remain open.",
+        symmetric_species=True)
     pilot_polymerase = graph.input("pilot_polymerase", "Pilot PCR polymerase; formulation unassigned",
                                     MaterialKind.CATALYST)
     pilot_insert = Scene.duplex([Segment("Pilot cDNA amplicon with unassigned ends", "X" * 24,
@@ -226,11 +236,9 @@ def protocol_graph():
     graph.react("pilot_pcr", "Amplify the cycle-optimization aliquot", StepKind.PCR,
                 ((pilot, InputRole.TEMPLATE), (primer, InputRole.STRUCTURAL),
                  (pilot_polymerase, InputRole.CATALYST)), (pilot_product,),
-                geometry=PCRGeometry.unavailable(
-                    pilot.state, symmetric_species=True, reason="Exact pilot primer contacts and "
-                    "cycle calibration are unresolved. The original cites PacBio PN 101-070-200 "
-                    "Version 05 for this pilot decision. The separate large-scale production "
-                    "PCR consumes the remaining cDNA, using the cycle setting from this assay."),
+                geometry=founding_contact,
+                reason="The original cites PacBio PN 101-070-200 Version 05 for pilot cycle selection. "
+                       "The separate production PCR uses the selected setting.",
                 source=AMPLIFICATION_SOURCE)
     pilot_recovery_input = graph.product("pilot_recovery_input", "Pilot PCR products for gel recovery",
                                          MaterialKind.MOLECULAR, state=pilot_product.state)
@@ -284,7 +292,9 @@ def protocol_graph():
     duplex_input = Scene.duplex(
         [Segment("Copied replacement RT primer's linker-binding interval",
                  rt_binding_region.top, inferred=True),
-         Segment("Amplified plant cDNA interval", "N" * 24, placeholder=True)],
+         Segment("Amplified plant cDNA through its native RNA 3′ boundary", "N" * 24,
+                 placeholder=True,
+                 note="Includes the native poly(A) copy in tailed molecules.")],
         label="INFERRED — cDNA duplex with the copied RT primer-derived internal region",
     )
     duplex_input.note("top", "The represented family preserves the published linker-binding interval. "
@@ -296,10 +306,7 @@ def protocol_graph():
                 ((production, InputRole.TEMPLATE), (primer, InputRole.STRUCTURAL),
                  (polymerase, InputRole.CATALYST), (optimized_cycles, InputRole.CONDITION)),
                 (amplified,),
-                geometry=PCRGeometry.unavailable(
-                    production.state, symmetric_species=True,
-                    reason="The historical kit names one PCR primer species. Its study-specific "
-                           "sequence, occupied sites and cycle count remain open."),
+                geometry=founding_contact,
                 source=AMPLIFICATION_SOURCE)
     for i in (1, 2):
         cleanup = graph.input(f"cdna_beads_{i}", "VAHTS DNA Clean Beads (N411)",
@@ -449,7 +456,8 @@ def protocol_graph():
         read_uses={"Nanopore strand": "Map splicing and use the RNA 3′ linker to orient the cDNA read. "
                    "The library can be read from either end. PolyAcaller estimates native poly(A) "
                    "from the raw signal at the corresponding poly(A) or poly(T) interval."},
-        limitation="Study MinION sequencing of cDNA. Native read lengths vary. Full motor-adapter geometry, "
+        limitation="SRX7222211/SRR10538401 is the single-read chromatin-bound cb-nanopore1 MinION deposit. "
+                   "Its deposited reads vary in length and average 786.58 bases. Full motor-adapter geometry, "
                    "study-specific loading conditions and flow-cell model remain open."))
     graph.declare_reviewed_scope((repair.id, repair_buffer.id, enzymes.id, end_prep_buffer.id,
                                  "minion_end_prep", "minion_end_cleanup_beads",
@@ -465,7 +473,8 @@ def protocol_graph():
          "production_polymerase", "cdna_pcr", "cdna_beads_1", "cdna_cleanup_1",
          "cdna_beads_2", "cdna_cleanup_2", "minion_allocation"), AMPLIFICATION_SOURCE,
     )
-    graph.declare_reviewed_scope(("switch_oligo", "switch_copy", "cdna_pcr_primer"), SMARTER_REFERENCE)
+    graph.declare_reviewed_scope(("switch_oligo", "switch_copy"), SMARTER_REFERENCE)
+    graph.declare_reviewed_scope(("cdna_pcr_primer",), PCR_COMPARATOR)
     graph.declare_reviewed_scope(
         ("rna", "linker", "ligation_preheat", "preheat_ligation", "heated_rna", "heated_linker",
          "ligase", "ligation_buffer", "ligation_peg", "ligation_rnaseout", "ligation_incubation",
@@ -487,29 +496,53 @@ def protocol_graph():
 def render_page():
     graph = protocol_graph()
     plan = graph.sequencing["minion_loaded"]
+    start = graph.materials["rna"]
+    retained = Workflow(MolecularState(start.label, tuple(start.state.rows())), track_graph=False)
+    for key, title, caption in (
+        ("linked_rna", "Attach a linker to the native RNA 3′ end",
+         "The junction marks the end of the RNA, including the end of its tail when present."),
+        ("first_strand", "Copy the linker-bearing RNA into cDNA",
+         "The printed primer binds the linker. The new strand retains the linker-derived interval."),
+        ("switched_cdna", "INFERRED — add the switched cDNA handle",
+         "The comparator supports the common handle. The study switch junction remains open."),
+        ("amplified_cdna", "Amplify the double-stranded cDNA",
+         "The production library retains the linker-derived interval and the native RNA end it marks."),
+        ("minion_prepared", "INFERRED — prepare the cDNA ends for AMX",
+         "The named kit checklist supports the preparation of dA-tailed cDNA."),
+        ("minion_loaded", "INFERRED — attach AMX and recover the MinION library",
+         "Follow one compatible AMX junction. The study motor structure and other junctions remain open."),
+    ):
+        output = graph.materials[key]
+        retained.react(title, output.state.rows(), name=output.label, note=caption)
     return "\n".join([
         head("FLEP-seq"), '<main class="wrap"><h1>FLEP-seq</h1>',
         '<p><a href="01_flep_seq.html">Research notes</a></p>',
         info(SOURCE),
-        "<h2>MinION sequencing readout</h2>",
-        unresolved_read_content_table(None, plan.limitation, acquired_roles=plan.acquired_roles,
-                                      declared_only=True, read_uses=plan.read_uses),
+        '<h2 id="sequencing-readout">MinION sequencing readout</h2>',
+        read_spec_table((ReadContent("Nanopore strand", "Variable",
+                                     "One strand of the cDNA. The linker identifies the native RNA 3′ end "
+                                     "and orients reads from either direction.",
+                                     "Map splicing and use raw current to estimate the poly(A) or poly(T) interval."),),
+                        "A motor feeds one strand into the pore."),
+        info(plan.limitation + f' <a href="{MINION_DEPOSIT}">MinION archive run SRR10538401</a>'),
         info("The mapped RNA 3′ boundary helps locate RNA polymerase II on elongating transcripts. "
              "The linked 3′ end and native poly(A) signal distinguish those reads from polyadenylated transcripts."),
         info("Private preview of the MinION route. INFERRED — the representative adapter end derives from the named checklist. The displayed switch handle "
-             "is from the historical SMARTer kit manual. The RNA body, any native poly(A), "
+             "is from the historical SMARTer kit manual. The study kit revision remains unassigned. The RNA body, any native poly(A), "
              "and the switch junction are symbolic."),
         info("The Methods name the K227Q ligase and print M0242. NEB lists M0242 as "
              'truncated T4 RNA ligase 2 and identifies K227Q separately. The exact study '
              f'variant remains open. <a href="{NEB_LIGASE}">NEB M0242 specifications</a> · '
              f'<a href="{NEB_LINKER}">NEB S1315 linker</a>'),
         "<h2>Preserve and copy the native RNA 3′ end</h2>",
-        workflow_panel(workflow_from_protocol_graph(graph, "switched_cdna",
-                                                    stop_steps={"allocate_plant_rna_qc"})),
+        workflow_panel(retained),
         "<details><summary>Full cDNA preparation and MinION library assembly</summary>",
         workflow_panel(workflow_from_protocol_graph(graph, "minion_loaded")),
         "</details>",
+        "<details><summary>Reference primer contacts on the two cDNA strands</summary>",
+        f'<p><a href="{PCR_COMPARATOR_URL}">Historical PCR primer comparator</a></p>',
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        "</details>",
         "<details><summary>Independent RNA and pilot cDNA quality checks</summary>",
         "<h3>RNA quantification before library construction</h3>",
         workflow_panel(workflow_from_protocol_graph(graph, "plant_rna_qc_measured",
@@ -533,6 +566,8 @@ def selftest():
     check("MinION sequencing follows physical loading",
           graph.terminals["minion_loaded"].disposition, Disposition.SEQUENCING)
     check("No published endpoint marker", "data-protocol-complete=" in render_page(), False)
+    check("The compatible founding contact uses the retained production first strand",
+          graph.steps["cdna_pcr"].geometry.template is graph.materials["production_cdna"].state, True)
     check("Unresolved delegated source obligations remain explicit",
           set(graph.source_items) - set(graph.source_coverage), {"smarter", "isoseq"})
     check.report()

@@ -457,6 +457,20 @@
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "4 focused checks and public build"
+    },
+    {
+      "round": "15320",
+      "reviewer": "checkpoint_15320_public_reader",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Human endogenous mtDNA hybrid capture and readout.",
+      "locations": "Publisher Supplementary Methods MOESM1 pp. 19–20 (lines 443–478), Supplementary Protocol MOESM3 steps 28–33 and probe list, Supplementary Data 1 MOESM5 MitoProbe_v1(human) row Hs_mtDNA_r1.1_1 and Primers sheet.",
+      "findings": "The probe workbook gives the 120-base human mitoV1 order for Hs_mtDNA_r1.1_1. Added an explicitly inferred, fully paired contact that preserves the indexed library flanks. The view depicts a possible fragment containing the whole probe-complement interval and leaves actual Tn5 boundaries unassigned. Mapped fragment ends and cell identity explain the mitochondrial read grouping.",
+      "deferred": [
+        "Native fragment occupancy and capture recovery, upstream commercial PCR first-cycle geometry, exact RNA acquisition, and original IDT procedural version applicability remain open. No raw reads sampled."
+      ],
+      "oligo_scraper": "Bundle oligo scraper run. The workbook row supplies the individual probe order and its chrM interval.",
+      "verification": "Native suite, protocol build, closed first-reading render, publication gate and pairing lint."
     }
   ]
 }

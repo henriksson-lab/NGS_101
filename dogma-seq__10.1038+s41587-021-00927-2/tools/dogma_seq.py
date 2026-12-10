@@ -15,7 +15,7 @@ from chemdraw import Construct, Scene, Segment, complement_segments, feature, re
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from adapter_ligation import AdapterLigationGeometry
 from endprep import dA_tailed_scene, repair_and_dA_tail
-from protocol_graph import (DetailView, Disposition, Terminal, InputRole, MaterialKind, MolecularRelation, ProtocolGraph, SequencingPlan,
+from protocol_graph import (DepositedReadLayout, DetailView, Disposition, Terminal, InputRole, MaterialKind, MolecularRelation, ProtocolGraph, SequencingPlan,
                             SourceClaim, SourceDiscrepancy, StepKind)
 from protocol_model import molecule, role
 
@@ -192,6 +192,13 @@ FINAL_LIBRARIES = (
      "Compatible TruSeq Read 1 covers the cell barcode and UMI."),
 )
 
+# GSE166188 digitonin control. SRA gives block lengths in archive order.
+DIG_CONTROL_RUNS = {
+    "atac": (("SRR13632719", "SRR13632720"), (61, 24, 121)),
+    "rna": (("SRR13632721",), (61, 121)),
+    "adt": (("SRR13632722",), (28, 30)),
+}
+
 
 def oligos():
     return [
@@ -254,8 +261,13 @@ def _endpoint(g, prefix, template, final, primers, reviewed, *, geometry, forwar
                 (result,), changes_molecule=False, source=qc_source)
         g.mark_terminal(Terminal(result.id, Disposition.QC, "Separate analytical sample."))
         g.declare_reviewed_scope((device.id, tag + "_measure"), qc_source)
-    g.sequence(library, SequencingPlan(library=final, primers=tuple(primers),
-                                       acquisition="unspecified", limitation=limitation))
+    runs, lengths = DIG_CONTROL_RUNS[prefix]
+    blocks = tuple((f"Block {n}", length) for n, length in enumerate(lengths, 1))
+    g.sequence(library, SequencingPlan(
+        library=final, primers=tuple(primers), acquisition="unspecified", limitation=limitation,
+        deposited_reads=tuple(DepositedReadLayout(run, blocks, f"https://www.ncbi.nlm.nih.gov/sra/{run}")
+                              for run in runs),
+    ))
     reviewed.extend((polymerase.id, prefix + "_pcr", library.id))
 
 

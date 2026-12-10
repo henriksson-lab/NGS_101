@@ -358,6 +358,20 @@
         "Complete historical OAK adapter-ligated duplex and its first-cycle contacts. A vendor reference junction cannot supply the entire native precursor."
       ],
       "verification": "Compared current graph with the listed originals. Full review schema validated."
+    },
+    {
+      "round": "15320",
+      "reviewer": "checkpoint_15320_source_reader",
+      "date": "2026-12-10",
+      "documents": 3,
+      "locations": "Published PMC11499997 JATS Methods 194–206 and Data Availability 296–298. NCBI SRX26306320 and SRX26306325 experiment library, platform, original FASTQ names and fixed read statistics.",
+      "scope": "Native paired retinal RNA and ATAC library aliquot 1, focused on indexing, carried material and read-stream names.",
+      "oligo_scraper": "Bundle scraper run. Published JATS example RNA-primer hits remain scoped to the source RNA routes. The large source-data workbook was outside this focused check.",
+      "findings": "SRR30903004 deposits 28 and 90 bases. SRR30902999 names ATAC FASTQ R1, R2 and R3 with 50, 24 and 50 bases, while the Methods state 49 cycles for the second genomic mate. The 24-base submitted stream corresponds to the reported droplet-barcode acquisition. The ATAC PCR diagram now keeps the independent possible cDNA background through the declared size-selection boundary.",
+      "deferred": [
+        "Cause of the 49-cycle versus 50-base discrepancy, historical Multiome primer identities and physical ATAC primer geometry. No raw reads were sampled."
+      ],
+      "verification": "Local suite, graph publication gate, closed first-reading render, pairing and source-oligo guard."
     }
   ]
 }

@@ -2,13 +2,16 @@
 from copy import deepcopy
 
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct, Scene, Segment, Workflow, complement_segments, feature, panel, revcomp
-from endprep import EndPreparedDuplex, blunt_duplex_scene, dA_tailed_scene, ligation_product_scene
+from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, feature, panel, revcomp,
+                      workflow_from_protocol_graph, workflow_panel)
+from endprep import EndPreparedDuplex, blunt_duplex_scene, dA_tailed_scene
+from page import head, info
 from protocol_model import molecule, role
 from pcr import PCRGeometry
-from protocol_graph import (DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph,
-                            SequencingPlan, StepKind, Terminal)
-from accuracy_protocols import _workflow
+from protocol_graph import (AnnotationSlot, DetailView, Disposition, InputRole, MaterialKind,
+                            ProtocolGraph, SequencingPlan, SourceItem, StepKind, Terminal)
+from protocol_views import render_annotations
+from seqprimers import read_spec, read_spec_table
 
 # Supplementary Figures S9–S10 report tag lengths for the capillary assays.
 # The Clinical specimens Methods identify custom dual-index duplex-UMI adapters
@@ -27,34 +30,25 @@ def _restricted_fill_in_duplex() -> Scene:
     return scene
 
 
-def workflow() -> Workflow:
-    damaged = molecule("damaged or nicked DNA duplex", (role("damaged duplex with ragged ends"),))
-    excised = molecule("lesion-excised duplex", (role("short gaps"), role("trimmed overhangs")))
-    blunt = _restricted_fill_in_duplex()
-    sealed = Scene.duplex(list(REPAIRED_INSERT), label="nick-sealed duplex")
-    ata = dA_tailed_scene(EndPreparedDuplex(REPAIRED_INSERT), label="dA-tailed duplex")
-    adapted_construct = Construct((
-        role("custom duplex UMI adapter A", tag="umi",
-             molecular_feature=_umi("a")),
-        role("repaired insert"),
-        role("custom duplex UMI adapter B", tag="umi",
-             molecular_feature=_umi("b"))),
-        name="duplex-UMI library")
-    adapted = ligation_product_scene(
-        adapted_construct, "repaired insert", adapter_group="duplex UMI adapter A",
-        right_adapter_group="duplex UMI adapter B")
-    return _workflow(damaged, (
-        ("Excise damaged bases and remove single-stranded overhangs", excised,
-         "EndoIV, Fpg, UDG, T4 PDG and EndoVIII act with ExoVII."),
-        ("Blunt ends and restrict fill-in", blunt,
-         "T4 PNK and T4 DNA polymerase fill short gaps and residual short 5′ overhangs."),
-        ("Seal nicks with HiFi Taq DNA ligase", sealed,
-         "Nick sealing precedes dA-tailing so polymerase does not start from open nicks."),
-        ("Restricted dA-tail with dATP as the only nucleotide", ata,
-         "Klenow fragment exo− and Taq add the ligation-compatible 3′ dA."),
-        ("Ligate custom dual-index duplex-UMI adapters and PCR-amplify", adapted,
-         "Complementary UMI families recover both original strands."),
-    ))
+def workflow(graph: ProtocolGraph | None = None) -> Workflow:
+    graph = protocol_graph() if graph is None else graph
+    start = graph.materials["damaged_dna"]
+    route = Workflow(MolecularState(start.label, tuple(start.state.rows())), track_graph=False)
+    for key, title, note in (
+        ("excised_dna", "Excise damaged bases and trim unpaired ends", None),
+        ("blunt_dna", "Blunt the duplex with restricted fill-in", "Short gaps and overhangs are filled."),
+        ("sealed_dna", "Seal internal nicks before tailing", None),
+        ("tailed_dna", "Add opposing 3′ dA tails", "The insert remains double-stranded."),
+        ("ligation_cleanup_kept", "Attach custom duplex-UMI adapters",
+         "Exact junction geometry remains open."),
+        ("amplified_library", "Copy the adapter-bearing library",
+         "The selected copy retains the paired insert and both adapter regions."),
+        ("post_capture_amplified", "Amplify the DNA retained after two hybrid selections",
+         "Selected genomic fragments enter the sequencing pool."),
+    ):
+        output = graph.materials[key]
+        route.react(title, output.state.rows(), name=output.label, note=note)
+    return route
 
 
 FINAL_LIBRARY = Construct([
@@ -137,22 +131,22 @@ def _cleanup(graph, ident, label, material, kept_label, reviewed, *, state=None)
 
 
 def protocol_graph():
-    final = FINAL_LIBRARY
     source = "Xiong et al., Nucleic Acids Research (2022); doi:10.1093/nar/gkab855"
     graph = ProtocolGraph("Duplex-Repair", authority=source)
     reviewed = []
+    damaged_view = Scene.duplex(list(REPAIRED_INSERT), label="Paired region of damaged input DNA")
+    damaged_view.note("top", "Lesion positions, nicks and ragged ends are unassigned.")
     damaged = graph.input(
         "damaged_dna", "10–20 ng cfDNA or sheared FFPE/buffy-coat gDNA (damaged or nicked duplexes)",
-        MaterialKind.BIOLOGICAL,
-        state=molecule("damaged or nicked DNA duplex", (
-            role("damaged duplex with ragged ends"),)), primary=True)
+        MaterialKind.BIOLOGICAL, state=damaged_view, primary=True)
     lesion_enzymes = graph.input(
         "lesion_enzymes", "EndoIV/Fpg/UDG/T4-PDG/EndoVIII/ExoVII cocktail in NEBuffer 2 + BSA, 37°C 30 min",
         MaterialKind.CATALYST)
+    excised_view = Scene.duplex(list(REPAIRED_INSERT), label="Paired region after lesion excision")
+    excised_view.note("top", "Short gaps and trimmed overhang coordinates are unassigned.")
     excised = graph.product(
         "excised_dna", "lesion-excised duplex with trimmed overhangs",
-        MaterialKind.MOLECULAR,
-        state=molecule("lesion-excised duplex", (role("short gaps"), role("trimmed overhangs"))))
+        MaterialKind.MOLECULAR, state=excised_view)
     graph.react(
         "lesion_excision", "Step 1: excise damaged bases and remove single-stranded overhangs",
         StepKind.CHEMICAL_CONVERSION,
@@ -208,7 +202,7 @@ def protocol_graph():
     precursor = Scene()
     insert, _ = tailed.state.strands["top"].segs
     opposite, _ = tailed.state.strands["bottom"].segs
-    precursor.strand("ligated fragment", (final.segments[0], insert, final.segments[-1]),
+    precursor.strand("ligated fragment", (FINAL_LIBRARY.segments[0], insert, FINAL_LIBRARY.segments[-1]),
                      label="Adapter-bearing clinical fragment before PCR")
     precursor.anneal("insert complement", (opposite,), to="ligated fragment",
                      pair=(opposite.name, insert.name), label="Paired insert window")
@@ -242,6 +236,8 @@ def protocol_graph():
         state=after))
     adapted_clean = _cleanup(graph, "ligation_cleanup", "1.2X Ampure cleanup after ligation",
                              adapted, "purified adapter-ligated DNA", reviewed, state=precursor)
+    final = deepcopy(adapted_clean.state)
+    final.strands["ligated fragment"].label = "Representative adapter-bearing library copy"
     forward = graph.input("pcr_forward", "custom duplex-library PCR forward primer (sequence unassigned)",
                           MaterialKind.OLIGO)
     reverse = graph.input("pcr_reverse", "custom duplex-library PCR reverse primer (sequence unassigned)",
@@ -347,4 +343,40 @@ def protocol_graph():
         "post_capture_pcr_step", "quantify", "measure_post_capture", "pool_allocation", "other_libraries", "pool",
         "sequencing_library", *reviewed,
     ), source)
-    return graph.require_publishable()
+    graph.add_source_item(SourceItem(
+        "native_adapters_and_pcr", "Clinical adapter and amplification geometry",
+        "The defining clinical Methods name the custom IDT duplex-UMI adapter class. "
+        "They leave the native adapter strands and library PCR contacts unspecified. "
+        "Supplementary ddPCR primers describe an independent analytical assay.",
+    ))
+    return graph
+
+
+def render_page():
+    graph = protocol_graph()
+    return "\n".join((
+        head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>', info(SOURCE),
+        f'<p><a href="{NOTES}">Research notes</a></p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        info('Read 1 and Read 2 cover opposite ends of each captured genomic insert. '
+             'The library carries duplex UMIs that allow reads from the two original DNA strands '
+             'to contribute to one consensus. The adapters carry dual sample indexes. '
+             'Their acquired cycles and exact UMI positions remain open.'),
+        panel(graph.materials["submitted_library"].state.rows(),
+              caption="Representative paired insert with unresolved adapter ends."),
+        '<h2>Repair damage and preserve the original duplex through library preparation</h2>',
+        workflow_panel(workflow(graph)),
+        '<details><summary>Read assignments, clinical run options and adapter limits</summary>',
+        read_spec_table((
+            read_spec("Read 1", "100 or 151 reported", "Genomic insert from one end", "include"),
+            read_spec("Read 2", "100 or 151 reported", "Genomic insert from the opposite end", "include"),
+        ), SEQUENCING_ENDING),
+        info(CAVEAT), '</details>',
+        '<details><summary>Full library preparation, capture and material outcomes</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, "submitted_library")), '</details>',
+        '<details><summary>Possible abortive ligation intermediate</summary>',
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW), '</details>',
+        '<details><summary>Independent ddPCR conversion assay</summary>',
+        _ddpcr_assay_panel(), '</details>',
+        '</main>',
+    ))

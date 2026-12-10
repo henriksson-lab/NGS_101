@@ -9,7 +9,8 @@ import sys
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct, Scene, Segment, complement_segments, panel, workflow_from_protocol_graph, workflow_panel
+from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, complement_segments,
+                      panel, workflow_from_protocol_graph, workflow_panel)
 from illumina import TRUSEQ_READ1
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from page import head, info
@@ -36,6 +37,7 @@ ZYMO_WORKUP = "Zymo EZ DNA Methylation Kit D5001/D5002 manual v1.2.2, Protocol s
 ZYMO_CHEMISTRY = "Zymo bisulfite chemistry poster, Figure 2"
 LISTER_TAIL_REFERENCE = ('Ecker lab MethylC-seq library preparation v1, citing Lister et al. 2009, '
                          'Add “A” bases to 3′ end')
+FOOTPRINT_CONTEXT = 'Illustrative GCA accessibility context'
 
 
 @dataclass(frozen=True)
@@ -92,14 +94,14 @@ def reference_scene(stage, *, adapted=False, repaired=False, precursor=None):
     sc = Scene()
     for ident, label, value in [
         ('unmarked', label, base),
-        ('marked', 'selected m5C class; methylation origin not determined from C alone', 'C')]:
+        ('marked', 'selected GpC-marked class', 'C')]:
         if precursor is None:
             parts = [Segment('genomic flank', 'XXXX', placeholder=True),
-                     Segment('illustrative GCG context', 'G' + value + 'G', inferred=True),
+                     Segment(FOOTPRINT_CONTEXT, 'G' + value + 'A', inferred=True),
                      Segment('genomic flank', 'XXXX', placeholder=True)]
         else:
             parts = list(precursor.strands[ident].segs)
-            context = next(i for i, part in enumerate(parts) if part.name == 'illustrative GCG context')
+            context = next(i for i, part in enumerate(parts) if part.name == FOOTPRINT_CONTEXT)
             old_context = parts[context]
             parts[context] = replace(old_context, top=old_context.top[:1] + value + old_context.top[2:])
         if adapted and stage in {'marked', 'copied'}:
@@ -112,15 +114,15 @@ def reference_scene(stage, *, adapted=False, repaired=False, precursor=None):
         sc.strand(ident, parts, label='INFERRED — ' + label + end_scope)
         if stage in {"marked", "copied"}:
             complementary = complement_segments(parts)
-            paired_base = next(seg for seg in complementary if seg.name == "illustrative GCG context'")
+            paired_base = next(seg for seg in complementary if seg.name == FOOTPRINT_CONTEXT + "'")
             unknown_ends = (complementary[0].name, complementary[-1].name) if adapted else ()
             sc.anneal(ident + "_opposite", complementary, to=ident,
-                      pair=(paired_base.name, "illustrative GCG context"), unpaired=unknown_ends,
+                      pair=(paired_base.name, FOOTPRINT_CONTEXT), unpaired=unknown_ends,
                       label="Complementary genomic strand" if stage == "marked" else "Complementary PCR copy")
         if ident == 'marked':
             sc.note(ident, 'Central base in the illustrative context is ' + ('newly copied C' if stage == 'copied' else '5mC') + '; selected idealized relation, not conversion yield.')
         elif stage == 'sulphonated':
-            sc.mark(ident, 'illustrative GCG context', 'The central base carries the uracil sulphonate')
+            sc.mark(ident, FOOTPRINT_CONTEXT, 'The central base carries the uracil sulphonate')
     sc.strand('carryover', [Segment('other material', '[reaction mixture]', placeholder=True)],
               label='other molecules remain until source workup; composition unquantified')
     return sc
@@ -160,7 +162,13 @@ def protocol_graph():
             ((washed_cells, R.TEMPLATE), (isolation, R.CONDITION)), (lysate,), source=geo_methods)
     pellet_conditions = g.input('nuclei_pellet_conditions', 'Source cold centrifugation',
                                 K.SELECTION, source=geo_methods)
-    nuclei = g.product('nuclei', 'Recovered IMR90 nuclei pellet', K.BIOLOGICAL)
+    nuclei_view = Scene.duplex([
+        Segment('genomic flank', 'XXXX', placeholder=True),
+        Segment(FOOTPRINT_CONTEXT, 'GCA', inferred=True),
+        Segment('opposite genomic flank', 'XXXX', placeholder=True),
+    ], on=FOOTPRINT_CONTEXT, label='Reference genomic duplex before accessibility marking')
+    nuclei = g.product('nuclei', 'Recovered IMR90 nuclei pellet', K.BIOLOGICAL,
+                       state=nuclei_view)
     residual = g.product('isolation_remainder', 'Separated extract outside the nuclei pellet', K.MOLECULAR)
     g.react('isolate_nuclei', 'Recover nuclei by centrifugation for the M.CviPI reaction', S.CLEANUP,
             ((lysate, R.TEMPLATE), (pellet_conditions, R.SELECTION)), (nuclei, residual),
@@ -413,34 +421,52 @@ def render_page():
 
     graph = protocol_graph()
     plan = graph.sequencing['imr90_acquisition_library']
+    nuclei = graph.materials['nuclei']
+    retained = Workflow(MolecularState(nuclei.label, tuple(nuclei.state.rows())), track_graph=False)
+    for key, title, note in (
+        ('marked', 'Mark accessible GpC sites in recovered nuclei',
+         'The two reference GCA molecules show possible marked and unmarked outcomes.'),
+        ('repaired', 'Extract and fragment the DNA and repair its ends',
+         'The selected interval retains its original methylation state.'),
+        ('ligated', 'Attach methylated adapters before bisulfite treatment',
+         'The study-specific adapter ends remain unresolved.'),
+        ('sulphonated', 'Convert an unprotected cytosine to uracil sulphonate',
+         'The strand with the illustrative GpC mark retains its cytosine.'),
+        ('ready', 'Recover desulphonated single-stranded DNA',
+         'The selected unprotected base is now physical uracil in DNA.'),
+        ('selected_library', 'Copy the converted bases by PCR and select the library fraction',
+         'The illustrated copies record C after protection and T after conversion.'),
+    ):
+        output = graph.materials[key]
+        retained.react(title, output.state.rows(), name=output.label, note=note)
     return '\n'.join((
         head('NOMe-seq — bulk IMR90 branch'),
         '<main class="wrap"><h1>NOMe-seq — bulk IMR90 branch</h1>',
         '<p><a href="01_nome-seq.html">Research notes</a></p>',
-        info('Private preview. GCH accessibility and HCG methylation are inferred from '
-             'base calls in the same bisulfite sequence. GCG has ambiguous origin and CCG can '
-             'include off-target marking. The diagram uses representative context classes.'),
-        '<h2>Sequencing readout</h2>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        info('A single read reports bisulfite-converted genomic DNA. C and T calls at GCH '
+             'sites report accessibility, and HCG sites report endogenous methylation '
+             'on the same strand. GCG has ambiguous origin, and CCG can also carry '
+             'off-target marks. The paper reports 76 bases for Read 1. The matched '
+             'IMR90 deposit contains 95- or 105-base reads.'),
+        panel(graph.materials['selected_library'].state.rows(),
+              caption='INFERRED — alternative copied outcomes for the illustrated GCA site. '
+                      'Exact adapter ends and sequencing primer placement remain open.'),
+        '<h2>From the chromatin footprint to the copied library</h2>',
+        workflow_panel(retained),
+        '<details><summary>Read assignments, archive lengths and alignment</summary>',
         sp.read_spec_table(
             (sp.read_spec('Read 1', f'{REPORTED_READ1_BASES} reported',
                           'Bisulfite-treated genomic insert. The C/T strand supports '
                           'accessibility and methylation calls, and the G strand supports '
-                          'genotype checks.',
-                          plan.read_uses['Read 1']),), plan.limitation),
-        panel(graph.materials['selected_library'].state.rows(),
-              caption='INFERRED — selected library before clustering. The two example duplexes '
-                      'show alternative copied outcomes of the ambiguous GCG context. '
-                      'Exact adapter ends and sequencing primer placement remain open.'),
+                          'genotype checks.', plan.read_uses['Read 1']),), plan.limitation),
         info('IMR90 reads undergo MAQ bisulfite alignment to hg18, mapping-quality filtering and '
-             'duplicate-start exclusion. The C/T strand supplies conversion states. The genotype '
-             'G strand supplies variant checks.'),
-        '<h2>Ligate methylated adapters before bisulfite treatment</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'sulphonated', stop_steps={'repair'})),
-        '<h2>Copy the converted bases by PCR</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'library', stop_steps={'workup'})),
+             'duplicate-start exclusion. The C/T strand supplies conversion states. '
+             'The genotype G strand supplies variant checks.'),
+        '</details>',
+        '<details><summary>Full IMR90 preparation and conditional cluster generation</summary>',
         info('Published Methods give approximately 200 bp for fragmentation. The matching '
              'GSM1001125 sample describes approximately 150 bp. The model uses a symbolic length.'),
-        '<details><summary>Full IMR90 preparation and conditional cluster generation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'imr90_acquisition_library')), '</details>',
         '<details><summary>Conditional legacy sequencing primer footprint</summary>',
         panel(illumina_read1_reference().rows(),
@@ -481,6 +507,12 @@ def selftest():
         c('selected-call boundary rejects '+label,rejected,True)
     graph = protocol_graph()
     plan = graph.sequencing['imr90_acquisition_library']
+    states = graph.materials
+    c('The illustrated GCA site follows the unmarked and GpC-marked branches through copying',
+      tuple(next(part.top for part in states[key].state.strands[lineage].segs
+                 if part.name == FOOTPRINT_CONTEXT)
+            for key in ('ready', 'library') for lineage in ('unmarked', 'marked')),
+      ('GUA', 'GCA', 'GTA', 'GCA'))
     c('Archive lengths remain separate from the reported IMR90 sequencing schedule',
       (plan.read_lengths, sorted(item.reads[0][1] for item in plan.deposited_reads)),
       ({}, [95] * 6 + [105] * 7))

@@ -2,7 +2,8 @@
 from pathlib import Path
 import sys
 HERE=Path(__file__).resolve().parent; sys.path[:0]=[str(HERE),str(HERE.parents[1]/"lib")]
-from protocol_build import build
+from chem import render_page
 OUT = HERE.parent / "duplex-repair.html"
 if __name__ == "__main__":
-    build(__import__("chem"), OUT)
+    OUT.write_text(render_page(), encoding="utf-8")
+    print(f"wrote {OUT}")

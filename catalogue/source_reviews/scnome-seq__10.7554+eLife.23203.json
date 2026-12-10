@@ -128,6 +128,20 @@
         "Actual Pico LibraryAmp-derived contacts and study-era kit-internal oligo specification; the reported indexing primer order does not establish the primer-to-native-template junctions."
       ],
       "verification": "Compared current graph with the listed originals. Full review schema validated."
+    },
+    {
+      "round": "15320",
+      "reviewer": "checkpoint_15320_public_reader",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "GM_3 accessibility and methylation molecular states, physical index, and deposited mate lengths.",
+      "locations": "Published eLife v1 XML lines 403–421 and Data Availability 453, Supplementary file 1 Supplemental Tables 1–2 (GM_3 and INDEX16), SRA experiment SRX1885952 (GSM2220273, run SRR3729644 Read/Statistics and instrument).",
+      "findings": "The manuscript and GM_3 archive record both support 100 bases per mate. The Supplemental Tables assign INDEX16 with physical index GGACGG. Acquisition of a separate index and its cycle count remain open. The visible representative duplex carries the GpC mark into the denatured bisulfite product; the unprotected CpG C converts to U. The readout interprets C/T in the source strand orientation.",
+      "deferred": [
+        "Exact terminal sequences and first occupied contacts of the cited historical Zymo Pico LibraryAmp products and the instrument index settings remain open. No raw reads sampled."
+      ],
+      "oligo_scraper": "Bundle oligo scraper run. Directly verified GM_3 and INDEX16 in Supplemental Tables 1 and 2.",
+      "verification": "Native suite, protocol build, closed first-reading render, publication gate and pairing lint."
     }
   ],
   "prepamp_cycle_handoff_review": {

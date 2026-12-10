@@ -4,15 +4,19 @@ from pathlib import Path
 import sys
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
-from chemdraw import Construct, Scene, Segment, complement_segments, oligo, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, complement_segments,
+                      oligo, revcomp, workflow_from_protocol_graph, workflow_panel)
 from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from illumina import TRUSEQ_READ1
 from protocol_model import role, molecule
 from protocol_views import render_annotations
-from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, SequencingPlan, SourceItem, SourceClaim, SourceDiscrepancy
+from protocol_graph import (AnnotationSlot, DepositedReadLayout, DetailView, ProtocolGraph, InputRole as R,
+                            MaterialKind as K, StepKind as S, SequencingPlan, SourceItem,
+                            SourceClaim, SourceDiscrepancy)
 from page import head, info
 from pcr import PCRGeometry
+from seqprimers import read_spec, read_spec_table
 
 def mixture(*species):
     sc = Scene()
@@ -25,18 +29,37 @@ def render_page():
     g = protocol_graph()
     parts = [head(TITLE), '<main class="wrap"><h1>' + html.escape(TITLE) + '</h1>',
              '<p><a href="' + NOTES + '">Research notes</a></p>', info(SOURCE),
-             info('Private incomplete model. ' + CAVEAT)]
+             '<h2 id="sequencing-readout">Sequencing readout</h2>',
+             info('Each yeast library has one insert read. Predigestion read starts locate '
+                  'uracil immediately upstream of the aligned 5′ end. Post-digestion '
+                  'coverage measures which adapter-bearing strands still support amplification.'),
+             info('The matched predigestion run stores 31 bases per read on Genome Analyzer II. '
+                  'The matched post-digestion run stores 51 bases per read on MiSeq. The article '
+                  'lists MiSeq and HiSeq 2000 for the broader study. Instrument cycles and '
+                  'native adapter and primer assignments remain open.')]
+    for label, materials in RETAINED_ROUTES:
+        start = g.materials[materials[0]]
+        route = Workflow(MolecularState(start.label, tuple(start.state.rows())), track_graph=False)
+        for material_id, caption in materials[1:]:
+            output = g.materials[material_id]
+            route.react(caption, output.state.rows(), name=output.label)
+        parts.extend(['<h2>' + html.escape(label) + '</h2>', workflow_panel(route)])
+    parts.append('<details><summary>Read assignments, archive records and source scope</summary>')
+    for branch, (run, length, instrument, outcome) in RUNS.items():
+        parts.append(read_spec_table((read_spec('Read 1', f'{length} deposited bases', outcome, 'include'),),
+            f'{run}: single-end {instrument}. The deposited interval does not establish instrument cycles.'))
+    parts.extend([info(CAVEAT), f'<p>The <a href="{SUPPLEMENT}">publisher supplement</a> remains unread.</p>',
+                  '</details>'])
     for label, terminal in PREVIEWS:
-        parts.extend(['<h2>' + html.escape(label) + '</h2>', workflow_panel(workflow_from_protocol_graph(g, terminal))])
-    parts.append(render_annotations(g, AnnotationSlot.AFTER_WORKFLOW))
-    parts.append('<h2>Yeast oligos from the author’s dissertation</h2>')
-    parts.append(f'<p><a href="{DISSERTATION}">Bryan dissertation, Chapter 2, Table 2.2</a>. '
-                 'The thesis names JH0801 and JH1140 for predigestion PCR, and JH1140 and JH1147 '
-                 'for post-digestion PCR. Applicability to the exact published samples remains open.</p>')
+        parts.extend(['<details><summary>Full ' + html.escape(label.lower()) + '</summary>',
+                      workflow_panel(workflow_from_protocol_graph(g, terminal)), '</details>'])
+    parts.extend(['<details><summary>Observed article discrepancy and dissertation oligos</summary>',
+                  render_annotations(g, AnnotationSlot.AFTER_WORKFLOW),
+                  f'<p><a href="{DISSERTATION}">Bryan dissertation, Chapter 2, Table 2.2</a>. '
+                  'The thesis names JH0801 and JH1140 for predigestion PCR, and JH1140 and JH1147 '
+                  'for post-digestion PCR. Applicability to the exact published samples remains open.</p>'])
     parts.extend(oligo(name, (Segment(name, sequence),)) for name, sequence in YEAST_PCR_ORDERS)
-    parts.extend([info(READOUT),
-                  f'<p>The <a href="{SUPPLEMENT}">publisher supplement</a> remains unread.</p>',
-                  '</main>'])
+    parts.extend(['</details>', '</main>'])
     return '\n'.join(parts)
 
 def selftest():
@@ -44,6 +67,13 @@ def selftest():
     c = Check(); g = protocol_graph()
     c('The actual Supplemental Methods remains a required source', g.publication_problems(),
       ["authoritative source item 'supplemental_methods' is not accounted for"])
+    c('Predigestion and post-digestion keep independently matched deposited intervals',
+      tuple(g.sequencing[terminal].deposited_reads[0].reads for _, terminal in PREVIEWS),
+      ((('Read 1', 31),), (('Read 1', 51),)))
+    state = g.materials['post_interrupted'].state
+    c('The excised top strand is represented as separate pieces around the internal bases',
+      tuple((key, strand.partner) for key, strand in state.strands.items() if 'broken' in key),
+      (('left broken end', None), ('central broken piece', None), ('right broken end', None)))
     c('Private preview has no finished marker', 'data-protocol-complete=' not in render_page())
     c.report()
 
@@ -52,7 +82,6 @@ TITLE = 'Excision-seq — source-limited uracil pre/post-digestion branches'
 NOTES = '01_excision-seq.html'
 SOURCE = '<a href="https://doi.org/10.1101/gr.174052.114">Bryan et al. (2014)</a>; published PMC4158761, Results/Figure1 and Methods. Detailed Supplemental Methods remain uninspected.'
 CAVEAT = 'Selected uracil branches only. UDG, abasic and gap classes are schematic source events without genomic coordinates, exact termini or conversion efficiency. Detailed Supplemental Methods, source-printed enzyme identity and complete library geometry remain unresolved. Broken DNA is not physically discarded simply because it cannot seed the represented PCR. UVDE/photolyase branches remain separate and unassembled.'
-READOUT = 'The article names MiSeq and HiSeq 2000. For the selected yeast preparations, the archive lists Genome Analyzer II (predigestion) and MiSeq (post-digestion), both single-end. Predigestion read starts report the removed base immediately upstream; post-digestion coverage reports relative survival/amplification and is inversely related to modified-base content. Exact run/adapter/index geometry is unassembled.'
 SUPPLEMENT = 'https://genome.cshlp.org/content/suppl/2014/07/14/gr.174052.114.DC1'
 DISSERTATION = 'https://digitalcollections.cuanschutz.edu/works/publication-dissertation/qspj9-4z387'
 YEAST_PCR_ORDERS = (
@@ -61,6 +90,26 @@ YEAST_PCR_ORDERS = (
     ('JH1147', 'CAAGCAGAAGACGGCATACGAGATCGGTCGATGTGTGACTGGAGTTCAGACGTGTGCTCTTCCGATC'),
 )
 PREVIEWS = (('Predigestion uracil branch', 'pre_loaded'), ('Post-digestion uracil branch', 'post_loaded'))
+RETAINED_ROUTES = (
+    ('Predigestion maps the site next to a cut', (
+        'pre_dna',
+        ('gaps', 'Excise uracil and release a fragment between cuts'),
+        ('pre_tailed', 'Repair the fragment ends and add opposing 3′ dA tails'),
+        ('pre_ligated', 'Attach adapters to the ends created by excision'),
+        ('pre_output', 'Amplify the representative adapter-bearing fragment'),
+    )),
+    ('Post-digestion measures strands that survive excision', (
+        'post_polished',
+        ('post_adapted', 'Attach adapters before removing uracil'),
+        ('post_abasic', 'Excise the base and leave the abasic DNA backbone'),
+        ('post_interrupted', 'Break the affected strand at the abasic sites'),
+        ('post_output', 'Copy a strand that still links both adapter intervals'),
+    )),
+)
+RUNS = {
+    'pre': ('SRR1015389', 31, 'Genome Analyzer II', 'Insert beginning immediately downstream of removed uracil'),
+    'post': ('SRR1015390', 51, 'MiSeq', 'Insert from a template that survives excision with both adapter intervals'),
+}
 PREPARATION_SOURCE = "Bryan et al. 2014, Figure 1A–B and Results"
 
 
@@ -107,10 +156,11 @@ def post_adapter_figure(*, adapted):
     if adapted:
         upper = [Segment('Unassigned adapter interval', 'N', placeholder=True),
                  top, Segment('Opposite adapter interval', 'N', placeholder=True)]
-        lower = [Segment('Opposite adapter interval complement', 'N', placeholder=True),
-                 bottom, Segment('Adapter interval complement', 'N', placeholder=True)]
+        lower = [Segment('Opposite adapter interval on second strand', 'N', placeholder=True),
+                 bottom, Segment('Adapter interval on second strand', 'N', placeholder=True)]
     scene.strand('upper', upper, label='5′ strand with deoxyuridine in the printed example')
     scene.anneal('lower', lower, to='upper', pair=(bottom.name, top.name),
+                 unpaired=(lower[0].name, lower[-1].name) if adapted else (),
                  label='Complementary strand in the printed example')
     scene.note('upper', 'Illustrative duplex from Figure 1B. The view assigns no '
                         'exact termini or adapter sequence or length.')
@@ -122,9 +172,15 @@ def post_digest_figure(abasic):
     scene = Scene()
     scene.strand('intact strand', list(abasic.strands['intact strand'].segs),
                  rev=True, label='Intact adapter-bearing strand in Figure 1B')
-    scene.strand('interrupted material', (
-        role('Excision-interrupted opposite strand and released products'),
-    ), label='Co-present material after digestion')
+    left, _, middle, _, right = abasic.strands['abasic strand'].segs
+    for key, part, label in (
+        ('left broken end', left, 'Interrupted 5′ piece with one adapter interval'),
+        ('central broken piece', middle, 'Illustrated internal bases on a separate broken piece'),
+        ('right broken end', right, 'Interrupted 3′ piece with one adapter interval'),
+    ):
+        scene.strand(key, (part,), label=label)
+    scene.strand('released products', (role('Excised base and gap products'),),
+                 label='Independent reaction products')
     return scene
 
 
@@ -304,10 +360,8 @@ def protocol_graph():
              (post_polymerase, R.CATALYST), (amplification, R.CONDITION)),
             (post_library,), geometry=PCRGeometry.unavailable(
                 interrupted.state, reason='Figure 1B depicts amplification from intact templates. Exact primer contacts and physical workup await Supplemental Methods. Broken DNA remains co-present.'))
-    for branch, product, run, instrument in (
-        ('pre', pre_library, 'SRR1015389', 'Genome Analyzer II'),
-        ('post', post_library, 'SRR1015390', 'MiSeq'),
-    ):
+    for branch, product in (('pre', pre_library), ('post', post_library)):
+        run, length, instrument, _ = RUNS[branch]
         acquisition_source = f'Published Excision-seq analysis and linked NCBI run {run}'
         platform = g.input(branch + '_instrument', 'Illumina ' + instrument, K.CONDITION,
                            source=acquisition_source)
@@ -330,8 +384,11 @@ def protocol_graph():
             ))
         g.sequence(loaded, SequencingPlan(
             acquired_roles=('Read 1',),
+            read_uses={'Read 1': 'include'},
+            deposited_reads=(DepositedReadLayout(run, (('Read 1', length),),
+                                                  f'https://www.ncbi.nlm.nih.gov/sra/{run}'),),
             limitation=f'Single-end Illumina {instrument} in archive run {run}. '
-                       'Any workup between amplification and acquisition, read length, and '
+                       'Workup between amplification and acquisition, instrument cycles, and '
                        'primer/index geometry remain open.',
         ))
     g.declare_reviewed_scope(('pre_dna','post_dna','pre_output','post_output','udg','base_excision','gap_enzyme','gap_creation','pre_recipe','pre_library_boundary','shear_condition','shear','post_adapter_boundary','post_base_excision','post_digest','post_pcr_recipe','post_pcr_boundary'),g.authority)

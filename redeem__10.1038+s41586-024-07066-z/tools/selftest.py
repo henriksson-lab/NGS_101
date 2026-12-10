@@ -6,6 +6,7 @@ H = Path(__file__).resolve().parent
 sys.path[:0] = [str(H), str(H.parents[1] / "lib")]
 import chem
 import storage
+from chemdraw import revcomp
 from checks import Check, Source, have
 
 graph = chem.protocol_graph()
@@ -23,6 +24,13 @@ if have(check, data1):
           {k.removeprefix("Nextera_"): v for k, v in rows.items() if k.startswith("Nextera_")})
     check("post-capture P5/P7 as printed", (chem.REDEEM_P5, chem.REDEEM_P7),
           (rows["P5"], rows["P7"]))
+    probe, = (line.split("\t")[5] for line in data1.path.read_text().splitlines()
+              if f"\t{chem.V1_PROBE_NAME}\t" in line)
+    check("mitoV1 capture example reproduces the source probe", chem.V1_PROBE, probe)
+    contact = chem.v1_probe_contact()
+    site, = (part for part in contact.strands["indexed fragment"].segs if part.inferred)
+    check("mitoV1 capture example retains the reverse-complement target interval",
+          site.top, revcomp(probe))
 adapter, receiver = graph.steps["rna_adapter_ligation"].geometry.scenes
 end = adapter.ligation_ends[0]
 tail = adapter.strands[end.strand].segs[-1]

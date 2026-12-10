@@ -5,7 +5,7 @@ from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct,Scene,Segment,feature,revcomp
 from protocol_model import molecule,role
 from pcr import PCRGeometry,PCRPrimer,PCRStrandContact,PrimerExtension,StrandPCRGeometry
-from protocol_graph import DetailView,InputRole,MaterialKind,ProtocolGraph,SequencingPlan,StepKind,Terminal,Disposition,Highlight,SourceClaim,SourceDiscrepancy
+from protocol_graph import DepositedReadLayout,DetailView,InputRole,MaterialKind,ProtocolGraph,SequencingPlan,StepKind,Terminal,Disposition,Highlight,SourceClaim,SourceDiscrepancy
 import illumina as il
 import seqprimers as sp
 TITLE="OAK — overloading and unpacking droplet barcodes"
@@ -45,6 +45,14 @@ SHOW_READ_CONTENT=False
 SEQUENCING_UNAVAILABLE="R1 sites derive from the published RNA aliquot primer. Full historical RNA mate/index and ATAC binding geometry are unassigned; no generic vendor endpoint supplies them."
 RNA_READS=(("Read 1",28),("Index 1 (i7)",10),("Index 2 (i5)",8),("Read 2",90))
 ATAC_READS=(("Read 1",50),("Index 1 (i7)",8),("Index 2 (i5)",24),("Read 2",49))
+RETINA_RNA_DEPOSIT = DepositedReadLayout(
+    "SRR30903004", (("Read 1", 28), ("Read 2", 90)),
+    "https://www.ncbi.nlm.nih.gov/sra/SRR30903004",
+)
+RETINA_ATAC_DEPOSIT = DepositedReadLayout(
+    "SRR30902999", (("FASTQ R1", 50), ("FASTQ R2 (barcode)", 24), ("FASTQ R3", 50)),
+    "https://www.ncbi.nlm.nih.gov/sra/SRR30902999",
+)
 READ_SPECS={name:tuple(sp.read_spec(read,cycles,content,use) for (read,cycles),(content,use) in zip(RNA_READS if name!="Multiome ATAC library" else ATAC_READS,(("RNA droplet barcode and UMI; native widths unassigned","extract"),("library i7 sample index","demultiplex"),("aliquot i5 index","extract_and_demultiplex"),("cDNA insert","include")) if name!="Multiome ATAC library" else (("genomic insert","include"),("aliquot-specific sample indexN","extract_and_demultiplex"),("droplet identity read; native barcode/spacer geometry unassigned","extract"),("genomic insert","include")))) for name,*_ in FINAL_LIBRARIES}
 READ_SPECS["RNA-only library"]=(sp.read_spec("Read 1",28,"source3′v3 N16 droplet barcode and N12 UMI; CG000183RevA component scope","extract"),*READ_SPECS["RNA-only library"][1:])
 READ_SPECS_NOTE="Published acquired cycle counts are positive source facts; physical barcode widths and unplaced primer geometry are separate model boundaries."
@@ -284,6 +292,7 @@ def rna_finish(g,key,template,final):
         library=final, primers=RP, acquired_roles=tuple(role for role, _ in RNA_READS),
         read_lengths={"Read 1": dict(RNA_READS)["Read 1"]}, read_uses={"Read 1": "extract"},
         unplaced_reads=tuple(row for row in READ_SPECS[name] if row.read != "Read 1"),
+        deposited_reads=(RETINA_RNA_DEPOSIT,) if key == "multi_rna" else (),
         limitation=SEQUENCING_UNAVAILABLE,
     ))
 
@@ -430,7 +439,15 @@ def protocol_graph():
             g.declare_reviewed_scope(("multi_pre_mix_inventory", "atac_mix_inventory",
                                       water.id, program.id),
                                      pre_source)
-            ap=g.product("atac_amplified","ATAC indexed candidate plus carried background",MaterialKind.MOLECULAR,state=ATAC,inferred=True)
+            indexed_atac = Scene.duplex(
+                tuple(ATAC), label="Indexed ATAC product class",
+                unpaired=tuple(segment.name + "'" for segment in ATAC if segment.is_role_token()),
+            )
+            indexed_atac.strand("cDNA background", [
+                role("Independent carried cDNA population; recovery after size selection unassigned")
+            ], label="Possible cDNA carryover")
+            ap=g.product("atac_amplified","ATAC indexed candidate plus possible carried background",
+                         MaterialKind.MOLECULAR,state=indexed_atac,inferred=True)
             g.react("atac_pcr","Index ATAC preparation aliquot",StepKind.PCR,
                     ((aa,InputRole.TEMPLATE),(p5,InputRole.STRUCTURAL),(ip,InputRole.STRUCTURAL),
                      (atac_enzyme,InputRole.CATALYST),(atac_components,InputRole.STRUCTURAL),
@@ -443,6 +460,7 @@ def protocol_graph():
             g.sequence(ap,SequencingPlan(library=ATAC,acquired_roles=tuple(k for k,_ in ATAC_READS),read_lengths=dict(ATAC_READS),
                                          read_uses={"Read 1": "include", "Index 1 (i7)": "extract_and_demultiplex",
                                                     "Index 2 (i5)": "extract", "Read 2": "include"},
+                                         deposited_reads=(RETINA_ATAC_DEPOSIT,),
                                          limitation=SEQUENCING_UNAVAILABLE))
     g.annotate(Highlight("rna_gem_barcode","RNA-template fate unassigned","RT output tracks cDNA beside DNA; source does not quantitatively assign nativeRNA recovery/degradation in this model."))
     g.declare_reviewed_scope(REVIEWED_TARGETS,SOURCE)

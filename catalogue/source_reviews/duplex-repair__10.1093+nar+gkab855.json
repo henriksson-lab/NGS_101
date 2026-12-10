@@ -250,6 +250,21 @@
       "deferred": [
         "Actual custom IDT stock, native ligation geometry and PCR footprints."
       ]
+    },
+    {
+      "round": "15320",
+      "reviewer": "checkpoint_15320_dna_source_review",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Clinical paired genomic ends and duplex consensus",
+      "locations": "Published PMC8755016 Methods lines 83, 103 and 107 and Data Availability; published supplementary conversion ddPCR text and S9–S10; Adalsteinsson et al. 2017 DOI 10.1038/s41467-017-00965-y, published PDF p. 7 extraction and cfDNA library Methods.",
+      "findings": "The clinical source reports custom dual-index duplex-UMI adapters and two paired-end configurations. The directly cited extraction predecessor uses a separate Nextera exome capture workflow. Keep the native paired insert through ligation and both PCRs, move the published clinical readout before the seven connected molecular states and place the analytical ddPCR contacts behind their own disclosure.",
+      "deferred": [
+        "Native stock strands, junctions, occupied PCR and index contacts, and specimen-to-run attribution remain open. The only assigned native bases in the opening route are opposing individual dA tails.",
+        "Clinical archive phs001977.v1.p1 is controlled access. No reads sampled."
+      ],
+      "verification": "6 native checks, private build, structured readout and paired drawing pass. One explicit graph source hold. Visible native sequence gate correctly fails because no clinical reaction strand contains three consecutive supported bases.",
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence was checked against the selected originals."
     }
   ],
   "checkpoint_5540_scope": "Native human clinical library readout and supporting assay scope only. Retained disabled status pending exact historical adapter and readout geometry.",

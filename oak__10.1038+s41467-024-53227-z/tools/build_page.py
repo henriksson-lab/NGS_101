@@ -10,7 +10,7 @@ from chemdraw import (duplex_rows, panel, protocol_graph_panels,
                       workflow_from_protocol_graph, workflow_panel)
 from page import head, info
 from protocol_graph import AnnotationSlot
-from protocol_views import handoff_section, render_annotations, sequencing_limitation
+from protocol_views import deposited_read_layouts, handoff_section, render_annotations, sequencing_limitation
 import seqprimers as sp
 import chem as model
 
@@ -28,7 +28,9 @@ def render():
              '<p><strong>RNA.</strong> Read 1 supplies the droplet barcode and UMI. Read 2 maps '
              'the transcript. Index 1 identifies the library and Index 2 identifies the aliquot.</p>',
              '<p><strong>ATAC.</strong> Read 1 and Read 2 map accessible DNA. Index 1 supplies '
-             'the aliquot index and Index 2 supplies droplet identity.</p>']
+             'the aliquot index and Index 2 supplies droplet identity. In the retinal archive, '
+             'the 24-base barcode is in FASTQ R2 between two 50-base genomic reads. '
+             'The Methods report 49 cycles for the second genomic read.</p>']
     primer_details = []
     read_tables = []
     readings = zip(("rna_library", "multi_rna_library", "atac_size_clean"),
@@ -83,6 +85,12 @@ def render():
                   protocol_graph_panels(graph, collapse_precursors=True), '</details>',
                   '<details><summary>RNA and ATAC read settings</summary>',
                   *read_tables, '</details>',
+                  '<details><summary>Retinal aliquot 1 archive read lengths</summary>',
+                  deposited_read_layouts(graph.sequencing["multi_rna_library"], "RNA"),
+                  deposited_read_layouts(graph.sequencing["atac_size_clean"], "ATAC"),
+                  info("Both deposits list NovaSeq 6000. The archive uses FASTQ R2 for the ATAC "
+                       "barcode stream and FASTQ R3 for the opposite genomic end."),
+                  '</details>',
                   '<details><summary>Published preamplification and adapter discrepancies</summary>',
                   render_annotations(graph, AnnotationSlot.INTRO), '</details>',
                   render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),

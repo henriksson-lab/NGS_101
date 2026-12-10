@@ -10,7 +10,7 @@ from chemdraw import Construct, Scene, Segment, complement_segments, feature, re
 import illumina as il
 import seqprimers as sp
 from pcr import PCRGeometry
-from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
+from protocol_graph import (DepositedReadLayout, Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             StepKind, Terminal)
 from protocol_model import molecule, role
 
@@ -55,7 +55,10 @@ SEQ_PRIMERS = (
               "Illumina adapter sequence"),
 )
 SCNOME_READ_LENGTHS = {"Read 1": 100, "Read 2": 100}
-SCNOME_READ_USES = {"Read 1": "include", "Index 1 (i7)": "demultiplex", "Read 2": "include"}
+SCNOME_READ_USES = {"Read 1": "include", "Read 2": "include"}
+GM3_DEPOSIT = DepositedReadLayout(
+    "SRR3729644", (("Read 1", 100), ("Read 2", 100)), "https://www.ncbi.nlm.nih.gov/sra/SRR3729644",
+)
 
 
 def nome_library(*, index_in_primer: str | None = None, junction: str = "?",
@@ -112,6 +115,30 @@ def library(protocol: str) -> Construct:
     raise ValueError(protocol)
 
 
+def accessibility_context(*, marked: bool, converted: bool = False) -> Scene:
+    """Source-defined GpC and CpG contexts on an illustrative GM_3 strand."""
+    gp_c = "M.CviPI-protected GpC" if marked else "accessible GpC before marking"
+    cp_g = "unprotected CpG"
+    regions = [
+        role("unknown flank"),
+        seg(gp_c, "GC"),
+        role("non-G then intervening bases, ending in non-G"),
+        seg(cp_g, "UG" if converted else "CG"),
+        role("unknown flank"),
+    ]
+    if converted:
+        scene = Scene()
+        scene.strand("converted", regions, label="Converted strand, illustrative GpC and CpG sites")
+        scene.mark("converted", gp_c, "retained GpC C")
+        scene.mark("converted", cp_g, "unprotected CpG C became U")
+        return scene
+    unknown = tuple(part.name + "'" for part in regions if part.is_role_token())
+    scene = Scene.duplex(regions, on=gp_c, label="Illustrative native duplex", unpaired=unknown)
+    if marked:
+        scene.mark("top", gp_c, "GpC methyl mark")
+    return scene
+
+
 def protocol_graph(protocol: str) -> ProtocolGraph:
     doi = "10.7554/eLife.23203" if protocol == SCNOME else "10.1038/cr.2017.82"
     source = f"Defining source: https://doi.org/{doi}"
@@ -119,7 +146,8 @@ def protocol_graph(protocol: str) -> ProtocolGraph:
     if protocol == SCNOME:
         cells = graph.input("cells", "GM12878 cells; selected library GM_3", MaterialKind.BIOLOGICAL, primary=True)
         lysis = graph.input("bulk_lysis", "Cold lysis and Dounce homogenization", MaterialKind.CONDITION)
-        genome = graph.product("genome", "Recovered population of intact nuclei", MaterialKind.MOLECULAR)
+        genome = graph.product("genome", "Recovered population of intact nuclei",
+                               MaterialKind.MOLECULAR, state=accessibility_context(marked=False))
         debris = graph.product("cell_lysis_removed", "Removed cell debris and supernatant", MaterialKind.WASTE)
         graph.react("isolate_nuclei", "Release and wash nuclei", StepKind.EXTRACTION,
                     ((cells, InputRole.TEMPLATE), (lysis, InputRole.CONDITION)), (genome, debris))
@@ -128,7 +156,8 @@ def protocol_graph(protocol: str) -> ProtocolGraph:
         genome = graph.input("genome", "single-cell genomic DNA",
                              MaterialKind.BIOLOGICAL, primary=True)
     mcvi = graph.input("mcvi", "M.CviPI GpC methyltransferase", MaterialKind.CATALYST)
-    marked = graph.product("gpc_marked_dna", "accessibility-marked genomic DNA", MaterialKind.MOLECULAR)
+    marked = graph.product("gpc_marked_dna", "accessibility-marked genomic DNA", MaterialKind.MOLECULAR,
+                           state=accessibility_context(marked=True) if protocol == SCNOME else None)
     graph.react("gpc_marking", "Methylate accessible GpC sites",
                 StepKind.CHEMICAL_CONVERSION,
                 ((genome, InputRole.TEMPLATE), (mcvi, InputRole.CATALYST)), (marked,))
@@ -137,7 +166,7 @@ def protocol_graph(protocol: str) -> ProtocolGraph:
         stop_buffer = graph.input("gpc_stop_buffer", "PBS to stop GpC marking by dilution",
                                   MaterialKind.CONDITION)
         pellet = graph.product("marked_nuclei_pellet", "Pellet of intact GpC-marked nuclei",
-                               MaterialKind.MOLECULAR)
+                               MaterialKind.MOLECULAR, state=marked.state)
         marking_supernatant = graph.product(
             "marking_supernatant", "Removed diluted GpC methylation supernatant", MaterialKind.WASTE)
         graph.react("recover_marked_nuclei", "Dilute with PBS and pellet marked nuclei",
@@ -146,13 +175,13 @@ def protocol_graph(protocol: str) -> ProtocolGraph:
         graph.discard(marking_supernatant, "Remove the supernatant before resuspending the nuclear pellet.")
         stain = graph.input("nuclear_stain", "PBS containing Hoechst 33342", MaterialKind.CONDITION)
         stained = graph.product("stained_nuclei", "Hoechst-stained nuclei in suspension on ice",
-                                MaterialKind.MOLECULAR)
+                                MaterialKind.MOLECULAR, state=marked.state)
         graph.react("resuspend_marked_nuclei", "Resuspend the nuclear pellet in PBS with Hoechst",
                     StepKind.GENERIC, ((pellet, InputRole.TEMPLATE), (stain, InputRole.CONDITION)),
                     (stained,), changes_molecule=False)
         sorting_rule = graph.input("g1_gate", "Intact single-nucleus and G1 FACS gates", MaterialKind.SELECTION)
         selected = graph.product("sorted_nucleus", "One marked G1 nucleus in the selected well",
-                                 MaterialKind.MOLECULAR)
+                                 MaterialKind.MOLECULAR, state=marked.state)
         outside = graph.product("unsorted_nuclei", "Nuclei outside the selected well", MaterialKind.MOLECULAR)
         graph.react("sort", "Sort single G1 nuclei",
                     StepKind.SELECTION, ((stained, InputRole.TEMPLATE), (sorting_rule, InputRole.SELECTION)),
@@ -162,7 +191,7 @@ def protocol_graph(protocol: str) -> ProtocolGraph:
         proteinase = graph.input("proteinase", "Proteinase K in EZ DNA Methylation Direct digestion buffer",
                                  MaterialKind.CONDITION)
         marked = graph.product("lysed_nucleus", "Marked DNA released from the selected nucleus",
-                               MaterialKind.MOLECULAR)
+                               MaterialKind.MOLECULAR, state=selected.state)
         graph.react("lyse", "Lyse the single nucleus in its well", StepKind.EXTRACTION,
                     ((selected, InputRole.TEMPLATE), (proteinase, InputRole.CONDITION)), (marked,))
         prefix_reviewed = (
@@ -172,7 +201,9 @@ def protocol_graph(protocol: str) -> ProtocolGraph:
     bisulfite = graph.input("bisulfite", "bisulfite-conversion conditions",
                             MaterialKind.CONDITION)
     converted = graph.product("converted_dna", "bisulfite-converted marked DNA",
-                              MaterialKind.MOLECULAR)
+                              MaterialKind.MOLECULAR,
+                              state=accessibility_context(marked=True, converted=True)
+                              if protocol == SCNOME else None)
     graph.react("bisulfite_conversion", "Bisulfite-convert marked DNA",
                 StepKind.CHEMICAL_CONVERSION,
                 ((marked, InputRole.TEMPLATE), (bisulfite, InputRole.CONDITION)),
@@ -182,7 +213,7 @@ def protocol_graph(protocol: str) -> ProtocolGraph:
         column = graph.input("conversion_column", "EZ DNA Methylation Direct isolation column",
                              MaterialKind.SELECTION)
         converted_clean = graph.product("converted_recovered", "Recovered converted DNA, 8 µL elution",
-                                        MaterialKind.MOLECULAR)
+                                        MaterialKind.MOLECULAR, state=converted.state)
         discarded = graph.product("conversion_flowthrough", "Removed conversion-column flowthrough",
                                   MaterialKind.WASTE)
         graph.react("recover_converted", "Isolate the bisulfite-converted DNA", StepKind.CLEANUP,
@@ -420,13 +451,18 @@ def protocol_graph(protocol: str) -> ProtocolGraph:
                           "peer_eligible_libraries", "pool_selected_libraries", "sequencing_pool")
     graph.sequence(out, SequencingPlan(
         library=final, primers=tuple(SEQ_PRIMERS),
-        acquired_roles=("Read 1", "Index 1 (i7)", "Read 2"),
+        acquired_roles=(("Read 1", "Read 2") if protocol == SCNOME else
+                        ("Read 1", "Index 1 (i7)", "Read 2")),
+        unassigned_roles=("Index 1 (i7)",) if protocol == SCNOME else (),
         read_lengths=(SCNOME_READ_LENGTHS if protocol == SCNOME else
                       {"Read 1": 150, "Read 2": 150}),
         read_uses=(SCNOME_READ_USES if protocol == SCNOME else
                    {"Read 1": "include", "Index 1 (i7)": "demultiplex",
                     "Read 2": "include"}),
-        limitation="Internal commercial-kit junction sequences are unavailable."))
+        limitation=("The internal Pico-kit junction sequences and the GM_3 index read cycles remain open."
+                    if protocol == SCNOME else "Internal commercial-kit junction sequences are unavailable."),
+        deposited_reads=(GM3_DEPOSIT,) if protocol == SCNOME else (),
+    ))
     graph.declare_reviewed_scope((*reviewed, *extra_reviewed, "pcr_polymerase", pcr_id, "library"), source)
     return graph.require_publishable()
 
