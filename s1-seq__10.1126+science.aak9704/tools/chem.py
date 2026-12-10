@@ -3,12 +3,16 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene, Segment, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, revcomp,
+                      workflow_from_protocol_graph, workflow_panel)
 from illumina import P5, P7, TRUSEQ_READ1, TRUSEQ_READ2
 from page import head, info
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import (AnnotationSlot, DepositedReadLayout, DetailView, ProtocolGraph,
+                            MaterialKind as K, InputRole as R, StepKind as S, SourceItem,
+                            SequencingPlan, Terminal, Disposition)
+from protocol_views import render_annotations
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer
 
 def scene(label):
     sc=Scene();sc.strand('preparation',[Segment('population','['+label+']',placeholder=True)]);return sc
@@ -37,6 +41,22 @@ class SelectedResectedEnd:
         return self.duplex_part,self.tail
 
 STUDY_SAMPLE = ('Author-deposited S1-seq wt2.1 (GSM2263206), Extraction protocol.')
+P5_EXTENSION = P5[:-4]
+P7_CONTACT = TRUSEQ_READ2[:22]
+
+
+def conditional_pcr_contacts(insert):
+    template = Construct([
+        Segment('First adapter', TRUSEQ_READ1, inferred=True),
+        insert,
+        Segment('Second adapter', revcomp(TRUSEQ_READ2[:-1]), inferred=True),
+    ])
+    return PCRGeometry.exact(
+        template, PCRPrimer('GEO P5 universal primer', P5_EXTENSION + TRUSEQ_READ1),
+        PCRPrimer('GEO example P7 index 1 primer', P7 + 'CGTGAT' + P7_CONTACT),
+        statement='Both orders contact the candidate opposite-facing adapter arms. '
+                  'The actual ligating strands, occupied registers and index member remain open.',
+    )
 
 def adapter_stock(seq, *, biotin):
     sc = Scene()
@@ -88,8 +108,16 @@ def protocol_graph():
             source=plug_source)
     lysis = g.input('plug_lysis_conditions', 'Yeast cell lysis conditions in the later S1-seq protocol',
                    K.CONDITION, inferred=True)
+    genomic = Segment('Genomic duplex interval before S1', 'N' * 24, placeholder=True)
+    tail = Segment('Resected 3′ tail', 'N' * 6, placeholder=True)
+    resected = Scene()
+    resected.strand('resected strand', (genomic, tail), label='Selected resected meiotic DNA end')
+    resected.anneal('partner', (Segment('Genomic complement before S1', 'N' * 24, placeholder=True),),
+                    to='resected strand', pair=('Genomic complement before S1', genomic.name))
+    resected.overhang('resected strand', tail.name, polarity='3-prime', owner='substrate',
+                      text='Illustrative pre-existing 3′ tail')
     x = g.product('in_plug_dna', 'High-molecular-weight DNA retained in the plug', K.MOLECULAR,
-                  inferred=True)
+                  state=resected, inferred=True)
     outside = g.product('plug_lysis_remainder', 'Material outside the retained DNA plug', K.MOLECULAR,
                         inferred=True)
     g.react('plug_lysis', 'INFERRED — release and retain high-molecular-weight DNA inside the plug',
@@ -97,10 +125,11 @@ def protocol_graph():
     g.mark_terminal(Terminal(outside.id, Disposition.UNRESOLVED, 'Composition and fate unassigned.'))
     g.declare_reviewed_scope(('meiotic_dna', agarose.id, 'embed', lysis.id, 'plug_lysis'), plug_source)
     processed = Scene.duplex(
-        [Segment('retained genomic duplex interval', 'N' * 24, placeholder=True)],
+        [genomic],
         label='Paired genomic interior after processing the single-stranded tails',
     )
     processed.note('top', 'The drawn interval omits the cleavage register and native ligatable ends.')
+    processed.strand('released tail material', (tail,), label='Independent tail fragments')
     x = op(g, 'digest', x, 'Process the 3′ single-stranded tails in the plug', S.DIGESTION,
            reagent='S1 nuclease class from the author method; historical polishing conditions open',
            catalyst=True, state=processed,
@@ -191,8 +220,9 @@ def protocol_graph():
     g.react('second_ligation','SourceoppositeendadapterligationAFTERfragmentpurification',S.LIGATION,((x,R.TEMPLATE),(a,R.STRUCTURAL),(lig,R.CATALYST)),(y,),geometry=AdapterLigationGeometry.unavailable(
                 'The deposit provides the ordered donor duplex. The retained fragment junction '
                 'at the sheared end remains unresolved.', x.state, second_donor))
-    forward_parts = (Segment('P5', P5), Segment('P5 universal primer 3′ arm', TRUSEQ_READ1))
-    reverse_arm = TRUSEQ_READ2[:22]
+    forward_parts = (Segment('P5 universal 5′ extension', P5_EXTENSION),
+                     Segment('P5 universal primer 3′ arm', TRUSEQ_READ1))
+    reverse_arm = P7_CONTACT
     reverse_parts = (Segment('P7', P7),
                      Segment('Sample index', 'N' * 6, placeholder=True),
                      Segment('P7 indexed primer 3′ arm', reverse_arm))
@@ -241,6 +271,12 @@ def protocol_graph():
                            'retained DNA and exact adapter junctions remain open.'),
                 source=STUDY_SAMPLE)
         products.append(product)
+    g.annotate(DetailView(
+        'pcr', 'INFERRED — wt2.1 PCR contacts on the opposed adapter reference',
+        'The locally paired primer arms follow the deposited orders. The native '
+        'ligation junctions and index member remain unresolved.',
+        conditional_pcr_contacts(genomic_interval),
+    ))
     pooled = g.product('pcr_pool', 'Pooled PCR products from the same yeast sample',
                        K.MOLECULAR, state=amplified, inferred=True)
     g.react('pool_library_pcrs', 'Pool the two PCRs for the selected sample', S.POOL,
@@ -269,8 +305,11 @@ def protocol_graph():
     g.declare_reviewed_scope((sequencer.id, 'loading'), sequencing_source)
     g.sequence(loaded, SequencingPlan(
         acquired_roles=('Read 1',), read_lengths={'Read 1': 50},
+        deposited_reads=(DepositedReadLayout('SRR4005214', (('Read 1', 50),),
+                                              'https://www.ncbi.nlm.nih.gov/sra/SRR4005214'),),
         read_uses={'Read 1': 'Trim the library adapter and map the processed endpoint to SacCer2.'},
         limitation='GSM2263206 reports 50-base single-end Illumina HiSeq 2000 acquisition. '
+                   'The matched SRR4005214 archive independently stores one fixed 50-base read. '
                    'Occupied sequencing and index contacts remain open.'))
     g.declare_reviewed_scope(('first_adapter', 'second_adapter', 'first_ligase', 'second_ligase',
                               'plug_extraction_conditions', 'sonicate_stock'), STUDY_SAMPLE)
@@ -293,18 +332,43 @@ def render_page():
 
     graph = protocol_graph()
     plan = graph.sequencing['loading_selected']
+    start = graph.materials['in_plug_dna']
+    route = Workflow(MolecularState(start.label, tuple(start.state.rows())), track_graph=False)
+    for key, title, note in (
+        ('digest_product', 'Remove the resected single-stranded tail',
+         'The retained duplex ends at the processed boundary in this representative class.'),
+        ('first_ligated', 'Polish the duplex and label its processed end in the plug',
+         'The first adapter carries biotin at the end used to locate the junction.'),
+        ('biotin_recover_product', 'Shear the genomic DNA and capture the labelled fragments',
+         'The captured material retains the first adapter near the original processed boundary.'),
+        ('second_ligated', 'Repair the sheared end and attach the opposite adapter',
+         'The second junction lies at the sheared end.'),
+        ('loading_selected', 'Amplify and recover the sequencing library',
+         'The primer-derived library endpoints are inferred from the deposited orders.'),
+    ):
+        output = graph.materials[key]
+        route.react(title, output.state.rows(), name=output.label, note=note)
     return '\n'.join((
         head('S1-seq'), '<main class="wrap"><h1>S1-seq</h1>',
         '<p><a href="01_s1_seq.html">Research notes</a></p>',
         info('Private schematic of the selected meiotic yeast library. Figure 1A and '
              'GSM2263206 supply the route, adapter orders and PCR roles. The original '
              'methods supplement and occupied adapter and primer contacts remain open.'),
-        '<h2>Sequencing readout</h2>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        info('Read 1 maps the processed single-strand to duplex junction in meiotic '
+             'budding yeast after adapter trimming. Both the reported wt2.1 acquisition '
+             'and the matched SRR4005214 deposit have one 50-base genomic read.'),
+        '<h2>From the resected DNA end to the sequencing library</h2>',
+        workflow_panel(route),
+        '<details><summary>Read assignment and occupied-site limits</summary>',
         read_spec_table((
             read_spec('Read 1', plan.read_lengths['Read 1'], plan.read_uses['Read 1'], 'include'),
-        ), plan.limitation),
-        '<h2>Library preparation</h2>',
+        ), plan.limitation), '</details>',
+        '<details><summary>Full yeast library preparation and recovery</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'loading_selected')),
+        '</details>',
+        '<details><summary>Conditional PCR contacts</summary>',
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW), '</details>',
         '</main>',
     ))
 
@@ -329,5 +393,11 @@ def selftest():
       g.terminals['biotin_nonselected'].disposition,Disposition.UNRESOLVED)
     c('Opposite adapter follows the retained repaired material',
       g.steps['second_ligation'].inputs[0].material,'repair_bead_wash_kept')
+    exact_forward = ''.join(seg.top for seg in g.materials['forward'].state.strands['P5 universal primer'].segs)
+    c('GEO universal primer carries the shared ACAC sequence only once', exact_forward,
+      'AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGACGCTCTTCCGATCT')
+    contact = conditional_pcr_contacts(Segment('Test duplex', 'N' * 24, placeholder=True))
+    c('Conditional source orders face inward on opposite strands',
+      (contact.forward_hit.strand, contact.reverse_hit.strand), ('bottom', 'top'))
     c('actualgatedoriginalpreventscompletepublication',bool(g.publication_problems()),True);c.report()
 if __name__=='__main__':selftest()

@@ -1,16 +1,17 @@
 from pathlib import Path
 import sys
+import xml.etree.ElementTree as ET
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, feature, panel, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, MolecularState, Scene, Segment, Workflow, feature, panel, revcomp, workflow_from_protocol_graph, workflow_panel
 from protocol_graph import (ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S,
-                            SourceItem, SequencingPlan, Terminal, Disposition, DetailView, Highlight, AnnotationSlot)
+                            SourceItem, SequencingPlan, DepositedReadLayout, Terminal, Disposition, DetailView, Highlight, AnnotationSlot)
 from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from page import head,info
 import seqprimers as sp
 from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from rt import SMART_HANDLE
-from protocol_views import render_annotations
+from protocol_views import deposited_read_layouts, render_annotations
 PAGE_FILE='chem.html'
 
 def operations(g):
@@ -38,9 +39,10 @@ def operations(g):
         return retained
     return op,clean
 
-def end(g, library, limitation, read_uses):
+def end(g, library, limitation, read_uses, deposit):
     g.sequence(library, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
-                                       limitation=limitation, read_uses=read_uses))
+                                       limitation=limitation, read_uses=read_uses,
+                                       deposited_reads=(deposit,)))
 def incomplete(g):
     # Literal reviewed source scope; unread Visium capture/library internals
     # and whole products are not covered by iterating over constructed nodes.
@@ -70,6 +72,12 @@ CD4_FEATURE = feature("spots.cd4", "feature_barcode", "fixed")
 RPI_INDEX_EXAMPLE = "AAGATTAC"
 RPI_ARM = "GTGACTGGAGTT" + ADDITIVE.bases
 SI_PCR = il.P5 + 'TCTTTCCCTACACGACGCTC'
+GEX_DEPOSIT = DepositedReadLayout(
+    'SRR18292191', (('Read 1', 28), ('Read 2', 90)),
+    'https://www.ncbi.nlm.nih.gov/sra/SRR18292191')
+ADT_DEPOSIT = DepositedReadLayout(
+    'SRR18292175', (('Read 1', 28), ('Read 2', 90)),
+    'https://www.ncbi.nlm.nih.gov/sra/SRR18292175')
 
 
 def rpi_example():
@@ -147,6 +155,14 @@ def adt_precursor():
                'names its handle and barcode; the native capture junction and kit lot remain open.')
     return state
 
+
+def add_gex_interval(scene):
+    insert = Segment('Selected GEX duplex interior', 'XXXX...XXXX', placeholder=True)
+    scene.strand('gex', [insert], label='RNA-derived cDNA duplex interval')
+    scene.anneal('gex complement', [insert], to='gex', pair=(insert.name, insert.name),
+                 label='Complementary cDNA strand')
+    scene.note('gex', 'The cDNA handles, exact ends and full population composition remain open.')
+    return scene
 
 
 def gex_library(g, gene_beads, clean):
@@ -450,7 +466,7 @@ def protocol_graph():
     g.react('cdna_primer_roles', 'Identify the primer roles from one Visium stock',
             S.GENERIC, ((primer_stock, R.TEMPLATE),), (forward, reverse), changes_molecule=False)
     amplified = g.product('amplify_out', 'Amplified cDNA and antibody-tag products before size separation',
-                          K.MOLECULAR)
+                          K.MOLECULAR, state=add_gex_interval(adt_precursor()))
     g.react('amplify', 'Amplify the retained cDNA with Visium primers and fresh FB additive',
             S.PCR, ((x, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
                     (amp_add, R.STRUCTURAL), (enzyme, R.CATALYST),
@@ -473,13 +489,8 @@ def protocol_graph():
     g.react('bind_spots_cdna','Incubate the amplified dual-library reaction with SPRI beads',
             S.BINDING,((x,R.TEMPLATE),(sel,R.SELECTION)),(mixed,),source=separation_source)
     magnet = g.input('size_separation_magnet','High-position magnet',K.SELECTION,source=separation_source)
-    gene_region = Scene.duplex([
-        Segment('Selected GEX duplex interior', 'X' * 24, placeholder=True),
-    ], label='Bead-retained RNA-derived cDNA duplex interval')
-    gene_region.note('top', 'This class shows a paired interior. The cDNA handles, ends, and '
-                     'molecular composition of the retained fraction remain open.')
     gene=g.product('gene_beads','Bead fraction enriched for >300bp RNA-derived cDNA',
-                   K.MOLECULAR, state=gene_region, source=separation_source)
+                   K.MOLECULAR, state=add_gex_interval(Scene()), source=separation_source)
     adt=g.product('adt_supernatant','Retained supernatant enriched for ~180bp antibody products;contains soluble reagents',K.MOLECULAR,state=adt_precursor(),inferred=True,source=SOURCE)
     g.react('size_separate', 'Retain the magnetic bead fraction and transfer the clear supernatant',
             S.CLEANUP, ((mixed, R.TEMPLATE), (magnet, R.SELECTION)), (gene, adt),
@@ -488,15 +499,11 @@ def protocol_graph():
                    'tube and sends the retained beads to the delegated Visium cleanup.')
     g.declare_reviewed_scope(('bind_spots_cdna',magnet.id),separation_source)
     gene = gex_library(g, gene, clean)
-    end(g, gene, 'Associated-manuscript tissue-specific assignment: NextSeq 500 for mouse spleen; '
-        'NovaSeq 6000 for mouse breast cancer. The Rev B comparator '
-        'describes spatial barcode and UMI in Read 1 and transcript-derived Read 2. '
-        'PRJNA814678 identifies paired GEX runs for GSM5945505/07 (mean 118 bases per spot) '
-        'and GSM5945509 (mean 120). SpaceRanger combines reads with the matched histology '
-        'and tissue alignment to produce the spatial RNA count matrix. Exact study indexing '
-        'and acquired cycles remain unassigned.',
-        {'Read 1': 'Reference Visium role: extract a spatial barcode and molecular identifier',
-         'Read 2': 'Reference Visium role: map the transcript-derived insert'})
+    end(g, gene, 'The Visium Rev B comparator supplies the GEX read assignments. '
+        'SpaceRanger combines reads with the matched histology to produce the spatial RNA count matrix. '
+        'Exact study indexing and acquired cycles remain open.',
+        {'Read 1': 'Spatial barcode and UMI in the Visium reference',
+         'Read 2': 'Transcript-derived insert in the Visium reference'}, GEX_DEPOSIT)
     adt_cleanup_source = 'Published SPOTS Supplementary Note 2, Antibody-product cleanup'
     ethanol_first = g.input('adt_first_ethanol', '80% ethanol for the single first-cut wash',
                             K.CONDITION, source=adt_cleanup_source)
@@ -570,15 +577,11 @@ def protocol_graph():
     g.declare_reviewed_scope((mix.id, 'adt_amp_inventory', program.id, method.id,
                               'measure_adt_library'),
                              adt_workup_source)
-    end(g, library, 'Associated-manuscript tissue-specific assignment: NextSeq 500 for mouse spleen; '
-        'NovaSeq 6000 for mouse breast cancer. The spatial address, UMI and antibody barcode '
-        'are distinct. The RPIx primer identifies the library during indexing and the antibody barcode '
-        'identifies the antibody during analysis. PRJNA814678 identifies paired ADT runs for GSM5945506/08 '
-        '(mean 118 bases per spot) and GSM5945510 (mean 148). The tumor ADT analysis maps to '
-        'the printed antibody barcode table and uses the Visium spatial whitelist. '
-        'Full read-primer geometry remains unresolved.',
-        {'Read 1': 'Use the pair to associate antibody-tag counts with spatial addresses',
-         'Read 2': 'Use the pair to associate antibody-tag counts with spatial addresses'})
+    end(g, library, 'The conditional layout assigns Read 1 to the capture-side identifiers and '
+        'Read 2 to the antibody tag. RPIx supplies a separate library index. Exact native '
+        'primer contacts and acquired index cycles remain open.',
+        {'Read 1': 'Inferred spatial barcode and capture UMI',
+         'Read 2': 'Inferred antibody barcode'}, ADT_DEPOSIT)
     return incomplete(g)
 def selftest():
     from checks import Check
@@ -593,6 +596,35 @@ def selftest():
       g.steps["adt_pcr"].inputs[0].material, "adt_pre_pcr_elution_kept")
     c("ADT library QC remains separate from the sequencing product",
       "adt_library_qc" in g.sequencing, False)
+    mixed = g.materials['amplify_out'].state
+    c('GEX and ADT are already separate molecular groups before fractionation',
+      (mixed.strands['gex'].partner, mixed.strands['gex complement'].partner,
+       mixed.strands['regional CD4 daughter'].partner), (None, 'gex', None))
+    c('SPRI binding receives the same represented molecular mixture',
+      g.materials['mixed_cdna_size_cut'].state is mixed, True)
+    c('The retained gene and antibody fractions show the appropriate classes',
+      ('regional CD4 daughter' in g.materials['gene_beads'].state.strands,
+       'gex' in g.materials['adt_supernatant'].state.strands), (False, False))
+    for experiment, sample, deposit in (
+        ('SRX14429858', 'GSM5945505', GEX_DEPOSIT),
+        ('SRX14429860', 'GSM5945506', ADT_DEPOSIT),
+    ):
+        archive = sources_root() / Path(__file__).resolve().parents[1].name / f'sra-{experiment}-full.xml'
+        if not archive.is_file():
+            c.skip(f'{experiment} archive metadata', 'External source absent')
+            continue
+        record = ET.parse(archive)
+        c(f'{experiment} identifies the matched sample and NextSeq 500',
+          (record.findtext('.//EXPERIMENT/TITLE').split(':', 1)[0], record.findtext('.//INSTRUMENT_MODEL')),
+          (sample, 'NextSeq 500'))
+        run = record.find(f".//RUN[@accession='{deposit.accession}']")
+        c(f'{deposit.accession} confirms fixed paired deposited lengths',
+          [(int(r.get('average')), r.get('stdev')) for r in run.findall('.//Statistics/Read')],
+          [(length, '0') for _, length in deposit.reads])
+        if deposit is ADT_DEPOSIT:
+            samples = [f.get('filename') for f in run.findall('.//SRAFile') if f.get('supertype') == 'Original']
+            c('The ADT archive filename index matches the printed RPI_B1 index read',
+              bool(samples) and all(f'_si-{revcomp(RPI_INDEX_EXAMPLE)}_' in name for name in samples), True)
     c('Blocker inversion retained',g.materials['polyt_block'].state.source_oligo.modifications[-1],'3-prime inverted dT')
     c('Actual blocker strand carries terminal block',g.materials['polyt_block'].state.strands['oligo'].mod3,'inverted dT (blocked)')
     c('Additive physical modifications retained',g.materials['additive'].state.source_oligo.modifications,ADDITIVE.modifications)
@@ -602,14 +634,33 @@ def selftest():
     else:c.skip('Source transcription','External source absent')
     c.report()
 
+def retained_adt_route(g):
+    start = g.materials['amplify_out']
+    retained = Workflow(MolecularState(start.label, tuple(start.state.rows())), track_graph=False)
+    for key, title, note in (
+        ('adt_supernatant', 'Separate the tag and transcript products',
+         'The smaller antibody-tag products are enriched in the supernatant. The beads carry the RNA-derived cDNA forward.'),
+        ('adt_pre_pcr_elution_kept', 'Recover the antibody-tag fraction',
+         'Two bead cleanups retain the selected tag products before elution.'),
+        ('adt_sequencing_library', 'Index and recover the antibody-tag library',
+         'The conditional CD4 example shows its antibody identity, the spatial identifiers and the added library index.'),
+    ):
+        output = g.materials[key]
+        retained.react(title, output.state.rows(), name=output.label, note=note)
+    return workflow_panel(retained)
+
+
 def render_page():
     g = protocol_graph()
     gene = g.sequencing['gene_library_product']
     tags = g.sequencing['adt_sequencing_library']
     return '\n'.join((
         head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
-        '<p><a href="01_spots.html">Research notes</a></p>', info(LIMIT),
-        '<h2>Sequencing readout</h2>',
+        '<p><a href="01_spots.html">Research notes</a></p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        '<p>Both matched mouse spleen replicate 1 libraries list NextSeq 500 and deposit '
+        '28-base Read 1 and 90-base Read 2. The antibody-tag FASTQ filenames carry '
+        '<code>GTAATCTT</code>, the index-read sequence printed for RPI_B1.</p>',
         '<h3>Gene expression library</h3>',
         sp.read_spec_table(
             (sp.read_spec('Read 1', None, gene.read_uses['Read 1'], 'extract'),
@@ -617,12 +668,15 @@ def render_page():
             gene.limitation),
         '<h3>Antibody-derived tag library</h3>',
         sp.read_spec_table(
-            (sp.read_spec(role, None, 'Read-specific assignment open', 'undetermined')
-             for role in tags.acquired_roles),
+            (sp.read_spec('Read 1', None, tags.read_uses['Read 1'], 'extract'),
+             sp.read_spec('Read 2', None, tags.read_uses['Read 2'], 'include')),
             tags.limitation),
-        '<h2>Index the antibody-derived tags</h2>',
+        '<h2>From the mixed cDNA pool to the antibody-tag library</h2>',
+        retained_adt_route(g),
+        '<details><summary>Full antibody-tag cleanup, indexing and quantification</summary>',
         workflow_panel(workflow_from_protocol_graph(g, 'adt_sequencing_library',
                                                    stop_steps={'size_separate'})),
+        '</details>',
         '<details><summary>Shared preparation up to size separation</summary>',
         workflow_panel(workflow_from_protocol_graph(g, 'adt_supernatant')),
         '</details>',
@@ -630,6 +684,9 @@ def render_page():
         workflow_panel(workflow_from_protocol_graph(g, 'gene_library_product',
                                                    stop_steps={'size_separate'})),
         '</details>',
+        '<details><summary>Matched spleen archive records and source scope</summary>',
+        deposited_read_layouts(gene, 'Gene expression'), deposited_read_layouts(tags, 'Antibody tags'),
+        info(LIMIT), '</details>',
         '<details><summary>Antibody tag reference and source details</summary>',
         render_annotations(g, AnnotationSlot.AFTER_WORKFLOW),
         panel(blocker_contact().rows(), caption='INFERRED — blocker pairing on a TotalSeq-A reference'),

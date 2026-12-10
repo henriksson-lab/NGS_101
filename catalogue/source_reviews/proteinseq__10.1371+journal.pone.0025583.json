@@ -113,6 +113,20 @@
       "deferred": [
         "Selected assay route assembly remains unresolved. Keep disabled."
       ]
+    },
+    {
+      "round": "15340",
+      "reviewer": "checkpoint_15340_analytical_reader",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Protein reporter library lineage and nominal size boundary.",
+      "locations": "Published PMC3183061 JATS Methods lines 242–262; original Supplementary Figure S3 rendered EPS; original Table S8 Index 1 and enrichment primer orders.",
+      "findings": "The 95-base single-end read carries the six-base sample index used before reporter alignment. The Table S8 comparison produces a 195-base modeled strand, while the article reports a nominal 199-base gel band. Its conditional sequence and example index no longer stand in for the recovered sequenced pool. A continuous first view follows the joined reporter into the gel-selected library.",
+      "deferred": [
+        "Native universal NGS primer orders, sample assignments, complete selected gel molecules and original conjugation and quantification methods remain open. No raw reads sampled."
+      ],
+      "oligo_scraper": "Cached defining-bundle scraper rerun. Checked source orders and analytical roles against the originals described above.",
+      "verification": "15 native checks, private build with five open reactions, source schema and guarded oligos, visible-sequence gate and zero pairing findings."
     }
   ],
   "linked_information": {

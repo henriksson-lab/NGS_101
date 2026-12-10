@@ -266,6 +266,20 @@
       ],
       "oligo_scraper": "Ran the existing defining source bundle scraper. Sequence evidence follows reviewed original text; no read sampling.",
       "verification": "Four native tests, direct build, scoped notes and source review pass. Sole solid_protocol hold and visible sequence present, zero pairing."
+    },
+    {
+      "round": "15340",
+      "reviewer": "checkpoint_15340_dna_source_review",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Human breast restriction-enzyme compartment and SOLiD mate-pair tags",
+      "locations": "Published PMC2892098 Paired-end library preparation and DNA sequencing lines 1331–1348; NEB R0646 EcoP15I recognition interval CAGCAG; official SRR063392 XML sample GSM531008 and read statistics.",
+      "findings": "Show the actual EcoP15I recognition interval in the CAP adaptor before tag release and keep the selected pair of genomic intervals distinct around the copied T30B region through gel recovery and bead handoff. The article reports R2 and F2 as separate 25-base color-space tags. The archive has two fixed 25-base application read fields despite zero mated spots in the RunInfo summary.",
+      "deferred": [
+        "Exact 2010 SOLiD stock revision, full CAP and T30B orders, occupied cut and primer contacts, native archive-to-R2/F2 assignment and bead geometry remain open. No reads sampled."
+      ],
+      "verification": "6 native checks, private build, structured readout, source-positive visible restriction motif and zero pairing findings. One SOLiD source obligation remains.",
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence was checked against the selected originals."
     }
   ],
   "pending_linked_targets": [

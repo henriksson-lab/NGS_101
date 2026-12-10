@@ -117,7 +117,17 @@ The associated manuscript Methods specifies NextSeq 500 for both library types i
 
 The cDNA amplification panel exposes the catalytic, nucleotide and condition roles from the single Visium Amp Mix listed in the published supplement. The study stock composition and primer occupancy remain unresolved.
 
-GSE198353 sample titles and PRJNA814678 RunInfo match the GEX and ADT preparations by tissue and replicate. All matched runs are paired. The spleen groups report 118 mean bases per spot, while the breast cancer GEX and ADT groups report 120 and 148, respectively. These are deposited averages; the original instrument cycle masks and index layouts remain open. [RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=PRJNA814678)
+The matched mouse spleen replicate 1 GEX and ADT experiments both list
+NextSeq 500. The selected runs report fixed 28- and 90-base mates. The ADT
+FASTQ filenames give the index label `GTAATCTT`, the index-read sequence
+printed beside RPI_B1 in Supplementary Note 2. This supports that index
+member for the matched ADT preparation. Instrument cycle masks and
+native primer contacts remain open.
+[GEX archive](https://www.ncbi.nlm.nih.gov/sra/SRR18292191) · [ADT archive](https://www.ncbi.nlm.nih.gov/sra/SRR18292175)
+
+The shared amplification diagram now already contains independent
+RNA-derived and antibody-tag classes before size separation. The
+supernatant and bead branches carry their respective enriched products.
 
 ## FB second-strand contact
 

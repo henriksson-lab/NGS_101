@@ -4,9 +4,10 @@ from dataclasses import dataclass
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, revcomp, feature
+from chemdraw import Construct, MolecularState, Scene, Segment, Workflow, revcomp, feature
 from endprep import EndPreparedDuplex, dA_tailed_scene
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import DepositedReadLayout,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_model import role
 from pcr import PCRGeometry
 from adapter_ligation import AdapterLigationGeometry
 
@@ -74,6 +75,7 @@ def qc_split(g,key,x,label):
     kept=g.product(key+'_retained','Unassayed retained preparation for downstream library work',K.MOLECULAR)
     g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(assay,kept));g.mark_terminal(Terminal(assay.id,Disposition.QC,'Source analytical aliquot never feeds retained library.'));return kept
 SOURCE='PublishedScience3411237973 first-partyCaltechPDF source_pdf_61caebc669c26ad8bbc5.pdf printedtitle/DOI/date verified, Methods655–699 (pp5–6)/Fig1. AssociatedAMPMC3778663 Methods138 comparedonlyselectedscope. Deposited Science Supporting Materials pp. 6–7 reviewed for capture/recovery and sequencing.'
+RAP_DNA_DEPOSIT = 'https://www.ncbi.nlm.nih.gov/sra/SRR850654'
 @dataclass(frozen=True)
 class AntisenseRNAProbe:
     region:str
@@ -217,8 +219,11 @@ def protocol_graph():
     recovery_source = 'Engreitz et al. Science 2013, published PDF pp. 1–2 and 7, RAP recovery and library preparation'
     recovery = g.input('released_dna_recovery_condition', 'Source DNA isolation workup after release; exact procedure open',
                        K.SELECTION, source=recovery_source)
+    fragment = Segment('Recovered genomic insert', 'X' * 24, placeholder=True)
+    genomic_interior = Scene.duplex([fragment], label='Selected genomic DNA duplex interior')
+    genomic_interior.note('top', 'Native termini and the sequence of the genomic insert remain open.')
     purified = g.product('isolated_dna_library_input', 'Recovered co-purified genomic DNA for library preparation',
-                         K.MOLECULAR, state=scene('recovered DNA', '[genomic DNA ends and sequence unresolved]'))
+                         K.MOLECULAR, state=genomic_interior)
     remainder = g.product('released_dna_recovery_remainder',
                           'Source material outside the recovered DNA preparation; exact composition open',
                           K.MOLECULAR)
@@ -232,7 +237,6 @@ def protocol_graph():
     library_source = 'Engreitz et al. 2013, deposited Science Supporting Materials p. 7, RAP DNA sequencing'
     kit_source = ('NEB E6240, Protocol for Use with End User Supplied Primers and Adaptors, '
                   'End Repair through post-ligation Clean Up; study revision open')
-    fragment = Segment('Recovered genomic insert', 'X' * 12, placeholder=True)
     repaired = g.product('rap_library_repaired','Reference blunt DNA for library preparation',
                          K.MOLECULAR,state=Scene.duplex([fragment]),inferred=True)
     repair = g.input('rap_library_repair_mix','Reference NEB end-repair enzyme mix',K.CATALYST,source=kit_source)
@@ -251,10 +255,7 @@ def protocol_graph():
     adapter = g.input('rap_barcoded_adapter','Study DNA barcoded adapter stock supplied separately from the library enzyme mix',
                       K.ADAPTER,source=library_source)
     ligase = g.input('rap_library_ligase','Reference DNA ligase for adaptor attachment',K.CATALYST,source=kit_source)
-    library_precursor = Scene.duplex(
-        [Segment('Genomic insert interior', 'X' * 24, placeholder=True)],
-        label='Duplex interior of the barcode-adapter ligation product',
-    )
+    library_precursor = Scene.duplex([fragment], label='Duplex interior of the barcode-adapter ligation product')
     library_precursor.note('top', 'Barcode-bearing adapters flank the insert. Their exact '
                                  'sequence, registration and sealed ends remain open.')
     adapted = g.product('rap_adapted_library','Adapter-ligated genomic library precursor',
@@ -271,14 +272,12 @@ def protocol_graph():
     fwd = g.input('rap_pcr_forward','Study forward library PCR primer class',K.OLIGO)
     rev = g.input('rap_pcr_reverse','Study reverse library PCR primer class',K.OLIGO)
     polymerase = g.input('rap_pcr_polymerase','Library amplification polymerase class',K.CATALYST)
-    library_duplex = Scene.duplex(
-        [Segment('Adapter and barcode arm', 'N' * 8, placeholder=True),
-         Segment('Genomic insert', 'X' * 24, placeholder=True),
-         Segment('Opposite adapter arm', 'N' * 8, placeholder=True)],
-        label='Representative amplified RAP DNA duplex',
-    )
-    library_duplex.note('top', 'The represented widths are schematic. '
-                        'Barcode placement within the adapter and the exact contacts remain open.')
+    near, far = role('Adapter-associated end A'), role('Adapter-associated end B')
+    library_duplex = Scene.duplex([near, fragment, far], on=fragment.name,
+                                  unpaired=(near.name + "'", far.name + "'"),
+                                  label='Representative amplified RAP DNA duplex')
+    library_duplex.note('top', 'The printed protocol places sample identifiers on the adapter stock. '
+                        'Their sequences, placement within the end regions and index reads remain open.')
     x = g.product('dna_library_product','Amplified barcoded RAP DNA library',
                   K.LIBRARY,state=library_duplex,inferred=True)
     g.react('dna_library','Amplify the RAP genomic library for 10–16 cycles',S.PCR,
@@ -316,6 +315,8 @@ def protocol_graph():
     g.sequence(submitted, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
         read_lengths={'Read 1': 25, 'Read 2': 25},
+        deposited_reads=(DepositedReadLayout('SRR850654', (('Read 1', 25), ('Read 2', 25)),
+                                              RAP_DNA_DEPOSIT),),
         read_uses={'Read 1': 'include', 'Read 2': 'include'},
         limitation='The RAP DNA sequencing section specifies Illumina HiSeq 2×25 acquisition and '
                    'alignment to mouse mm9. The 25-base paired MiSeq reads in the preceding section '
@@ -334,9 +335,25 @@ PAGE_FILE = 'rap-dna.html'
 def render_page():
     from chemdraw import workflow_from_protocol_graph, workflow_panel
     from page import head, info
-    from protocol_views import PlanLimitationSection
+    from protocol_views import deposited_read_layouts
+    from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
+    plan = graph.sequencing['submitted_rap_library']
+    start = graph.materials['isolated_dna_library_input']
+    retained = Workflow(MolecularState(start.label, tuple(start.state.rows())), track_graph=False)
+    for key, title, caption in (
+        ('rap_library_repaired', 'INFERRED — make blunt DNA ends',
+         'The end-repair reference retains the same duplex interior selected from the released sample.'),
+        ('rap_library_tailed', 'INFERRED — add opposing 3′ dA overhangs',
+         'The end-preparation reference supports one overhang on each strand. The study ends remain open.'),
+        ('rap_adapted_library', 'Ligate the study barcoded adapters',
+         'The selected product retains the DNA duplex. The adapter arms and sealed junctions remain open.'),
+        ('submitted_rap_library', 'Amplify and pool the barcoded DNA library',
+         'Both mates align to genomic DNA. The pool also contains physically separate libraries.'),
+    ):
+        output = graph.materials[key]
+        retained.react(title, output.state.rows(), name=output.label, note=caption)
     workflow = workflow_from_protocol_graph(
         graph, 'submitted_rap_library', stop_steps=frozenset(('recover_released_dna',)),
     )
@@ -344,9 +361,13 @@ def render_page():
     return "\n".join((
         head('RAP-DNA library preparation'), '<main class="wrap"><h1>RAP-DNA library preparation</h1>',
         '<p><a href="01_chem.html">Research notes</a></p>',
-        '<h2>Sequencing readout</h2>',
-        '<p>Both mates sequence genomic DNA recovered with endogenous Xist.</p>',
-        PlanLimitationSection('submitted_rap_library').render(graph),
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        '<p>Both mates sequence genomic DNA recovered with endogenous Xist. The matched female '
+        'F1 2-1 48-hour sample has two 25-base deposited reads on HiSeq 2000. '
+        'The sample barcode is supplied by the library adapters. Index acquisition remains open.</p>',
+        read_spec_table((read_spec(read, plan.read_lengths[read], 'Genomic insert for mm9 alignment', plan.read_uses[read])
+                         for read in plan.acquired_roles), plan.limitation),
+        deposited_read_layouts(plan, 'F1 2-1, 48 hours'),
         info(
             'INFERRED — the E6240 protocol for user-supplied adapters supports the terminal end '
             'class and ligation cleanup. Study barcoded adapters, seals and PCR contacts remain open.'
@@ -357,7 +378,9 @@ def render_page():
             'Table S6 use F1 1-2. This schematic follows the explicit cell-line description. '
             'The naming discrepancy leaves the exact correspondence to the Table S6 rows open.'
         ),
-        '<h2>From released DNA to the sequenced library</h2>', workflow_panel(workflow),
+        '<h2>From released DNA to the sequenced library</h2>', workflow_panel(retained),
+        '<details><summary>Full genomic DNA library preparation and pooled loading</summary>',
+        workflow_panel(workflow), '</details>',
         '<details><summary>Independent Xist capture probe preparation</summary>',
         workflow_panel(probe_workflow), '</details>',
         '</main>',
@@ -378,6 +401,11 @@ def selftest():
     except ValueError:bad=True
     c('BiotinUTPmarkmustidentifyU',bad,True)
     g=protocol_graph();c('Primarycellsarenotpre-crosslinked',g.materials['cells'].kind,K.BIOLOGICAL)
+    c('The recovered genomic insert survives end repair, adapter ligation and amplification',
+      tuple(next(segment for segment in g.materials[material].state.strands['top'].segs
+                 if segment.name == 'Recovered genomic insert')
+            for material in ('rap_library_repaired', 'rap_adapted_library', 'dna_library_product')),
+      (g.materials['isolated_dna_library_input'].state.strands['top'].segs[0],) * 3)
     c('DSGisactualmolecularcontributor',g.materials['dsg_reagent'].kind,K.MOLECULAR)
     c('FragmentationhasactualTURBODNasecatalyst',g.steps['sonicate'].inputs[1].material,'sonicate_enzyme')
     c('ProteinaseKisactualcatalyst',g.steps['proteinase_release'].inputs[1].material,'proteinase_release_enzyme')

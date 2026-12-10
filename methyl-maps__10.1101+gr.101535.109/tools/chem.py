@@ -6,14 +6,16 @@ import sys
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "lib"))
 
-from chemdraw import Construct, Scene, Segment, panel, workflow_from_protocol_graph, workflow_panel
+from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, panel,
+                      workflow_from_protocol_graph, workflow_panel)
 from assembly_geometry import dna_window
 from adapter_ligation import AdapterLigationGeometry
 from endprep import blunt_duplex_scene
 from page import head, info, table
 from pcr import PCRGeometry, PCRPrimer
-from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceItem, StepKind, Terminal
-from protocol_model import molecule, role
+from protocol_graph import (DepositedReadLayout, Disposition, InputRole, MaterialKind, ProtocolGraph,
+                            SequencingPlan, SourceItem, StepKind, Terminal)
+from protocol_views import deposited_read_layouts
 
 PAGE_FILE = "methyl-maps.html"
 SOURCE = "Edwards et al., doi:10.1101/gr.101535.109, Methods: Paired-end library preparation"
@@ -25,6 +27,8 @@ SOLID_2_PROTOCOL = ('Applied Biosystems SOLiD System 2 Mate-Paired Library Prepa
                     'Its dilution and control PCR differ from the study’s cycle-selection assay.')
 SOLID_MATE_PAIR_NOTE = ('Applied Biosystems, SOLiD System Mate-Paired Libraries application '
                         'note 139AP06-01 (January 2008), Figures 1 and 2')
+ECOP15I_SITE_SOURCE = "https://www.neb.com/en/products/r0646-ecop15i"
+ECOP15I_MOTIF = "CAGCAG"
 P1_PRIMER = 'CCACTACGCCTCCGCTTTCCTCTCTATG'
 P2_PRIMER = 'CTGCCCCGGGTTCCTCATTCT'
 P1_ADAPTOR = 'CCACTACGCCTCCGCTTTCCTCTCTATGGGCAGTCGGTGAT'
@@ -60,10 +64,31 @@ def protocol_graph():
     )
     raw_duplex.note("top", "T30B links the two genomic ends. The drawing leaves the pre-repair "
                          "cut registers, overhangs and exact oligo sequence open.")
-    raw_tags = graph.input(
-        "released_tags", "Human RE-compartment mate pair released by EcoP15I",
-        MaterialKind.MOLECULAR, state=raw_duplex, primary=True, source=SOURCE,
+    cap_window = Scene.duplex(
+        [Segment("CAP outside depicted region", "X" * 8, placeholder=True),
+         Segment("EcoP15I recognition interval", ECOP15I_MOTIF),
+         Segment("Linked DNA beyond the recognition interval", "X" * 8, placeholder=True)],
+        on="EcoP15I recognition interval",
+        label="Local CAP interval in the circular mate-pair precursor",
     )
+    cap_window.note("top", "Only the EcoP15I motif is assigned. Full CAP oligos and cut registers remain open.")
+    circles = graph.input("cap_circles", "CAP-bearing circular human RE-compartment genomic DNA",
+                          MaterialKind.MOLECULAR, state=cap_window, primary=True, source=SOURCE)
+    enzyme = graph.input("release_ecop15i", "EcoP15I recognizing the CAP adaptor motif",
+                         MaterialKind.CATALYST, source=ECOP15I_SITE_SOURCE)
+    raw_tags = graph.product(
+        "released_tags", "Human RE-compartment mate pair released by EcoP15I",
+        MaterialKind.MOLECULAR, state=raw_duplex, source=SOURCE,
+    )
+    rest = graph.product("released_other_dna", "Other fragments in the same EcoP15I digest",
+                         MaterialKind.MOLECULAR)
+    graph.react("release_mate_pair", "Release the linked mate tags by cutting from the CAP sites",
+                StepKind.DIGESTION, ((circles, InputRole.TEMPLATE), (enzyme, InputRole.CATALYST)),
+                (raw_tags, rest), source=SOURCE + "; EcoP15I recognition motif from " + ECOP15I_SITE_SOURCE)
+    graph.mark_terminal(Terminal(rest.id, Disposition.UNRESOLVED,
+                                 "Other cleavage products remain in the digest. Their exact fate is open."))
+    graph.declare_reviewed_scope(("cap_circles", enzyme.id, "release_mate_pair"),
+                                 SOURCE + "; " + ECOP15I_SITE_SOURCE)
     klenow = graph.input("tag_repair_klenow", "Klenow fragment for tag-end repair",
                          MaterialKind.CATALYST, source=SOURCE)
     repair_nucleotides = graph.input("tag_repair_dntps", "Deoxynucleotides for tag-end repair",
@@ -224,10 +249,11 @@ def protocol_graph():
     graph.discard(pool_waste, "Removed during recovery of the pooled PCR DNA.")
     page = graph.input("page_selection", "Preparative 6% DNA retardation PAGE",
                        MaterialKind.SELECTION, source=band_source)
-    band_view = Scene.duplex(
-        [Segment('Unassigned sequence of the selected 156-base band', 'N' * 24,
-                 placeholder=True, note='Symbolic display width')],
-        label='Selected amplified mate-pair DNA duplex')
+    interior_with_ends = (Segment("Bead-side adapter interval", "X" * 8, placeholder=True), *interior,
+                          Segment("Opposite adapter interval", "X" * 8, placeholder=True))
+    band_view = Scene.duplex(interior_with_ends, on=internal.name,
+                             label='Selected amplified mate-pair DNA duplex')
+    band_view.note("top", "Retained schematic order from the 156-base band. Exact adapter sequences remain open.")
     gel_slice = graph.product("selected_gel_slice", "Shredded gel slice containing the 156-base band",
                               MaterialKind.MOLECULAR, state=band_view)
     waste = graph.product("gel_remainder", "DNA and gel outside the recovered fraction",
@@ -301,8 +327,11 @@ def protocol_graph():
                              MaterialKind.OLIGO, inferred=True, source=bead_guide)
     polymerase = graph.input("solid_emulsion_polymerase", "Guide-reference AmpliTaq Gold DNA Polymerase",
                              MaterialKind.CATALYST, inferred=True, source=bead_guide)
-    copied_template = role("Bead-bound P1-to-P2 template; sequence and contacts unassigned")
-    bead_template = molecule("Reference bead-bound DNA", (copied_template,))
+    bead_template = Scene()
+    bead_template.strand("Bead-bound source reference", interior_with_ends,
+                         label="INFERRED — bead-bound copy with both mate tags and internal adaptor")
+    bead_template.note("Bead-bound source reference", "The view retains the copied interval. "
+                       "The exact occupied P1 and P2 ends remain open.")
     emulsion = graph.product("solid_emulsion_product", "Emulsion with templated and untemplated beads",
                              MaterialKind.MOLECULAR, state=bead_template, inferred=True)
     graph.react("emulsion_pcr", "Prepare bead-bound templates by SOLiD emulsion PCR",
@@ -342,7 +371,7 @@ def protocol_graph():
     modified_template = Scene()
     modified_template.strand(
         "Bead-bound source reference",
-        [copied_template, Segment("Terminal deoxyuridine", "U", inferred=True)],
+        [*interior_with_ends, Segment("Terminal deoxyuridine", "U", inferred=True)],
         label="Guide-reference 3′ dU on the bead-bound template",
     )
     library = graph.product("library", "Bead-amplified SOLiD mate-pair sequencing preparation",
@@ -376,13 +405,16 @@ def protocol_graph():
                                  deposition_source)
     graph.sequence(loaded, SequencingPlan(
         acquired_roles=("R2", "F2"), read_lengths={"R2": 25, "F2": 25},
+        deposited_reads=(DepositedReadLayout(
+            "SRR063392", (("Application read 1", 25), ("Application read 2", 25)),
+            "https://www.ncbi.nlm.nih.gov/sra/SRR063392",
+        ),),
         read_uses={"R2": "Map independently in color space",
                    "F2": "Map independently in color space"},
-        limitation="The two SOLiD tags from each bead are paired computationally after mapping. "
-                   "The original breast restriction-enzyme sample GSM531008 links SRR063392. "
-                   "RunInfo labels it paired and reports 50 mean bases per spot, but marks "
-                   "zero spots as mated. The original acquisition and archived tag encoding "
-                   "remain separate. Sequencing primer contacts and physical directions remain open."))
+        limitation="The matched breast restriction-enzyme sample GSM531008 links SRR063392. "
+                   "SRA spot statistics split the 50 bases into two fixed 25-base application "
+                   "reads. The RunInfo summary counts zero mated spots. Assigning the "
+                   "archived read ordering to R2 or F2 and the occupied read primers remains open."))
     graph.declare_reviewed_scope(
         ("repaired_tags", "mate_pair_linkers", "tag_ligase", ligation_atp.id, "attach_mate_pair_linkers", "linked_tags", "m280", "capture", "bbw_wash", "bw_wash", "neb_wash", "wash_1", "wash_2", "wash_3", "wash_4", "pol_i", "dntps", "nick_translation_condition", "pol_i_treatment",
          "allocate_pcr", "test_p1", "test_p2", "test_mix", "test_mix_components", "test_pcr",
@@ -402,19 +434,41 @@ def protocol_graph():
 def render_page():
     graph = protocol_graph()
     plan = graph.sequencing["solid_sequencing_slide"]
+    start = graph.materials["cap_circles"]
+    route = Workflow(MolecularState(start.label, tuple(start.state.rows())), track_graph=False)
+    for key, title, note in (
+        ("released_tags", "Release both mate tags using the CAP adaptor recognition sites",
+         "EcoP15I recognizes CAGCAG within CAP. The joined mate tags stay with the internal adaptor."),
+        ("repaired_tags", "Repair the released mate-pair ends",
+         "Both genomic ends remain joined through the same internal biotinylated adaptor."),
+        ("linked_tags", "Attach the outer PCR linkers", "The native seals remain unresolved."),
+        ("bead_pcr_input", "Capture the internal biotin and process the bound DNA",
+         "The captured fragment supplies the bead-bound nick-translation substrate."),
+        ("selected_band", "Amplify and recover the 156-base library",
+         "The mate tags and their internal junction are still present."),
+        ("solid_sequencing_slide", "Prepare bead-bound templates for SOLiD sequencing",
+         "The copied template still carries both mate tags and the internal adaptor."),
+    ):
+        output = graph.materials[key]
+        route.react(title, output.state.rows(), name=output.label, note=note)
     return "\n".join([
         head("Methyl-MAPS"), '<main class="wrap"><h1>Methyl-MAPS</h1>',
         '<p><a href="01_source_access.html">Research notes</a></p>', info(SOURCE),
-        '<h2>Sequencing readout</h2>',
-        table(("SOLiD tag", "Bases", "Processing"),
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        info("SOLiD R2 and F2 each report a 25-base color-space tag from one end of the same "
+             "genomic fragment. Mapping reconstructs the pair. The two 25-base intervals in the "
+             "matched breast deposit have open R2 or F2 assignments."),
+        '<h2>From the CAP-bearing human DNA circle to bead-bound sequencing DNA</h2>',
+        workflow_panel(route),
+        '<details><summary>Read assignments, archive encoding and source scope</summary>',
+        '<h3>Read content and handling</h3>',
+        table(("SOLiD tag", "Reported bases", "Processing"),
               [(tag, str(plan.read_lengths[tag]), plan.read_uses[tag]) for tag in plan.acquired_roles]),
-        info(plan.limitation),
-        info("The central biotinylated T30B adaptor joins two tags from the same genomic "
-             "fragment. Each tag aligns independently; their relationship is reconstructed after mapping."),
-        '<h2>Human restriction-enzyme library</h2>',
-        info("The private preview follows the restriction-enzyme compartment from the "
-             "EcoP15I-released mate pair through bead preparation."),
+        deposited_read_layouts(plan),
+        info(plan.limitation), '</details>',
+        '<details><summary>Full mate-pair preparation, test PCR and bead handling</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, "solid_sequencing_slide")),
+        '</details>',
         '<details><summary>Historical guide P1/P2 PCR reference</summary>',
         panel(solid_reference_contacts().rows(),
               caption="INFERRED — P1/P2 PCR contacts on the 2009 SOLiD 3 Plus guide reference"),
@@ -433,7 +487,15 @@ def selftest():
     check("The bound fraction supplies the bead washes", graph.steps["wash_1"].inputs[0].material, "retained")
     check("Polymerase treatment uses washed bead-associated DNA",
           graph.steps["pol_i_treatment"].inputs[0].material, "washed_beads")
+    check("EcoP15I recognizes the assigned CAP interval before releasing the two tags",
+          (graph.materials["cap_circles"].state.strands["top"].segs[1].top,
+           graph.producer_of("released_tags").id),
+          ("CAGCAG", "release_mate_pair"))
     check("The test PCR product remains a separate analytical fraction",
           graph.terminals["test_assessed"].disposition, Disposition.QC)
+    check("Bead-bound copies preserve the internal adapter between their two mate tags",
+          tuple(p.name for p in graph.materials["solid_sequencing_slide"].state.strands[
+              "Bead-bound source reference"].segs[1:4]),
+          ("First genomic tag", "T30B biotinylated internal adaptor region", "Opposing genomic tag"))
     check("Private preview has no publication marker", "data-protocol-complete=" in render_page(), False)
     check.report()

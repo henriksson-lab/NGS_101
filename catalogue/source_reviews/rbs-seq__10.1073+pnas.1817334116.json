@@ -481,6 +481,20 @@
         "Historical transcriptome-wide adapter and primer assignments."
       ],
       "oligo_scraper": "Ran bundle scraper; no source files available for HyPR or m7G-MAP. Directly consulted original tables where cached."
+    },
+    {
+      "round": "15340",
+      "reviewer": "checkpoint_15340_source_reader",
+      "date": "2026-12-10",
+      "oligo_scraper": "Ran the required source bundle scraper. Sequence evidence follows the reviewed originals.",
+      "documents": 3,
+      "scope": "Selected native bisulfite-treated poly(A) RNA sequencing library.",
+      "locations": "Published PMC6452723 Library Preparation and Sequencing and Bioinformatics Methods, lines 113–123. Published SI Appendix pp. 5–6 and extracted line 364 for the trimming strings. NCBI SRR5058078 full XML, sample title, platform, paired layout, and Run/Statistics/Read.",
+      "findings": "Preserve the conditional 5′ adapter copy, supported by the second SI trimming string, through first-strand synthesis, a selected PCR duplex, and both denatured library strand classes. Retain the native 3′ adapter and occupied primer sites as unknown. The matched bisulfite-treated poly(A) run confirms both fixed 101-base reads and identifies HiSeq 2500, while the SI reports HiSeq 2000.",
+      "deferred": [
+        "Native 3′ adapter identity, RT/PCR primer order and occupancy, exact instrument assignment and index acquisition remain open. No raw reads sampled."
+      ],
+      "verification": "15 native checks, direct build, five visible linked reactions after the readout, visible sequence and zero pairing findings. Audit retains one source hold."
     }
   ],
   "unlinked_page_adjudication": {

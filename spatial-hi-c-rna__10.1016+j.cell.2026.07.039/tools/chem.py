@@ -2,7 +2,7 @@ from dataclasses import replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,revcomp,feature,complement_segments
+from chemdraw import MolecularState,Scene,Segment,Workflow,revcomp,feature,complement_segments
 from protocol_graph import AnnotationSlot, DetailView, SourceClaim, SourceDiscrepancy, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 from protocol_model import role
@@ -50,6 +50,10 @@ def pcrmix(b,key,label):
 def unknown_oligo_scene(label):
     s=Scene();s.strand('source',[Segment(label,'[whole oligo unassembled]',placeholder=True)]);return s
 TABLE_S7 = "https://ars.els-cdn.com/content/image/1-s2.0-S0092867426008718-mmc8.xlsx"
+MOUSE_BRAIN_GEO = {
+    "hic": ("GSM9320916", "SRX31223591"),
+    "rna": ("GSM9320917", "SRX31223592"),
+}
 P5_MEA_HANDLE = "AAGCAGTGGTATCAACGCAGAGT"
 P5_SL = "ACTCTGCGTTGATACCACTGCTT"
 
@@ -86,6 +90,7 @@ def p5_splint_stock():
     scene.anneal("SL_P5_rc", (Segment("P5 splint complement", P5_SL),),
                  to="S5MEA_N10", pair=("P5 splint complement", "P5 stock handle"),
                  mod5="P", mod3="AmMO")
+    scene.note("SL_P5_rc", "Table S7 supplies a 5′ phosphate. The ligated partner remains open.")
     return scene
 
 
@@ -192,9 +197,17 @@ def protocol_graph():
          (b.cond('sds_quench_buffer', '1% Triton X-100 and 0.05 U/µL RNase inhibitor for 5 min'),))
     b.clean('perm_wash', 'Wash in 0.5× DPBS with RNase inhibitor for 5 min')
     rt=mix(b,'initial_rt','OneactualRTpremix12.5ul5xbuffer/6.2ulMaxima/20.3ulDPBS/9.6ulwater/.8ulinhibitor/10ul100uMprimer; NTinventoryunassembled',[('enzyme',K.CATALYST,R.CATALYST,'ActualMaximaHMinus'),('primer',K.OLIGO,R.STRUCTURAL,'Table S7 biotinylated poly(T) RT primer bearing a UMI and universal ligation linker'),('inhibitor',K.CATALYST,R.CATALYST,'ActualRNaseinhibitor'),('buffer',K.CONDITION,R.CONDITION,'Sourcebuffer/DPBS/water; noextraNTdoseinvented')], states={'primer': rt_primer_scene()})
+    primer_derived = rt_primer_scene().strands["RT primer"].segs
+    cdna_insert = Segment("Native cDNA transcript interval", "X" * 24, placeholder=True)
+    cdna_prefix = (*primer_derived, cdna_insert)
+    initial_copy = Scene()
+    initial_copy.strand("Primer-bearing cDNA", cdna_prefix,
+                        label="INFERRED — cDNA retaining its biotinylated UMI-bearing primer", mod5="P")
+    initial_copy.note("Primer-bearing cDNA", "Native spatial-barcode junctions remain outside this local view.")
     b.op('rt', 'Reverse-transcribe captured mRNA in situ before contact chemistry',
          S.REVERSE_TRANSCRIPTION, rt,
-         product='Tissue containing primer-derived biotinylated cDNA and other retained material')
+         product='Tissue containing primer-derived biotinylated cDNA and other retained material',
+         state=initial_copy)
     b.clean('rt_wash', 'Wash in NEBuffer 3.1 with RNase inhibitor')
     b.op('digest','200ulDpnII/DdeI/HinfIeach1Uul37Cnight',S.DIGESTION,(b.stock('dpnii','DpnII'),b.stock('ddei','DdeI'),b.stock('hinfi','HinfI'),b.cond('digest_buffer','NEBr3.1/Triton/inhibitor')));b.clean('digest_wash','NEBr2.1/inhibitor5min')
     b.op('fill', 'Fill the restriction ends to blunt duplexes', S.END_REPAIR,
@@ -272,13 +285,19 @@ def protocol_graph():
          (b.cond('roi_overnight_condition', '60 °C overnight'),),
          product='Incubated lysate for column purification')
     b.clean('lysate_purify', 'Purify incubated lysate on the Zymo column')
-    cdna=g.product('bound_cdna','C1-retained cDNA bearing primer-derived biotin; recovery unassigned',K.MOLECULAR);gdna=g.product('gdna_supernatant','ActualgDNAsupernatant forHiC, NOTdiscardedwaste',K.MOLECULAR)
+    cdna=g.product('bound_cdna','C1-retained cDNA bearing primer-derived biotin; recovery unassigned',
+                   K.MOLECULAR,state=initial_copy,inferred=True)
+    retained_genome = Scene.duplex(
+        [Segment("Genomic contact-DNA interior", "X" * 24, placeholder=True)],
+        label="Selected genomic DNA duplex recovered in the supernatant")
+    gdna=g.product('gdna_supernatant','Genomic DNA supernatant retained for the Hi-C library',
+                   K.MOLECULAR,state=retained_genome)
     g.react('partition','40ulC1in100ul2xB&W+100ulDNA RT1h/magnet',S.AFFINITY_CAPTURE,((b.x,R.TEMPLATE),b.stock('c1','Actual40ulC1',K.SELECTION,R.SELECTION),b.cond('c1_buffer','Source2xB&W/inhibitor')),(cdna,gdna))
     b.x=gdna;b.clean('gdna_purify','ActualsupernatantZymopurify/elute20ul')
     denatured = Scene()
-    denatured.strand("denatured genomic DNA",
-                     [Segment("Selected single-stranded gDNA interval", "[strand orientation and ends unassigned]",
-                              placeholder=True)], label="Selected strand after heating and rapid cooling")
+    denatured.strand("denatured genomic DNA", gdna.state.strands["top"].segs,
+                     label="Selected strand after heating and rapid cooling")
+    denatured.note("denatured genomic DNA", "Strand identity and native ends remain open.")
     b.op('gdna_denature','96C5min/ice2min',S.THERMAL_TREATMENT,
          (b.cond('dna_denature_condition','Actualheatprogramme'),),state=denatured)
     stock_scene = p5_splint_stock()
@@ -335,9 +354,16 @@ def protocol_graph():
     b.clean('cdna_water_wash', 'Wash the retained cDNA beads with RNase-free water before template switching')
     tso=mix(b,'tso','ONEsourceTSOpremixdescribed200ul, listed22+44+44+88+5.5+11+5.5=220ul; exactdoseunassembled',[('enzyme',K.CATALYST,R.CATALYST,'Actual11ulMaximaHMinus'),('nt',K.MOLECULAR,R.STRUCTURAL,'Actual22ul10mMdNTP'),('oligo',K.OLIGO,R.STRUCTURAL,'Table S7 template-switching oligo from this premix'),('inhibitor',K.CATALYST,R.CATALYST,'Actual5.5ulinhibitor'),('buffer',K.CONDITION,R.CONDITION,'Actual44ul5xbuffer/44ulFicoll/88ulwater')], states={'oligo': tso_primer_scene()})
     switched = Scene()
-    switched.strand("Bead-bound cDNA", [role("Native cDNA transcript interval"),
-                                        role("Template-switch-derived end; copied register unresolved")],
-                    label="Source on-bead template-switched cDNA class")
+    switch_end = role("Template-switch-derived end; copied register unresolved")
+    switched.strand("Bead-bound cDNA", (*cdna_prefix, switch_end),
+                    label="INFERRED — selected on-bead template-switched cDNA")
+    sequence_copy = tuple(replace(segment, note="Sequence copied from the original primer's biotin-dT")
+                          if segment.name == "Biotin-dT" else segment for segment in cdna_prefix)
+    copied_span = Scene.duplex([*sequence_copy, switch_end], on=cdna_insert.name,
+                               unpaired=(switch_end.name + "'",),
+                               label="INFERRED — amplified cDNA interval carrying the RT-derived UMI")
+    copied_span.note("top", "Biotin marks the original primer. The displayed sequence interval "
+                     "does not place biotin on copied PCR strands.")
     b.op('tso', 'Template-switch the recovered bead-bound cDNA', S.TEMPLATE_SWITCHING, tso,
          product='Selected switched cDNA still on the same beads', state=switched)
     g.annotate(SourceDiscrepancy(
@@ -371,15 +397,19 @@ def protocol_graph():
              initial_template.state, reason='The selected aliquot still contains the bead-bound switched cDNA. '
                                              'The two supplied primers are identified by role, while their '
                                              'orders and occupied contacts remain unresolved.'),
-         product='Amplified cDNA and reaction remnants before the beads are removed')
+         product='Amplified cDNA and reaction remnants before the beads are removed',
+         state=copied_span)
     g.declare_reviewed_scope(('cdna_pcr5_inventory_components', 'cdna_pcr5_program', 'cdna_pcr5'),
                              initial_pcr_source)
-    free=g.product('free_cdna_pcr','ActualPCRproductseparatedfrombeads, carriedreactioncomponents',K.MOLECULAR);beads=g.product('post_pcr_beads','Actualseparatedbeads/residualclasses',K.MOLECULAR);g.react('release_pcr','SourcePCRproductseparatedfrombeads BEFOREqPCR',S.SPLIT,((b.x,R.TEMPLATE),),(free,beads));g.mark_terminal(Terminal(beads.id,Disposition.UNRESOLVED,'BeadsnotimplicitlyreturnedtoqPCR.'));b.x=free
-    b.op('sybr','AddSYBRGreen1xfinal',S.GENERIC,(b.stock('sybr_stock','ActualSYBRGreen',K.MOLECULAR,R.STRUCTURAL),))
+    free=g.product('free_cdna_pcr','ActualPCRproductseparatedfrombeads, carriedreactioncomponents',
+                   K.MOLECULAR,state=b.x.state,inferred=True)
+    beads=g.product('post_pcr_beads','Actualseparatedbeads/residualclasses',K.MOLECULAR)
+    g.react('release_pcr','SourcePCRproductseparatedfrombeads BEFOREqPCR',S.SPLIT,((b.x,R.TEMPLATE),),(free,beads));g.mark_terminal(Terminal(beads.id,Disposition.UNRESOLVED,'BeadsnotimplicitlyreturnedtoqPCR.'));b.x=free
+    b.op('sybr','AddSYBRGreen1xfinal',S.GENERIC,(b.stock('sybr_stock','ActualSYBRGreen',K.MOLECULAR,R.STRUCTURAL),),state=b.x.state)
     qpcr_source = 'Associated STAR Methods, RNA library generation after the initial five PCR cycles'
     stock = b.x
     qpcr_template = g.product('cdna_qpcr_template', 'Post-bead cDNA pool carrying the initial PCR mixture',
-                              K.MOLECULAR)
+                              K.MOLECULAR,state=stock.state)
     contributors = [
         ('forward', K.OLIGO, R.STRUCTURAL, 'Carried first cDNA primer species'),
         ('reverse', K.OLIGO, R.STRUCTURAL, 'Carried second cDNA primer species'),
@@ -399,8 +429,8 @@ def protocol_graph():
         'Source 15-cycle maximum with fluorescence plateau stop and final extension')
     b.op('cdna_qpcr', 'Amplify the recovered cDNA with SYBR monitoring and stop at plateau',
          S.PCR, (*supplied, qpcr_conditions), geometry=PCRGeometry.unavailable(
-             Scene(), reason='The cDNA primer orders and occupied contacts remain open.'),
-         product='Amplified cDNA pool for Nextera XT preparation')
+             qpcr_template.state, reason='The cDNA primer orders and occupied contacts remain open.'),
+         product='Amplified cDNA pool for Nextera XT preparation',state=copied_span)
     b.clean('cdna_amplicon_clean', '0.6× SPRI recovery of the amplified cDNA')
     b.split('xt_2ng','Actual2ngcDNAstockaliquot/diluteto5ul','Actual2ngXTinput','ActualuntransferredcDNAstock/otherPCRallocations')
     tag_view = Scene()
@@ -596,18 +626,49 @@ def render_page():
     title = "Spatial Hi-C-RNA"
     hic = graph.sequencing["hic_library"]
     rna = graph.sequencing["rna_library"]
+    start = graph.materials["gdna_supernatant"]
+    retained = Workflow(MolecularState(start.label, tuple(start.state.rows())), track_graph=False)
+    for key, title, caption in (
+        ("gdna_denature_product", "Separate the recovered DNA duplex strands",
+         "The selected genomic strand feeds the P5 splint reaction."),
+        ("p5_ligate_product", "Attach the supplied P5 splint adapter",
+         "The stock has a phosphorylated end. The occupied genomic position and sealed bond remain open."),
+        ("hic_library", "Amplify and recover the Hi-C library",
+         "The selected duplex ends come from the printed primer families. Exact precursor contacts and index members remain open."),
+    ):
+        output = graph.materials[key]
+        retained.react(title, output.state.rows(), name=output.label, note=caption)
+    rna_start = graph.materials["bound_cdna"]
+    retained_rna = Workflow(MolecularState(rna_start.label, tuple(rna_start.state.rows())), track_graph=False)
+    for key, title, caption in (
+        ("tso_product", "Template-switch the captured cDNA",
+         "The selected first strand retains the 5′ UMI-bearing RT primer."),
+        ("free_cdna_pcr", "Amplify the cDNA and separate copies from the beads",
+         "The drawn copies retain the RT-primer sequence interval. The monitored PCR uses these products."),
+        ("xt_tagment_product", "Tagment the selected amplified cDNA",
+         "The active tag ends and the retained fragment boundary remain open."),
+        ("rna_library", "Amplify and recover the RNA library",
+         "Expression reads use the transcript. Read 2 identifies the extracted RNA UMI and spatial barcodes."),
+    ):
+        output = graph.materials[key]
+        retained_rna.react(title, output.state.rows(), name=output.label, note=caption)
+    hic_sample, hic_experiment = MOUSE_BRAIN_GEO["hic"]
+    rna_sample, rna_experiment = MOUSE_BRAIN_GEO["rna"]
     return "\n".join((
         head(title),
         f'<main class="wrap"><h1>{title}</h1>',
         '<p><a href="01_spatial-hi-c-rna.html">Research notes</a></p>',
         info("The two workflows follow the separate DNA and RNA fractions. Table S7 establishes the P5 stock. Occupied contacts and sequencing-primer geometry remain open."),
-        '<h2>Sequencing readout</h2>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
         '<p>The chromatin contact and expression libraries use paired 150-base reads '
         'on NovaSeq X Plus.</p>',
+        f'<p>The mouse-brain replicate 1 deposit identifies separate '
+        f'<a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc={hic_sample}">Hi-C ({hic_experiment})</a> and '
+        f'<a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc={rna_sample}">RNA ({rna_experiment})</a> libraries.</p>',
         '<h3>Hi-C readout</h3>',
         read_spec_table((
             read_spec("Read 1", hic.read_lengths["Read 1"], hic.read_uses["Read 1"], "include"),
-            read_spec("Read 2", hic.read_lengths["Read 2"], hic.read_uses["Read 2"], "include"),
+            read_spec("Read 2", hic.read_lengths["Read 2"], hic.read_uses["Read 2"], "extract_then_include"),
         ), hic.limitation),
         '<h3>RNA readout</h3>',
         read_spec_table((
@@ -615,10 +676,15 @@ def render_page():
             read_spec("Read 2", rna.read_lengths["Read 2"], rna.read_uses["Read 2"], "extract"),
         ), rna.limitation),
         "<h2>Hi-C library from the genomic DNA supernatant</h2>",
+        workflow_panel(retained),
+        '<details><summary>Full Hi-C library preparation and loading</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, "hic_library", stop_steps={"partition"})),
+        '</details>',
         '<details><summary>Shared tissue preparation and separation of the two fractions</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, "gdna_supernatant")), '</details>',
         '<details><summary>RNA library from the captured cDNA</summary>',
+        workflow_panel(retained_rna),
+        '</details><details><summary>Full RNA library preparation and loading</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, "rna_library", stop_steps={"partition"})),
         '</details>',
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
@@ -631,6 +697,16 @@ def selftest():
     from storage import sources_root
     c=Check();g=protocol_graph();c('RTbeforecontactdigest',g.steps['digest'].inputs[0].material,'rt_wash_kept');c('ContactbeforeTn5',g.steps['post_sds'].inputs[0].material,'contact_product');c('ActualC1twofractions',set(g.steps['partition'].outputs),{'bound_cdna','gdna_supernatant'});c('HiCusesactualsupernatant',g.steps['gdna_purify'].inputs[0].material,'gdna_supernatant');c('RNAusesactualbeads',g.steps['cdna_wash'].inputs[0].material,'bound_cdna');c('PCR uses template from the selected 50 µL tube',g.steps['cdna_pcr5_inventory_components'].inputs[0].material,'cdna_50ul_selected');c('SYBRafterbeadseparation',g.steps['sybr'].inputs[0].material,'free_cdna_pcr');c('XTusesselected2ng',g.steps['xt_tagment'].inputs[0].material,'xt_2ng_selected');c('Barcodeloadselectedstock',g.steps['channel_a_components'].inputs[0].material,'barcode_a_loaded');c('TwophysicalNGSclasses',set(g.sequencing),{'hic_library','rna_library'});c('OneactualKAPAstock',g.steps['cdna_pcr_mix_components'].inputs[0].material,'cdna_pcr_mix_stock');
     qpcr_inventory = g.steps['cdna_qpcr_inventory']
+    c('RT primer UMI is retained in the captured, switched and released cDNA classes',
+      tuple(g.materials[material].state.strands[strand].segs[1].feature.id
+            for material, strand in (('rt_product', 'Primer-bearing cDNA'),
+                                     ('bound_cdna', 'Primer-bearing cDNA'),
+                                     ('tso_product', 'Bead-bound cDNA'),
+                                     ('free_cdna_pcr', 'top'))),
+      ('spatial_hic_rna.rna_umi',) * 4)
+    c('The retained genomic strand continues from the duplex through P5 ligation',
+      g.materials['gdna_supernatant'].state.strands['top'].segs,
+      g.materials['p5_ligate_product'].state.strands['retained genomic interval'].segs)
     c('Monitored amplification uses only carried components and its thermal program',
       (qpcr_inventory.inputs[0].material,
        {port.material for port in g.steps['cdna_qpcr'].inputs if port.role != R.CONDITION}),

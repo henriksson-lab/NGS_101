@@ -216,6 +216,20 @@
       "deferred": [
         "Exact v1 guide revision applicability to the modified RNA branch, full native GEM contacts, and paired library finishing/readout remain open."
       ]
+    },
+    {
+      "round": "15340",
+      "reviewer": "checkpoint_15340_analytical_reader",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "RNA duplex continuity and matched deposited protein read interval.",
+      "locations": "Published Supplementary Methods MOESM5 Fig. 3 and Tables 6–7; historical CG00026 Rev B §3.3–3.4, §4.3–4.9; SRA GSM2685243/SRR5758370 Run Statistics.",
+      "findings": "Recovered longer cDNA persists through reference amplification and cleanup. The represented adaptor-bearing regions are connected to the same retained duplex after ligation, with exact ends left unresolved. Published Table 7 separates cell, antibody, sample and molecular identifiers. The matched archive contains a single fixed eight-base block, previously confirmed as the antibody-barcode interval.",
+      "deferred": [
+        "Exact v1 adapter orders, native RNA and protein PCR contacts, sample assignment and full as-run RNA settings remain open. No additional raw reads sampled."
+      ],
+      "oligo_scraper": "Cached defining-bundle scraper rerun. Checked source orders and analytical roles against the originals described above.",
+      "verification": "13 native checks, private build with seven open reactions, source schema and guarded oligos, visible-sequence gate and zero pairing findings."
     }
   ],
   "linked_information": {

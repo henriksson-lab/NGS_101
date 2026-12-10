@@ -2,8 +2,8 @@ from dataclasses import replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import (Construct, Scene, Segment, complement_segments, feature,
-                      revcomp, workflow_from_protocol_graph, workflow_panel)
+from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, complement_segments,
+                      duplex_rows, feature, revcomp, workflow_from_protocol_graph, workflow_panel)
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan, DetailView, AnnotationSlot
@@ -79,10 +79,28 @@ def measure(g,key,x,label):
 def render_page():
     graph = protocol_graph()
     plan = graph.sequencing[ENDPOINT]
+    ready, _ = probe_1_join()
+    workflow = Workflow(MolecularState("Selected probe pair on the sliding splint", tuple(ready.rows())),
+                        track_graph=False)
+    for key, action, note in (
+        ("ligation_product", "Join the selected probe ends",
+         "The sealed DNA junction identifies the selected reporter."),
+        ("universal_pcr_product", "Copy and amplify the joined reporter",
+         "The selected duplex uses compatible Table S7 contacts. Native sequencing-production primer occupancy remains open."),
+        ("indexed", "Add the inline index by primer extension",
+         "The two extensions place the index-bearing tail and the opposite flow-cell tail on different daughters."),
+        ("enrich_product", "Copy the tails and amplify the indexed reporter",
+         "The conditional Table S8 product spans 195 bases. The source reports a nominal 199-base gel band."),
+        ("egel_kept", "Recover the selected sequencing library",
+         "The gel-selected material is represented by its reported library regions."),
+    ):
+        output = graph.materials[key]
+        rows = duplex_rows(output.state) if isinstance(output.state, Construct) else output.state.rows()
+        workflow.react(action, rows, name=output.label, note=note)
     return '\n'.join((
         head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
         '<p><a href="01_chem.html">Research notes</a></p>', info(LIMIT),
-        '<h2>Sequencing readout</h2>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
         sp.read_spec_table(
             (sp.read_spec('Read 1', plan.read_lengths['Read 1'],
                           'Six-base sample index and protein-specific DNA reporter sequence',
@@ -90,10 +108,7 @@ def render_page():
             plan.limitation),
         info('Count uniquely mapped reporter reads by protein after sample demultiplexing.'),
         '<h2>Join the selected reporter and add the sequencing index</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'ligation_product',
-                                                    stop_steps={'probe_wash'})),
-        workflow_panel(workflow_from_protocol_graph(graph, 'enrich_product',
-                                                    stop_steps={'preamp_split'})),
+        workflow_panel(workflow),
         '<details><summary>Full production path and library quantification</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, ENDPOINT)), '</details>',
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
@@ -319,8 +334,15 @@ def protocol_graph():
     x = y
     x=clean('gfx',x,'GFX column purification; retained DNA eluate', state=x.state)
     egel = g.input('egel_selection', '2% size-selection E-gel with a 50 bp ladder', K.SELECTION)
-    selected = g.product('egel_kept', 'Recovered 199 bp indexed library fraction for qPCR and pooling',
-                         K.MOLECULAR, state=x.state, inferred=True)
+    selected_regions = Construct([
+        Segment('Sequencing-primer-side region', 'XXX...XXX', placeholder=True),
+        Segment('Inline sample index', 'N' * 6, 'cbc', placeholder=True,
+                feature=feature('proteinseq.index1', 'sample_index', 'unknown')),
+        Segment('Protein-specific reporter', 'XXX...XXX', placeholder=True),
+        Segment('Opposite flow-cell region', 'XXX...XXX', placeholder=True),
+    ], name='Reported regions of gel-selected ProteinSeq DNA')
+    selected = g.product('egel_kept', 'Recovered nominal 199 bp library fraction for qPCR and pooling',
+                         K.MOLECULAR, state=selected_regions, inferred=True)
     excluded = g.product('egel_removed', 'Fractions outside the selected 199 bp product',
                          K.WASTE)
     g.react('egel', 'Select and recover the reported 199 bp product', S.SELECTION,
@@ -374,6 +396,10 @@ def selftest():
     c('Enrichment follows indexed aliquot',g.steps['enrich'].inputs[0].material,'indexed_split_aliquot')
     c('Probe wash physically precedes ligation',g.steps['ligation'].inputs[0].material,'probe_wash_kept')
     c('Pooled library is retained production preparation,not qPCR tube',g.steps['pool'].inputs[0].material,'quantify_production')
+    c('Conditional indexed sequence has 195 bases before the nominal 199-base selection',
+      len(g.materials['enrich_product'].state.top()), 195)
+    c('Loaded pool carries an unassigned sample index instead of the conditional member',
+      next(s.feature.encoding for s in g.materials[ENDPOINT].state if s.feature), 'unknown')
     c('Private incomplete source scope',g.publishable,False)
     p=sources_root()/Path(__file__).resolve().parents[1].name/'journal.pone.0025583_supp_pone.0025583.s012.docx.txt'
     if p.exists():

@@ -243,6 +243,20 @@
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "11 focused checks, private build and contact verification"
+    },
+    {
+      "round": "15340",
+      "reviewer": "checkpoint_15340_source_reader",
+      "date": "2026-12-10",
+      "documents": 3,
+      "locations": "Published MOESM1 Supplementary Note 2, cDNA amplification and size selection lines 1034–1077, FB antibody library amplification 1111 onward and RPI_B1 index table 1280–1284. Official archive experiment records SRX14429858 and SRX14429860.",
+      "oligo_scraper": "Bundle scraper run. Primer and index text verified in the publisher supplement.",
+      "scope": "Native mouse spleen replicate 1 RNA and antibody-tag preparation, shared amplification and fractionation, and matched deposited reads.",
+      "findings": "The two amplified product classes are shown as separate molecular groups before SPRI enrichment. SRR18292191 and SRR18292175 each deposit fixed 28- and 90-base reads and list NextSeq 500. The ADT original FASTQ filenames carry GTAATCTT, matching the printed RPI_B1 index-read sequence. Conditional ADT read assignments and measured archive lengths are distinguished.",
+      "deferred": [
+        "Exact historical Visium guide revision, native capture and selected PCR contact geometry, and instrument cycle mask. No raw reads were sampled."
+      ],
+      "verification": "19 native checks, private first-reading gates, source review, source oligo guard and pairing lint."
     }
   ],
   "linked_information": {

@@ -9111,3 +9111,26 @@ directory once when planning coverage. Give the untouched entries a
 first pass before another broad revisit of public pages. Keep concrete
 publication regressions and recoverable source blockers in the active
 queue. A first-reading ledger entry measures coverage of that pass.
+
+### Checkpoint 15340 audit untouched held routes before publication review
+
+Take the next ten from directories missing a first-reading ledger entry,
+prioritizing explicit PCR fallbacks. Start with the actual retained
+substrate. Follow it through branch selection, identifier attachment
+and sequencing, and scope illustrative primer contacts to the
+preparations they represent. Use matched archive metadata to distinguish
+technical index files from specimen reads. Preserve an explicit
+publication hold wherever a necessary original or occupied molecular
+site remains unsupported.
+
+The [round ledger](../catalogue/curation_rounds/2026-12-10-first-reading-15340.tsv)
+adds a first-reading record for ten held entries. SPOTS shows both
+amplified molecular classes before fractionation and matches its ADT
+archive label to the printed index-read sequence. S1-seq corrects a
+duplicated four-base segment in the displayed primer order. SCOPE-seq
+separates the RNA sequencing and bead-free lookup record identities.
+Methyl-MAPS keeps the supported EcoP15I motif in the native digestion
+display while leaving the full CAP oligo and its occupied geometry open.
+RAP-DNA has a matched historical readout and retains its publication
+hold because the native reaction diagrams still lack a qualifying
+fixed sequence.

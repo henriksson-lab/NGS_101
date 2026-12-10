@@ -214,6 +214,20 @@
       ],
       "oligo_scraper": "Ran the existing defining source bundle scraper. Sequence evidence follows the original text; no read sampling.",
       "verification": "Fifteen native tests, direct build, early readout and zero pairing findings. Audit retains pending and missing visible native sequence."
+    },
+    {
+      "round": "15340",
+      "reviewer": "checkpoint_15340_source_reader",
+      "date": "2026-12-10",
+      "oligo_scraper": "Ran the required source bundle scraper. Sequence evidence follows the reviewed originals.",
+      "documents": 3,
+      "scope": "Native endogenous female Xist-associated DNA library and exact matched 48-hour dataset metadata.",
+      "locations": "Engreitz et al. deposited 2013 Supporting Materials pp. 6–7, Eluting for DNA sequencing and RAP DNA sequencing. GEO GSM1141201 characteristics and SRA relationship. SRX277979 full XML, SRR850654, instrument and Run/Statistics/Read.",
+      "findings": "Preserve the same duplex insert through purification, end repair, dA tailing, adapter attachment and PCR. Expose both genomic reads in structured output and identify the female F1 2-1 48-hour SRR850654 deposit with fixed 25-base mates on HiSeq 2000. The barcode resides on the library adapters; its index acquisition remains open.",
+      "deferred": [
+        "Study-era NEB kit revision, actual barcoded adapter stock, occupied junction and PCR contacts, and the Table S6 cell-line label discrepancy. Native visible sequence still missing. No raw reads sampled."
+      ],
+      "verification": "16 native checks, direct build, readout before four visible reaction steps, and zero pairing findings. Audit retains one source hold and missing visible native sequence."
     }
   ],
   "original_acquisition_analysis_review": {

@@ -3,11 +3,12 @@ from dataclasses import dataclass,replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import MolecularState, Scene,Segment,complement_segments,revcomp,workflow_from_protocol_graph,workflow_panel
+from chemdraw import MolecularState, Scene,Segment,Workflow,revcomp,workflow_from_protocol_graph,workflow_panel
 from illumina import P7, TRUSEQ_SMALL_RNA_RA3, TRUSEQ_SMALL_RNA_RA5
 from page import head, info
-from protocol_graph import SourceClaim, SourceCoverage, SourceDiscrepancy, AnnotationSlot, DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
-from protocol_views import render_annotations
+from protocol_graph import DepositedReadLayout, SourceClaim, SourceCoverage, SourceDiscrepancy, AnnotationSlot, DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_views import deposited_read_layouts, render_annotations
+from protocol_model import role
 from seqprimers import ReadContent, read_spec_table
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
@@ -41,6 +42,22 @@ def selected_ligated_rna():
 def render_page():
     graph = protocol_graph()
     plan = graph.sequencing['library']
+    start = graph.materials['adapter3_prepared']
+    retained = Workflow(MolecularState(start.label, tuple(start.state.rows())), track_graph=False)
+    for key, title, caption in (
+        ('linked3', 'Attach the 3′ adapter to the recovered RNA',
+         'The Methods describe the junction. The printed kit and trimming evidence leave the native adapter identity open.'),
+        ('linked5', 'Attach the candidate 5′ RNA adapter',
+         'The candidate bases match the reverse complement of the second published trimming string.'),
+        ('hybrid', 'Copy the modified RNA into cDNA',
+         'The selected full copy retains the candidate 5′ adapter interval. A pseudouridine-associated deletion is a copied read outcome.'),
+        ('ampure_kept', 'Amplify and recover the cDNA library',
+         'The selected duplex retains the candidate adapter copy and the RNA-derived interval. PCR contacts remain open.'),
+        ('library', 'Separate the duplex strands for sequencing',
+         'Both strand classes remain in the loaded library. Both acquired mates supply transcript-derived sequence.'),
+    ):
+        output = graph.materials[key]
+        retained.react(title, output.state.rows(), name=output.label, note=caption)
     return '\n'.join((
         head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
         '<p><a href="01_rbs_seq.html">Research notes</a></p>',
@@ -48,20 +65,23 @@ def render_page():
              'INFERRED — the displayed 5′ RNA adapter matches the legacy Illumina '
              'sequence and the reverse complement of the source’s second trimming string. '
              'The full study oligo order remains unresolved.'),
-        '<h2>Sequencing readout</h2>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        '<p>Both mates supply RNA-derived sequence for comparison with the standard and bisulfite '
+        'references. The analysis uses RNA-oriented base changes or copied deletions as '
+        'evidence about modifications.</p>',
         read_spec_table(
             (ReadContent(role, str(plan.read_lengths[role]), 'Poly(A)-RNA-derived cDNA',
                          plan.read_uses[role]) for role in plan.acquired_roles),
             'The SI describes paired 101-cycle sequencing. Primer contacts and index '
             'acquisition remain unresolved.'),
+        deposited_read_layouts(plan, 'Bisulfite-treated poly(A) RNA'),
         render_annotations(graph, AnnotationSlot.INTRO),
         f'<p>The SI names the v1.5 3′ adapter. The <a href="{LEGACY_OLIGOS}">'
         'Illumina v1.5 table</a> gives ATCTCGTATGCCGTCTTCTGCTTG; the study’s '
         'first trimming string begins TGGAATTCTCGGGTGCCAAGG. The two strings '
         'support different terminal regions, so the preview leaves the 3′ identity open.</p>',
         '<h2>Library preparation from end-repaired RNA</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'ampure_kept',
-                                                   stop_steps={'repair5'})),
+        workflow_panel(retained),
         '<details><summary>Full poly(A) RNA preparation and separate lane loading</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
         '</details>',
@@ -407,9 +427,14 @@ def graph_for_sample(fraction='polyA',bs=True):
                      K.OLIGO, source=rt_source)
     rt = g.input('ssii', 'SuperScript II for the adapter-ligated RNA library', K.CATALYST,
                  source=rt_source)
-    rt_view = Scene()
-    rt_view.strand("cDNA class", [Segment("cDNA", "[sequence and native ends unresolved]", placeholder=True)])
     rna_strand = rt_input.state.strands['Selected ligated RNA']
+    masked_rt = role('Barcoded RT primer and unassigned 3′ adapter-side DNA')
+    library_interval = Segment('RNA-derived DNA interval', 'X' * 24, placeholder=True)
+    copied_adapter = Segment('Copy of the candidate 5′ RNA adapter',
+                             revcomp(rna_strand.segs[0].top.replace('U', 'T')), inferred=True)
+    selected_first = (masked_rt, library_interval, copied_adapter)
+    rt_view = Scene()
+    rt_view.strand("cDNA class", selected_first, label='INFERRED — first strand copied through the candidate 5′ adapter')
     rt_view.strand("RNA template class", rna_strand.segs)
     rt_view.junction("RNA template class", rna_strand.segs[0].name, rna_strand.segs[1].name,
                      '5′ adapter junction retained')
@@ -475,8 +500,8 @@ def graph_for_sample(fraction='polyA',bs=True):
     program = g.input('pcr_program', '98 °C for 30 s; 15 cycles of 98 °C for 30 s, '
                       '60 °C for 30 s and 72 °C for 15 s; 72 °C for 10 min; hold at 4 °C',
                       K.CONDITION, source=pcr_source)
-    library_interval = Segment('Library duplex interval; bases unassigned', 'XXXXXXXX', placeholder=True)
-    duplex = Scene.duplex([library_interval], label='Indexed library duplex')
+    duplex = Scene.duplex(selected_first, on=copied_adapter.name, unpaired=(masked_rt.name + "'",),
+                          label='INFERRED — selected indexed library duplex with retained 5′ adapter copy')
     pcr_mixture = MolecularState(
         'New indexed library duplex and possible retained first-strand preparation',
         tuple(duplex.rows()) + tuple(pcr_template.state.rows()),
@@ -510,9 +535,9 @@ def graph_for_sample(fraction='polyA',bs=True):
 
     alkali = g.input('naoh', 'NaOH denaturation condition', K.CONDITION)
     first = Scene()
-    first.strand('first', [library_interval], label='Single strand of indexed library')
+    first.strand('first', duplex.strands['top'].segs, label='Single strand of indexed library')
     second = Scene()
-    second.strand('second', complement_segments([library_interval]),
+    second.strand('second', duplex.strands['bottom'].segs,
                   label='Complementary single strand of indexed library')
     strand_a = g.product('denatured_library_a', 'One strand class in the same loading preparation',
                          K.MOLECULAR, state=first)
@@ -572,17 +597,24 @@ def graph_for_sample(fraction='polyA',bs=True):
                           state=library_read_ref))
     if fraction == 'polyA':
         deposited = 'SRR5058078' if bs else 'SRR5058084'
+        archive_evidence = ('NCBI SRA full experiment metadata for ' if bs else
+                            'Archived run metadata as mirrored by Yeo Lab for ') + deposited
         g.annotate(SourceDiscrepancy(
             'library', 'Library sequencing instrument for the poly(A) preparation',
             (SourceClaim('Published SI Appendix, High-throughput sequencing', 'HiSeq 2000'),
-             SourceClaim('Archived run metadata as mirrored by Yeo Lab for ' + deposited, 'HiSeq 2500')),
+             SourceClaim(archive_evidence, 'HiSeq 2500')),
             'The readout keeps the published paired 101-cycle layout and records both platform claims.',
-            'The matched poly(A) archive reports two reads and averages 202 deposited bases per spot.',
+            'The matched bisulfite-treated poly(A) archive reports two fixed 101-base reads per spot.'
+            if bs else 'The matched poly(A) archive reports two reads and averages 202 deposited bases per spot.',
             'The original instrument assignment and index acquisition remain open.',
             slot=AnnotationSlot.INTRO,
         ))
     g.sequence(final, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
                                     read_lengths={'Read 1': 101, 'Read 2': 101},
+                                    deposited_reads=(DepositedReadLayout('SRR5058078',
+                                        (('Read 1', 101), ('Read 2', 101)),
+                                        'https://www.ncbi.nlm.nih.gov/sra/SRR5058078'),)
+                                        if fraction == 'polyA' and bs else (),
                                     read_uses={
                                         'Read 1': 'Trim adapters and align to the standard and bisulfite reference',
                                         'Read 2': 'Trim adapters and align to the standard and bisulfite reference',
@@ -652,6 +684,9 @@ def selftest():
     c('RT retains the same adapted RNA intervals as the selected input',
       g.materials['hybrid'].state.strands['RNA template class'].segs,
       g.materials['selected_rt_input'].state.strands['Selected ligated RNA'].segs)
+    c('Candidate 5′ adapter copy survives first-strand synthesis and lane denaturation',
+      g.materials['hybrid'].state.strands['cDNA class'].segs[-1],
+      g.materials['library'].state.strands['first'].segs[-1])
     c('Actual full geometry source item remains uncovered','unreviewed_library_geometry' in g.source_coverage,False)
     c.report(exit_on_fail=True)
 if __name__=='__main__':selftest()

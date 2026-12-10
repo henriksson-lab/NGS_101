@@ -9,7 +9,9 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct,Scene,Segment,complement_segments,feature,revcomp
 from nextera import ME,ME_RC,S5
 from illumina import TRUSEQ_READ1,P5,P7
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,DetailView,AnnotationSlot
+from protocol_graph import (AnnotationSlot, DepositedReadLayout, DetailView, Disposition,
+                            InputRole as R, MaterialKind as K, ProtocolGraph, SequencingPlan,
+                            SourceItem, StepKind as S, Terminal)
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry,PCRStrandContact,PrimerExtension,StrandPCRGeometry
 from protocol_model import role
@@ -30,11 +32,31 @@ PA_F='CAGACGTGTGCTCTTCCGATCT';PA_R='AAGCAGTGGTATCAACGCAGAGT'
 ANCHOR=PA_R+'GAAGGATGT'+'G'*9+'*H'
 R02='/5Phos/GTGCGAACTCAGACCAAACAAACATCCACGTGCTTGAG'
 R03=PA_F+'N'*10+'AAACAAACGTGGCCGATGTTTCG'
-P5_TOP=TRUSEQ_READ1;P5_BOTTOM='NNDC'+revcomp(TRUSEQ_READ1)
-P5H_TOP=TRUSEQ_READ1+'H';P5H_BOTTOM='NNDCD'+revcomp(TRUSEQ_READ1)
+P5_TOP=TRUSEQ_READ1;P5_BOTTOM='NNDC'+revcomp(TRUSEQ_READ1[1:])
+P5H_TOP=TRUSEQ_READ1+'H';P5H_BOTTOM='NNDCD'+revcomp(TRUSEQ_READ1[1:])
 P5_INDEX=P5+'NNNNNNNN'+TRUSEQ_READ1[:-1]+'*'+TRUSEQ_READ1[-1]
 N5_INDEX=P5+'NNNNNNNN'+S5
 P7_INDEX=P7+'NNNNNN'+'GTGACTGGAGTTCAGACGTGTGCTCTTCCGATC'
+HELA_DEPOSITS = {
+    'dna': (('SRR29214116', 100), ('SRR31361633', 150)),
+    'rna': (('SRR29214100', 100), ('SRR31361617', 150)),
+}
+
+
+def p5_stock_scene():
+    scene = Scene()
+    for label, top_suffix, bottom_prefix in (('P5', '', 'NNDC'), ('P5H', 'H', 'NNDCD')):
+        region = Segment('Verified shared body', TRUSEQ_READ1[1:])
+        sense = [Segment('Source terminal A', TRUSEQ_READ1[:1]), region]
+        if top_suffix:
+            sense.append(Segment('Degenerate terminal H', top_suffix, placeholder=True))
+        guide = Segment('Verified reverse body', revcomp(region.top))
+        variable = Segment('Degenerate 5′ tail', bottom_prefix, placeholder=True)
+        scene.strand(label, sense, label=f'{label} adapter class from published Table 1')
+        scene.anneal(label + ' reverse', (variable, guide), to=label,
+                     pair=(guide.name, region.name), unpaired=(variable.name,),
+                     mod5='P', label='Source phosphorylated opposite strand')
+    return scene
 def unknown_scene():
     s=Scene();s.strand('unassembled',[Segment('unassembled','[sourcewholegeometryunassembled]',placeholder=True)]);return s
 def oligo_scene(seq,*,index=None,mod5='',mod3=''):
@@ -64,6 +86,21 @@ def anchor_descendants():
         ], label=f'INFERRED anchor-extended {modality} class')
     return sc
 
+
+def selected_barcode_classes(tagged_dna, rounds):
+    scene = Scene()
+    for arm, parts in (
+        ('Damage-derived DNA', tagged_dna),
+        ('Transcript-derived cDNA', (
+            Segment('Source RNA-primer prefix and modality base', PREFIX + 'T', inferred=True),
+            Segment('R01 cell barcode interval', 'NNNN', placeholder=True),
+            role('RNA primer and transcript copy'),
+        )),
+    ):
+        scene.strand(arm, [*(role(f'R0{number} barcode-bearing interval') for number in rounds),
+                           *parts], label='INFERRED — ' + arm)
+    return scene
+
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=AUTHORITY,representation='published_instance')
     x=g.input('nuclei','Source3.6million permeabilizedHeLa nuclei containingDNA/nativeRNA; celltreatmenttimepointunassigned',K.BIOLOGICAL,primary=True)
@@ -88,6 +125,12 @@ def protocol_graph():
                 order = (PA_F, PA_R)[j]
                 primer = Construct([Segment(('PA-F', 'PA-R')[j], order)])
                 kw = {'state': oligo_scene(order), 'chemical_state': primer}
+            elif key in {'dna_second_pcr', 'rna_second_pcr'}:
+                # The published DNA PA-R and PCR TSO-primer orders coincide. The
+                # dedicated RT template-switch oligo has a different 3′ end.
+                order = (PA_F, PA_R)[j]
+                kw = {'state': oligo_scene(order),
+                      'chemical_state': Construct([Segment(name, order)])}
             elif name.startswith('SourceP5XX '):kw={'state':oligo_scene(P5_INDEX.replace('*',''),index=(P5,8,TRUSEQ_READ1,'sample_index')),'chemical_state':{'source_ordering':P5_INDEX,'phosphorothioate_after':(len(P5_INDEX)-3,)}}
             elif name.startswith('SourceN5XX '):kw={'state':oligo_scene(N5_INDEX,index=(P5,8,S5,'sample_index')),'chemical_state':{'source_ordering':N5_INDEX}}
             elif name.startswith('SourceP7XX '):kw={'state':oligo_scene(P7_INDEX,index=(P7,6,'GTGACTGGAGTTCAGACGTGTGCTCTTCCGATC','sample_index')),'chemical_state':{'source_ordering':P7_INDEX}}
@@ -177,29 +220,29 @@ def protocol_graph():
     clean('target_wash','Source600g4C10min,twice50ulMedBuffer2withoutEDTA')
     template=g.product('tag_template','Same-tubeDNA/RNAnuclearcomponentafterbinding/wash',K.MOLECULAR);cat=g.product('retained_tn5','Same-tube retainedproteinA-Tn5fromloaded_aliquot,notnewstock',K.CATALYST);ad=g.product('retained_adapter','Same-tubeloadedadaptercomponentfromloaded_aliquot',K.ADAPTER,state=tn5_duplex())
     g.react('retained_components','Representcopresentcomponentsofretainedloadedstock;no physicalfractionationornewaddition',S.GENERIC,((x,R.TEMPLATE),),(template,cat,ad),changes_molecule=False);x=template
-    op('tag','Source2ul250mMMgCl237C60min550rpm',S.TAGMENTATION,((cat,R.CATALYST),(ad,R.STRUCTURAL),cond('tag_condition','SourceMedBuffer2/Mg')),product='SourcetargetedtagmentedDNA/R01adapterproductsandresidualDNA/nativeRNA; exactloadedadapter/genomicendpaths unassembled')
+    tagged_dna = (
+        *(replace(part, inferred=True) for part in ad.state.strands['adapter'].segs),
+        role('Unassigned tagmentation junction'), role('Genomic damage-library fragment'),
+    )
+    tagged = Scene()
+    tagged.strand('Selected DNA strand', tagged_dna, label='INFERRED — DNA carrying an R01 adapter')
+    tagged.strand('Native RNA', (role('Native RNA remains in the nuclei'),))
+    op('tag','Source2ul250mMMgCl237C60min550rpm',S.TAGMENTATION,((cat,R.CATALYST),(ad,R.STRUCTURAL),cond('tag_condition','SourceMedBuffer2/Mg')),product='SourcetargetedtagmentedDNA/R01adapterproductsandresidualDNA/nativeRNA; exactloadedadapter/genomicendpaths unassembled',state=tagged)
     op('tag_stop','Source16.5ul40.5mMEDTA',S.QUENCHING,(cond('edta','SourceEDTA'),));clean('tag_spin','Source1000g4C10min;retainnucleiforRT')
     rtprimers=[stock('rt_t','PublishedTable1 RNA#01_RE representative '+RT_T,K.OLIGO,R.STRUCTURAL,chemical_state={'source_ordering':'/5Phos/'+RT_T,'priming':'sourceT16VN;AMlabelT15retainedasversionqualified','R01_role':'cellbarcode'}),stock('rt_n','PublishedTable1 RNA#01_NRE representative '+RT_N,K.OLIGO,R.STRUCTURAL,chemical_state={'source_ordering':'/5Phos/'+RT_N,'priming':'randomN6,notUMI','R01_role':'cellbarcode'}),stock('tso','SourceTSO '+TSO,K.OLIGO,R.STRUCTURAL,chemical_state={'source_ordering':TSO,'three_prime':'rG/rG/LNAG'}),stock('maxima','SourceMaximaReverseHMinus1Uul'),stock('rt_nts','SourceRT0.5mMdNTPs;per-base/total conventionunassigned',K.MOLECULAR,R.STRUCTURAL)]
-    op('rt','Source20ulRTmix,T15label/N6each2.5uM,TSO2uM;42C90min thenpublishedAMstagedtemperatureprogramme169; sourcecompletecDNA/template-switchgeometryunassembled',S.REVERSE_TRANSCRIPTION,rtprimers,product='SourcecDNA/R01primers,originalRNA,tagmentedDNAandretainedRTreagents; noRNAdegradationinvented')
+    reverse_transcribed = selected_barcode_classes(tagged_dna, ())
+    reverse_transcribed.strand('Original RNA', (role('Original RNA and possible reaction companions'),))
+    op('rt','Source20ulRTmix,T15label/N6each2.5uM,TSO2uM;42C90min thenpublishedAMstagedtemperatureprogramme169; sourcecompletecDNA/template-switchgeometryunassembled',S.REVERSE_TRANSCRIPTION,rtprimers,product='SourcecDNA/R01primers,originalRNA,tagmentedDNAandretainedRTreagents; noRNAdegradationinvented',state=reverse_transcribed)
     other_ready=g.product('other_r01_ready','Sourceother11tubesafterparallelR01tagging/RT;completeotherstockassembly/geometryunassembled',K.MOLECULAR);g.react('other_r01','Actualparallelother11R01routes,notnewbiologicalmaterial',S.MAGIC,((others,R.TEMPLATE),),(other_ready,),reason='Sourceother11tube-specifictransposome/RTpreparationsknownbutnotfullyassembledinthisselectedpartialgraph.')
     pooled=g.product('r01_pool','Sourceall12R01tubespooled,cooled2min/Triton4.8ul5percent',K.MOLECULAR);g.react('pool_r01','SourcephysicalR01poolbeforecombinatorialligation',S.POOL,((x,R.TEMPLATE),(other_ready,R.TEMPLATE)),(pooled,));x=pooled
-    retained_nuclei = Scene()
-    retained_nuclei.strand('Nuclear DNA and cDNA', [
-        Segment('Retained nuclear precursors', '[earlier barcode classes and ends unassigned]',
-                placeholder=True),
-    ], label='Retained R01 nuclei')
-    clean('r01_pool_spin','Source1000g4C10minretainnuclei',state=retained_nuclei)
+    clean('r01_pool_spin','Source1000g4C10minretainnuclei',state=reverse_transcribed)
     for n,raw,link in [(2,R02,LINK2),(3,R03,LINK3)]:
         donor = Scene()
         donor.strand(f'R0{n} adapter', [
             Segment('Plate oligo region', '[individual barcoded oligo not selected]', placeholder=True),
         ])
         donor.strand(f'R0{n} linker', [Segment('Source linker', link)])
-        tagged_nuclei = Scene()
-        tagged_nuclei.strand('Nuclear DNA and cDNA', [
-            Segment('Selected tagged precursor class', f'[R0{n} barcode-bearing interval]',
-                    placeholder=True, inferred=True),
-        ], label=f'Representative R0{n} product; junctions open')
+        tagged_nuclei = selected_barcode_classes(tagged_dna, range(n, 1, -1))
         plate=stock(f'r0{n}_plate',f'SourcepreparedR0{n}barcodedadapterplates,5ulworkingstockperwell;whole50ulstock/remainingnineworkingplatesnotassembled',K.ADAPTER,R.STRUCTURAL,state=donor,chemical_state={'source_representative':raw,'linker':link,'preparation':'6ul100uMbarcodedoligo+44ul12.5uMlinker,95C5min/cool20C-0.1Csec;ten5ulworkingplates','cell_barcode':'combinatorialR0'+str(n),'R03_random_N10':'UMIassociationunassembled; sourceanalysisusesUMI, noautomaticassignmenttoeveryN'})
         op(f'ligate_r0{n}',f'Sourcesplitintotwo96wellR0{n}plates,20ulreactionperwell/5ulpreparedadapter;freshT4ligase37C30min;exactpercellplateallocation/wholejunctionsunassembled',S.LIGATION,(plate,stock(f'ligase_r0{n}','SourcefreshT4DNAligase'),
             cond(f'ligation_buffer_r0{n}', 'Source T4 DNA ligase buffer, NEBuffer r3.1 and water'),
@@ -231,14 +274,15 @@ def protocol_graph():
             ], label='Recovered DNA-tube interval after SbfI-HF and FokI digestion')
         clean(modality+'_clean3','Source1.25xSPRI/elute10ul',state=digested_dna)
         if modality=='dna':
-            p5_stock = Scene()
-            p5_stock.strand('P5 and P5H stock', [
-                Segment('Co-present adapter classes', '[P5 and P5H; occupied contact unassigned]',
-                        placeholder=True),
-            ])
-            adapted_dna = Scene.duplex([
-                Segment('Selected P5-adapted interval', 'N' * 24, placeholder=True, inferred=True),
-            ], label='Representative P5-adapted amplicon interval; occupied seals open')
+            p5_stock = p5_stock_scene()
+            interval = x.state.strands['top'].segs[0]
+            adapted_dna = Scene()
+            adapted_dna.strand('selected P5-tagged strand', (
+                Segment('Shared P5 and P5H adapter body', P5_TOP, inferred=True), interval,
+            ), label='INFERRED — P5-family adapter beside the retained genomic interval')
+            partner = complement_segments((interval,))[0]
+            adapted_dna.anneal('retained genomic partner', (partner,), to='selected P5-tagged strand',
+                               pair=(partner.name, interval.name), label='Paired insert region only')
             mix=stock('p5_adapter_mix','Source2ulTOTALreadyP5/P5Hcomplexmix1:3;NNDC/D/HsourcebaseclassesnotUMIs',K.ADAPTER,R.STRUCTURAL,state=p5_stock,chemical_state={'top':P5_TOP,'bottom':'5Phos/'+P5_BOTTOM,'h_top':P5H_TOP,'h_bottom':'5Phos/'+P5H_BOTTOM,'source_preparation':'anneal50uMeach95C5min/cool20C-0.1Csec,mix1:3;selectedstockandremainingstockquantityunassembled'})
             op('dna_adapter2','Source2ulP5mix+2ul10xligasebuffer+4ulwater+2ulT4ligase;4C10min10C15min16C15min25C45min',S.LIGATION,(mix,stock('dna_ligase','SourcefreshT4DNAligase'),
                 cond('dna_ligation_buffer', 'Source T4 DNA ligase buffer and water')),geometry=AdapterLigationGeometry.unavailable(
@@ -272,7 +316,7 @@ def protocol_graph():
                  'rna_final_clean_condition', 'rna_final_clean'),
                 'Associated manuscript PMC12182908 Methods lines 181 and 183–185; VOR applicability open',
             )
-        run_source = 'Study GSE268554 and NCBI RunInfo for the paired HeLa ' + modality.upper() + ' libraries'
+        run_source = 'Study GSE268567 records and NCBI run metadata for the paired HeLa ' + modality.upper() + ' libraries'
         instrument = g.input(modality + '_novaseq6000', 'Illumina NovaSeq 6000',
                              K.CONDITION, source=run_source)
         lib = g.product(modality + '_library', 'HeLa ' + modality.upper() + ' library at sequencing submission',
@@ -284,15 +328,18 @@ def protocol_graph():
         g.declare_reviewed_scope((instrument.id, load, lib.id), run_source)
         g.sequence(lib, SequencingPlan(
             acquired_roles=('Read 1', 'Read 2'),
+            deposited_reads=tuple(DepositedReadLayout(
+                run, (('Read 1', bases), ('Read 2', bases)), f'https://www.ncbi.nlm.nih.gov/sra/{run}'
+            ) for run, bases in HELA_DEPOSITS[modality]),
             read_uses={
                 'Read 1': 'Map the ' + ('genomic damage-library fragment' if modality == 'dna'
                                         else 'transcript-derived fragment') + ' after trimming.',
                 'Read 2': 'Identify the three cellular barcodes by matching their linker sequences.',
             },
-            limitation='GSE268554 reports paired NovaSeq 6000 for the selected HeLa DNA and RNA '
-                       'libraries. Each modality averages 200 deposited bases per spot in the first '
-                       'batch and 300 in the second. HeLa per-arm cycles, index acquisition and '
-                       'UMI positions remain open. The cortex NovaSeq X recipe has separate scope.',
+            limitation='Matched HeLa NovaSeq 6000 samples have 100 bases per mate in the first '
+                       'batch and 150 in the available second-batch statistics. The associated '
+                       'Methods describe a separate 100 + 8 + 8 + 100 NovaSeq X schedule. '
+                       'The HeLa run cycle mask, acquired index orientation and UMI positions remain open.',
         ))
     # The manuscript supports these operational classes on the selected HeLa route.
     # This coverage does not resolve equivalence to the publisher's final Methods.
@@ -336,30 +383,62 @@ PAGE_FILE = 'paired-damage-seq.html'
 
 
 def render_page():
-    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from chemdraw import MolecularState, Workflow, workflow_from_protocol_graph, workflow_panel
     from page import head, info
-    from protocol_views import render_annotations, sequencing_limitation
+    from protocol_views import deposited_read_layouts, render_annotations, sequencing_limitation
+    from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
     title = 'Paired-Damage-seq — private source preview'
     parts = ['<!doctype html><html lang="en">', head(title),
              '<main class="wrap">', f'<h1>{title}</h1>', info('The two analytical library branches use the published Supplementary Table 1 orders where assigned. The defining final Methods comparison and exact native read contacts remain open.')]
-    parts.extend(('<h2>Sequencing readout</h2>',
+    parts.extend(('<h2 id="sequencing-readout">Sequencing readout</h2>',
                   '<p>Both HeLa libraries use Read 2 to identify the three cell barcodes '
                   'by their linkers. Read 1 supplies the genomic damage-library fragment '
                   'in the DNA branch and the transcript-derived fragment in the RNA branch. '
-                  'The associated Methods locate the barcode starts in Read 2 near cycles '
-                  '84–87, 47–50 and 10–13 for BC1, BC2 and BC3 respectively.</p>'))
-    parts.append(sequencing_limitation(graph.sequencing['dna_library']))
+                  'Matched NovaSeq 6000 records store 100-base mates in batch one and '
+                  '150-base mates in the available batch-two statistics. The HeLa index '
+                  'cycle mask remains open.</p>'))
+    first = graph.materials['tag_product']
+    retained = Workflow(MolecularState(first.label, tuple(first.state.rows())), track_graph=False)
+    for key, title, note in (
+        ('rt_product', 'Copy nuclear RNA with a first-round barcode',
+         'The damage-derived DNA already carries a first-round adapter from targeted tagmentation.'),
+        ('ligate_r02_product', 'Add the second-round cellular barcode',
+         'The represented DNA and cDNA classes remain physically separate.'),
+        ('ligate_r03_product', 'Add the third-round cellular barcode',
+         'The two later barcode regions remain distinct from the initial barcode.'),
+        ('anchor_product', 'Add copying handles and extend the barcoded templates',
+         'The two copied classes carry common primer handles before library-tube allocation.'),
+    ):
+        output = graph.materials[key]
+        retained.react(title, output.state.rows(), name=output.label, note=note)
+    parts.extend(('<h2>Give DNA and RNA from the same nucleus a shared cell identity</h2>',
+                  workflow_panel(retained)))
     for modality in ('dna', 'rna'):
         endpoint = modality + '_library'
         label = 'Damage-derived DNA' if modality == 'dna' else 'Transcript-derived DNA'
+        tag_key = 'dna_adapter2_product' if modality == 'dna' else 'rna_tagment_product'
+        tagged = graph.materials[tag_key]
+        library = graph.materials[endpoint]
+        indexed = Workflow(MolecularState(tagged.label, tuple(tagged.state.rows())), track_graph=False)
+        indexed.react('Amplify the selected indexed library', library.state.rows(), name=library.label)
         parts.extend((f'<h2>{label} library</h2>',
-                      workflow_panel(workflow_from_protocol_graph(
-                          graph, endpoint, stop_steps={modality + '_clean3'})),
+                      workflow_panel(indexed),
                       f'<details><summary>Full {label.lower()} preparation</summary>',
                       workflow_panel(workflow_from_protocol_graph(graph, endpoint)),
                       '</details>'))
+    parts.extend(('<details><summary>Read assignments, archive records and index limits</summary>',
+                  read_spec_table((
+                      read_spec('Read 1', '100 or 150 deposited', 'Genomic or transcript-derived insert', 'include'),
+                      read_spec('Read 2', '100 or 150 deposited', 'R01, R02 and R03 cellular barcodes', 'extract'),
+                  ), 'The associated Methods place the first bases of BC1, BC2 and BC3 near '
+                       'Read 2 cycles 84–87, 47–50 and 10–13 respectively. '
+                       'Exact barcode starts are obtained by matching linkers.'),
+                  sequencing_limitation(graph.sequencing['dna_library']),
+                  deposited_read_layouts(graph.sequencing['dna_library'], 'HeLa DNA'),
+                  deposited_read_layouts(graph.sequencing['rna_library'], 'HeLa RNA'),
+                  '</details>'))
     parts.extend(('<details><summary>Conditional adapter and PCR contacts</summary>',
                   render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW), '</details>'))
     parts.append('</main></html>')
@@ -390,6 +469,16 @@ def selftest():
     c('Untransferred1ulexplicit',g.terminals['split_remainder'].disposition,Disposition.UNRESOLVED)
     c('DNAbranchSbfIbeforeFokI',g.steps['dna_digest1'].inputs[1].material,'dna_digest1_enzyme')
     c('RNAroutetagmentssourcetaggedcDNA',g.steps['rna_tagment'].inputs[0].material,'rna_clean3_kept')
+    stock = g.materials['p5_adapter_mix'].state
+    c('Each P5-family opposite strand keeps the exact partial-length Table 1 body',
+      tuple(''.join(part.top for part in stock.strands[key].segs)
+            for key in ('P5 reverse', 'P5H reverse')),
+      ('NNDCAGATCGGAAGAGCGTCGTGTAGGGAAAGAGTG',
+       'NNDCDAGATCGGAAGAGCGTCGTGTAGGGAAAGAGTG'))
+    rounds = g.materials['ligate_r03_product'].state
+    c('Both selected molecular classes retain R02 and R03 regions independently',
+      tuple([part.name for part in strand.segs[:2]] for strand in rounds.strands.values()),
+      (['R03 barcode-bearing interval', 'R02 barcode-bearing interval'],) * 2)
     path=sources_root()/Path(__file__).resolve().parents[1].name/'s41592-025-02632-3_41592_2025_2632_MOESM3_ESM.xlsx'
     if have(c,Source(path,'https://doi.org/10.1038/s41592-025-02632-3')):
         with ZipFile(path)as z:

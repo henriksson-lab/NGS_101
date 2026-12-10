@@ -160,6 +160,20 @@
         "Native RNA loaded tagmentation adapter, kit revision and actual per-branch sequencing contacts."
       ],
       "verification": "49 local checks passed; source review schema validated."
+    },
+    {
+      "round": "15340",
+      "reviewer": "checkpoint_15340_analytical_reader",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Connected bead identifiers and sample index in the separate lookup and RNA libraries.",
+      "locations": "Published Additional File 1 lines 6–8, Additional File 4 Table S2 (NexterapolyA, universal P5 and lookup P7), and matching GSE116011 SRA experiment metadata SRX4240296 and SRX4240306.",
+      "findings": "The inferred regional RNA strand carries the bead barcode, UMI and transcript interval through tagmentation into the indexed molecule with the printed universal P5 region. A separate predicted lookup molecule connects the P7-side index and copied NexterapolyA handle to the same probe-derived identifiers. SRR7367347 has 21 fixed first bases and a variable second block averaging 62.57 bases; the bead-free SRR7367357 retains one nonempty 26-base block.",
+      "deferred": [
+        "Cited upstream sequencing-method review, exact historical primer occupancy, complete native switch and adapter geometry and selected index members remain open. No raw reads sampled."
+      ],
+      "oligo_scraper": "Cached defining-bundle scraper rerun. Checked source orders and analytical roles against the originals described above.",
+      "verification": "51 native checks, private build with three open reactions, source schema and guarded oligos, visible-sequence gate and zero pairing findings."
     }
   ],
   "independent_implementation_recheck": {

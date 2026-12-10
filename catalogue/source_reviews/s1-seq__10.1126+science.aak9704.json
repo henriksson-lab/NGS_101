@@ -148,6 +148,20 @@
       "deferred": [
         "The defining 2017 supplementary procedures and Tables S1–2 remain unread. Adapter sequences, primers and acquisition remain unassigned."
       ]
+    },
+    {
+      "round": "15340",
+      "reviewer": "checkpoint_15340_dna_source_review",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Meiotic yeast resection endpoint and sequencing start",
+      "locations": "Associated PMC5234563 Results and Figure 1A caption; selected author GEO wt2.1 GSM2263206 extraction and data processing; official SRX2005272/SRR4005214 run metadata.",
+      "findings": "Show the selected paired genomic interval and separate released 3-prime tail, in-plug endpoint labeling, retained biotin capture and opposed adapter. Correct the four-base duplication at the shared ACAC boundary of the sample P5 universal order. Compute both local PCR contacts on a conditional adapter reference. The matched HiSeq 2000 deposit confirms a fixed single 50-base interval.",
+      "deferred": [
+        "The original 2017 supplementary Materials and Methods and Tables S1–2 remain gated. Exact substrate termini, occupied adapter and PCR contacts, and active sample index remain open. No reads sampled."
+      ],
+      "verification": "13 native checks, private build, structured readout, visible sequence and zero pairing findings. One source obligation remains.",
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence was checked against the selected originals."
     }
   ]
 }

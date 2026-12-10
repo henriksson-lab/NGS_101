@@ -117,6 +117,20 @@
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "30 direct graph checks; no renderer; publication graph blocked"
+    },
+    {
+      "round": "15340",
+      "reviewer": "checkpoint_15340_dna_source_review",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Paired HeLa damage and RNA readouts and barcode retention",
+      "locations": "Associated PMC12182908 Methods 157–185 and preprocessing 217–223; published Supplementary Table 1 MOESM3 sheet Supplementary_Table1_1; GSE268567 records GSM8294232/33 and GSM8633808/09 with linked official experiment XML read statistics.",
+      "findings": "Keep the DNA and cDNA classes separate and retain R01 through R03 in the shared route. Correct the extra 3-prime T previously introduced on both printed P5-family opposite strands and show their actual paired stock. Supply the published DNA/RNA second-PCR primer orders. Read 1 supplies the respective insert and Read 2 carries three shared identifiers. Archive NovaSeq 6000 mates are 100 bases in batch one and 150 in available batch-two stats, distinct from the associated NovaSeq X schedule.",
+      "deferred": [
+        "One second-batch DNA archive run has no per-read statistics. The defining final Methods comparison, exact native reaction contacts, active barcode and index orientation and UMI positions remain open. No reads sampled."
+      ],
+      "verification": "32 native checks, private build, structured readout, visible sequence and zero pairing findings. Graph obligations remain.",
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence was checked against the selected originals."
     }
   ],
   "independent_implementation_recheck": {

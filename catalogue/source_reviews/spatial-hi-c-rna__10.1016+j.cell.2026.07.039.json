@@ -166,6 +166,20 @@
       ],
       "oligo_scraper": "Ran the required source bundle scraper. Sequence evidence follows reviewed original text; no read sampling.",
       "verification": "Thirty-eight native tests, direct build, source review, visible sequence and zero pairing pass. Sole mixture_limits hold."
+    },
+    {
+      "round": "15340",
+      "reviewer": "checkpoint_15340_source_reader",
+      "date": "2026-12-10",
+      "oligo_scraper": "Ran the required source bundle scraper. Sequence evidence follows the reviewed originals.",
+      "documents": 3,
+      "scope": "Native tissue co-profiling and independent contact-DNA and cDNA library endpoints.",
+      "locations": "Associated PMC13509204 STAR Methods lines 260–288 and data availability line 218. Published Table S7, Primers worksheet, RT Primer, S5MEA_N10, SL_P5_rc and the N50X/N70X families. GEO GSE311199 family, mouse-brain r1 sample descriptions and SRA relationships.",
+      "findings": "Carry the Table S7 RT-primer UMI and its retained RNA-derived interval into C1-bound, switched and separately recovered amplified cDNA. Keep the recovered genomic duplex interior through heat separation and P5 ligation. Show three linked Hi-C states on the default route and the independent RNA route in a labelled disclosure. Identify mouse-brain r1 GSM9320916/SRX31223591 Hi-C and GSM9320917/SRX31223592 RNA as separate records.",
+      "deferred": [
+        "P5 splint bond and N10 role, native primer contacts, and the reported RT, TSO and P5 master-mix discrepancies remain open. No raw reads sampled."
+      ],
+      "verification": "40 native checks, direct private build and readout-first view, visible sequence and zero pairing findings. Audit retains one mixture_limits hold."
     }
   ],
   "linked_information": {

@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Scene,Segment,complement_segments,revcomp
-from protocol_graph import AnnotationSlot,DetailView,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import AnnotationSlot,DepositedReadLayout,DetailView,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 from protocol_model import role
 class B:
@@ -199,21 +199,18 @@ def protocol_graph():
         K.CONDITION, source=lookup_source,
     )
     lookup_input = b.x
-    lookup_product = Scene()
-    _, cell_barcode, umi, _ = lookup_input.state.strands['bead-free DNA'].segs
-    lookup_product.strand('selected barcode lookup class', (cell_barcode, umi),
-                          label='Representative copied lookup DNA identifier window')
-    fixed_p7_site = lookup_input.state.strands['lookup extension'].segs[0]
-    lookup_product.strand('copied priming interval', [
-        Segment('Common P7-facing interval carried from NexterapolyA',
-                fixed_p7_site.top[:len(p7.state.strands['primer'].segs[-1].top)], inferred=True),
-    ], label='INFERRED — fixed interval of a completed lookup product')
-    lookup_product.note('copied priming interval', 'A reciprocal copy must form before P7 binds. '
-                        'The founding P5 register and eventual index member remain open.')
-    lookup_product.strand('lookup index', [
-        role('Indexed lookup PCR end; position and member unassigned', length_bp=8,
-             molecular_feature=feature('scope.lookup.index1', 'sample_index', 'unknown')),
-    ], label='Separate view of the lookup index feature')
+    lookup_copy = lookup_input.state.strands['lookup extension'].segs
+    p7_order = p7.state.strands['primer'].segs
+    if not lookup_copy[0].top.startswith(p7_order[-1].top):
+        raise ValueError('Lookup P7 must extend through the complementary copied NexterapolyA tract')
+    lookup_product = Scene.duplex([
+        Segment('P7 flow-cell end', p7_order[0].top, inferred=True),
+        Segment('Lookup well sample index', 'N' * 8, placeholder=True,
+                feature=feature('scope.lookup.index1', 'sample_index', 'unknown')),
+        *lookup_copy,
+    ], label='INFERRED — selected indexed lookup DNA class')
+    lookup_product.note('top', 'The P7-side index travels with the copied bead identifiers. '
+                        'This layout requires a reciprocal copy. Native P5 contacts and the index member remain open.')
     b.op('lookup_pcr','Source2ul2uMeachP7/P5+8ulKAPA;14cycles95/55/72',S.PCR,((p7,R.STRUCTURAL),(p5,R.STRUCTURAL),(cat,R.CATALYST),(nt,R.STRUCTURAL),(lookup_program,R.CONDITION)),state=lookup_product,geometry=PCRGeometry.unavailable(b.x.state,reason='The selected Klenow extension aliquot is the input. The printed P7 3′ arm matches the NexterapolyA prefix and requires its complement. Occupied P5 registers and full products remain open.'))
     g.annotate(DetailView('lookup_extend', 'INFERRED — selected bead-free lookup copy',
         'The Klenow daughter shares the bead-derived identifiers in this selected class.',
@@ -257,6 +254,9 @@ def protocol_graph():
     g.sequence(lib, SequencingPlan(
         read_lengths={'Read 1': 26, 'Index 1': 8},
         acquired_roles=('Read 1', 'Index 1'),
+        deposited_reads=(DepositedReadLayout(
+            'SRR7367357', (('Read 1', 26),), 'https://www.ncbi.nlm.nih.gov/sra/SRR7367357',
+        ),),
         read_uses={'Read 1': 'Identify the 12-base capture-bead barcode.',
                    'Index 1': 'Identify the bead-free lookup library.'},
         limitation='Additional File 1 reports NextSeq 500 with custom Read 1 primer ' + READ1 +
@@ -341,9 +341,9 @@ def protocol_graph():
         primer = g.input('region_primer'+str(j), 'Separate Table S2 SMRTpcr primer',
                          K.OLIGO, state=oligo_scene(SMRT), source=source)
         copied = Scene()
-        identifier_window = [part for part in templ.state.strands['cdna'].segs if part.feature]
-        copied.strand('regional PCR identifier window', identifier_window,
-                      label='INFERRED — selected daughter retaining the bead barcode and UMI')
+        strand = templ.state.strands['cdna'].segs
+        copied.strand('regional cDNA copy', strand,
+                      label='INFERRED — selected daughter retaining the bead identifiers and transcript')
         b.op('region_pcr'+str(j),'Source12cycles4x98/65/72then8x98/67/72',S.PCR,
              ((enzyme,R.CATALYST),(nts,R.STRUCTURAL),(buffer,R.CONDITION),(primer,R.STRUCTURAL)),
              state=copied, geometry=PCRGeometry.unavailable(
@@ -363,14 +363,13 @@ def protocol_graph():
     g.react('xt_components', 'Identify the enzyme and adapters within the supplied mixture',
             S.GENERIC, ((stock, R.TEMPLATE),), (transposase, adapters),
             changes_molecule=False, source=guide)
-    regional_identifiers = b.x.state.strands['regional PCR identifier window'].segs
+    regional_strand = b.x.state.strands['regional cDNA copy'].segs
     fragment = Scene()
-    fragment.strand('tagged cDNA', (
-        Segment('cDNA fragment with representative Nextera tag', '[cDNA / tag]',
-                placeholder=True, inferred=True),
-    ))
-    fragment.strand('regional PCR identifier window', regional_identifiers,
-                    label='INFERRED — identifier window in the retained cellular library class')
+    fragment.strand('retained tag-bearing cDNA', (
+        *regional_strand[:-2],
+        Segment('Retained transcript-derived interval', '[cDNA interval]', placeholder=True),
+        Segment('Nextera-tagged cut end', '[Nextera end]', placeholder=True, inferred=True),
+    ), label='INFERRED — retained barcode-bearing tagmentation class')
     b.op('tagment', 'INFERRED — tagment the selected regional cDNA aliquot', S.TAGMENTATION,
          ((transposase, R.CATALYST), (adapters, R.STRUCTURAL),
           b.cond('xt_buffer', 'Reference Nextera XT tagmentation buffer')),
@@ -390,11 +389,14 @@ def protocol_graph():
     polymerase = b.stock('index_stock', 'Reference Nextera PCR Master Mix',
                          K.CATALYST, R.CATALYST, source=guide)
     regional_product = Scene()
-    regional_product.strand('selected cellular library class',
-                            b.x.state.strands['regional PCR identifier window'].segs,
-                            label='Representative cellular library bead identifier window')
-    regional_product.strand('regional index', i7_view.strands['regional i7 primer'].segs,
-                            label='Separate library index view; strand and position unassigned')
+    retained_fragment = b.x.state.strands['retained tag-bearing cDNA'].segs
+    regional_product.strand('selected cellular library class', (
+        Segment('Universal P5 primer-derived end', UNIVERSAL, inferred=True),
+        *retained_fragment[1:],
+        Segment('Region-specific sample index', 'N' * 8, placeholder=True,
+                feature=feature('scope.rna.index1', 'sample_index', 'unknown')),
+        Segment('Opposite adapter extent', '[opposite adapter]', placeholder=True),
+    ), label='INFERRED — regional indexed cDNA class')
     b.op('regional_index_pcr', 'Amplify the selected cDNA end with universal P5 and region i7',
          S.PCR, (p5, i7, polymerase), state=regional_product, geometry=PCRGeometry.unavailable(
              b.x.state, reason='The source prints the universal P5 primer. The occupied '
@@ -494,21 +496,33 @@ PAGE_FILE = 'scope-seq.html'
 
 
 def render_page():
-    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from chemdraw import MolecularState, Workflow, workflow_from_protocol_graph, workflow_panel
     from page import head, info
-    from protocol_views import render_annotations
+    from protocol_views import deposited_read_layouts, render_annotations
     from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
+    start = graph.materials['region_two_pcr_one']
+    retained = Workflow(MolecularState(start.label, tuple(start.state.rows())), track_graph=False)
+    for key, action, note in (
+        ('region_pcr0_product', 'Copy the bead-bound regional cDNA',
+         'Follow the selected copy from one of the two aliquots. Both independent PCR products feed the region pool.'),
+        ('tagment_product', 'Tag a fragment that retains the bead identifiers',
+         'The selected fragment carries the bead barcode, UMI and part of the transcript-derived DNA.'),
+        ('regional_index_pcr_product', 'Add the universal P5 end and the regional index',
+         'The primer-derived P5 region is a source-backed example. Exact primer occupancy and the selected index remain open.'),
+    ):
+        output = graph.materials[key]
+        retained.react(action, output.state.rows(), name=output.label, note=note)
     title = 'SCOPE-Seq'
     regional = (
         read_spec('Read 1', 21, 'Cell barcode and UMI', 'extract'),
         read_spec('Read 2', 66, 'Transcript-derived sequence', 'include'),
-        read_spec('Index 1 (i7)', 8, 'Regional RNA library', 'extract'),
+        read_spec('Index 1 (i7)', 8, 'Regional RNA library', 'demultiplex'),
     )
     lookup = (
         read_spec('Read 1', 26, 'Contains the 12-base capture-bead barcode', 'extract'),
-        read_spec('Index 1 (i7)', 8, 'Lookup well and associated optical code combination', 'extract'),
+        read_spec('Index 1 (i7)', 8, 'Lookup well and associated optical code combination', 'demultiplex'),
     )
     return '\n'.join((
         head(title),
@@ -519,34 +533,36 @@ def render_page():
         'A separate bead-free DNA run connects that bead barcode to the lookup '
         'well’s optical code. On-chip fluorescence decoding matches the optical '
         'code to the imaged cell.</p>',
-        '<h3>Regional cellular RNA library</h3>', read_spec_table(regional),
-        '<h3>Bead-free optical lookup library</h3>', read_spec_table(lookup),
+        '<h3>Regional cellular RNA library</h3>', read_spec_table(
+            regional, 'Additional File 1 gives the run schedule. SRR7367347 preserves a fixed '
+                      '21-base first block and a variable second block averaging 62.57 bases.'),
+        '<h3>Bead-free optical lookup library</h3>', read_spec_table(
+            lookup, 'Additional File 1 gives the run schedule. The matched lookup deposit '
+                    'SRR7367357 preserves one 26-base block with data.'),
         info('Private preview of the 2018 preparation. The regional RNA library follows '
              'the source universal P5 and region i7 design. The inferred kit steps '
              'use the historical reference, with actual primer contacts unresolved.'),
         '<h2>From the selected region to the regional RNA library</h2>',
-        '<p>The region’s bead-bound cDNA is copied in two PCR aliquots before '
-        'the products are combined. Tagmentation fragments that amplified cDNA. '
-        'Index PCR prepares the selected regional library for its subsequent pool.</p>',
-        workflow_panel(workflow_from_protocol_graph(
-            graph, 'region_pcr0_product', stop_steps={'region_two_pcr'})),
-        workflow_panel(workflow_from_protocol_graph(
-            graph, 'tagment_product', stop_steps={'tag_aliquot'})),
-        workflow_panel(workflow_from_protocol_graph(
-            graph, 'regional_index_pcr_product', stop_steps={'neutralize_xt'})),
+        workflow_panel(retained),
         '<details><summary>Full cellular RNA preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'rna_library')),
         '</details>',
-        '<h2>Copying the bead barcode for the optical lookup</h2>',
+        '<details><summary>Copying and indexing the separate optical lookup DNA</summary>',
         '<p>The NexterapolyA primer pairs with released capture oligo. Klenow '
         'copies the bead barcode on that molecule. The independently indexed '
         'well then associates the barcode with its optical code combination.</p>',
         workflow_panel(workflow_from_protocol_graph(
             graph, 'lookup_extend_product', stop_steps={'lookup_components'})),
+        workflow_panel(workflow_from_protocol_graph(
+            graph, 'lookup_pcr_product', stop_steps={'lookup4'})),
+        '</details>',
         '<details><summary>Independent bead-free DNA lookup preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'lookup_library')),
         '</details>',
         '<details><summary>Conditional contacts and published read settings</summary>',
+        deposited_read_layouts(graph.sequencing['lookup_library']),
+        '<p><a href="https://www.ncbi.nlm.nih.gov/sra/SRR7367347">SRR7367347</a> is the separate '
+        'regional RNA run for PJ061-701.</p>',
         info(graph.sequencing['rna_library'].limitation),
         info(graph.sequencing['lookup_library'].limitation),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
@@ -571,6 +587,14 @@ def selftest():
     c('Physical regional PCR primers are universal P5 and selected i7',
       tuple(p.material for p in g.steps['regional_index_pcr'].inputs if p.role == R.STRUCTURAL),
       ('index_p5', 'region_i7'))
+    lookup_product = g.materials['lookup_pcr_product'].state.strands['top'].segs
+    regional_product = g.materials['regional_index_pcr_product'].state
+    regional_strand = regional_product.strands['selected cellular library class'].segs
+    c('Each selected strand joins its own index with the bead and UMI identifiers',
+      ([part.feature.role for part in lookup_product if part.feature],
+       [part.feature.role for part in regional_strand if part.feature]),
+      (['sample_index', 'umi', 'cell_barcode'], ['cell_barcode', 'umi', 'sample_index']))
+    c('Regional library carries the printed universal P5 sequence', regional_strand[0].top, UNIVERSAL)
     p=sources_root()/Path(__file__).resolve().parents[1].name/'s13059-018-1607-x_supp_13059_2018_1607_MOESM4_ESM.xlsx.txt'
     if have(c,Source(p,'https://doi.org/10.1186/s13059-018-1607-x')):
         text=re.sub(r'\s+','',p.read_text())

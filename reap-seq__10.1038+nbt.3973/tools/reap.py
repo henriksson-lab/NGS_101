@@ -12,13 +12,13 @@ import nextera as nx
 import seqprimers as sp
 from chemdraw import (Construct, Scene, Segment, feature, revcomp, panel,
                       workflow_from_protocol_graph, workflow_panel)
-from protocol_graph import (AnnotationSlot, DetailView, Disposition, ProtocolGraph, InputRole as R, MaterialKind as K,
+from protocol_graph import (AnnotationSlot, DepositedReadLayout, DetailView, Disposition, ProtocolGraph, InputRole as R, MaterialKind as K,
     StepKind as S, SequencingPlan, SourceItem, Terminal)
 from pcr import PCRGeometry, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from endprep import EndPreparedDuplex, blunt_duplex_scene, dA_tailed_scene
 from adapter_ligation import AdapterLigationGeometry
-from page import head, info, table
-from protocol_views import render_annotations, sequencing_limitation
+from page import head, info
+from protocol_views import deposited_read_layouts, render_annotations, sequencing_limitation
 from protocol_model import role
 
 PAGE_FILE = 'reap.html'
@@ -168,7 +168,7 @@ def protocol_graph():
     master = g.input('rna_cdna_master', '10x v1 Amplification Master Mix', K.CATALYST, source=guide)
     additive = g.input('rna_cdna_additive', '10x v1 cDNA Additive', K.CONDITION, source=guide)
     amplified = g.product('rna_cdna_amplified', 'Amplified cDNA from the longer SPRI fraction',
-                          K.MOLECULAR)
+                          K.MOLECULAR, state=cdna.state)
     g.react('rna_cdna_amplification', 'Amplify the retained RNA-derived cDNA',
             S.PCR, ((cdna, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
                     (master, R.CATALYST), (additive, R.CONDITION)), (amplified,),
@@ -177,7 +177,8 @@ def protocol_graph():
                 reason='The guide identifies the mix but the primer orders and occupied contacts remain open.'),
             source=guide)
     beads = g.input('rna_cdna_cleanup_beads', 'SPRIselect cleanup stock', K.SELECTION, source=guide)
-    recovered = g.product('rna_cdna_recovered', 'Recovered amplified cDNA for shearing', K.MOLECULAR)
+    recovered = g.product('rna_cdna_recovered', 'Recovered amplified cDNA for shearing',
+                          K.MOLECULAR, state=amplified.state)
     rejected = g.product('rna_cdna_rejected', 'Excluded cleanup fraction', K.WASTE)
     g.react('rna_cdna_cleanup', 'Recover amplified cDNA by SPRI cleanup',
             S.CLEANUP, ((amplified, R.TEMPLATE), (beads, R.SELECTION)), (recovered, rejected),
@@ -256,10 +257,13 @@ def protocol_graph():
     buffer = g.input('rna_ligation_buffer', 'Reference ligation buffer and water', K.CONDITION,
                      source=ligation_guide, inferred=True)
     *carried_interval, _ = tailed.state.strands['top'].segs
-    ligated_view = Scene.duplex(carried_interval, label='Retained adapter-bearing cDNA interior')
-    ligated_view.strand('attached adapter region', adaptor_view.strands['R1 adapter stock'].segs)
-    ligated_view.note('attached adapter region', 'Adapter connection is reported through the v1 '
-                      'reference. Exact native junction and ordered stock remain unresolved.')
+    ligated_view = Scene.duplex([
+        Segment('First adapter-bearing end interval', 'XXX...XXX', placeholder=True),
+        *carried_interval,
+        Segment('Opposite adapter-bearing end interval', 'XXX...XXX', placeholder=True),
+    ], label='Inferred adapter-bearing cDNA interior')
+    ligated_view.note('top', 'Both end intervals carry unresolved bases and strand extents. '
+                      'The reference route supplies the adapter-attachment step.')
     rna_ligated = g.product('rna_adapter_ligated', 'Reference ligation mixture from RNA-derived cDNA',
                            K.MOLECULAR, state=ligated_view, inferred=True)
     g.react('rna_adapter_ligation', 'INFERRED — attach the v1 reference Read 1 adapter',
@@ -445,8 +449,11 @@ def protocol_graph():
         g.declare_reviewed_scope((device.id, key + '_measure'), qc_source)
     g.sequence(lib,SequencingPlan(library=protein_library(),primers=PRIMERS,
         acquired_roles=tuple(LENGTHS),read_lengths=LENGTHS,
-        read_uses={'Read 1':'include','Index 1 (i7)':'include','Read 2':'include'},
+        read_uses={'Read 1':'extract','Index 1 (i7)':'extract','Read 2':'extract'},
         unplaced_reads=(I5,),
+        deposited_reads=(DepositedReadLayout(
+            'SRR5758370', (('Antibody barcode', 8),), 'https://www.ncbi.nlm.nih.gov/sra/SRR5758370',
+        ),),
         limitation="Protein acquisition follows published Supplementary Methods Table 7. "
                    "Read 1 captures the 14-base cell barcode and includes 12 bases of P7 read-through that are trimmed during analysis. "
                    "The custom Nextera Read 1 primer acquires the eight-base antibody barcode in i7. "
@@ -483,14 +490,15 @@ def render_page():
     plan = graph.sequencing['protein_library']
     return '\n'.join([head('REAP-seq — partial protein model'),'<div class="wrap"><h1>REAP-seq</h1>',
         '<p class="research-notes"><a href="01_reap_seq.html">Research notes</a></p>',
-        '<h2>Sequencing readout: protein library</h2>',
-        table(('Read', 'Cycles', 'Reported content'), (
-            ('Read 1', '26 minimum', '14-base cell barcode followed by 12 bases of P7 read-through removed during processing.'),
-            ('Index 1 (i7)', '8', 'Antibody barcode from the custom sequencing primer.'),
-            ('Index 2 (i5)', '8', 'Sample index from the standard Illumina i5 read.'),
-            ('Read 2', '10', 'UMI for counting reporter molecules.'),
-        )),
-        sequencing_limitation(plan),
+        '<h2 id="sequencing-readout">Sequencing readout for the protein library</h2>',
+        sp.read_spec_table((
+            sp.read_spec('Read 1', '26 minimum', '14-base cell barcode followed by 12 bases of '
+                         'P7 read-through removed during processing.', 'extract'),
+            sp.read_spec('Index 1 (i7)', 8, 'Antibody barcode from the custom sequencing primer.', 'extract'),
+            I5,
+            sp.read_spec('Read 2', 10, 'UMI for counting reporter molecules.', 'extract'),
+        ), 'Supplementary Table 7 gives the recipe. A matched PBMC archive preserves an '
+           'eight-base antibody barcode interval. The extension polarity and i5 placement remain open.'),
         panel(Scene.duplex(list(lib)).rows(), cls='long',
               caption='INFERRED — protein-library strand reconstruction from Table 7. PCR primer polarity remains open.'),
         info('The library split sends the antibody reporter fraction into protein-library PCR. '
@@ -507,7 +515,8 @@ def render_page():
         workflow_panel(workflow_from_protocol_graph(graph, 'rna_post_index_2_retained')),
         '</details>',
         '<details><summary>Primer placement and reconstruction details</summary>',
-        sp.section(lib,PRIMERS,read_lengths=LENGTHS,unplaced_reads=(I5,)),
+        sequencing_limitation(plan), deposited_read_layouts(plan),
+        sp.section(lib,PRIMERS,read_lengths=LENGTHS,unplaced_reads=(I5,), show_read_content=False),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '</details>',
         '</div>'])
@@ -527,6 +536,15 @@ def selftest():
         ('Read 1','cell_barcode',1,14),('Index 1 (i7)','feature_barcode',1,8),
         ('Read 2','umi',1,10)])
     c('Partial graph cannot claim publication completeness',bool(protocol_graph().publication_problems()),True)
+    graph = protocol_graph()
+    ligated = graph.materials['rna_adapter_ligated'].state
+    c('Adapter-bearing end intervals stay on the retained RNA-derived construct',
+      ([part.name for part in ligated.strands['top'].segs], ligated.strands['bottom'].partner),
+      (['First adapter-bearing end interval', 'RNA-derived DNA interval',
+        'Opposite adapter-bearing end interval'], 'top'))
+    c('Archive lengths are separate from protein acquisition roles',
+      graph.sequencing['protein_library'].deposited_reads[0].reads,
+      (('Antibody barcode', 8),))
     from storage import sources_root
     source = sources_root()/Path(__file__).resolve().parents[1].name/'nbt.3973_41587_2017_BFnbt3973_MOESM5_ESM.pdf.txt'
     if source.exists():
