@@ -358,19 +358,20 @@ def render_page():
         head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>', info(SOURCE),
         f'<p><a href="{NOTES}">Research notes</a></p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        info('Read 1 and Read 2 cover opposite ends of each captured genomic insert. '
-             'The library carries duplex UMIs that allow reads from the two original DNA strands '
-             'to contribute to one consensus. The adapters carry dual sample indexes. '
-             'Their acquired cycles and exact UMI positions remain open.'),
-        panel(graph.materials["submitted_library"].state.rows(),
-              caption="Representative paired insert with unresolved adapter ends."),
-        '<h2>Repair damage and preserve the original duplex through library preparation</h2>',
-        workflow_panel(workflow(graph)),
-        '<details><summary>Read assignments, clinical run options and adapter limits</summary>',
         read_spec_table((
             read_spec("Read 1", "100 or 151 reported", "Genomic insert from one end", "include"),
             read_spec("Read 2", "100 or 151 reported", "Genomic insert from the opposite end", "include"),
         ), SEQUENCING_ENDING),
+        info('Duplex UMIs link observations of both original DNA strands for consensus. '
+             'Dual sample indexes identify libraries. The acquired index and UMI positions '
+             'and a particular specimen-to-run assignment remain open.'),
+        panel(graph.materials["submitted_library"].state.rows(),
+              caption="Representative paired insert with unresolved adapter ends."),
+        '<h2>Repair damage and preserve the original duplex through library preparation</h2>',
+        workflow_panel(workflow(graph)),
+        '<details><summary>Clinical data access and adapter limits</summary>',
+        '<p>The article points to a controlled clinical study without assigning the pictured '
+        'library to a public run. <a href="https://www.ncbi.nlm.nih.gov/projects/gap/cgi-bin/study.cgi?study_id=phs001977.v1.p1">dbGaP study record</a></p>',
         info(CAVEAT), '</details>',
         '<details><summary>Full library preparation, capture and material outcomes</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, "submitted_library")), '</details>',

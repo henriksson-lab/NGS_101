@@ -1,11 +1,11 @@
-"""Main-original Damage-seq partial graph; relevant SI unavailable, no guessed oligos."""
+"""Source-qualified partial model of the published human Damage-seq library."""
 from dataclasses import dataclass
 from pathlib import Path
 import sys
 HERE=Path(__file__).resolve().parent
 sys.path[:0]=[str(HERE),str(HERE.parents[1]/'lib')]
-from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp, workflow_from_protocol_graph, workflow_panel
-from protocol_graph import AnnotationSlot, DepositedReadLayout, DetailView, ProtocolGraph,InputRole as R,MaterialKind as K,StepKind as S,SequencingPlan,SourceItem,Terminal,Disposition
+from chemdraw import Construct, MolecularState, Scene, Segment, Workflow, complement_segments, feature, revcomp, workflow_from_protocol_graph, workflow_panel
+from protocol_graph import AnnotationSlot, DepositedReadLayout, DetailView, ProtocolGraph,InputRole as R,MaterialKind as K,StepKind as S,SequencingPlan,SourceCoverage,SourceItem,Terminal,Disposition
 from protocol_model import molecule,role
 from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex, blunt_duplex_scene, dA_tailed_scene
@@ -14,22 +14,27 @@ import seqprimers as sp
 from page import head, info, caveat, table
 from protocol_views import assemble_page, deposited_read_layouts
 PAGE_FILE='damage-seq.html';TITLE='Damage-seq — copy the boundary before a bulky adduct';NOTES='01_damage-seq.html'
-SOURCE='<a href="https://doi.org/10.1073/pnas.1614430113">Hu et al. (2016)</a>, published main PMC5068337, Results, Figure 1 and Methods. The chemistry-relevant SI Appendix remains unavailable in the current source bundle.'
+SOURCE='<a href="https://doi.org/10.1073/pnas.1614430113">Hu et al. (2016)</a>, published main PMC5068337, Results, Figure 1 and Methods. The published SI Appendix is available through Europe PMC BioStudies.'
 SUMMARY='Fragment genomic DNA, ligate an adapter and select Pt-adduct-bearing strands, then extend a biotinylated primer with Q5. Stalled and unblocked products both proceed to library preparation; full-length background reads are filtered after sequencing.'
-CAVEAT='This is a source-limited partial model from full main text,not a complete chemistry review. SIAppendix download is blocked by the source gate; exact oligos,ligatingends/conditions,strand-separationdetails and runmask remain unassembled,not claimed unpublished. New primer-derived DNA does not contain the template Pt adduct. Antibody enrichment and polymerase stalling are not modeled as perfect or quantitative. Both stalled and unblocked classes remain sequenced; computational filtering is not molecular disposal.'
+CAVEAT = ('The defining SI establishes the adapter and diagnostic orders. Native indexed '
+          'primer contacts and the run mask remain open. The Pt adduct remains on the original '
+          'template. Both stalled and unblocked classes enter sequencing. The analysis filters '
+          'background reads afterward.')
 
 
-SI_APPENDIX = "https://pmc.ncbi.nlm.nih.gov/articles/instance/5068337/bin/pnas.1614430113.sapp.pdf"
+SI_APPENDIX = "https://www.ebi.ac.uk/biostudies/files/S-EPMC5068337/pnas.1614430113.sapp.pdf"
+SI_ORDERS = "Published SI Appendix p. 1, Oligonucleotides, and pp. 3–4, Damage-seq preparation"
 GEO_METHOD = "GSM2186611, GM12878 cisplatin Damage-seq replicate 1, depositor Extraction protocol"
 AD1_DONOR = "GATCGGAAGAGCACACGTCTGAACTCCAGTCA"
 BIO3 = "TGACTGGAGTTCAGACGTGTGCTCTTCCGATCT"
+PU = "GACTGGTTCCAATTGAAAGTGCTCTTCCGATCT"
 AD2_DONOR = Segment("Ad2 donor body", "AGATCGGAAGAGCGTCGTGTAGGGAAAGAGTGT", inferred=True)
 AD2_SPLINT = Segment("Ad2 paired splint body", "ACACTCTTTCCCTACACGACGCTCTTCCGATCT", inferred=True)
 
 
 def ad1_stock():
     donor = AD1_DONOR
-    partner = "GACTGGTTCCAATTGAAAGTGCTCTTCCGATCT"
+    partner = PU
     opposite = revcomp(partner[:-1])
     paired = next(i for i, (a, b) in enumerate(zip(donor, opposite)) if a != b)
     core = Segment("Ad1 phosphorylated stem", donor[:paired], inferred=True)
@@ -68,7 +73,7 @@ def bio3_contact():
 def ad2_stock():
     view = Scene()
     view.strand("Ad2 donor", (AD2_DONOR,), mod5="P", mod3="SpC3",
-                label="INFERRED — Ad2 order assigned from source study metadata")
+                label="Ad2 order in the published SI Appendix")
     random = Segment("Ad2 random splint end", "NNNNN", placeholder=True)
     view.anneal("Ad2 splint", (AD2_SPLINT, random), to="Ad2 donor",
                 pair=(AD2_SPLINT.name, AD2_DONOR.name), mod3="SpC3")
@@ -86,13 +91,13 @@ def stalled_contact():
     scene.strand("original template", [
         role("upstream genomic interval"), adduct, window, role("first adapter"),
     ], label="Representative original template with Pt-d(GpG)")
-    scene.anneal("stalled strand", [role("biotinylated primer"), copied],
-                 to="original template", pair=(copied.name, window.name),
-                 unpaired=("biotinylated primer",), mod3="OH",
+    scene.anneal("stalled strand", [Segment("Published Bio3 primer", BIO3), copied],
+                 to="original template", pair=(copied.name, window.name), mod5="biotin",
+                 unpaired=("Published Bio3 primer",), mod3="OH",
                  label="New strand ending beside the template adduct")
     scene.mark("original template", adduct.name, "Pt linked to the two G residues in this example")
-    scene.note("stalled strand", "The paired insert is symbolic. Primer sequence, biotin position, "
-               "adapter register and the actual genomic coordinate remain open.")
+    scene.note("stalled strand", "The genomic insert is symbolic. The paired Bio3 template "
+               "arm is outside this view and the sample’s genomic coordinate remains open.")
     return scene
 
 
@@ -118,11 +123,12 @@ class DamageState:
    for strand, description in extensions:
     if self.stage == 'unblocked' and strand == 'stalled':
      continue
-    primer = role('Biotinylated primer; modification position unassigned')
+    primer = Segment('Published Bio3 primer', BIO3)
     extension = role(description)
     attached = AD2_DONOR
     parts = (primer, extension, attached) if self.stage == 'tagged' else (primer, extension)
-    sc.strand(strand, parts, label=description, mod3='SpC3' if self.stage == 'tagged' else 'OH')
+    sc.strand(strand, parts, label=description, mod5='biotin',
+              mod3='SpC3' if self.stage == 'tagged' else 'OH')
     if self.stage == 'released':
      sc.ligation_end(strand, extension.name, kind='single-strand', polarity='3-prime',
                      owner='substrate', text='Nascent 3′ OH from polymerase extension')
@@ -143,20 +149,20 @@ FINAL_LIBRARY=Construct((role('unassembledlibraryend'),role('stalledorunblockedp
 FINAL_CAPTION='Role-only overview;not an exact adapter order or index-position assignment. Both stalled/background molecular classes are retained in graph library state.'
 SEQ_PRIMERS=();SEQUENCING_UNAVAILABLE = (
     'The GSM2186611/SRR3623538 archive identifies paired HiSeq 2500 data with '
-    'two fixed 48-base reads. The instrument cycles, index mask and loaded '
-    'primers remain open.'
+    'two fixed 48-base reads. The SI reports paired 50-base acquisition. '
+    'The exact index mask and native sequencing-primer landing sites remain open.'
 )
-SEQUENCING_ENDING='The source filters adapter-1-starting undamaged-derived reads after sequencing. Lesions map immediately 5′ upstream of aligned boundary reads; the lesion is not physically inserted in the new strand.'
+SEQUENCING_ENDING='The analysis removes adapter-1-starting background reads after sequencing. The lesion call uses the two reference bases immediately upstream of the aligned Read 1 start.'
 READ_SPECS=(sp.read_spec('Read 1','unassigned','damage-boundaryreportingpath;exactacquiredroleassignmentunresolved','undetermined'),)
 
 
 def protocol_graph():
- g=ProtocolGraph(TITLE, authority='Published Hu2016 main Results/Figure1; relevant SI unavailable, scope explicitly partial', representation='published_instance')
+ g=ProtocolGraph(TITLE, authority='Published Hu et al. Results, Fig. 1 and SI Appendix, with sample-specific GEO evidence', representation='published_instance')
  dna=g.input('dna','Genomic DNA from Pt-treated GM12878 cells; precise experiment assignment unreviewed',K.MOLECULAR,state=DamageState('template'),primary=True)
- sonication=g.input('sonication','sourcesonication;settingsunreadSI',K.CONDITION)
+ sonication=g.input('sonication','sourcesonication; source preparation',K.CONDITION)
  fragments=g.product('fragments','Sonicated DNA fragments',K.MOLECULAR,state=dna.state)
  g.react('fragment','Sonicate isolated genomic DNA',S.FRAGMENTATION,((dna,R.TEMPLATE),(sonication,R.CONDITION)),(fragments,))
- enzyme=g.input('endrepair','Source end-repair reagents; exact identity awaits SI',K.CATALYST)
+ enzyme=g.input('endrepair','NEBNext DNA preparation kit; exact historical stock is unassigned',K.CATALYST)
  core = Construct([Segment('Unassigned genomic duplex interval', 'XXXX', placeholder=True)],
                   name='Representative source DNA')
  repaired=g.product('endrepaired','End-repaired DNA',K.MOLECULAR,
@@ -232,10 +238,13 @@ def protocol_graph():
  g.react('recover_ip', 'Extract and precipitate the eluted DNA', S.CLEANUP,
          ((eluate,R.TEMPLATE),(extraction,R.CONDITION)), (selected,extraction_waste),source=GEO_METHOD)
  g.discard(extraction_waste,'Recovered DNA proceeds to primer extension.')
- primer=g.input('biotin_primer','Biotinylated adapter-1-binding primer; exact polymer/tag position awaits SI',K.OLIGO,state=molecule('biotinprimer',(role('Source biotinylated primer; positions unassigned'),)))
+ primer_state = Scene()
+ primer_state.strand('Bio3', [Segment('Published Bio3', BIO3)], mod5='biotin')
+ primer = g.input('biotin_primer', 'Published 5′-biotinylated Bio3 primer', K.OLIGO,
+                  state=primer_state, source=SI_ORDERS)
  q5=g.input('q5','NEBNext Q5 DNA polymerase; identity reported in main Results',K.CATALYST)
  # Molecular contribution is required by extension, but its source formulation is not assigned.
- extension_supply=g.input('extension_supply','Unassigned nucleotide-bearing molecular supply for source primer extension; identity and dose await SI',K.MOLECULAR)
+ extension_supply=g.input('extension_supply','Unassigned nucleotide-bearing molecular supply for source primer extension; identity follows the named source master mix',K.MOLECULAR)
  stalled=g.product('stalled','Biotinylated stalled-extension class',K.MOLECULAR,state=DamageState('stalled'))
  unblocked=g.product('unblocked','Biotinylated unblocked-extension class',K.MOLECULAR,state=DamageState('unblocked'))
  templates=g.product('remaining_templates','Original templates and possible free primer remain in preparation',K.MOLECULAR,state=DamageState('template'))
@@ -243,9 +252,9 @@ def protocol_graph():
          source='Published Hu et al., Results and Figure 1A. Figure 2A–D assigns the enriched upstream GG and preferred A immediately before it.')
  g.annotate(DetailView(
      'extend', 'INFERRED — Bio3 contact on the sealed genomic dA–Ad1 end',
-     'The depositor lists Bio3 and the alternative Bio3U route. The Bio3 3′ base pairs '
-     'to the added genomic dA immediately before the Ad1 donor. This conditional '
-     'view establishes the local contact and leaves the replicate-specific choice open.',
+     'The published SI gives this Bio3 order and assigns it to the extension reaction. '
+     'Its 3′ base pairs to the added genomic dA immediately before the Ad1 donor. '
+     'The sample depositor also lists Bio3U as an alternative, leaving its replicate-specific use open.',
      bio3_contact(),
  ))
  exo = g.input('extension_exoi', 'Exonuclease I from New England Biolabs',
@@ -283,10 +292,10 @@ def protocol_graph():
  g.mark_terminal(Terminal(nonselected.id, Disposition.UNRESOLVED,
                           'The exact template allocation and replicate-specific release route are unresolved.'))
  release = g.input('extension_release_route',
-                   'GEO lists hot-water elution for Bio3 or USER and FastAP release with subtractive cleanup for Bio3U',
-                   K.CONDITION, source=GEO_METHOD)
+                   'The published Bio3 route uses heated water and ethanol recovery. The GEO entry also lists an alternative Bio3U workup.',
+                   K.CONDITION, source=SI_ORDERS)
  free_extension = g.product('released_extension_products',
-                            'Recovered extension DNA in solution; primer and release branch unassigned',
+                            'Recovered extension DNA in solution; published Bio3 route shown',
                             K.MOLECULAR, state=DamageState('released'))
  release_waste = g.product('extension_release_waste', 'Beads and excluded fractions from the release workup', K.WASTE)
  g.react('release_extension', 'Release and recover extension DNA before adding Ad2', S.CLEANUP,
@@ -335,16 +344,24 @@ def protocol_graph():
          ('unblocked', 'unblocked extension products', unblocked_qc),
          ('all', 'both extension product classes', all_qc)):
      prefix = 'qc_' + key
-     primer_a = g.input(prefix + '_forward', 'Forward primer for ' + label, K.OLIGO)
-     primer_b = g.input(prefix + '_reverse', 'Reverse primer for ' + label, K.OLIGO)
+     if key == 'unblocked':
+         pu = Scene()
+         pu.strand('Pu', [Segment('Published Pu', PU, note='Final phosphodiester position is phosphorothioate')])
+         pi = Scene()
+         pi.strand('Pi', [Segment('Published Pi', BIO3, note='Final phosphodiester position is phosphorothioate')])
+         primer_a = g.input(prefix + '_forward', 'Published Pu diagnostic primer', K.OLIGO, state=pu, source=SI_ORDERS)
+         primer_b = g.input(prefix + '_reverse', 'Published Pi diagnostic primer', K.OLIGO, state=pi, source=SI_ORDERS)
+     else:
+         primer_a = g.input(prefix + '_forward', 'E7350S Universal diagnostic primer', K.OLIGO, source=SI_ORDERS)
+         primer_b = g.input(prefix + '_reverse', 'E7350S Index 1 diagnostic primer', K.OLIGO, source=SI_ORDERS)
      enzyme = g.input(prefix + '_mix', 'Diagnostic PCR polymerase contribution', K.CATALYST)
      products = g.product(prefix + '_products', 'Diagnostic amplicons for ' + label, K.MOLECULAR)
      g.react(prefix + '_pcr', 'Amplify the diagnostic class for ' + label, S.PCR,
              ((template, R.TEMPLATE), (primer_a, R.STRUCTURAL), (primer_b, R.STRUCTURAL),
               (enzyme, R.CATALYST)), (products,),
              geometry=PCRGeometry.unavailable(
-                 template.state, reason='Figure 1B identifies the diagnostic class. Exact assay '
-                                        'primer orders and occupied contacts remain open.'))
+                 template.state, reason='Figure 1B and the SI identify the diagnostic primer pair. '
+                                        'Native occupied contacts remain open.'))
      qc_products.append(products)
      qc_targets.extend((primer_a.id, primer_b.id, enzyme.id, prefix + '_pcr'))
  gel = g.input('qc_gel', 'Analytical agarose gel for comparing the diagnostic PCRs', K.CONDITION)
@@ -376,7 +393,7 @@ def protocol_graph():
                        K.MOLECULAR, state=library_state, chemical_state=index_metadata)
  amplicons=g.product('library_amplicons','Indexed DNA before the final bead cleanup',K.MOLECULAR,state=library_state, chemical_state=index_metadata)
  program=g.input('indexed_pcr_program','11–13 cycles for the indexed library PCR',K.CONDITION,source=GEO_METHOD)
- g.react('pcr','Amplify both adapter-2-ligated classes for sequencing',S.PCR,((cleaned,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(polymerase,R.CATALYST),(nts,R.STRUCTURAL),(conditions,R.CONDITION),(program,R.CONDITION)),(amplicons,),geometry=PCRGeometry.unavailable(cleaned.state,reason='Both adapter-2-ligated classes remain in the PCR input. Exact primer orders and binding sites await the SI Appendix.'),source=GEO_METHOD)
+ g.react('pcr','Amplify both adapter-2-ligated classes for sequencing',S.PCR,((cleaned,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(polymerase,R.CATALYST),(nts,R.STRUCTURAL),(conditions,R.CONDITION),(program,R.CONDITION)),(amplicons,),geometry=PCRGeometry.unavailable(cleaned.state,reason='Both adapter-2-ligated classes remain in the PCR input. The SI names the production primer family. Exact stock orders and binding sites remain open.'),source=GEO_METHOD)
  for strand, label in (('stalled', 'lesion-stalled'), ('unblocked', 'full-length')):
      retained_strand = cleaned.state.scene().strands[strand]
      reference = PrimerExtension(
@@ -437,6 +454,9 @@ def protocol_graph():
  g.declare_reviewed_scope((sequencer.id,'submit_library',loaded.id),run_source)
  g.sequence(loaded,SequencingPlan(library=FINAL_LIBRARY,
                                  acquired_roles=('Read 1', 'Read 2'),
+                                 read_lengths={'Read 1': 50, 'Read 2': 50},
+                                 read_uses={'Read 1': 'Use the two reference bases immediately upstream of the aligned start for the lesion call.',
+                                            'Read 2': 'Confirm the paired genomic alignment and distinguish independent molecules.'},
                                  deposited_reads=(DepositedReadLayout(
                                      'SRR3623538', (('Read 1', 48), ('Read 2', 48)),
                                      'https://www.ncbi.nlm.nih.gov/sra/SRR3623538',
@@ -459,29 +479,56 @@ def protocol_graph():
  g.declare_reviewed_scope(('library_cleanup_beads', 'cleaned_pcr_input', 'clean_before_pcr',
                            'library_amplicons', 'clean_after_pcr'), GEO_METHOD)
  g.add_source_item(SourceItem('si_appendix', 'Defining SI Appendix, SI Materials and Methods', SI_APPENDIX))
+ g.cover_source_item(SourceCoverage(
+     'si_appendix', 'modelled', 'extend',
+     'The defining original is available and supplies the ordered Bio3 and diagnostic primers, '
+     'the paired 50-base analysis and the Read 1 assignment. The companion indexed library hold '
+     'covers unresolved actual primer stocks and occupied native contacts.'))
+ g.add_source_item(SourceItem(
+     'native_indexed_library', 'Native production index primers and occupied read sites',
+     'The SI names the NEBNext Multiplex Oligos family for production and E7350S Universal/Index 1 '
+     'for the separate QC. Native production primer orders, sample-index cycles and their '
+     'physical contacts remain open.'))
  return g
 def render_page():
  g=protocol_graph()
  plan=g.sequencing['sequencing_input']
+ route = Workflow(MolecularState('Recovered Pt-enriched genomic DNA',
+                                tuple(g.materials['selected'].state.rows())), track_graph=False)
+ for material, title, caption in (
+     ('stalled', 'A Bio3 extension stops beside the lesion',
+      'The original strand retains the Pt adduct. The new strand records its boundary.'),
+     ('released_extension_products', 'Recovered biotinylated copies retain the boundary',
+      'The published Bio3 route recovers the stalled and unblocked products from streptavidin beads.'),
+     ('adapter2_ligated', 'Ad2 supplies the opposite library end',
+      'The Adapter 2 donor attaches at the 3′ end of either recovered extension class.'),
+     ('library_amplicons', 'Indexed PCR copies both classes',
+      'Both populations enter the library. Filtering after sequencing removes a subset of background reads.'),
+ ):
+     route.react(title, tuple(g.materials[material].state.rows()), name=title, note=caption)
  return assemble_page(g,(
   head(TITLE),'<div class="wrap" data-protocol-complete="false"><h1>'+TITLE+'</h1>',
   '<p class="research-notes"><a href="'+NOTES+'">Research notes and source checklist</a></p>',info(SOURCE),
   '<h2>Sequencing readout</h2>',info(SEQUENCING_ENDING),
-  '<p>The selected human library has 48 deposited bases per mate. The lesion-boundary '
-  'read is assigned by alignment. The physical index cycles and mate-specific primer '
-  'contacts remain open.</p>',
-  '<h2>Copy the lesion boundary</h2>',
-  '<p>Damage-seq maps bulky cisplatin adducts by extending a primer until the polymerase stalls. The platinum adduct stays on the original genomic template. The newly synthesized strand reports the nearby boundary without containing the adduct itself.</p>',
-  '<p>Genomic DNA is fragmented, end-repaired and given a first adapter. Anti-Pt enrichment selects damaged strands after denaturation. A biotinylated adapter-binding primer is extended with Q5; streptavidin recovery is followed by a second adapter and indexed PCR.</p>',
-  caveat('The main article and Figure 1 establish the preparation order. INFERRED — the stall panel '
-         'uses a representative A–GG context supported by Figure 2. The detailed SI Appendix remains '
-         'behind the recorded download gate. The original cisplatin sample metadata specifies the adapters and two possible extension primers. The Bio3 landing view is conditional. Other oligo orders, '
-         'occupied genomic bases, separation details and the run mask remain open.'),
+  '<p>The original SI reports paired 50-base reads. The selected human library stores '
+  '48 bases per mate. Index cycles and physical read-primer contacts remain open.</p>',
+  sp.read_spec_table((
+   sp.read_spec('Read 1', 50, 'Locate the lesion two reference bases upstream of the aligned start.', 'include'),
+   sp.read_spec('Read 2', 50, 'Provide the opposite genomic interval for paired alignment.', 'include'),
+  ), 'Published acquisition. The exact matched archive stores 48 bases per mate.'),
+  '<h2>From the recovered DNA to the sequencing library</h2>',
+  '<p>The selected genomic DNA already carries Ad1. Bio3 extension stops beside the lesion, '
+  'and the new DNA records that boundary.</p>',
+  workflow_panel(route),
+  caveat('INFERRED — the stall panel uses a representative A–GG context supported by Figure 2. '
+         'The published SI gives the adapter orders, Bio3 and the diagnostic Pu/Pi pair. '
+         'The depositor also lists Bio3U as an alternative. Native production index orders '
+         'and occupied genomic bases remain open.'),
   '<details><summary>Background products and analytical controls</summary>',
   table(('Material or output','Interpretation'),(
    ('Stalled extension','Primer-derived DNA ends near a blocking template lesion; exact molecular geometry remains unresolved.'),
    ('Unblocked extension','Background products remain in the preparation and sequencing library; no perfect antibody selection or stalling efficiency is assumed.'),
-   ('One-percent QC aliquot','The source compares two primer sets on a reserved ligation-product aliquot. The model records the analytical branch without inventing its oligos or treating it as a sequencing library.'),
+   ('One-percent QC aliquot','The source compares Pu/Pi with E7350S Universal/Index 1 on a reserved ligation-product aliquot.'),
    ('Read filtering','Adapter-1-starting background reads are discarded after sequencing. This is a computational filter, not a physical discard of every background molecule.'),
    ('Lesion coordinate','The source places the lesion immediately upstream of the aligned boundary read. This readout interpretation does not locate a Pt group in the new DNA strand.'))),
   '<h2>Separate diagnostic PCRs</h2>',
@@ -491,13 +538,7 @@ def render_page():
   workflow_panel(workflow_from_protocol_graph(g, 'picogreen_result', stop_steps={'allocate_picogreen'}),
                  reference=True),
   '</details>',
-  '<h2>Library preparation</h2>',
-  workflow_panel(workflow_from_protocol_graph(g, 'sequencing_input', stop_steps={'recover_ip'})),
-  '<details><summary>Mate assignments and archive evidence</summary>',
-  sp.read_spec_table((
-   sp.read_spec('Read 1', None, 'First acquired genomic mate. Physical lesion-end assignment remains open.', 'include'),
-   sp.read_spec('Read 2', None, 'Second acquired genomic mate. Physical lesion-end assignment remains open.', 'include'),
-  ), plan.limitation),
+  '<details><summary>Archive evidence</summary>', info(plan.limitation),
   deposited_read_layouts(plan),
   '</details>',
   '<details><summary>Full preparation and material outcomes</summary>',
@@ -518,7 +559,11 @@ def selftest():
   c('QC fraction comes from ligation products','1% of the ligation products' in text)
   c('background discard is post-sequencing','After sequencing, reads from undamaged DNA' in text and 'discarded before alignment and data analysis' in text)
   c('reported lesion boundary is upstream of reads','immediately 5′ (upstream) of our reads' in text)
- c("The defining SI Appendix remains an open publication requirement", protocol_graph().publication_problems(),
-   ["authoritative source item 'si_appendix' is not accounted for"])
+ graph = protocol_graph()
+ c("Native indexed-library geometry remains an open publication requirement", graph.publication_problems(),
+   ["authoritative source item 'native_indexed_library' is not accounted for"])
+ c("The SI assigns the lesion call to the first aligned read start",
+   graph.sequencing['sequencing_input'].read_uses['Read 1'],
+   'Use the two reference bases immediately upstream of the aligned start for the lesion call.')
  c("The private preview lacks the completion marker", 'data-protocol-complete="true"' in render_page(), False)
  c.report()

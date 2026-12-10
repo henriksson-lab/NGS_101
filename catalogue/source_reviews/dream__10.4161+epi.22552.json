@@ -198,6 +198,20 @@
       "verification": "4 native checks, direct build, visible sequence, zero pairing, two retained graph source holds.",
       "oligo_scraper": "Source bundle searched before direct inspection. The printed/indexed records were checked from their originals.",
       "documents": 3
+    },
+    {
+      "round": "16360",
+      "reviewer": "checkpoint_16360_dna",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected normal adult blood DNA, both restriction fragment classes, and the paired-library versus deposited single-read distinction.",
+      "locations": "Published Jelinek et al. Figure 1A and DREAM Methods p. 1376; original Quail et al. supplementary PDF p. 4, Supplementary Protocols 2 and 4; cached exact GSM979024 / SRX172501 archive layout and run fields.",
+      "findings": "Checks the conditional dT adapter against each actual SmaI- and XmaI-derived dA end in the prepared template state. Independent copied restriction classes now render with spacing. Quail’s primary guide supports sequencing a paired-end-compatible library in either mode, leaving the healthy sample’s actual stock and gel-fraction mapping undecided.",
+      "deferred": [
+        "Exact adapter stock, complete covalent seals, native production primer orders and contacts, and individual single-read stream to gel-fraction mapping remain open. No reads were sampled."
+      ],
+      "verification": "Four native checks and the private build pass. Structured readout precedes six visible reactions. Visible sequence passes and pairing lint reports zero. Two native source items preclude restoration. Research-note expansion passes.",
+      "oligo_scraper": "Mandatory cache scraper found no candidates. The original Quail supplement provides library-class compatibility and no exact stock assignment for the selected DREAM library."
     }
   ],
   "checkpoint_6020_publication_check": {

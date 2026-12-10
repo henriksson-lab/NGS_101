@@ -108,6 +108,14 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "Published Data Availability and official dbGaP study authorized access section checked. Clinical sequencing files require authorized access. No reads sampled."
+    },
+    {
+      "id": "dbgap_public_landing_16360",
+      "role": "other",
+      "locator": "https://www.ncbi.nlm.nih.gov/projects/gap/cgi-bin/study.cgi?study_id=phs001977.v1.p1",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Public study title, accession and Authorized Access sections; exact study named by defining article. No individual-level access requested."
     }
   ],
   "linked_information": {
@@ -265,6 +273,20 @@
       ],
       "verification": "6 native checks, private build, structured readout and paired drawing pass. One explicit graph source hold. Visible native sequence gate correctly fails because no clinical reaction strand contains three consecutive supported bases.",
       "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence was checked against the selected originals."
+    },
+    {
+      "round": "2026-12-10-publication-followup-16360",
+      "reviewer": "restoration-readout-audit",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Selected ordinary human analytical preparation and native restoration gates.",
+      "locations": "Published PMC8755016 Clinical specimens Methods line 103 and Data Availability 169–171. Official dbGaP phs001977.v1.p1 study and Authorized Access labels verified. Mandatory cache scraper ran.",
+      "findings": "The open readout gives the two published paired-end run options and separates genomic sequence, duplex UMI grouping and library indexes. A named disclosure identifies the controlled archive and exact unresolved adapter scope.",
+      "deferred": [
+        "Native clinical dual-index/UMI adapter orders, occupied contacts and sample-to-run assignment remain open. No reads requested or sampled. Keep disabled."
+      ],
+      "verification": "6 native checks, private build, structured readout ahead of 7 open steps, 1 graph finding and 0 pairing findings. Visible sequence gate remains negative.",
+      "oligo_scraper": "Mandatory cache-wide primer scraper run and relevant original checked."
     }
   ],
   "checkpoint_5540_scope": "Native human clinical library readout and supporting assay scope only. Retained disabled status pending exact historical adapter and readout geometry.",

@@ -64,3 +64,15 @@ The index acquisition and physical acquisition mask remain open. The
 cDNA branch uses the reverse transcriptase reported for the screen
 containing this untreated control. Public read sequence was not sampled.
 [Nuclear run SRR12862603](https://www.ncbi.nlm.nih.gov/sra/SRR12862603) · [Cytosolic run SRR12861158](https://www.ncbi.nlm.nih.gov/sra/SRR12861158)
+
+## Index-copy continuity in both libraries
+
+Each representative indexed duplex now comes from consecutive copies of
+the checked 3′ primer-handle contacts. The first indexed copy carries
+the opposite transferred handle. The second primer can contact that
+copied handle and place its own Table S4 well-index interval. The
+model carries each recovered DNA or cDNA duplex into its own pool.
+Unknown 5′ primer arms remain symbolic, and the two independently
+sequenced libraries retain their own archive evidence.
+[Published Methods](https://doi.org/10.1016/j.molcel.2020.09.025)
+[Published Table S4](https://ars.els-cdn.com/content/image/1-s2.0-S1097276520306559-mmc5.xlsx)

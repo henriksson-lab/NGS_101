@@ -37,20 +37,25 @@ def render_page():
     plan = g.sequencing[terminal]
     start = g.materials['solexa_trimmed']
     workflow = Workflow(MolecularState(start.label, tuple(start.state.rows())), track_graph=False)
-    for endpoint, label in (
-        ('tagged', 'Attach biotinylated linker I at the trimmed DNase end'),
-        ('retained', 'Cut with MmeI and enrich the linker-bearing fragment'),
-        ('adapted', 'Add linker II at the nominal two-base overhang'),
-        ('first_pcr_copy', 'Copy from the linker I primer'),
-        ('first_pcr_duplex', 'Copy the complement from the linker II primer'),
+    for endpoint, label, caption in (
+        ('tagged', 'Attach biotinylated linker I at the trimmed DNase end',
+         'Trimming produces a blunt ligation face in the Figure S11 reference.'),
+        ('retained', 'Cut with MmeI and enrich the linker-bearing fragment',
+         'The nominal cut leaves 18 paired genomic bases and a two-base 3′ overhang. '
+         'MmeI can shift its cut by one base, so the insert length is schematic.'),
+        ('adapted', 'Add linker II at the nominal two-base overhang',
+         'A complementary member of the degenerate linker II end can contact the genomic overhang. '
+         'The native terminal states and sealed junctions remain open.'),
+        ('first_pcr_duplex', 'Copy from the printed linker primers',
+         'The two reference copies retain the DNase-adjacent tag and the sequencing-primer site.'),
     ):
         material = g.materials[endpoint]
-        workflow.react(label, material.state.rows(), name=material.label)
+        workflow.react(label, material.state.rows(), name=material.label, note=caption)
     return '\n'.join((
         head(TITLE), '<main class="wrap"><h1>' + html.escape(TITLE) + '</h1>',
         '<p>The selected human CD4+ Solexa library records where DNase cleaved accessible chromatin. '
         + SOURCE + '</p>',
-        '<h2>Sequencing readout</h2>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
         '<p>The printed sequencing primer reads into the genomic tag adjacent to the DNase cut. '
         'The alignment uses 20 genomic bases per tag. The original acquisition cycles remain open.</p>',
         sp.diagram(plan.library, plan.primers, caption=FINAL_CAPTION),
@@ -169,7 +174,8 @@ def mmei_cut_reference(precursor):
                    'Conditional linker I–genomic junction')
     scene.overhang('linker-directed strand', overhang.name, polarity='3-prime',
                    owner='substrate', text='3′ overhang')
-    scene.note('linker-directed strand', 'Nominal 20/18 cut if the terminal site abuts the genomic insert.')
+    scene.note('linker-directed strand', 'Nominal 20/18 cut if the terminal site abuts the genomic insert. '
+                                       'The enzyme reference also permits neighboring cut positions.')
     return scene
 
 

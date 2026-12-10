@@ -136,6 +136,20 @@
       ],
       "verification": "13 native checks, structured three-reaction private view, visible sequence and zero pairing findings. Graph audit has 10 remaining findings.",
       "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence was checked against the selected originals."
+    },
+    {
+      "round": "2026-12-10-publication-followup-16360",
+      "reviewer": "restoration-readout-audit",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Selected ordinary human analytical preparation and native restoration gates.",
+      "locations": "Published PMC6168144 DNA isolation and targeted workflow Methods 200–216 and DNA sequencing 220–226. Official BioStudies S-BSST191 cached study file metadata. Mandatory cache scraper ran.",
+      "findings": "Assigned native source inventory to the reviewed plasma isolation, droplet partition, emulsion recovery and five named primer contributions. Readout distinguishes overlapping target mates and two linking-sequence signals, with Index 2 before turnaround.",
+      "deferred": [
+        "Exact native input and occupied primer orders, full amplicons, historical vendor and inherited methods, and matched archive run cycle settings remain open. No raw reads."
+      ],
+      "verification": "13 native checks, private build, structured readout ahead of 3 open steps, visible sequence present and 0 pairing findings. Graph findings fell from 10 to 1.",
+      "oligo_scraper": "Mandatory cache-wide primer scraper run and relevant original checked."
     }
   ],
   "independent_implementation_review": {

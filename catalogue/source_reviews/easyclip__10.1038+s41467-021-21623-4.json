@@ -279,6 +279,20 @@
       "deferred": [
         "Readable exact Protocol Exchange v1 body, selected pool and acquisition assignment."
       ]
+    },
+    {
+      "round": "2026-12-10-publication-followup-16360",
+      "reviewer": "restoration-readout-audit",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Selected ordinary human analytical preparation and native restoration gates.",
+      "locations": "Published Supplementary Data 1 MOESM3 LysisToRT heat elution, reverse transcription and Other oligos P3.tall.V4, and MOESM1 CLIP analysis read processing lines 419–426. Mandatory cache scraper ran.",
+      "findings": "Declared workbook source scope for transfer of the RT primer with the RNA, primer-containing elution and the subsequent reverse-transcription stock and reaction. Kept conflicting written and table timing visible in the relevant disclosure.",
+      "deferred": [
+        "The source does not assign the analyzed hexamer to a defined subset of the seven physical random positions. Exact workbook run/mate assignment, native schedule, linked historical protocol and remaining source inventory stay open. No raw reads."
+      ],
+      "verification": "9 native checks, private build, structured readout ahead of 4 open steps, visible sequence present and 0 pairing findings. Graph findings fell from 78 to 73.",
+      "oligo_scraper": "Mandatory cache-wide primer scraper run and relevant original checked."
     }
   ],
   "independent_implementation_recheck": {

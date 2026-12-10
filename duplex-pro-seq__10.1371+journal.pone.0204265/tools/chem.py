@@ -126,7 +126,7 @@ def protocol_graph():
     copy_source = 'Published Duplex Pro-Seq Methods, PMC6168144 lines 200–204.'
     copies = qc('copy_quant','Separate COG5/ALB qPCR input-copy assay',
                 'Measured genomic copies for selecting the droplet input',copy_source)
-    g.declare_reviewed_scope(('input', 'copy_quant', 'copy_quant_measure'), copy_source)
+    g.declare_reviewed_scope(('input', 'extract_condition', 'extract', 'copy_quant', 'copy_quant_measure'), copy_source)
     recipe_source = 'Published Duplex Pro-Seq Methods, PMC6168144 lines 204–208.'
     primer_labels = (
         'Gene-specific index1 forward primer 25 nM; sequence unassigned',
@@ -151,15 +151,17 @@ def protocol_graph():
              (conditions, R.CONDITION), (nucleotides, R.STRUCTURAL),
              *((primer, R.STRUCTURAL) for primer in primers)),
             (prepared,), changes_molecule=False, source=recipe_source)
+    partition_source = 'Published Duplex Pro-Seq Methods, PMC6168144 line 210, droplet generation.'
     dropletizer = g.input('partition_stock', 'RainDrop Source with ThunderBolts consumables',
-                         K.CONDITION)
+                         K.CONDITION, source=partition_source)
     targeted = g.product('partition_targeted', 'Droplets containing target duplex DNA',
                          K.MOLECULAR)
     other = g.product('partition_other', 'Droplets without target duplex DNA; background may remain',
                       K.MOLECULAR)
     g.react('partition', 'Partition the undenatured preparation into droplets',
             S.PARTITION, ((prepared,R.TEMPLATE),(dropletizer,R.CONDITION)),
-            (targeted,other), changes_molecule=False,source=copy_source)
+            (targeted,other), changes_molecule=False,source=partition_source)
+    g.declare_reviewed_scope((dropletizer.id, 'partition'), partition_source)
     # Both classes remain in the physical emulsion and enter PCR together.
     compartment_scene = Scene.duplex(
         [Segment('original plasma DNA', 'N' * 24, placeholder=True)],
@@ -194,7 +196,7 @@ def protocol_graph():
                 'linked primers act on tag-bearing daughter molecules after target-specific copying.'),
             source=recipe_source)
     g.declare_reviewed_scope(('assemble_droplet_mix', 'droplet_recipe', 'droplet_dntps',
-                              polymerase.id, primers[3].id, primers[4].id,
+                              polymerase.id, *(primer.id for primer in primers),
                               'carry_emulsion', cycling.id, 'pcr'), recipe_source)
     x = cycled
     g.annotate(DetailView(
@@ -227,7 +229,7 @@ def protocol_graph():
        'Heat-treated preparation with digestion products still present', state=x.state)
     clean('digest_clean','AMPure1.6:1/elute25ul0.1xTE')
     cleanup_source = 'Published Duplex Pro-Seq Methods, emulsion recovery and nuclease digestion, PMC6168144 lines 214–216.'
-    g.declare_reviewed_scope(('post_break_condition', 'post_break', t7.id, recj.id,
+    g.declare_reviewed_scope(('break_stock', 'break', 'post_break_condition', 'post_break', t7.id, recj.id,
                               digest_conditions.id, 'unlinked_digest', 'digest_inactivate_stock',
                               'digest_inactivate', 'digest_clean_condition', 'digest_clean'),
                              cleanup_source)
@@ -320,7 +322,7 @@ def render_page():
         head('Duplex Proximity Sequencing'), '<main class="wrap"><h1>Duplex Proximity Sequencing</h1>',
         '<p>Private preview of the targeted native plasma cfDNA library.</p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        read_spec_table(ReadContent(role, 'Not reported', content, plan.read_uses[role])
+        read_spec_table(ReadContent(role, 'Run-specific', content, plan.read_uses[role])
                         for role, content in (
                             ('Read 1', 'Target amplicon sequence'),
                             ('Index 1', 'First linking-sequence signal'),
@@ -329,9 +331,9 @@ def render_page():
                         )),
         panel(states['denature_product'].state.rows(), cls='long',
               caption='INFERRED — regional PEG-linked end structure supported by the published S2 Figure.'),
-        '<p>Read 1 and Read 2 overlap the target. The analysis uses the two expected '
-        'linking-sequence signals to select doubly-seeded clusters for SNV calls. '
-        'Exact loaded primer bases and cycle counts remain open.</p>',
+        '<p>The reported MiSeq program acquires Index 2 before turnaround and the Read 2 '
+        'cycles. The two linking-sequence signals identify clusters supported by both '
+        'starting strands. Exact loaded primer bases and run cycles remain open.</p>',
         '<h2>Retained molecular route</h2>',
         workflow_panel(route, cls='long'),
         '<details><summary>Full emulsion preparation, product recovery and loading</summary>',

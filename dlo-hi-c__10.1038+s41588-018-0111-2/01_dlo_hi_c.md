@@ -92,3 +92,13 @@ preserves the opposite mate. Native sequencing-primer landing, index
 cycles and the complete ordered library geometry remain open. No reads
 were sampled.
 [K562 GEO sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2386378) · [Matched SRA experiment](https://www.ncbi.nlm.nih.gov/sra/SRX2336880) · [Retrospective analysis, Table 1 and §3](https://doi.org/10.3390/genes11030289)
+
+## Conditional individual seals at the MmeI tag ends
+
+The original Supplementary Figure 2 panels a and b draw the tag's
+5′ phosphates and the adapters' 5′ hydroxyls. For a complementary
+member of the adapter pair, the adapter 3′ hydroxyl can join to
+the tag 5′ phosphate at each end. The opposing tag-to-adapter
+joins are drawn open in that reference. The source does not establish
+their native occupancy or complete molecular continuity after PreCR
+and amplification. [Published article and Supplementary Figure 2](https://www.nature.com/articles/s41588-018-0111-2)

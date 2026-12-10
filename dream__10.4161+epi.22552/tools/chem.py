@@ -5,7 +5,8 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
 from chemdraw import Row, Scene, Segment, revcomp, workflow_from_protocol_graph, workflow_panel
-from adapter_ligation import reported_adapter_end
+from copy import deepcopy
+from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
 from page import head, info
 from pcr import PCRGeometry
 from protocol_graph import DepositedReadLayout, Highlight, Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceItem, StepKind, Terminal
@@ -103,7 +104,7 @@ def protocol_graph():
                           MaterialKind.MOLECULAR, state=end_classes(after_xmai=True, tailed=True))
     graph.react("fill_and_tail", "Fill XmaI recesses and dA-tail both fragment classes",
                 StepKind.EXTENSION, ((eluate, InputRole.TEMPLATE), (klenow, InputRole.CATALYST),
-                                     (nucleotides, InputRole.STRUCTURAL),
+                                     (nucleotides, InputRole.NUCLEOTIDES),
                                      (fill_buffer, InputRole.CONDITION)), (ready,))
     guide = "Cited Quail et al. 2008, Fig. 1 and Supplementary Protocols 2 and 4"
     ligase = graph.input("ligase", "Rapid T4 DNA ligase (Enzymatics)", MaterialKind.CATALYST)
@@ -114,7 +115,21 @@ def protocol_graph():
                   "The exact study adapter choice and complete sealed strands remain open.")
     adapter = graph.input("paired_adapter", "Conditional historical Illumina paired-end adapter",
                           MaterialKind.ADAPTER, state=geometry.scenes[0], source=guide, inferred=True)
-    adapter_tip = next(iter(adapter.state.strands.values())).segs[-1]
+    adapter_tip = adapter.state.strands['adapter'].segs[-1]
+    contact_scenes = []
+    contact_pairs = []
+    for cut in (SMAI, XMAI):
+        partner = ready.state.strands[cut.enzyme.name + " opposite"]
+        contact = deepcopy(adapter.state)
+        label = f"{cut.enzyme.name} prepared 3′ end"
+        contact.anneal(label, partner.segs, to="adapter", pair=(partner.segs[-1].name, adapter_tip.name))
+        tip = contact.overhang(label, partner.segs[-1].name, owner="substrate", polarity="3-prime")
+        contact_pairs.append((contact.overhangs[0], tip))
+        contact_scenes.append(contact)
+    geometry = AdapterLigationGeometry.known(
+        "cohesive", ready.state, *contact_scenes, contact_pairs=tuple(contact_pairs),
+        statement="The reported adapter end is compatible with the dA on either prepared class. "
+                  "The study's adapter stock and exact seals remain open.")
     available = Scene()
     for cut in (SMAI, XMAI):
         name = cut.enzyme.name
@@ -175,7 +190,7 @@ def protocol_graph():
             signature = Scene.duplex(interval, label=f"INFERRED — copied {name} signature interval")
             signature.note("top", "Local base sequence copied from the selected gel eluate. "
                            "The outer adapter and primer-derived ends remain unassigned.")
-            copied_rows.extend(signature.rows())
+            copied_rows.extend((*signature.rows(), Row()))
         carryover_label = Row(chunks=[("Possible original adapter-bearing templates", None, False)])
         copy = Drawing(tuple(copied_rows + [carryover_label] + fraction.state.rows()))
         amplified = graph.product(prefix + "_amplified", "Amplified library from the selected slice",
@@ -269,17 +284,19 @@ def render_page():
              f'the XmaI signature {xmai_signature} at the mapped restriction sites.'),
         '<p>The paper reports paired 36-base reads. The healthy adult white blood cell '
         'sample GSM979024 has four archived runs with one 50-base read per spot. '
-        'Its adapter identity and gel-fraction assignment remain open.</p>',
+        'The cited paired-end library guide permits either single- or paired-end acquisition '
+        'of the same library design. The archived runs leave the adapter stock and '
+        'gel-fraction assignment open.</p>',
+        sp.read_spec_table(
+            (sp.read_spec(role, plan.read_lengths[role],
+                          'One end of the selected restriction fragment', plan.read_uses[role])
+             for role in plan.acquired_roles), plan.limitation),
         '<h2>Generate the two restriction-end signatures and attach adapters</h2>',
         workflow_panel(workflow_from_protocol_graph(graph, 'adapted_dna',
                                                     stop_steps={'add_methylation_standards'})),
         info('The two gel fractions are amplified independently. The reported paired-end '
              'or barcoded TruSeq choices leave the stock and native PCR contacts open.'),
-        '<details><summary>Reported mate use and healthy-donor archive evidence</summary>',
-        sp.read_spec_table(
-            (sp.read_spec(role, plan.read_lengths[role],
-                          'One end of the selected restriction fragment', plan.read_uses[role])
-             for role in plan.acquired_roles), plan.limitation),
+        '<details><summary>Healthy-donor archive evidence</summary>',
         deposited_read_layouts(matched_archive, 'GSM979024'),
         info(matched_archive.limitation),
         '</details>',

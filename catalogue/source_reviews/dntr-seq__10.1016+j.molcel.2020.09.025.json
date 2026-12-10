@@ -261,6 +261,20 @@
       "verification": "7 native checks, direct build, visible sequence, zero pairing, one retained graph source hold.",
       "oligo_scraper": "Source bundle searched before direct inspection. The printed/indexed records were checked from their originals.",
       "documents": 3
+    },
+    {
+      "round": "16360",
+      "reviewer": "checkpoint_16360_dna",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected untreated HCT116 paired nuclear and cDNA libraries and mathematical continuity of the represented dual-index copy.",
+      "locations": "Published article STAR Methods pp. e2–e3, DNA and mRNA library prep; actual Table S4, plate 2 A13 N213 and S317; source-linked March 2020 DNTR-seq Version 1 steps 8–11 and mRNA tagmentation/barcoding handoff.",
+      "findings": "Computes both represented well-index duplexes from consecutive copies of the checked Tn5 handle contacts. The second product contains the copied first index at one end and the second primer’s index at the other. Unknown 5′ primer arms remain symbolic. Each physical pool carries its own represented product and separate archive identity.",
+      "deferred": [
+        "Complete native primer orders, experimental footprints, and physical acquisition of both index windows remain open. The archived NextSeq 500 versus published NextSeq 550 distinction remains visible. No reads were sampled."
+      ],
+      "verification": "Seven native checks and the private build pass. Structured readout precedes five visible reactions. Visible sequence passes and pairing lint reports zero. One open source item precludes restoration. Research-note expansion passes.",
+      "oligo_scraper": "Six candidates in the local bundle. The actual Table S4 row supplies index intervals and leaves whole primer orders unresolved."
     }
   ],
   "linked_information": {

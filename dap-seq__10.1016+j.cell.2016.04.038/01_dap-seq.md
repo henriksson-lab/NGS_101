@@ -2,34 +2,41 @@
 
 [O'Malley et al., defining Cell article](https://doi.org/10.1016/j.cell.2016.04.038), *Cistrome and Epicistrome Features Shape the Regulatory DNA Landscape* (2016).
 
-🟢 Received source: associated author manuscript NIHMS790647/PMC4907330, not a claimed final-equivalent body. ExperimentalProcedures148 supplies the positive nativeDNA affinity preparation;150 describes a separate amplified-DNA comparison. Mandatory whole-bundle scraper returned zero sequences; this is not absence evidence. The actual source PDFsmmc1/mmc5 and three workbooks are gated/TDM. Their exact per-file contents are unverified; the main names SupplementalExperimentalProcedures but does not map them to one verified acquired PDF here.
+Native DAP-seq prepares an adapter-ligated genomic library from young
+Arabidopsis leaves. In a separate preparation, Halo-tagged transcription
+factors are expressed in wheat germ extract and immobilized on beads.
+The captured genomic fragments are washed, released and amplified with
+indexed primers. The retained fragment sequence identifies the native
+DNA bound by the transcription factor.
 
-🟢 Native DAP-seq: extract gDNA from youngArabidopsis leaves, fragment and ligate truncatedIlluminaTruSeqadaptors. Separately express Halo-taggedTFs in an in-vitrowheatgerm system. Immobilize Halo-TFs onMagneHaloTagbeads and wash; incubate with the prepared DNA library, wash beads, elute DNA and amplify with indexedTruSeqprimers. SourceHiSeq2500,100bp single reads. This is a positive ordered preparation beyond the abstract. It retains a native genomic DNA library before binding rather than replacing it with randomly synthesized motifs or a PCR-amplified input.
+The native preparation preserves the genomic DNA through the binding
+step. The separate ampDAP comparison copies the genomic library before
+binding, while ChIP-seq uses an independent preparation. The 2017 DAP-seq
+protocol prints an extended B strand and an index primer with a
+different 3′ end from the corrected 2016 orders. The native diagram
+follows the 2016 article and its correction.
+[Later detailed protocol](https://escholarship.org/content/qt3k8311t2/qt3k8311t2.pdf#page=8)
 
-🟡 The private graph owns that coarse molecular route. DNA library and TF/bead factories are independent inputs/preparations before actual binding; the protein preparation is not a fresh DNA template. Full TF/linker sequences, DNA methylation positions, truncation endpoints, fragmenter, quantities, binding conditions, whole primers, library ends and read landing remain unassembled; no modernTruSeq or2017detailedrecipe is inherited by name. Captured/eluted DNA remains separate from washes and residual beads, without perfect binding specificity/yield assumptions.
+## Recovered preparation and candidate library geometry
 
-🟢 Associatedmain150 separately describes ampDAP: PCR-amplify standardDAP library to remove modifications before binding (15ng/50µlPhusion/A-Boligos10cycles), then20cyclepostbindingPCR. Those numbers are not substituted for the selected nativeDAP route or split into another entry merely as a parameter branch. ChIP-seq comparators are also separate.
+The original supplement identifies the end-repair kit, dA tailing,
+both truncated adaptor orders and the Universal PCR primer. The
+published correction supplies the Adaptor B 5′ phosphate and the
+index primer’s synthesis orientation. The computed 12-base adaptor
+stem leaves a 3′ dT at the ligating end. The diagram shows an inferred
+two-ended product where both overhangs pair and both nicks seal.
 
-## Unresolved source update
+The index primer contacts the 20-base Adaptor B strand. On the other
+strand, the Universal primer contacts the added dA and 12 bases from B.
+The first indexed copy creates the full reciprocal Universal primer
+site. The resulting duplex retains the captured DNA and a six-base
+sample index. Exact End-It revision, native ligation occupancy and
+sample index acquisition remain open.
+[Original supplement](https://www.ebi.ac.uk/biostudies/files/S-EPMC4907330/NIHMS790647-supplement-mmc1.pdf) ·
+[Published correction](https://doi.org/10.1016/j.cell.2016.08.063)
 
-The [published correction reproduced by Rutgers](https://www.researchwithrutgers.org/en/publications/erratum-cistrome-and-epicistrome-features-shape-the-regulatory-dn/) restores the omitted 5′ phosphate on Adaptor B and replaces the reverse-complemented index primer order with the one used. The model uses both corrected orders. The 2017 protocol prints an extended B strand and an index primer with a different 3′ endpoint. Those later orders are kept separate from the corrected 2016 workflow. The defining full supplements mmc1/mmc5 and historical vendor instructions remain open.
-
-## Post-binding PCR precursor
-
-The associated manuscript (PMC4907330, Experimental Procedures line
-148) describes bead washing, DNA elution and amplification with indexed
-TruSeq primers. The graph now tracks the eluted DNA separately from the
-beads and uses the eluate as the PCR geometry reference. Its exact
-opposite adapter strand, cycle count and native binding sites remain
-unassigned. The corrected 20-base Adaptor B pairs with the exact 3′
-footprint of the corrected index primer. The displayed six-base index
-window leaves the actual study member open.
-[2017 protocol, Materials](https://escholarship.org/content/qt3k8311t2/qt3k8311t2.pdf#page=8)
-
-### Library read acquisition
-
-The publisher Methods confirm a 100-base single read on HiSeq 2500.
-The archived and publisher supplemental procedure links could not be
-opened in this pass. The run index mask and exact native primer
-landings remain open. No reads were sampled.
-[Published Cell Methods](https://www.sciencedirect.com/science/article/pii/S0092867416304810)
+The paper reports single-end 100-base acquisition on HiSeq 2500.
+The matching native Col-0 MYB98 experiment SRX1412467 (GSM1925487)
+contains SRR2926557 with one fixed 100-base stored read.
+[Typeset article](https://www.ebi.ac.uk/biostudies/files/S-EPMC4907330/NIHMS790647-supplement-mmc5.pdf) ·
+[Selected run](https://www.ncbi.nlm.nih.gov/sra/SRR2926557)

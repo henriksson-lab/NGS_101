@@ -9641,3 +9641,23 @@ prioritize exact figure and ordered-oligo originals over general
 kit comparisons. Keep a matched archive separate from a reported
 procedure if the native reaction or read layout differs. Rebuild and
 check each finished candidate in the assembled default view.
+
+### Checkpoint 16360 original supplements and native library boundaries
+
+The [round ledger](../catalogue/curation_rounds/2026-12-10-publication-followup-16360.tsv)
+records ten restoration candidates. Official copies of the defining
+Damage-seq and DAP-seq supplements resolved previous access problems
+and provided direct evidence for the adapter and primer assignments.
+Keep the checked geometry scoped to the molecules shown. The recovered
+molecular structures and reported readouts do not cover every native
+contact, historical reagent or acquisition setting.
+All ten entries remain disabled.
+
+### Next batch resolve historical oligo and preparation evidence
+
+Review D-NAscent, D-seq (Draycott 2022), DPC-Seq (Tg enzyme trapping),
+DPC-seq (endogenous crosslinks), DSB-Seq, epiGBS, eSPAN, eTAM-seq,
+Excision-seq and ESEGA. Start with linked supplements and corrections
+that could establish the next molecular boundary. Match platform and
+sample before reporting deposit fields, and check the published route
+where a historical stock or read workflow differs from a later comparator.

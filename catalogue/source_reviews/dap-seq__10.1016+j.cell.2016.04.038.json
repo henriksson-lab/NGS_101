@@ -16,23 +16,25 @@
       "id": "mmc1",
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/4907330/bin/NIHMS790647-supplement-mmc1.pdf",
-      "availability": "unavailable",
-      "reason": "ActuallinkedPDFgated/TDM; whetheritcontainsneededSupplementExperimentalProceduresunverified.",
+      "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Actualoriginalnotread; doesnotestablishabsenceorirrelevance.",
+      "inspection_scope": "Standalone original Supplemental Experimental Procedures pp. 2–3.",
       "pass_1": null,
-      "pass_2": null
+      "pass_2": null,
+      "original": "https://www.ebi.ac.uk/biostudies/files/S-EPMC4907330/NIHMS790647-supplement-mmc1.pdf",
+      "source_version": "Exact NIHMS790647 attachment in official BioStudies archive."
     },
     {
       "id": "mmc5",
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/4907330/bin/NIHMS790647-supplement-mmc5.pdf",
-      "availability": "unavailable",
-      "reason": "ActuallinkedPDFgated/TDM; chemistry/documentroleunverified.",
+      "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Actualoriginalnotread; doesnotestablishabsenceorirrelevance.",
+      "inspection_scope": "Typeset Cell paper p. 1290 and its appended Supplemental Experimental Procedures.",
       "pass_1": null,
-      "pass_2": null
+      "pass_2": null,
+      "original": "https://www.ebi.ac.uk/biostudies/files/S-EPMC4907330/NIHMS790647-supplement-mmc5.pdf",
+      "source_version": "Exact NIHMS790647 attachment in official BioStudies archive."
     },
     {
       "id": "correction",
@@ -45,6 +47,14 @@
       "pass_2": null,
       "original": "https://www.researchwithrutgers.org/en/publications/erratum-cistrome-and-epicistrome-features-shape-the-regulatory-dn/",
       "source_version": "Cell 166(6) p. 1598, DOI 10.1016/j.cell.2016.08.063, reproduced in author institutional record"
+    },
+    {
+      "id": "myb98_srx1412467",
+      "role": "other",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX1412467&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "GSM1925487 native Col-0 MYB98, HiSeq 2500, SRR2926557, one fixed 100-base stored field."
     }
   ],
   "bounded_checks": [
@@ -90,13 +100,27 @@
       ],
       "verification": "10 native checks, direct private build, readout before four open reactions, visible fixed sequence, eight graph findings and zero pairing findings.",
       "oligo_scraper": "Cached bundle scanned and matched source pointers checked in the selected original."
+    },
+    {
+      "round": "16360",
+      "reviewer": "checkpoint_16360_root",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Typeset original with attached supplement, correction, and exact archive. Duplicate standalone supplement corroborated.",
+      "locations": "Official NIHMS790647 mmc5 typeset Cell p. 1290 and attached native preparation and affinity sections, corroborating standalone mmc1 pp. 2–3, published Cell erratum, and SRX1412467 run statistics.",
+      "findings": "The A/B adapter pairs across a computed 12-base stem and contacts both inferred genomic dA ends. Both original adapters carry through capture. Initial index/universal contacts and reciprocal universal copying compute the final indexed duplex. Matching native Col-0 MYB98 archive confirms a fixed 100-base Read 1.",
+      "deferred": [
+        "Exact historical End-It revision, physical occupancy and selected index cycles remain open. No raw reads. Keep disabled."
+      ],
+      "verification": "13 native checks, direct build, early structured readout, five visible reactions and visible sequence, zero pairing, graph findings reduced from eight to one.",
+      "oligo_scraper": "Ran the original source bundle scan and verified printed A, B and universal orders against the supplement and corrected B and index primer against the erratum."
     }
   ],
   "linked_information": {
     "result": "enumerated",
     "pass_1": null,
     "pass_2": null,
-    "notes": "MainSupplementExperimentalProceduresdelegation/actualfilelist verified, exactPDFrolesunresolved; correctionstandardretrievalfailed."
+    "notes": "Linked Supplemental Experimental Procedures and the typeset article were recovered. The published correction is available via its institutional reproduction. Exact historical End-It identity remains open."
   },
   "missing_claims": [],
   "conclusion": "Sourcepositiveprivatepartial preparation only; selectedscope not a complete reaction/source/absenceaudit.",

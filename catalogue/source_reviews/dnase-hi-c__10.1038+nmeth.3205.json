@@ -257,6 +257,20 @@
       ],
       "oligo_scraper": "Reran the required defining bundle scraper and checked the Table 23 order rows in the published workbook extraction.",
       "verification": "12 native checks, direct private build, visible sequence and zero pairing findings. One source obligation native_bridge_and_index_geometry remains."
+    },
+    {
+      "round": "16360",
+      "reviewer": "round16360_spatial",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Complementary bridge and genomic ends before proximity ligation",
+      "locations": "Published author-hosted version of record Online Methods, first bridge ligation and in-gel phosphorylation. Original Supplementary Table 23 bridge geometry. Existing SRX520273 exact K562 acquisition context retained.",
+      "findings": "The selected bridge dT and genomic dA now pair while the chemically distinct opposed strands remain visible as separate backbones. The internal bridge biotin is retained. The main four-reaction route connects bridge joining, sequencing adapter attachment, streptavidin selection and retained indexed DNA.",
+      "deferred": [
+        "Keep disabled. The opposed native seal and exact study index acquisition remain open, so the existing native bridge and index hold remains. No raw reads sampled in this pass."
+      ],
+      "verification": "12 native checks passed, direct private build, structured readout ahead of 4 open reactions, 1 graph finding, visible sequence and 0 pairing findings. Research note markup rendered.",
+      "oligo_scraper": "Mandatory scraper ran. Only existing source-printed Table 23 bridge components were used; no study index member inferred."
     }
   ],
   "integration_verification": {

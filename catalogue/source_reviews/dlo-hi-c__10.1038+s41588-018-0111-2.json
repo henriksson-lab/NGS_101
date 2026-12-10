@@ -209,6 +209,20 @@
       "verification": "19 native checks, direct build, visible sequence, zero pairing, one retained graph source hold.",
       "oligo_scraper": "Source bundle searched before direct inspection. The printed/indexed records were checked from their originals.",
       "documents": 3
+    },
+    {
+      "round": "16360",
+      "reviewer": "round16360_spatial",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Separate strands at the ends of the selected Figure S2 A/A tag",
+      "locations": "Original published supplementary PDF p. 3, Figure S2 panels a–c visually inspected. Publisher full-caption preview and archived GSM2386378/SRX2336880 context checked.",
+      "findings": "The conditional adapter-ligation view verifies one possible 3′ hydroxyl to 5′ phosphate seal on each end from Figure S2. Both opposite adapter 5′ hydroxyl strands stay separate until the unverified repair. The open view follows the joined contact tag into the amplicon.",
+      "deferred": [
+        "Keep disabled. The exact publisher main PDF failed validation; preview supplies supplementary captions. Native repair/continuous PCR paths, realized adapter-member assignments and acquired study indexes remain open. No reads sampled."
+      ],
+      "verification": "19 native checks passed, direct private build, structured readout ahead of 2 open reactions, 1 graph finding, visible sequence and 0 pairing findings. Research note markup rendered.",
+      "oligo_scraper": "Mandatory scraper ran and Figure S2 terminal annotations were checked against the rendered original p. 3."
     }
   ],
   "unlinked_page_adjudication": {

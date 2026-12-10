@@ -249,3 +249,15 @@ open.
 ### Archive and source scope at checkpoint 13440
 
 The [GSM252783 text record](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM252783&targ=self&form=text&view=quick) has no sample-level supplementary file or SRA relation. [GSE8486](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE8486) lists a combined GFF/PAIR archive. The defining article specifies 20-base Solexa alignment tags. No exact instrument cycle mask was established and no reads were sampled.
+
+## Nominal MmeI cut and the reported alignment tag
+
+The publisher supplement's Figure S11 supports the representative
+blunt end after T4 DNA polymerase trimming. The displayed linker I
+positions the nominal MmeI cuts 20 and 18 bases from the recognition
+sequence, leaving a two-base 3′ overhang. The manufacturer's cleavage
+note also permits a shift by one base in either direction. The 20-base
+genomic alignment tag reported for Solexa is a separate analytical
+length. The original acquisition cycles and native linker sealing states
+remain open. [Published supplemental data](https://ars.els-cdn.com/content/image/1-s2.0-S0092867407016133-mmc1.pdf),
+[MmeI cleavage positions](https://www.neb.com/en-fr/faqs/is-mmei-cutting-exact-or-is-the-spacing-variable)

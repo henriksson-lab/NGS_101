@@ -1,5 +1,27 @@
 # Damage-seq: sequence a polymerase-stall boundary
 
+## Defining SI recovered through Europe PMC BioStudies
+
+The original SI Appendix is now available from BioStudies. Page 1
+identifies the modified Ad1 and Ad2 orders, the 5′-biotinylated Bio3
+primer and the Pu/Pi diagnostic pair with terminal phosphorothioate
+bonds. Pages 3–4 assign Bio3 to the published extension and distinguish
+Pu/Pi QC from E7350S Universal/Index 1 QC. The sample depositor also
+lists Bio3U as an alternative. The drawn Bio3 state follows the
+published preparation. Exact use of the alternative in the selected
+replicate remains open.
+
+The SI's sequence-analysis section reports paired 50-base reads and
+assigns the lesion call to two reference bases upstream of the aligned
+Read 1 start. Read 2 provides the opposite mate for the paired genomic
+alignment. The matched HiSeq 2500 archive stores 48 bases per mate.
+The published SI names the production primer family. Exact stock orders,
+sample-index cycles and occupied contacts remain open.
+[Original SI Appendix](https://www.ebi.ac.uk/biostudies/files/S-EPMC5068337/pnas.1614430113.sapp.pdf)
+[Selected archive run](https://www.ncbi.nlm.nih.gov/sra/SRR3623538)
+
+
+
 Hu et al. (2016), [Cisplatin DNA damage and repair maps of the human genome at single-nucleotide resolution](https://doi.org/10.1073/pnas.1614430113).
 
 ## Capped evidence and current boundary

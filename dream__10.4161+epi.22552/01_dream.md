@@ -30,3 +30,14 @@ fraction to the archived runs. The preview retains that distinction.
 The discrepancy leaves the physical run mask and library primer
 geometry open. No reads were sampled.
 [Published DREAM Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC3528692/) · [Selected GEO sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM979024) · [Matched experiment SRX172501](https://www.ncbi.nlm.nih.gov/sra/SRX172501)
+
+## Adapter contact and archive layout
+
+The private end geometry checks the conditional adapter's terminal dT
+against the actual dA in each prepared restriction-fragment class.
+The SmaI- and XmaI-derived molecules stay separate. The cited paired-end
+guide states that its library design supports single- or paired-end
+acquisition. Thus the archived single reads alone leave the original
+adapter stock and assignment to a gel fraction open.
+[Original DREAM Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC3528692/)
+[Quail et al., Supplementary Protocols 2 and 4](https://dnatech.ucdavis.edu/sites/g/files/dgvnsk15531/files/inline-files/sanger_improvements_suppl.pdf#page=4)

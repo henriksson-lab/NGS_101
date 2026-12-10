@@ -198,3 +198,15 @@ duplex shows the computed legacy PE directions into the contact
 fragment. Actual occupied primers and the acquired index remain
 unassigned. No additional reads were sampled.
 [SRA experiment record](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX520273&rettype=full&retmode=xml)
+
+## One possible bridge seal with opposed strands retained
+
+Supplementary Table 23 supplies the bridge oligos, and the published
+whole-genome Methods describe bridge ligation to the dA-tailed DNA.
+The inferred local scene shows the bridge dT paired to the genomic
+dA and the conditional attachment of that bridge strand to the
+genomic 5′ end. It keeps both opposed strands and the original
+bridge biotin label. The opposite junction and native index
+acquisition remain open. The selected K562 archive continues to
+support paired 101-base genomic reads.
+[Version of record](https://noble.gs.washington.edu/papers/ma2014fine-scale.pdf)

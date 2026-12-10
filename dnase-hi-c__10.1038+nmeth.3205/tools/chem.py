@@ -5,7 +5,7 @@ from pathlib import Path
 import sys
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
-from chemdraw import Scene, Segment, Construct, MolecularState, Row, feature, revcomp, oligo, protocol_graph_panels, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Scene, Segment, Construct, MolecularState, Row, Workflow, complement_segments, feature, revcomp, oligo, workflow_from_protocol_graph, workflow_panel
 from protocol_model import role, molecule
 from protocol_graph import (AnnotationSlot, DepositedReadLayout, DetailView, Highlight, ProtocolGraph, InputRole as R,
                             MaterialKind as K, StepKind as S, SequencingPlan,
@@ -37,6 +37,20 @@ def render_page():
     g = protocol_graph()
     plan = g.sequencing['library_at_acquisition']
     library = Construct(g.materials['library_at_acquisition'].state.strands['top'].segs)
+    start = g.materials['phosphorylated']
+    retained = Workflow(MolecularState('Prepared bridge-bearing chromatin end',
+                                       tuple(start.state.rows())), track_graph=False)
+    for endpoint, label, caption in (
+        ('joined', 'Join the prepared bridge ends',
+         'The central biotin-bearing bridge connects the selected genomic arms.'),
+        ('library_adapted', 'Add sequencing adapters to the recovered contact DNA',
+         'The representative dA/dT contacts place adapters on both ends of a retained fragment.'),
+        ('captured', 'Retain the tagged DNA on streptavidin',
+         'Biotin on the internal bridge lets the contact fragment enter the retained population.'),
+        ('library_at_acquisition', 'Recover the indexed contact library',
+         'Amplification, pooling and size selection retain the two genomic ends and the index region.'),
+    ):
+        retained.react(label, g.materials[endpoint].state.rows(), name=label, note=caption)
     return '\n'.join((
         head(TITLE), '<main class="wrap"><h1>' + html.escape(TITLE) + '</h1>',
         '<p><a href="' + NOTES + '">Research notes</a></p>', info(SOURCE),
@@ -55,15 +69,10 @@ def render_page():
         'Recovered DNA receives sequencing adapters. Streptavidin selects '
         'bridge-bearing DNA. The retained copies are pooled and recovered as '
         'the size-fractionated library.</p>',
-        protocol_graph_panels(g, private_preview=True, collapse_precursors=True,
-                              annotations=False, first_view=(
-            ('joined', 'phosphorylated'),
-            ('library_adapted', 'library_tail_clean'),
-            ('captured', 'library_adapter_clean'),
-            ('pcr_products', 'pcr_aliquot'),
-            ('pooled_pcr', 'pcr_products'),
-            ('library', 'pooled_pcr'),
-        )),
+        workflow_panel(retained),
+        '<details><summary>Full retained contact-library preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(g, 'library_at_acquisition')),
+        '</details>',
         '<details><summary>Read table and acquisition evidence</summary>',
         sp.read_spec_table(
             (sp.read_spec(role, plan.read_lengths[role],
@@ -305,11 +314,24 @@ def protocol_graph():
     block=g.input('blunt_blocker','20µM source nonbiotin blunt blocker; not an index',K.ADAPTER,state=bridge(True))
     lig=g.input('bridge_ligase','25U T4DNA ligase in Rapid ligation buffer;1h room temperature',K.CATALYST)
     selected_seal = ChromatinState('bridged').scene()
-    bridge_arm = Segment('Bridge bottom-strand polymer', BIO_BOTTOM, inferred=True)
+    bridge_core = Segment('Bridge bottom-strand core', BLOCK_BOTTOM, inferred=True)
+    bridge_end = Segment('Bridge dT at the genomic contact', BIO_BOTTOM[len(BLOCK_BOTTOM):],
+                         inferred=True)
     genomic_arm = Segment('Genomic DNA strand', 'X' * 24, placeholder=True)
-    selected_seal.strand('bridge and genomic strand', [bridge_arm, genomic_arm],
+    selected_seal.strand('bridge and genomic strand', [bridge_core, bridge_end, genomic_arm],
                          label='INFERRED — one sealed bridge-to-genomic DNA strand')
-    selected_seal.junction('bridge and genomic strand', bridge_arm.name, genomic_arm.name,
+    opposite_genomic, = complement_segments((genomic_arm,))
+    selected_seal.anneal('opposed genomic strand',
+                        [opposite_genomic, Segment('Genomic 3′ dA', 'A', inferred=True)],
+                        to='bridge and genomic strand',
+                        pair=(opposite_genomic.name, genomic_arm.name),
+                        label='INFERRED — opposed genomic dA at the bridge dT contact')
+    top_arm = bio.state.strands['top']
+    selected_seal.anneal('opposed bridge strand', top_arm.segs, to='bridge and genomic strand',
+                        pair=('paired core', bridge_core.name), mod5=top_arm.mod5,
+                        label='Table 23 bridge top; opposed seal open')
+    selected_seal.mark('opposed bridge strand', 'internal biotin dT', 'Bridge biotin-dT')
+    selected_seal.junction('bridge and genomic strand', bridge_end.name, genomic_arm.name,
                            'Bridge 3′ end to genomic 5′ end')
     bridged=g.product('bridged','bridge-bearing and blocker/other genomic populations',
                       K.MOLECULAR,state=selected_seal,inferred=True)
@@ -318,8 +340,9 @@ def protocol_graph():
         statement='The bridge has a complementary 3′ dT at the ligating end. The nonbiotin blocker has a blunt ligating end for residual blunt fragments. Exact sealing states remain unresolved.'))
     g.annotate(DetailView('bridge_ligation', 'INFERRED — selected bridge strand after sealing',
                           'The Table 23 bottom-strand 3′ dT can seal to the opposing genomic '
-                          '5′ end at the prepared A/T contact. The opposite strand and the later '
-                          'proximity junction remain outside this reference.', state=selected_seal))
+                          '5′ end at the prepared A/T contact. The opposed strands follow the '
+                          'same pairing register. Their seal and the later proximity junction '
+                          'remain open.', state=selected_seal))
     ready=cleanup(g,'bridge_clean','SDS stop and source PEG/NaCl bead recovery',bridged,bridged.state)
     phosphorylation_source = ('Ma et al., Fragment end phosphorylation and in-gel ligation, '
                               'PMC4281301 Methods lines 130–132, and Supplementary Table 23')

@@ -83,6 +83,15 @@
         "finding": "The study deposit independently distinguishes the human CD4 Solexa and 454 preparations that share the same study roster. The 454/array records cannot resolve the native Solexa primer placement or turn the reported aligned tag width into acquired cycles. The identified original PMC supplementary file remains unread after the direct access attempt failed."
       },
       "pass_2": null
+    },
+    {
+      "id": "neb_mmei_spacing",
+      "role": "linked_material",
+      "locator": "https://www.neb.com/en-fr/faqs/is-mmei-cutting-exact-or-is-the-spacing-variable",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "vor",
+      "inspection_scope": "NEB product FAQ reports nominal 20/18 offsets and possible 21/19 or 19/17 sites. Used to qualify the enzyme reference."
     }
   ],
   "linked_information": {
@@ -221,6 +230,20 @@
       ],
       "verification": "11 native checks and direct build; two explicit source findings, visible sequence and zero pairing.",
       "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the named originals."
+    },
+    {
+      "round": "16360",
+      "reviewer": "round16360_spatial",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Nominal MmeI cut and the observed alignment tag",
+      "locations": "Published Boyle Cell p. 320 Experimental Procedures; recovered publisher Supplemental Figure S11; NEB MmeI cleavage spacing FAQ. Previous official GSM252783 deposit identity retained.",
+      "findings": "The open path now describes the trimmed blunt face, nominal 18 paired bases plus two-base MmeI overhang and alternative one-base shift. The offset of the modeled cut and the 20-base alignment tag are distinct from acquisition cycles.",
+      "deferred": [
+        "Keep disabled. Native linker terminal states/seals and raw acquired cycles remain open. The new GSE8486 series SOFT retrieval did not validate the expected series header. Prior official GSM252783 record identifies the Solexa sample. No reads sampled."
+      ],
+      "verification": "11 native checks passed, direct private build, structured readout ahead of 4 open reactions, 2 graph findings, visible sequence and 0 pairing findings. Research note markup rendered.",
+      "oligo_scraper": "Mandatory scraper ran. No unsupported exact native oligo was added."
     }
   ],
   "checkpoint_3420": {

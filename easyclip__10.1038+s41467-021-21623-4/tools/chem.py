@@ -158,7 +158,10 @@ def protocol_graph():
                           'The workbook sequences support a 20-base 3′ contact on the L3 precursor. '
                           'The rest of the dye-conjugated reagent, primer occupancy and copying extent remain open.',
                           state=rt_contact()))
-    rt=g.input('ssiv','SourceSSIV/dNTP/DTT/RNaseinhibitor mixture; workbook20ul total, subsection calls6.7ul addition',K.CATALYST)
+    g.declare_reviewed_scope((primer.id, elution.id, 'elute'), elution_source)
+    rt_source = 'Published Supplementary Data 1, LysisToRT, reverse transcription and annealing mix.'
+    rt = g.input('ssiv', 'Workbook SuperScript IV mixture added to the primer-bearing eluate',
+                 K.CATALYST, source=rt_source)
     cdna = Scene()
     cdna.strand('cDNA', [Segment('Source RT primer', RT),
                         Segment('Variable copied material', '[cDNA]', placeholder=True)],
@@ -169,8 +172,10 @@ def protocol_graph():
                 label='INFERRED — first strand if RT reaches the L5 handle')
     x=g.product('rt_product','cDNA plus original RNA/primer/RT reagents; directly toPCR',
                 K.MOLECULAR,state=cdna)
-    g.react('rt','Selected workbookparagraph53C40min/55C10min/80C10min; adjacent50/10/5 table unresolved',
-            S.REVERSE_TRANSCRIPTION,((y,R.TEMPLATE),(carried,R.STRUCTURAL),(rt,R.CATALYST)),(x,))
+    g.react('rt', 'Reverse-transcribe the transferred adapter-bearing RNA',
+            S.REVERSE_TRANSCRIPTION, ((y,R.TEMPLATE),(carried,R.STRUCTURAL),(rt,R.CATALYST)),
+            (x,), source=rt_source)
+    g.declare_reviewed_scope((rt.id, 'rt'), rt_source)
     branches=[g.product('pcr_input_'+str(i),'Source PCR aliquot≤3.3ul to47ul mix; exact volumes unassigned',K.MOLECULAR,state=x.state)for i in range(7)];rest=g.product('rt_remainder','Source remainingRT stock; allocation not stoichiometrically assigned',K.MOLECULAR);g.react('pcr_allocate','Workbook7PCRtubes from8reactionmastermix; exact RT allocation unassigned',S.SPLIT,((x,R.TEMPLATE),),(*branches,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Seven upper bounds do not assert seven maximal aliquots from20ul.'))
     pcr_source = 'Published Supplementary Data 1, RT to libraries, PCR and clean-up.'
     primer_stock = g.input('pcr_primer_stock', 'Workbook P3solexa/P6solexa paired primer stock',
@@ -331,7 +336,7 @@ def render_page():
         '<p><a href="01_easyclip.html">Research notes</a></p>',
         info('The workbook route follows protein-bound RNA fragments that acquire both '
              'fluorescent adapters and are copied into a sequencing library.'),
-        '<h2>Sequencing readout</h2>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
         '<p>The sequenced cDNA identifies RNA fragments associated with the selected protein. '
         'The reported analysis separates samples by inline L5 and L3 adapter barcodes '
         'and uses a six-base L5 molecular barcode to remove duplicates. The workbook '
@@ -352,6 +357,8 @@ def render_page():
             graph, 'postlig_wash_kept', stop_steps={'rnase_wash'})),
         '</details>',
         '<details><summary>RNA recovery, reverse transcription and library preparation</summary>',
+        info('The written reverse-transcription schedule and its adjacent workbook table '
+             'give different timings. The native schedule remains open.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'library', stop_steps={'dt_capture'})),
         '</details>',
         '<details><summary>Workbook acquisition limits and modeled primer contacts</summary>',

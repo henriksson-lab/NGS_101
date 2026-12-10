@@ -1,6 +1,6 @@
 {
   "dir": "damage-seq__10.1073+pnas.1614430113",
-  "status": "blocked",
+  "status": "in_progress",
   "source_checklist": [
     {
       "id": "published_article",
@@ -18,10 +18,11 @@
     {
       "id": "si_appendix",
       "role": "supplement",
-      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5068337/bin/pnas.1614430113.sapp.pdf",
-      "availability": "unavailable",
+      "locator": "https://www.ebi.ac.uk/biostudies/files/S-EPMC5068337/pnas.1614430113.sapp.pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "RelevantSIAppendixdownloadreturnsPMCPreparing-to-downloadgate inexternalMANIFEST. PrimaryEuropePMCXMLalsoHTTP500,whilemainHTMLisavailable. Nochallengebypass. Missinggeometry/sequencesblockedforreview,notconfirmedabsent. Checkpoint 12120 confirmed the supplement identity from the indexed published article (SI Appendix, 3.6 MB). The PMC attachment and both PNAS supplement URL forms produced no readable body. NCBI\u2019s public PMC Open Data bucket listed no keys for the exact PMC5068337 dot-version prefix."
+      "source_version": "Published pnas.1614430113.sapp.pdf referenced by PMC5068337, verified Europe PMC BioStudies original.",
+      "inspection_scope": "Printed pp. 1, 3–4, 6 and Table S3. Oligonucleotide orders and modifications, Bio3 workup, two diagnostic PCR pairs and first-mate lesion analysis. Historical PMC attachment route previously gated."
     },
     {
       "id": "uv_xr_predecessor",
@@ -70,7 +71,7 @@
     }
   ],
   "linked_information": {
-    "result": "blocked",
+    "result": "enumerated",
     "pass_1": {
       "reviewer": "expansion_dna_round04",
       "date": "2026-10-28",
@@ -165,6 +166,20 @@
       ],
       "verification": "6 native checks, direct preview build, visible sequence and zero pairing findings. One source hold remains.",
       "oligo_scraper": "Ran the original source bundle scraper. Verified reported evidence in the displayed original and its accompanying source context."
+    },
+    {
+      "round": "16360",
+      "reviewer": "checkpoint_16360_dna",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected ordinary human GM12878 analytical library, published oligo and cleanup assignments, and matched deposited acquisition.",
+      "locations": "Published PMC5068337 Fig. 1–2 and Methods; exact recovered Europe PMC BioStudies pnas.1614430113.sapp.pdf pp. 1, 3–4, 6 and Table S3, Oligonucleotides, Damage-seq preparation and sequence analysis; cached exact SRR3623538 official archive.",
+      "findings": "Accounts for the former appendix access hold using the validated original. The graph shows the published biotinylated Bio3 and represents its recovery in solution. The separate QC uses exact Pu/Pi orders or the named E7350S kit pair. First-mate analysis calls the two upstream reference bases, and the reported 50-base mates are separate from the archived 48-base mates. The default route is compact and graph-derived.",
+      "deferred": [
+        "Exact production index primer orders and native read/primer contacts, selected Bio3U alternative occupancy, and physical index assignment remain open. No reads were sampled."
+      ],
+      "verification": "Seven native checks and the private build pass. Structured readout precedes four visible reactions. Visible sequence passes and pairing lint reports zero. The appendix hold is covered. The remaining native indexed-library hold precludes restoration. Research-note expansion passes.",
+      "oligo_scraper": "Mandatory starter cache yielded seven candidates; separate run on the recovered original yielded nine. Verified whole relevant orderings and modifications in the SI oligonucleotide text."
     }
   ],
   "publication_review_2026_10_30": {

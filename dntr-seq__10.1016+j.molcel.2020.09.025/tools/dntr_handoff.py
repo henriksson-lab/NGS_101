@@ -1,12 +1,13 @@
 """Private DNTR-seq model of the paired mammalian library inputs."""
 
+from copy import deepcopy
 from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
 
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, panel, workflow_from_protocol_graph, workflow_panel
-from pcr import PCRGeometry, PCRStrandContact, StrandPCRGeometry
+from pcr import PCRGeometry, PrimerExtension, PCRStrandContact, StrandPCRGeometry
 from nextera import ADAPTOR_S5, ADAPTOR_S7, ME, ME_RC, S5, S7, TAGMENTATION_GAP
 from protocol_graph import (
     DepositedReadLayout,
@@ -86,7 +87,7 @@ def index_primers():
     orders = (('N213', 'CAACCTTG', 'Index 1', S7), ('S317', 'CAGCAGTT', 'Index 2', S5))
     return tuple(
         Construct([
-            Segment('Unassigned 5′ primer sequence', '[5′ arm]', placeholder=True),
+            Segment('Unassigned 5′ primer sequence', 'XXX...XXX', placeholder=True),
             Segment(name, bases, inferred=True, feature=feature(f'dntr.{name.lower()}', 'sample_index', 'fixed',
                                                                  note=f'{role}, inferred well assignment')),
             Segment('Inferred 3′ contact', handle, inferred=True),
@@ -95,15 +96,16 @@ def index_primers():
     )
 
 
-def indexed_view(filled, n_primer, s_primer):
-    """Derive a representative two-index reference from the filled template."""
-    parts = filled.strands['left-tagged strand'].segs
+def indexed_view(geometry):
+    # Copy from the first checked contact and then copy its opposite arm.
+    index1, index2 = geometry.bindings()
+    first_copy = index1.product('Inferred first indexed copy')
+    second_copy = PrimerExtension(
+        first_copy, index2.primer, index2.anneal_nt,
+        'The opposite index primer contacts the transferred handle copied into the first daughter.',
+    ).product('Inferred two-index descendant')
     return Scene.duplex(
-        [
-            s_primer.segments[1],
-            *parts,
-            *complement_segments(n_primer.segments[1:2]),
-        ],
+        second_copy.segments,
         label='INFERRED — both selected well-index intervals and the copied insert',
     )
 
@@ -400,15 +402,16 @@ def protocol_graph():
     graph.react('nuclear_fill', 'INFERRED — fill the target staggers during the initial polymerase hold',
                 StepKind.EXTENSION, ((quenched, InputRole.TEMPLATE), (pcr_mix, InputRole.CATALYST),
                                      (program, InputRole.CONDITION)), (filled,), source=dna_source)
+    dna_geometry = index_contacts(filled, first_index, second_index)
     indexed = graph.product('indexed_nuclear_well', 'Amplified genomic DNA in the original well',
                             MaterialKind.MOLECULAR,
-                            state=indexed_view(filled.state, n_primer, s_primer), inferred=True)
+                            state=indexed_view(dna_geometry), inferred=True)
     graph.react('nuclear_pcr', 'Amplify the quenched genomic preparation in the same well',
                 StepKind.PCR, ((filled, InputRole.TEMPLATE), (pcr_mix, InputRole.CATALYST),
                                (first_index, InputRole.STRUCTURAL),
                                (second_index, InputRole.STRUCTURAL),
                                (program, InputRole.CONDITION)), (indexed,),
-                geometry=index_contacts(filled, first_index, second_index),
+                geometry=dna_geometry,
                 source=dna_source)
     aliquot = graph.product('nuclear_pool_aliquot', 'Selected well contribution to the nuclear pool',
                             MaterialKind.MOLECULAR, state=indexed.state)
@@ -420,7 +423,7 @@ def protocol_graph():
     graph.mark_terminal(Terminal(reserve.id, Disposition.UNRESOLVED, 'The paper does not assign a downstream fate.'))
     other_wells = graph.input('other_nuclear_wells', 'Contributions from other amplified wells',
                               MaterialKind.MOLECULAR, primary=True, source=dna_source)
-    pooled_view = indexed_view(filled.state, n_primer, s_primer)
+    pooled_view = deepcopy(indexed.state)
     pooled_view.blank('top')
     pooled_view.strand('other wells', [Segment('Unassigned other well contributions',
                        '[other indexed nuclear libraries]', placeholder=True)])
@@ -483,9 +486,10 @@ def protocol_graph():
                                      (rna_polymerase, InputRole.CATALYST),
                                      (rna_pcr_supply, InputRole.NUCLEOTIDES),
                                      (rna_pcr_program, InputRole.CONDITION)), (rna_filled,), source=rna_finish)
+    rna_geometry = index_contacts(rna_filled, rna_primer_a, rna_primer_b)
     rna_indexed = graph.product('mrna_indexed_well', 'Indexed cDNA at the original cDNA well address',
                                MaterialKind.MOLECULAR,
-                               state=indexed_view(rna_filled.state, n_primer, s_primer), inferred=True)
+                               state=indexed_view(rna_geometry), inferred=True)
     graph.react('mrna_index_pcr', 'Amplify and index the quenched cDNA in the same plate',
                 StepKind.PCR, ((rna_filled, InputRole.TEMPLATE),
                                (rna_primer_a, InputRole.STRUCTURAL),
@@ -493,7 +497,7 @@ def protocol_graph():
                                (rna_polymerase, InputRole.CATALYST),
                                (rna_pcr_supply, InputRole.NUCLEOTIDES),
                                (rna_pcr_program, InputRole.CONDITION)), (rna_indexed,),
-                geometry=index_contacts(rna_filled, rna_primer_a, rna_primer_b), source=rna_finish)
+                geometry=rna_geometry, source=rna_finish)
     rna_contribution = graph.product('mrna_pool_aliquot', 'Selected indexed cDNA contribution',
                                      MaterialKind.MOLECULAR, state=rna_indexed.state)
     rna_reserve = graph.product('mrna_well_reserve', 'Untransferred indexed cDNA',
@@ -505,7 +509,7 @@ def protocol_graph():
                                  'The paper does not assign a downstream fate.'))
     other_rna = graph.input('other_mrna_wells', 'Contributions from other indexed cDNA wells',
                              MaterialKind.MOLECULAR, primary=True, source=rna_finish)
-    rna_pooled_view = indexed_view(rna_filled.state, n_primer, s_primer)
+    rna_pooled_view = deepcopy(rna_indexed.state)
     rna_pooled_view.blank('top')
     rna_pooled_view.strand('other wells', [Segment('Unassigned other well contributions',
                            '[other indexed cDNA libraries]', placeholder=True)])
@@ -584,6 +588,10 @@ def render_page():
              'The selected technical index acquisition and full custom primer orders remain open.'),
         panel(graph.materials['indexed_nuclear_well'].state.rows(),
               caption='INFERRED — selected nuclear library intervals before pooling'),
+        read_spec_table((
+            read_spec('Read 1', 37, 'First genomic mate or cDNA mate in its own library.', 'include'),
+            read_spec('Read 2', 37, 'Opposite genomic mate or cDNA mate in its own library.', 'include'),
+        ), 'Fixed lengths of the deposited mates. The physical run mask is unresolved.'),
         '<h2>Nuclear library preparation</h2>',
         workflow_panel(workflow_from_protocol_graph(graph, 'indexed_nuclear_well',
                                                     stop_steps={'inactivate_proteinase'})),
@@ -593,10 +601,6 @@ def render_page():
         '<details><summary>Separate cytosolic cDNA library</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'mrna_library_loaded')), '</details>',
         '<details><summary>Matched DNA and RNA runs and Table S4 well indexes</summary>',
-        read_spec_table((
-            read_spec('Read 1', 37, 'First genomic mate or cDNA mate in its own library.', 'include'),
-            read_spec('Read 2', 37, 'Opposite genomic mate or cDNA mate in its own library.', 'include'),
-        ), 'Fixed lengths of the deposited mates. The physical run mask is unresolved.'),
         deposited_read_layouts(dna_plan, 'nuclear DNA'),
         deposited_read_layouts(rna_plan, 'cytosolic cDNA'),
         sequencing_limitation(dna_plan, 'nuclear DNA'),

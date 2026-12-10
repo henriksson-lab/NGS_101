@@ -156,6 +156,32 @@ def pcr_footprint_reference(tag, adapter_one, adapter_two):
     ],name='Inferred local pairing reference for an adapter-ligated Figure S2 contact')
 
 
+def single_seal_adapter_reference(tag, adapter_one, adapter_two):
+    """Keep the possible bonds and unsealed strands separate as drawn in Fig. S2."""
+    left = adapter_one.strands['top'].segs
+    right = adapter_two.strands['bottom'].segs
+    tag_top = tag.strands['top'].segs
+    tag_bottom = tag.strands['bottom'].segs
+    view = Scene()
+    view.strand('left adapter and tag top', [*left, *tag_top],
+                label='INFERRED — left adapter 3′ OH joined to the tag 5′ P')
+    view.anneal('right adapter and tag bottom', [*right, *tag_bottom],
+                to='left adapter and tag top',
+                pair=("left A half-linker'", 'left A half-linker'),
+                label='INFERRED — right adapter 3′ OH joined to the tag 5′ P')
+    view.anneal('left adapter opposite arm', adapter_one.strands['bottom'].segs,
+                to='left adapter and tag top', pair=('paired arm', 'known arm'),
+                label='Opposite arm has a 5′ hydroxyl at the unsealed join', mod5='OH')
+    view.anneal('right adapter opposite arm', adapter_two.strands['top'].segs,
+                to='right adapter and tag bottom', pair=('known arm', 'paired arm'),
+                label='Opposite arm has a 5′ hydroxyl at the unsealed join', mod5='OH')
+    view.junction('left adapter and tag top', left[-1].name, tag_top[0].name,
+                  'Conditional 3′ OH to 5′ phosphate seal')
+    view.junction('right adapter and tag bottom', right[-1].name, tag_bottom[0].name,
+                  'Conditional 3′ OH to 5′ phosphate seal')
+    return view
+
+
 def protocol_graph():
     g=ProtocolGraph('DLOHiC — selectedK562HindIII publishedSIroute',authority=SOURCE,representation='published_instance')
     cells=g.input('cells','SourceK562cells;notTHP1/BglIIorin-situMseIbranch',K.MOLECULAR,primary=True)
@@ -267,9 +293,20 @@ def protocol_graph():
     adapters=[g.product('sequencing_adapter_'+str(i),'Published FigureS2 PE-adapter '+str(i)+' with 3prime NN cohesive end and 5prime OH',K.ADAPTER,state=source_adapter(i)) for i in (1,2)]
     g.react('sequencing_adapter_components','Bookkeeping of source adapter inventory; not a new annealing recipe or fresh dose',S.GENERIC,((adapter_stock,R.STRUCTURAL),),adapters,changes_molecule=False)
     library_source = 'Published DLO Hi-C article, Library construction, excerpt associated with Figure 2'
-    cat=g.input('adapter_ligase','T4 DNA ligase for sequencing adapter ligation',K.CATALYST,source=library_source);y=g.product('adapter_product','Adapter-ligated contact DNA population with a representative opposite-adapter pairing reference',
-               K.MOLECULAR,state=pcr_footprint_reference(x.state, adapters[0].state, adapters[1].state),inferred=True)
+    cat = g.input('adapter_ligase', 'T4 DNA ligase for sequencing adapter ligation',
+                  K.CATALYST, source=library_source)
+    seal_reference = single_seal_adapter_reference(x.state, adapters[0].state, adapters[1].state)
+    y = g.product('adapter_product', 'Adapter-ligated contact DNA population',
+                  K.MOLECULAR,
+                  state=pcr_footprint_reference(x.state, adapters[0].state, adapters[1].state),
+                  chemical_state=seal_reference, inferred=True)
     g.react('adapter_ligate','SourceNN3primecohesivesequencingadapterligation',S.LIGATION,((x,R.TEMPLATE),(adapters[0],R.STRUCTURAL),(adapters[1],R.STRUCTURAL),(cat,R.CATALYST)),(y,),geometry=AdapterLigationGeometry('known','cohesive',(x.state,adapters[0].state,adapters[1].state),'Figure S2 shows compatible 3′ two-base stagger classes for the selected tag and adapter stocks. Genomic overhang identities, actual matching adapter family members, and sealed junctions remain open.'))
+    g.annotate(DetailView(
+        'adapter_ligate', 'INFERRED — individual adapter seals allowed by the Figure S2 ends',
+        'For a matching two-base adapter member, the adapter 3′ hydroxyl can join to the tag '
+        '5′ phosphate on each end. The opposing adapter 5′ hydroxyl leaves an unsealed '
+        'junction in this reference before repair. The study does not establish native occupancy.',
+        state=seal_reference))
     g.declare_reviewed_scope(
         (adapter_stock.id, 'sequencing_adapter_components', 'adapter_ligate'),
         'Published Supplementary Figure 2b, two-base degenerate adapter-end class and intended ligation')
@@ -341,7 +378,7 @@ PAGE_FILE = 'dlo-hi-c.html'
 
 def render_page():
     import html
-    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from chemdraw import MolecularState, Workflow, workflow_from_protocol_graph, workflow_panel
     from page import head, info
     from protocol_graph import AnnotationSlot
     from protocol_views import assemble_page, deposited_read_layouts
@@ -349,6 +386,20 @@ def render_page():
 
     graph = protocol_graph()
     title = 'DLO Hi-C K562 HindIII library'
+    start = graph.materials['page_kept']
+    retained = Workflow(MolecularState('Recovered A/A MmeI contact fragment',
+                                       tuple(start.state.rows())), track_graph=False)
+    adapter_product = graph.materials['adapter_product']
+    retained.react('Attach the compatible sequencing adapters',
+                   adapter_product.chemical_state.rows(),
+                   name='Attach the compatible sequencing adapters',
+                   note='Figure S2 supports a conditional seal on one strand at each end. '
+                        'The other two joins remain open in that reference.')
+    copied = graph.materials['pcr_product']
+    retained.react('Recover the contact in the amplified library', copied.state.rows(),
+                   name='Recover the contact in the amplified library',
+                   note='The representative amplicon retains the linker and both genomic '
+                        'intervals. The complete native repair and PCR contacts remain open.')
     parts = [
         head(title),
         '<main class="wrap"><h1>' + html.escape(title) + '</h1>',
@@ -358,17 +409,14 @@ def render_page():
     ]
     for endpoint, plan in graph.sequencing.items():
         parts.extend((
-            '<h2>Sequencing readout</h2>',
+            '<h2 id="sequencing-readout">Sequencing readout</h2>',
             '<p>The K562 archive provides paired reads. Three runs contain 125 bases per '
             'mate, and a fourth contains 150. The published follow-up uses Read 1 to classify '
             'the linker and map its two genomic tags as a contact.</p>',
             info('The complete occupied adapter and primer paths remain open. '
                  'The diagram follows the retained Figure S2 A/A contact tag.'),
             '<h2>From the recovered contact fragments to the sequencing library</h2>',
-            workflow_panel(workflow_from_protocol_graph(
-                graph, 'pcr_product', stop_steps={'page'},
-                omit_unchanged={'library_adapter_cleanup'},
-            )),
+            workflow_panel(retained),
             '<details><summary>Mate assignments, trimming and archive evidence</summary>',
             read_spec_table((
                 read_spec('Read 1', None, plan.read_uses['Read 1'], 'include'),
