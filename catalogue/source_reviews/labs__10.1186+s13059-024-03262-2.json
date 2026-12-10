@@ -53,6 +53,21 @@
         "locations": "Product components and descriptions pp. 1–2, adapter design p. 5, process workflow p. 7 and library construction steps 2–9",
         "finding": "Vendor kit confirms random priming, dUTP-marked second-strand synthesis/A-tailing, 3′ dT adapter attachment and selective PCR. Adapters are supplied separately and primer choice may depend on the adapter design."
       }
+    },
+    {
+      "id": "h01_srx20503525_run_statistics",
+      "role": "other",
+      "locator": "https://www.ncbi.nlm.nih.gov/sra/SRX20503525",
+      "source_version": "NCBI SRA full experiment XML for SRX20503525; SRR24725545",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "round16460-library-reader",
+        "date": "2026-12-10",
+        "locations": "Experiment GSM7426135 and Run Statistics SRR24725545",
+        "finding": "The H01 record describes one fixed 83-base stored read per spot (read index 0, SD zero) for SRR24725545 on NextSeq 500. The distinct published comparison specifies single-end 75 bases."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -120,6 +135,20 @@
         "The registered June 2023 Roche guide returned HTTP 403 on this pass. Its kit scope is reused from the prior review."
       ],
       "verification": "19 native checks, private build, visible source sequence, 1 graph finding and zero pairing findings."
+    },
+    {
+      "round": "2026-12-10-publication-follow-up-16460",
+      "reviewer": "round16460-library-reader",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Bounded ordinary analytical selected library and readout. No public raw reads sampled.",
+      "locations": "Published PMC11177480 Methods lines 234–242; Supplementary Table S1 MOESM2 cfDNA LABS comparison row; official SRX20503525 full XML (GSM7426135 H01), Experiment and Run Statistics",
+      "findings": "Keep the reported single 75-base comparison in the first view. Put the separate clinical H01 SRR24725545 NextSeq 500 observation of one fixed 83-base stored read in its own disclosure. Explain the bisulfite signal in genomic orientation.",
+      "deferred": [
+        "No transfer of H01 measurement to the comparison. Exact sequencing-clock, historical library-preparation originals, study adapters, indices and occupied primer sites remain open."
+      ],
+      "verification": "19 native checks, private build, structured readout ahead of 8 open reactions, 1 graph finding, visible sequence, zero pairing.",
+      "oligo_scraper": "Mandatory cached-bundle scan performed; only exact original evidence was used."
     }
   ],
   "pending_linked_targets": [

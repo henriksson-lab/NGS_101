@@ -36,7 +36,8 @@
       "locator": "https://static1.squarespace.com/static/652ddea794883939116cbf3c/t/652df744f4bc4b6dfbfae416/1697511251521/inCITE_paper.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Typeset version of record, selected inCITE-seq Methods and tag library preparation lines 659–667. Also checked the pooled NextSeq acquisition and the adjacent inCITE-seq and snRNA-seq data preprocessing section. The final source makes the separate sequencing and computational hashtag assignment stages explicit."
+      "inspection_scope": "Publisher-layout version of record, DOI on title page. The recovered PDF contains Nuclei extraction, Intranuclear antibody staining of nuclear suspensions and inCITE-seq Methods through pooling, sequencing and preprocessing. The local article supports stage knowledge while the exact manufacturer revision and oligo occupancy remain open.",
+      "cached_original": "author_inCITE_published.pdf"
     },
     {
       "id": "biolegend_hto_catalogue",
@@ -106,6 +107,20 @@
       ],
       "oligo_scraper": "Cached defining-bundle scraper rerun. Checked source orders and analytical roles against the stated originals.",
       "verification": "14 native checks, direct private build with three visible reactions, source schema, source guard, visible sequence and zero pairing findings."
+    },
+    {
+      "round": "16460",
+      "reviewer": "round16460_spatial",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Register actual published handoffs and show the retained GEX structure",
+      "locations": "Recovered publisher-layout version of record DOI 10.1038/s41592-021-01278-1, Methods, Nuclei extraction through the inCITE-seq pipeline, extracted lines 1372–1493; historical accepted-manuscript selected Methods 173–209 and exact SRX9702456 record for archive comparison.",
+      "findings": "The verified original now accounts for the recorded processing stages from nucleus preparation to separate library cleanup, QC and pooling. Resuspension is explicitly handling. The default readout shows the guide-qualified transcript-derived GEX interval with nucleus barcode, UMI and sample index. HTO and ADT remain separate paths.",
+      "deferred": [
+        "Keep disabled. Exact study-era Chromium guide revision, native ligation and PCR contacts, actual feature oligo order and complete tag read architecture remain open. No reads sampled."
+      ],
+      "verification": "15 native checks passed, private build and audit with one graph finding reduced from 58. Structured readout precedes three open reactions, the sequence gate passes, there are zero pairing findings and the research note renders.",
+      "oligo_scraper": "Mandatory defining-bundle scraper ran. Recovered original Methods were checked directly. No new oligo was attributed through inference."
     }
   ],
   "pass_1": null,

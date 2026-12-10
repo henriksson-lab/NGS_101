@@ -6,7 +6,7 @@ import sys
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "lib"))
 
-from chemdraw import Construct, Scene, Segment, complement_segments, feature, panel, protocol_graph_panels, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, MolecularState, Scene, Segment, Workflow, complement_segments, feature, panel, protocol_graph_panels, revcomp, workflow_from_protocol_graph, workflow_panel
 from illumina import P5, P7, TRUSEQ_READ1
 from pcr import PCRGeometry, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from page import head, info
@@ -117,7 +117,7 @@ def protocol_graph():
                            MaterialKind.MOLECULAR, state=sc)
     graph.react("tail", "Add a 3′ poly(dA) tail to first-strand cDNA", StepKind.TAILING,
                 ((retained, InputRole.TEMPLATE), (td_t, InputRole.CATALYST),
-                 (d_atp, InputRole.STRUCTURAL)), (tailed,))
+                 (d_atp, InputRole.NUCLEOTIDES)), (tailed,))
     second_primer = Construct((Segment("Second-strand P7 handle", P7),
                                Segment("Poly(dT)", "T" * 20),
                                Segment("VN anchor", "VN", placeholder=True)),
@@ -209,7 +209,7 @@ def protocol_graph():
                         MaterialKind.MOLECULAR, state=ivt_scene, inferred=True)
     graph.react("transcribe", "INFERRED — T7 copies a selected promoter-complete pre-PCR DNA product",
                 StepKind.TRANSCRIPTION, ((ivt_template, InputRole.TEMPLATE),
-                                         (t7, InputRole.CATALYST), (ntp, InputRole.STRUCTURAL)), (ivt,))
+                                         (t7, InputRole.CATALYST), (ntp, InputRole.NUCLEOTIDES)), (ivt,))
     dnase = graph.input("turbo_dnase", "TURBO DNase I mix", MaterialKind.CATALYST)
     transcript.strand("DNase products", [role("Template DNA digestion products; residual DNA unassigned")],
                       label="Independent possible DNA carryover")
@@ -239,7 +239,29 @@ def protocol_graph():
     graph.mark_terminal(Terminal(assayed_rna.id, Disposition.QC, "Physical RNA assay aliquot."))
     p7 = Construct((Segment("Source P7 primer", P7),), name="Source P7 primer")
     rt_primer = graph.input("final_rt_p7", p7.name, MaterialKind.OLIGO, state=p7)
-    rt_mix = graph.input("final_rt_mix", "Source SuperScript II reaction mixture", MaterialKind.CATALYST)
+    final_rt_source = 'Cited LACE-seq Protocol Exchange v1, low-input steps 46–48'
+    priming_temperature = graph.input("final_rt_priming_temperature", "Reported heat and cooling before RT",
+                                      MaterialKind.CONDITION, source=final_rt_source)
+    primed_view = deepcopy(rt_input.state)
+    primed_view.anneal("P7 primer", p7.segments, to="rna",
+                       pair=("Source P7 primer", "Copied distal P7 interval"),
+                       label="INFERRED — P7 on the retained reference IVT RNA")
+    primed = graph.product("final_rt_primed", "Purified IVT RNA primed for final reverse transcription",
+                           MaterialKind.MOLECULAR, state=primed_view, inferred=True)
+    carried_p7 = graph.product("final_rt_carried_p7", "Same P7 contribution carried in the annealed preparation",
+                               MaterialKind.OLIGO, state=p7)
+    graph.react("prime_final_rt", "Anneal P7 to the recovered IVT RNA after heating and cooling",
+                StepKind.HYBRIDIZATION, ((rt_input, InputRole.TEMPLATE), (rt_primer, InputRole.STRUCTURAL),
+                                         (priming_temperature, InputRole.CONDITION)),
+                (primed, carried_p7), source=final_rt_source)
+    rt_mix = graph.input("final_rt_mix", "SuperScript II in the added final RT mixture",
+                        MaterialKind.CATALYST, source=final_rt_source)
+    rt_nucleotides = graph.input("final_rt_dntps", "dNTPs in the added final RT mixture",
+                                 MaterialKind.MOLECULAR, source=final_rt_source)
+    rt_buffer = graph.input("final_rt_buffer", "First-strand buffer, DTT and RNase inhibitor in the RT mixture",
+                            MaterialKind.CONDITION, source=final_rt_source)
+    graph.declare_reviewed_scope(("prime_final_rt", priming_temperature.id, rt_nucleotides.id, rt_buffer.id),
+                                 final_rt_source)
     rna_as_dna = Construct((
         Segment("Read 1 interval in DNA notation", handle.top, inferred=True),
         role("RNA-derived insert and unassigned flanking regions", inferred=True),
@@ -257,9 +279,12 @@ def protocol_graph():
                            label="Independent IVT RNA template; native occupancy open")
     final_cdna = graph.product("final_cdna", "P7-primed cDNA in the final RT mixture",
                                MaterialKind.MOLECULAR, state=final_cdna_view, inferred=True)
-    graph.react("final_rt", "Reverse-transcribe the purified IVT RNA with P7",
-                StepKind.REVERSE_TRANSCRIPTION, ((rt_input, InputRole.TEMPLATE), (rt_primer, InputRole.STRUCTURAL),
-                              (rt_mix, InputRole.CATALYST)), (final_cdna,))
+    graph.react("final_rt", "Reverse-transcribe the P7-primed IVT RNA",
+                StepKind.REVERSE_TRANSCRIPTION, ((primed, InputRole.TEMPLATE), (carried_p7, InputRole.STRUCTURAL),
+                                                (rt_mix, InputRole.CATALYST),
+                                                (rt_nucleotides, InputRole.NUCLEOTIDES),
+                                                (rt_buffer, InputRole.CONDITION)),
+                (final_cdna,), source=final_rt_source)
 
     indexed = Construct((
         Segment("P5 arm", P5),
@@ -403,11 +428,30 @@ def render_page():
 
     graph = protocol_graph()
     plan = graph.sequencing["library_on_instrument"]
+    start = graph.materials['tailing_input']
+    retained = Workflow(MolecularState(start.label, tuple(start.state.rows())), track_graph=False)
+    for endpoint, title, caption in (
+        ('tailed_cdna', 'Mark the cDNA stop with a poly(dA) tail',
+         'The new tail lies at the crosslink-proximal end of the first-strand cDNA.'),
+        ('pre_pcr_supernatant', 'Copy the tailed strand and recover a promoter-bearing duplex',
+         'The source primer copies reach the T7 handle in this representative product. The native VN register remains open.'),
+        ('ivt_mixture', 'Transcribe RNA from the T7 promoter',
+         'The selected RNA copy carries the reporter interval. The DNA template remains present after transcription.'),
+        ('final_rt_primed', 'Remove DNA and pair P7 to the recovered RNA',
+         'The selected RNA carries the distal P7 interval. Its original transcription endpoints remain unassigned.'),
+        ('final_cdna', 'Copy the P7-primed RNA into DNA',
+         'The representative cDNA retains the stop-derived interval.'),
+        ('gel_extracted_library', 'Amplify and recover the indexed DNA library',
+         'The selected size fraction retains the conditional indexed library. The actual index member stays open.'),
+    ):
+        output = graph.materials[endpoint]
+        retained.react(title, output.state.rows(), name=output.label, note=caption)
     return assemble_page(graph, [
         head("LACE-seq"), '<main class="wrap"><h1>LACE-seq</h1>',
         '<p><a href="01_lace_seq.html">Research notes</a></p>', info(SOURCE),
         "<h2>Sequencing readout</h2>",
-        read_spec_table((read_spec('Read 1', None, plan.read_uses['Read 1'], 'include'),)),
+        read_spec_table((read_spec('Read 1', DDX4_DEPOSIT.reads[0][1], plan.read_uses['Read 1'], 'include'),),
+                        'Stored bases in the selected Ddx4 run. Exact acquired cycles remain open.'),
         sequencing_limitation(plan),
         panel(graph.materials['library_on_instrument'].state.rows(),
               caption='INFERRED — representative final library. The modeled primer-derived '
@@ -417,10 +461,10 @@ def render_page():
              'physical primer assignment and acquisition orientation remain open.'),
         info("Private preview of the low-input mouse RNA library. The inferred transcript selects a promoter-complete product. Its exact endpoints and the final library geometry remain open."),
         "<h2>Capture the crosslink-proximal cDNA boundary</h2>",
-        protocol_graph_panels(graph, private_preview=True, first_view=(
-            ('tailed_cdna', 'ip_template'),
-            ('gel_extracted_library', 'final_cdna'),
-        )),
+        workflow_panel(retained),
+        "<details><summary>Full low-input preparation and material outcomes</summary>",
+        protocol_graph_panels(graph, private_preview=True, annotations=False),
+        "</details>",
         "<details><summary>Separate RNA and DNA concentration assays</summary>",
         workflow_panel(workflow_from_protocol_graph(
             graph, "ivt_rna_measured", stop_steps={"allocate_ivt_qc"}), reference=True),
@@ -454,6 +498,9 @@ def selftest():
     copied_handle = rna.segs[0].top
     check("Released RNA carries the coding handle as an independent strand",
           (copied_handle, rna.partner), (coding.top.replace("T", "U"), None))
+    check("Final RT consumes the retained RNA already carrying P7",
+          (graph.steps['final_rt'].inputs[0].material, graph.materials['final_rt_primed'].state.strands['P7 primer'].partner),
+          ('final_rt_primed', 'rna'))
     check("Private preview has no publication marker", "data-protocol-complete=" in render_page(), False)
     source = Source(sources_root() / HERE.parent.name / "source_pdf_e38dad7d0011c07c4fd1.pdf.txt",
                     "https://doi.org/10.21203/rs.3.pex-1499/v1")

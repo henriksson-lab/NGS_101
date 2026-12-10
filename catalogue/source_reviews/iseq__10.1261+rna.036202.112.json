@@ -258,6 +258,20 @@
       ],
       "verification": "5 checks; 2 findings for cited supplement and size-selection conflict; visible sequence; 0 pairing findings.",
       "oligo_scraper": "Reran source-bundle oligo locator; source statements verified separately."
+    },
+    {
+      "round": "2026-12-10-publication-follow-up-16460",
+      "reviewer": "round16460-library-reader",
+      "date": "2026-12-10",
+      "documents": 1,
+      "scope": "Bounded ordinary analytical selected library and readout. No public raw reads sampled.",
+      "locations": "Cattenoz et al. published PMC3543087, Results p. 259 and Methods pp. 266–267, library preparation, mapping and candidate-site calls; rna.036202.112.DC1 landing checked for access",
+      "findings": "Move the structured pair assignments ahead of the visible retained route. Distinguish the physical terminal inosine from complementary cDNA C and the aligned G-of-A candidate signal. Preserve separate B-RNA evidence and visible size-selection discrepancy.",
+      "deferred": [
+        "The cited Supplemental Protocol remains unread and the published I-RNA size-selection descriptions disagree. Exact native index and instrument primer contacts remain open."
+      ],
+      "verification": "5 native checks, private build, structured readout ahead of 6 open reactions, 2 graph findings, visible sequence, zero pairing.",
+      "oligo_scraper": "Mandatory cached-bundle scan performed; only exact original evidence was used."
     }
   ],
   "linked_information": {

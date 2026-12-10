@@ -67,3 +67,17 @@ was produced. The NextSeq 500 library's 50-cycle single-end
 acquisition is specified independently. Actual index assignments,
 index cycle masks and the exact physical sequencing-primer
 contacts remain open. No reads were sampled.
+
+## Conditional NextSeq readout
+
+In the version of record, “Illumina sequencing,” the author pipeline
+removes ten bases from the 50-base single-end read. The conditional
+copy of the hRPS19_2 reporter places the Additional Table S3
+Custom_Read1_SP primer immediately before both target arms. Its
+first 40 bases therefore reproduce the two probe-derived arms.
+The figure and table also show read-primer contexts for the
+two eight-base index regions. The selected tonsil instrument and
+its exact index acquisition remain open. The OF/right-tail
+orientation discrepancy still prevents assignment of the native
+founding preamplification contact.
+[Defining article and supplements](https://doi.org/10.1093/nar/gkx471)

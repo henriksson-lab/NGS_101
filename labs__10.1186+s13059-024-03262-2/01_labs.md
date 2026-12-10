@@ -80,6 +80,8 @@ template digestion and cleanup, and the same genomic interval remains
 traceable through cDNA synthesis and PCR. [Published Figure 1A and Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC11177480/)
 
 Supplementary Table S1 specifies a single 75-base read for the human cfDNA
-comparison. The separate clinical archive example H01 identifies a human
-plasma cfDNA preparation on NextSeq 500. The example's run cycles and
-study-specific primer and index positions remain open. [H01 GEO record](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM7426135)
+comparison. The separate clinical sample H01 was sequenced on NextSeq 500.
+The SRA experiment reports one fixed 83-base stored read per spot for SRR24725545.
+The H01 acquisition program and study-specific primer and index positions remain
+open. [H01 GEO record](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM7426135)
+[H01 SRA experiment](https://www.ncbi.nlm.nih.gov/sra/SRX20503525)

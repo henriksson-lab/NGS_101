@@ -7,7 +7,7 @@ sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
 from chemdraw import Scene, Segment, Construct, MolecularState, Workflow, workflow_from_protocol_graph, workflow_panel
 from protocol_model import role, molecule
 from protocol_graph import AnnotationSlot, ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, DetailView, SourceItem, SequencingPlan
-from endprep import EndPreparedDuplex, dA_tailed_scene
+from endprep import EndPreparedDuplex, blunt_duplex_scene, dA_tailed_scene
 from page import head, info
 
 def mixture(*species):
@@ -42,8 +42,12 @@ def render_page():
          'The antibody recognizes DIG carried by the DNA. The captured interval remains genomic DNA.'),
         ('ip_ethanol', 'Elution and recovery release the enriched DNA for library preparation',
          'The recovered duplex supplies the IP library input. Its genomic coordinates and native termini vary.'),
-        ('library', 'The recovered IP fragments enter separate sequencing libraries',
-         'The study delegates library preparation to the historical Illumina ChIP-seq kit. The exact adapter and first copy remain open.'),
+        ('ip_polished', 'Polish the recovered IP fragment ends',
+         'The compatible historical guide yields a blunt duplex with 5′ phosphates.'),
+        ('ip_tailed', 'Add opposite 3′ dA overhangs',
+         'The guide specifies an adapter with a complementary 3′ dT.'),
+        ('library', 'The adapted IP fragments supply the genomic reads',
+         'The actual study adapter and first copying contacts remain open.'),
     ):
         route.react(title, g.materials[key].state.rows(), name=title, note=caption)
     parts = [head(TITLE), '<main class="wrap"><h1>' + html.escape(TITLE) + '</h1>',
@@ -213,11 +217,38 @@ def protocol_graph():
         recovered=cleanup(g,ident+'_ethanol','Source ethanol precipitation of '+ident+'DNA',recovered,recovered.state)
         kit=g.input(ident+'_kit','Aggregate historical Illumina ChIP-seq sample-prep reagents; stock choice open',
                     K.MOLECULAR)
+        end_repair = g.product(ident + '_end_mix', 'Guide end-polishing reaction contribution',
+                               K.CATALYST, inferred=True, source=guide)
+        tailing = g.product(ident + '_tail_mix', 'Guide dA-tailing reaction contribution',
+                            K.CATALYST, inferred=True, source=guide)
+        finishing = g.product(ident + '_finishing_supplies', 'Guide adapter and amplification contributions',
+                              K.MOLECULAR, inferred=True, source=guide)
+        g.react(ident + '_kit_components', 'Identify the distinct guide reagent contributions',
+                S.GENERIC, ((kit, R.STRUCTURAL),), (end_repair, tailing, finishing),
+                changes_molecule=False, source=guide)
+        insert = Construct((core,))
+        polished_view = blunt_duplex_scene(insert, five_prime_phosphates=(True, True),
+                                           label='INFERRED — guide blunt, phosphorylated fragment')
+        polished = g.product(ident + '_polished', 'Guide polished genomic DNA', K.MOLECULAR,
+                             state=polished_view, source=guide, inferred=True)
+        g.react(ident + '_end_repair', 'INFERRED — end polish the recovered genomic fragment',
+                S.END_REPAIR, ((recovered, R.TEMPLATE), (end_repair, R.CATALYST)),
+                (polished,), source=guide)
+        tailed_view = dA_tailed_scene(EndPreparedDuplex(insert, five_prime_phosphate=True,
+                                                        overhang_inferred=True),
+                                    label='INFERRED — opposing 3′ dA ends from the historical guide')
+        tailed = g.product(ident + '_tailed', 'Guide dA-tailed genomic DNA', K.MOLECULAR,
+                           state=tailed_view, source=guide, inferred=True)
+        g.react(ident + '_a_tail', 'INFERRED — adenylate both 3′ ends',
+                S.TAILING, ((polished, R.TEMPLATE), (tailing, R.CATALYST)), (tailed,),
+                source=guide)
+        g.declare_reviewed_scope((ident + '_kit_components', ident + '_end_repair',
+                                  ident + '_a_tail'), guide)
         library_view = Scene.duplex((core,), label='Selected ' + ident + ' library duplex interior')
         library_view.note('top', 'Study-specific adapters and library primer sites remain open.')
         library=g.product('library' if ident=='ip' else 'input_library','Library for the selected '+ident+' acquisitions',
                           K.LIBRARY,state=library_view)
-        g.react(ident+'_library_boundary','Prepare a separate library from the recovered '+ident+' DNA stock',S.MAGIC,((recovered,R.TEMPLATE),(kit,R.STRUCTURAL)),(library,),source='Ini-seq published Methods, Next-generation sequencing (PMC5137433)',reason='The study names the historical Illumina ChIP-seq sample-prep family without identifying its release or oligo orders. The supplement prints locus-specific validation probes, including the B6 background site. Neither those probes nor the source locus sequence establishes an occupied primer in the selected sequencing library.')
+        g.react(ident+'_library_boundary','Prepare a separate library from the recovered '+ident+' DNA stock',S.MAGIC,((tailed,R.TEMPLATE),(finishing,R.STRUCTURAL)),(library,),source='Ini-seq published Methods, Next-generation sequencing (PMC5137433)',reason='The defining Methods name the historical Illumina ChIP-seq sample-prep family. The guide supports the conditional end preparation. The actual study adapter ligation, oligo bodies and occupied PCR and sequencing contacts remain open.')
         if ident == 'input':
             g.sequence(library, SequencingPlan(
                 acquired_roles=('Read 1',),
@@ -239,7 +270,7 @@ def protocol_graph():
                            'The physical library ends and occupied primers remain open.',
             ))
     g.annotate(DetailView(
-        'ip_library_boundary', 'INFERRED — historical ChIP-seq kit dA-tailed reference',
+        'ip_library_boundary', 'Historical ChIP-seq kit component identifiers',
         guide + ' describes blunt phosphorylation and opposed 3′ dA tails before ligation '
         'to a 3′ dT adapter. The kit lists Adapter Oligo Mix 1000521 and separate PCR Primer '
         '1.1 and 2.1 stocks 1000537 and 1000538. The actual study kit edition, gel cut, '

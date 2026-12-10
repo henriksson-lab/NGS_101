@@ -246,6 +246,20 @@
         "Native VN and IVT endpoint geometry, final QC volume and assigned sequencing footprints remain open; disabled gate retained."
       ],
       "verification": "Private suite and preview; direct graph check"
+    },
+    {
+      "round": "16460",
+      "reviewer": "round16460_spatial",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Final P7 annealing and connected IVT-to-library route",
+      "locations": "Exact Protocol Exchange v1, DOI 10.21203/rs.3.pex-1499/v1, low-input steps 31–55 at extracted lines 223–272; exact GSM4094532 SRX6895031 / SRR10173387 record and read statistics.",
+      "findings": "P7 annealing is an explicit conditional contact before final RT. The same primer remains in the reaction, and the newly added dNTPs are tracked. The default readout scopes 58 bases to the archive and now follows tailing, promoter-supported IVT, recovered RNA, reverse transcription and indexed DNA in a single route.",
+      "deferred": [
+        "Keep disabled. Native VN landing, occupied post-IVT contacts, selected P5 index member and exact acquired sequencing cycle mask remain open. Delegated vendor workup remains prior to any raw-read analysis. No reads sampled."
+      ],
+      "verification": "9 native checks passed, private build and audit with three graph findings and sequence gate met. Structured readout precedes six open reactions, pairing is clean and the research note renders.",
+      "oligo_scraper": "Mandatory scraper ran. The verified P7 stock is from the cited exact source. No newly assigned sample index."
     }
   ],
   "independent_implementation_recheck": {

@@ -2,10 +2,10 @@
 TITLE='LABS selected extracted-cfDNA route'
 AUTHORITY='Published PMC11177480 main129/211–237,SI FigS1caption and TableS1cfDNAcomparison rows;published source and follow-up June 2023 Roche KK8541 guide.'
 INITIAL='Source extracted cfDNA; plasma extraction/cfDNA nativefragment lengths not equated with150–400bp fragmentedgDNA comparison'
-READOUT = ('The human cfDNA comparison reports one 75-base read. The separate H01 clinical '
-           'cfDNA record lists NextSeq 500. Its acquired cycles and the study-specific '
-           'index and read-primer positions remain open.')
+READOUT = ('Supplementary Table S1 reports single-end 75-base reads for the human cfDNA '
+           'comparison. Exact instrument primer and index positions remain open.')
 H01_GEO = 'https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM7426135'
+H01_SRA = 'https://www.ncbi.nlm.nih.gov/sra/SRX20503525'
 DEFERRED='Historical guides for KAPA HyperPrep KK8504, MethylCode MECOV50, EpiMark M0490S and HiScribe E2040S remain to review. Exact LABS RNA-library adapter/index, PCR primers and cycle count remain open.'
 T7_RAW='/5Phos/iMe-dC/iMe-dC/iMe-dC/TATAGTGAGT/iMe-dC/GTATTAATTT/iMe-dC/G/iMe-dC/GGGG/iMe-dC/T'
 T7='CCCTATAGTGAGTCGTATTAATTTCGCGGGGCT'
@@ -402,13 +402,17 @@ def render_page():
         read_spec_table((read_spec('Read 1', plan.read_lengths['Read 1'],
                                    'Converted genomic interval for alignment and CpG methylation calls',
                                    'include'),), plan.limitation),
-        '<h2>From the converted cfDNA to the sequencing library</h2>', retained_route(graph),
+        '<p>Aligned cytosines in the converted genomic interval support methylation calls. '
+        'Cytosines converted to uracil are represented as T in genomic orientation after copying.</p>',
+        '<h2>From the end-prepared cfDNA to the sequencing library</h2>', retained_route(graph),
         '<details><summary>Full cfDNA and RNA library preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'library')), '</details>',
         '<details><summary>T7 adapter preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 't7_adapter')), '</details>',
         '<details><summary>Clinical cfDNA archive example</summary>',
-        f'<p><a href="{H01_GEO}">GEO GSM7426135 (H01)</a> links to SRA SRX20503525.</p>',
+        f'<p>The separate clinical sample <a href="{H01_GEO}">GSM7426135 (H01)</a> '
+        f'was deposited as <a href="{H01_SRA}">SRR24725545</a> on NextSeq 500. '
+        'The archive stores one 83-base read per spot. The acquired cycle count remains open.</p>',
         '</details></main>',
     ))
 

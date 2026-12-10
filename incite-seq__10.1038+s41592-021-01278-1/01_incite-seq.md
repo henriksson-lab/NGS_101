@@ -58,3 +58,20 @@ contacts, so the actual precursor retains its unresolved
 geometry. These reference contacts apply to gene expression
 only. No reads were sampled.
 [Published GEX Methods](https://static1.squarespace.com/static/652ddea794883939116cbf3c/t/652df744f4bc4b6dfbfae416/1697511251521/inCITE_paper.pdf#page=11)
+
+## Published HeLa library handoffs
+
+The typeset article's Methods confirm that the selected HeLa
+preparation used Chromium 3′ v3. After cDNA amplification, the
+SPRIselect split retains the whole-transcriptome fraction on the
+beads and the tag-derived fraction in the supernatant. The gene
+expression, HTO and ADT libraries follow separate paths before
+pooling. The recovered article supports those process stages and
+the reported NextSeq schedule of 28/8/55. The nearby v3.1 protocol
+is the separate mouse snRNA-seq comparison.
+
+The private view shows the guide-qualified gene expression library
+with its nucleus barcode, UMI and sample index. Exact study guide
+revision, antibody-tag orders and complete native ligation, PCR and
+feature read contacts remain open.
+[Published article](https://doi.org/10.1038/s41592-021-01278-1)

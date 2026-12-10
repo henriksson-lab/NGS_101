@@ -45,6 +45,15 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "Experimental Procedures p. 13700, Preparation of Nuclei and Cell Extracts and in vitro DNA Replication. Ini-seq directly cites this assay and replaces the source nuclei with EJ30 and the tracer with DIG-dUTP. Krude 2000 also delegates the detailed nuclei preparation to its reference 34, Krude 1999, which ini-seq cites separately as reference 29."
+    },
+    {
+      "id": "illumina_chip_prep_11257047_a",
+      "role": "vendor",
+      "locator": "https://support.illumina.com/content/dam/illumina-support/documents/documentation/system_documentation/cluster_station/11257047_ChIP_Sample_Prep.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Illumina Preparing Samples for ChIP Sequencing of DNA, part 11257047 Rev. A.",
+      "inspection_scope": "Pages 5–12, component inventory, blunt phosphorylated end preparation, opposing 3′ dA, 3′ dT donor and fragment enrichment. Compatible family reference; actual study edition and complete oligos remain open."
     }
   ],
   "linked_information": {
@@ -103,6 +112,20 @@
       ],
       "verification": "Ten native checks and the private build pass. Structured readout precedes five visible reactions and pairing lint reports zero. The pending_originals source hold and visible-sequence gate remain open.",
       "oligo_scraper": "Nineteen candidates come from the cached validation primer table. The open production route keeps library oligo assignments unfilled."
+    },
+    {
+      "round": "16460",
+      "reviewer": "checkpoint_16460_dna",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Ordinary human EJ30 analytical input and selected IP genomic library downstream of the labeling and capture assay.",
+      "locations": "Published PMC5137433 Methods, Next-generation sequencing and Fig. 1; newly cached official ChIP-Seq Sample Prep Guide 11257047 Rev. A, pp. 5–12, components and end-prep sequence.",
+      "findings": "Replaces part of the aggregate kit boundary with distinct guide-constrained end polish and opposed 3′ dA states. The input and IP retain separate recovered material, kit roles and downstream library handoffs. The guide names the 3′ dT donor end and separate component part numbers.",
+      "deferred": [
+        "Actual study kit revision, named stock sequences, occupied adapters and PCR/read contacts, full local nuclei preparation and cited Krude 1997 scope remain open. Closely related ChIP stocks and validation locus primers do not assign a native sequence. No reads were sampled."
+      ],
+      "verification": "Ten native checks and the private build pass. Structured readout precedes seven visible reactions and pairing lint reports zero. Existing source and visible contiguous sequence holds remain.",
+      "oligo_scraper": "19 defining-bundle candidates and none in the exact recovered original kit guide. Read the guide prose and component table directly; this pass does not claim missing sequences are confirmed absent."
     }
   ]
 }

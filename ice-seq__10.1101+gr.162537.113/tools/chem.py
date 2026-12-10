@@ -74,6 +74,8 @@ def legacy_pe_adapter_reference():
     scene.anneal("bottom", [paired, Segment("Opposite PE arm", donor[overlap:], inferred=True)],
                  to="top", pair=(paired.name, core.name), label="Legacy PE phosphorylated donor",
                  mod5="phosphate", unpaired=("Opposite PE arm",))
+    scene.overhang("top", tip.name, polarity="3-prime", owner="adapter",
+                   text="Guide-compatible terminal dT")
     scene.note("top", "The terminal dT is unpaired in this legacy adapter reference.")
     return scene
 
@@ -242,10 +244,12 @@ def protocol_graph():
         ((ligation_input, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
          (ligase, InputRole.CATALYST), (ligation_buffer, InputRole.CONDITION),
          (hold, InputRole.CONDITION)), (adapted,),
-        geometry=AdapterLigationGeometry.unavailable(
-            "The historical guide identifies the PE adapter mix and dA-tailed precursor. "
-            "The legacy ordering table yields the conditional complementary 3′ dT. "
-            "Native stock and ligated junction remain open.", ligation_input.state, adapter.state),
+        geometry=AdapterLigationGeometry.known(
+            "cohesive", ligation_input.state, adapter.state,
+            contact_pairs=((adapter.state.overhangs[0], ligation_input.state.overhangs[0]),),
+            statement="The ordered PE reference has a 3′ dT compatible with the shown "
+                      "3′ dA on the recovered cDNA. Native stock and the full sealed "
+                      "junction remain open."),
         source=PE_PREP,
     )
     conditional_contact = deepcopy(ligation_input.state)
@@ -433,9 +437,11 @@ def render_page():
         '<p>Read 1 and Read 2 map opposite ends of a human-brain cDNA fragment. '
         'The untreated library supplies the A-to-G mismatch signal. The separate '
         'treated libraries show whether chemistry suppresses that signal at candidate editing sites.</p>',
-        '<p>The Supplementary Methods describe paired 75-base reads on Genome Analyzer II. '
-        'The archive labels untreated run DRR001622 Genome Analyzer IIx and records '
-        '76 bases for both deposited mates.</p>',
+        sp.read_spec_table((
+            sp.read_spec(role, plan.read_lengths[role], 'Genomic alignment of one untreated '
+                         'cDNA fragment end', 'include')
+            for role in plan.acquired_roles
+        ), plan.limitation),
         sp.diagram(graph.materials["acquisition_input"].state, (
             sp.SeqPrimer("Read 1", "Legacy PE Read 1", TRUSEQ_READ1, "Illumina legacy PE oligo table"),
             sp.SeqPrimer("Read 2", "Legacy PE Read 2", PE_READ2_PRIMER, "Illumina legacy PE oligo table"),
@@ -446,10 +452,6 @@ def render_page():
         workflow_panel(workflow_from_protocol_graph(
             graph, "acquisition_input", stop_steps={"resuspend_before_pcr"})),
         '<details><summary>Reported reads, archived run and legacy primer contacts</summary>',
-        sp.read_spec_table((
-            sp.ReadContent(role, str(plan.read_lengths[role]), "One end of the untreated cDNA",
-                           plan.read_uses[role]) for role in plan.acquired_roles
-        ), plan.limitation),
         deposited_read_layouts(plan), info(SOURCE),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '</details>',

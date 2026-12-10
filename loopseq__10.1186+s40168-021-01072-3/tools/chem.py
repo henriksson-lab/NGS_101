@@ -12,6 +12,12 @@ TITLE='LoopSeq — historical SSC v1.7 operational library model'
 SOURCE='Published DOI10.1186/s40168-021-01072-3 PMC8179091 Methods; directly linked LoopSeq16S/16S18S MicrobiomeSSC24Plex manual printedVersion1.7(July2019),SectionsI–IV'
 MANUAL='gh_LoopSeq_16S_16S18S_Microbiome_SSC_Manual_v1p7.pdf.txt'
 LIMIT='Private partial historical v1.7 model. The intended A-tailing geometry is inferred from Section 4.1. Kit polymers, barcode widths, mix/enzyme identities, full strand/end geometry and exact read-primer and index placement remain unassembled. Barcode distribution is the source-declared operation, not a computed transposase, circularization or nicking mechanism. The current vendor protocol is not substituted.'
+POOL_INDEXES = (
+    ('P1', 'D701', 'ATTACTCG'),
+    ('P2', 'D702', 'TCCGGAGA'),
+    ('P3', 'D703', 'CGCTCATT'),
+    ('P4', 'D704', 'GAGATTCC'),
+)
 
 def unknown_scene():
     sc=Scene();sc.strand('unknown',[Segment('source polymers','[unassembled kit and molecular geometry]',placeholder=True)])
@@ -31,7 +37,7 @@ def a_tailed_fragment():
     return scene
 
 
-def sequence_class(label, *, umi=False, sample=False, index=False):
+def sequence_class(label, *, umi=False, sample=False):
     """Show an identifier on a selected material class without assigning its register."""
     sc = Scene()
     sc.strand('molecule', [Segment('Source fragment class', 'N' * 24, placeholder=True)], label=label)
@@ -39,9 +45,21 @@ def sequence_class(label, *, umi=False, sample=False, index=False):
         sc.note('molecule', 'Parent-molecule UMI retained. Its sequence and position remain open.')
     if sample:
         sc.note('molecule', 'The source declares a distinct sample tag for demultiplexing.')
-    if index:
-        sc.note('molecule', 'Library index PCR supplies an additional index assignment. Acquisition remains open.')
     return sc
+
+
+def pool_index_interval(label):
+    """Show P1 in the orientation printed in the manual's Illumina Index Table."""
+    primer, illumina_id, bases = POOL_INDEXES[0]
+    scene = Scene()
+    scene.strand('index', [
+        Segment('unplaced 5′ flank', '[unknown flank]', placeholder=True),
+        Segment(f'{primer} / {illumina_id}', bases),
+        Segment('unplaced 3′ flank', '[unknown flank]', placeholder=True),
+    ], label=label)
+    scene.note('index', 'Only the reported pool-index interval is shown. Its position relative '
+               'to the sample tag, parent UMI and read sites remains open.')
+    return scene
 
 
 def cleanup(g,key,x,label,*,kind=K.MOLECULAR):
@@ -105,10 +123,17 @@ def protocol_graph():
             'Section 4.1 supports a representative dA-tailed substrate. The kit adapter end and sealed junction remain open.',
             fragmented.state, mix.state))
     clean=cleanup(g,'postligation_cleanup',ligated,'Section4.3 SPRIselect cleanup')
-    indexmix=g.input('index_mix','Aggregate actual25uL Index Master Mix plus5uL of ONE Index Primer P1,P2,P3 orP4; physical stock allocations, not one invented premix. Whole internal priming species unassembled',K.MOLECULAR)
-    indexed=g.product('indexed','Section4.4 indexPCR reaction after12cycles',K.MOLECULAR,
-                      state=sequence_class('Indexed candidate library class', umi=True, sample=True, index=True))
-    g.react('index_pcr','Section4.4 Library Index PCR,12cycles; kit molecular priming geometry unassembled',S.GENERIC,((clean,R.TEMPLATE),(indexmix,R.STRUCTURAL)),(indexed,))
+    indexmix = g.input('index_mix', 'Section 4.4 Index Master Mix (25 µL). '
+                       'Internal oligos and other constituents remain open.', K.MOLECULAR)
+    index_primer = g.input('index_primer', 'Section 4.4 selects one Index Primer (5 µL). '
+                           'P1 illustrates the four options.', K.OLIGO,
+                           state=pool_index_interval('P1 primer interval'))
+    indexed = g.product('indexed', 'Section 4.4 amplified library with parent UMI, '
+                        'sample tag and selected pool index', K.MOLECULAR,
+                        state=pool_index_interval('Indexed library strand interval'))
+    g.react('index_pcr', 'Section 4.4 adds the pool index by PCR', S.GENERIC,
+            ((clean, R.TEMPLATE), (indexmix, R.STRUCTURAL), (index_primer, R.STRUCTURAL)),
+            (indexed,))
     final = cleanup(g, 'postindex_cleanup', indexed, 'Section 4.5 SPRIselect cleanup', kind=K.LIBRARY)
     g.sequence(final, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
@@ -122,7 +147,9 @@ def protocol_graph():
     # explicitly illustrative sample classes; never discovered from graph nodes.
     for k in ('a','b'):
         g.declare_reviewed_scope(tuple(k+t for t in ('_dna','_barcoding','_assignment','_inactivation_reagents','_inactivation','_cleanup_selection','_cleanup','_qc_aliquot','_normalization','_ampmix','_amplification','_take_pool_aliquot')),SOURCE)
-    g.declare_reviewed_scope(('sample_pool','pooled_cleanup_selection','pooled_cleanup','distribution_reagents','distribution','activation_reagents','activation','neutralization_reagents','neutralization','postactivation_cleanup_selection','postactivation_cleanup','fragment_endprep_reagents','fragment_endprep','ligation_enzyme','ligation_mix','ligation','postligation_cleanup_selection','postligation_cleanup','index_mix','index_pcr','postindex_cleanup_selection','postindex_cleanup'),SOURCE)
+    g.declare_reviewed_scope(('sample_pool','pooled_cleanup_selection','pooled_cleanup','distribution_reagents','distribution','activation_reagents','activation','neutralization_reagents','neutralization','postactivation_cleanup_selection','postactivation_cleanup','fragment_endprep_reagents','fragment_endprep','ligation_enzyme','ligation_mix','ligation','postligation_cleanup_selection','postligation_cleanup','index_mix','index_primer','index_pcr','postindex_cleanup_selection','postindex_cleanup'),SOURCE)
+    g.declare_reviewed_scope(('postindex_cleanup_kept',),
+                             'Historical manual §4.5 final elution and p. 10 Sequencing.')
     g.add_source_item(SourceItem('unassembled_source','Remaining original/kit chemistry and complete sequenced library',LIMIT))
     return g
 
@@ -141,8 +168,10 @@ def render_page():
          'The source reports intramolecular distribution. Its reaction geometry and exact registers remain open.'),
         ('fragment_endprep_product', 'INFERRED — fragmentation and end preparation produce adapter-ready DNA',
          'The selected duplex illustrates opposing 3′ dA ends. Barcode-bearing fragments retain the parent association.'),
-        ('postindex_cleanup_kept', 'Adapter ligation and index PCR supply the sequencing fragments',
-         'The two short reads contribute to assembly of UMI-matched fragments. Exact kit junctions and index-read assignment remain open.'),
+        ('ligated', 'Adapter ligation adds sequencing adapters to the fragments',
+         'The kit reports this ligation. The exact junction remains open.'),
+        ('postindex_cleanup_kept', 'Index PCR adds a pool identifier',
+         'P1 illustrates one pool-index choice. Its register and the index acquisition in the study remain open.'),
     ):
         route.react(title, graph.materials[key].state.rows(), name=title, note=caption)
     return '\n'.join((
@@ -162,6 +191,11 @@ def render_page():
         workflow_panel(route),
         '<details><summary>Full illustrative barcode assignment, calibration and cleanup</summary>',
         workflow_panel(workflow_from_protocol_graph(graph,'postindex_cleanup_kept')), '</details>',
+        '<details><summary>Historical kit pool-index choices</summary>',
+        '<table><thead><tr><th>Index Primer</th><th>Illumina ID</th><th>Indexing sequence</th></tr></thead><tbody>',
+        *(f'<tr><td>{primer}</td><td>{ident}</td><td><code>{bases}</code></td></tr>'
+          for primer, ident, bases in POOL_INDEXES),
+        '</tbody></table></details>',
         info('The candidate fragment geometry is inferred from the historical kit description.'),
         '</main>',
     ))
@@ -187,5 +221,7 @@ def selftest():
         text=' '.join(p.read_text().split())
         for part in ('Version 1.7','July 2019','3.3. Barcode Distribution','3.4. Barcode Activation and Neutralization'):
             c('Historical manual identity/operation '+part,part in text,True)
+        c('Printed pool index sequence column',
+          ' '.join(bases for _, _, bases in POOL_INDEXES) in text, True)
     else:c.skip('Historical manual identity','External original unavailable')
     c.report()

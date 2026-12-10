@@ -422,7 +422,8 @@ def graph_for_branch(branch='map',rt='ssii',sample='ecoli'):
              'cdna_precipitation', 'cdna_precipitation_carrier', 'cdna_precipitation_condition',
              'cdna_size', 'cdna_size_condition', 'cdna_gel_elution',
              'cdna_gel_elution_carrier', 'cdna_gel_elution_condition', 'circle',
-             'circle_components', 'circle_stock', 'pcr', 'pcr_f', 'pcr_r'),
+             'circle_components', 'circle_stock', 'pcr_supplies', 'pcr_components',
+             'pcr', 'pcr_f', 'pcr_r'),
             'Published PMC6326810 line 76, library preparation, and the previously checked '
             'Table S1 linker, RT and PCR orders. Scope covers the reported preparations, '
             'without assigning exact occupied PCR sites or unnamed PCR reagent stock.')
@@ -467,10 +468,13 @@ def render_page():
     return "\n".join((
         head('LASER-Seq'), '<main class="wrap"><h1>LASER-Seq</h1>',
         '<p><a href="01_laser_seq.html">Research notes</a></p>',
-        '<p>The K562 LASER-MaP library uses changes in copied RNA to report nucleotide accessibility.</p>',
+        '<p>The selected K562 LASER-MaP library reports nucleotide accessibility through '
+        'mismatches in the copied DNA relative to the reference RNA. The separately '
+        'analysed RT-stop assay counts aligned 5′ ends.</p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
         read_spec_table((read_spec('Read 1', plan.read_lengths['Read 1'],
-                        'Read the RNA-derived insert and count mutations and coverage after trimming.',
+                        'Map the RNA-derived insert and count mismatches and covering reads '
+                        'after trimming. The UV-only library supplies the background.',
                         'include'),),
                         'The matched HiSeq 2500 run deposits a single fixed 50-base read. Its native '
                         'sequencing-primer contact remains open.'),

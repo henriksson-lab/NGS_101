@@ -16,25 +16,25 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/loopseq__10.1186+s40168-021-01072-3/gh_LoopSeq_16S_16S18S_Microbiome_SSC_Manual_v1p7.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Article-linked historical vendor original:coverprintedVersion1.7;revisionhistoryJuly2019;SectionsI–IIIpp7–8 operation order/physicalfractionations;SectionIVp9 recipeorder/conditions through4.5cleanup. Layout-checked pdftotext-layout of same original /tmp/loop-v17-layout.txt. Complete kitpolymer/ligation/readgeometry unassembled."
+      "inspection_scope": "Article-linked historical vendor original:coverprintedVersion1.7;revisionhistoryJuly2019;SectionsI–IIIpp7–8 operation order/physicalfractionations;SectionIVp9 recipeorder/conditions through4.5cleanup. Layout-checked pdftotext-layout of same original /tmp/loop-v17-layout.txt. Complete kitpolymer/ligation/readgeometry unassembled. Printed p. 10 Illumina Index Table and Sequencing section reviewed."
     },
     {
       "id": "base_seq",
       "role": "predecessor",
       "locator": "https://doi.org/10.1186/s13059-014-0517-9",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "inspection_scope": "Article Introduction/ref20 broad academic ancestry;not read and no recipe inherited.",
-      "reason": "Retrieval/reading deferred by bounded cap;not an observed access failure."
+      "availability": "unread",
+      "relevance": "not_relevant",
+      "inspection_scope": "Introduction ancestry citation. The defining Methods delegate the selected 16S procedure to the historical kit manual. No reagent-level inheritance is asserted.",
+      "reason": "Outside the selected workflow’s procedural scope. Original remains unread."
     },
     {
       "id": "stapleton2016",
       "role": "predecessor",
       "locator": "https://doi.org/10.1371/journal.pone.0147229",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "inspection_scope": "Article Introduction/ref36 broad academic ancestry;not read and no recipe inherited.",
-      "reason": "Retrieval/reading deferred by bounded cap;not an observed access failure."
+      "availability": "unread",
+      "relevance": "not_relevant",
+      "inspection_scope": "Introduction ancestry citation. The defining Methods delegate the selected 16S procedure to the historical kit manual. No reagent-level inheritance is asserted.",
+      "reason": "Outside the selected workflow’s procedural scope. Original remains unread."
     }
   ],
   "bounded_checks": [
@@ -85,6 +85,22 @@
       ],
       "verification": "Sixteen native checks and the private build pass. Structured readout precedes five visible reactions. Pairing lint reports zero. Twelve graph findings remain and the selected production route lacks qualifying visible sequence. Research note expands successfully.",
       "oligo_scraper": "Eight candidates in the cached bundle. Readout and tag-role claims were checked in the published Methods and historical manual. Native barcode and primer sequences remain open."
+    },
+    {
+      "round": "16460",
+      "reviewer": "bounded_publication_followup",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Historically documented kit pool-index interval on an illustrative analytical DNA preparation.",
+      "locations": "Published PMC8179091 Introduction, Results and 16S Methods. Printed v1.7 July 2019 manual §1.2, §4.4 and p. 10 Illumina Index Table and Sequencing. Matched SRX8668195 / SRR12148161 archive XML metadata.",
+      "findings": "The master mix and the one selected index primer are distinct supplies. The table directly specifies the four pool-index intervals and does not identify which one was used for the archived mock experiment. Display P1 as an example with unknown flanks. The archived reads are assembled contigs and cannot resolve raw index or primer cycles.",
+      "deferred": [
+        "Complete index-primer bodies and annealing contacts",
+        "Exact kit adapter ligation geometry",
+        "Physical barcode registers and matching instrument reads"
+      ],
+      "oligo_scraper": "Full cached bundle run yielded eight candidates. The manual index intervals are eight bases and transcribed from the printed p. 10 table after checking PDF layout.",
+      "verification": "17 native checks pass. Private audit identifies 11 publication findings, visible sequence and no pairing findings."
     }
   ],
   "linked_information": {

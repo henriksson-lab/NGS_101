@@ -119,6 +119,20 @@
         "Outside primer orientation and founding copy; native library geometry, the exact specimen-linked platform and index acquisition; earlier cited probe design reference 11. No suitable archive identity was established for the selected tonsil preparation in this pass. No reads were sampled."
       ],
       "verification": "18 native checks, direct private build, one authoritative graph finding, visible fixed sequence and zero pairing findings."
+    },
+    {
+      "round": "16460",
+      "reviewer": "round16460_spatial",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Conditional NextSeq sequencing contacts and exact trimmed reporter interval",
+      "locations": "Published PMC5737328 Methods, Illumina sequencing line 108; original Additional Figure 4 p. 6 visually checked and Tables S1/S3 checked for the hRPS19_2 and ordered sequencing primers.",
+      "findings": "The readout shows checked conditional Read 1, i7 and i5 contacts on the final indexed reporter reference. The predicted first 40 bases equal the two probe-derived arms after the published ten-base trim. Each index contact reaches its own eight-base window. The OF versus right-tail orientation discrepancy stays visible.",
+      "deferred": [
+        "Keep disabled. Native founding preamplification, actual tonsil instrument/index cycle mask and a matched archive run remain open. No reads sampled."
+      ],
+      "verification": "21 native checks passed, private build and audit with one graph finding and sequence gate met. Structured readout precedes four open reactions, pairing is clean and the research note renders.",
+      "oligo_scraper": "Mandatory scraper ran and exact source sequencing and outside PCR primer orders were checked."
     }
   ],
   "linked_information": {

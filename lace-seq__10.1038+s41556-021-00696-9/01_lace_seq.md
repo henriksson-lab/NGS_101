@@ -54,3 +54,16 @@ index orientation, acquisition cycles and sequencing primer contact open.
 No reads were sampled.
 [GEO sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM4094532) ·
 [Official SRA archive XML](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX6895031&rettype=full&retmode=xml)
+
+## Final P7 priming in the low-input route
+
+The cited Protocol Exchange v1 steps 46–48 add P7 to the recovered
+IVT RNA and heat and cool that mixture before the SuperScript II
+reaction. The private graph shows a source-compatible P7 pairing
+to the distal copied interval. The same primer stays with the RNA
+during reverse transcription, and the added dNTPs appear as the
+nucleotide supply. The default route follows the first-strand stop,
+T7-dependent RNA copy, P7-primed DNA and size-selected indexed
+library. Exact IVT endpoints and native sample primer usage remain
+open.
+[Protocol Exchange v1](https://doi.org/10.21203/rs.3.pex-1499/v1)

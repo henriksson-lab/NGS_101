@@ -358,11 +358,11 @@ def protocol_graph():
     graph.declare_reviewed_scope((chip.id, device.id, "load", loaded.id), run_source)
     graph.sequence(loaded, SequencingPlan(
         acquired_roles=("Read 1",),
-        read_uses={"Read 1": "Sort reads by the 5′ sample barcode, trim it, then align "
-                            "the human DNA insert."},
-        limitation="Ion PGM reads the complementary strand 5′ to 3′, beginning at the "
-                   "RC-Ai-ligated end. Aligned internal 5′ starts mark candidate lesions. "
-                   "The physical sequencing primer and acquired length remain open."))
+        read_uses={"Read 1": "Extract the inline sample barcode, then align the trimmed "
+                            "insert. Count internal 5′ starts on the complementary strand."},
+        limitation="Ion PGM reads from the RC-Ai-ligated end in the 5′ to 3′ direction. "
+                   "Figure 4B and D show variable read spans in the alignment summaries. "
+                   "The instrument primer contacts and acquired length remain open."))
     graph.add_source_item(SourceItem(
         "native_ligation_occupancy", "Native RC-Ai and P1 ligation occupancy",
         "Published Methods and Table 1 establish the RC-Ai end roles. Figure 1 and Table 1 "
@@ -396,15 +396,15 @@ def render_page():
         '<p><a href="01_laf-seq.html">Research notes</a></p>', info(SOURCE),
         info("LAF-Seq maps DNA lesions by sequencing the ends of selected human DNA fragments. "
              "This view follows a representative barcode-1 library from the BRAF exon 15 region."),
-        '<h2>Sequencing readout</h2>',
-        info("An inline barcode identifies the sample. After trimming it, the genomic part of the read "
-             "is aligned to the target. An internal 5′ alignment start marks a candidate lesion site. "
-             "Untreated controls estimate background at those sites."),
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        info("The barcode is part of the DNA read. The internal 5′ start of the trimmed "
+             "alignment locates the end next to a potential lesion on the corresponding strand. "
+             "Untreated controls estimate background at the same sites."),
         read_spec_table((read_spec("Read 1", None, plan.read_uses["Read 1"],
                                    "extract_then_include"),), plan.limitation),
         panel(graph.materials["a_primed_copy"].state.rows(),
-              caption="INFERRED — representative complementary library strand shown 5′ to 3′ "
-                      "in the reported read direction"),
+              caption="INFERRED — library copy in the reported 5′ to 3′ read direction, "
+                      "from the barcode-bearing end into the human DNA interval"),
         '<h2>From the recovered DNA to the barcode-1 library</h2>',
         workflow_panel(route),
         '<details><summary>Full ligation, amplification and particle handoff</summary>',

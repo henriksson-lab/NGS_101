@@ -17,6 +17,8 @@ def condition(g,key,label):return add(g,key,label,K.CONDITION,R.CONDITION)
 def opaque(g,key,label,x,ins=(),kind=S.MAGIC):
     y=g.product(key+'_product',label+'; whole molecular identities/junctions unassembled',K.MOLECULAR)
     kw={'reason':'Source-positive operation; whole kit composition, substrate context or product geometry unassembled, not publication absence.'} if kind==S.MAGIC else {}
+    if kind == S.GENERIC:
+        kw['changes_molecule'] = False
     g.react(key,label,kind,((x,R.TEMPLATE),)+tuple(ins),(y,),**kw);return y
 def cleanup(g,key,label,x):
     y=g.product(key+'_kept','Source retained preparation; recovery/carryover unassigned',K.MOLECULAR,state=x.state);w=g.product(key+'_removed','Source workup fraction',K.WASTE)
@@ -27,8 +29,8 @@ def aliquot(g,key,label,x,remainder_label='Untransferred source stock; later fat
 def qc(g,key,label,x):
     a=g.product(key+'_analytical',label,K.QC,state=x.state);k=g.product(key+'_kept','Retained production stock',K.MOLECULAR,state=x.state)
     g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(a,k));g.mark_terminal(Terminal(a.id,Disposition.QC,'Analytical aliquot not returned; amount unassigned.'));return k
-TITLE='inCITE-seq: associated-manuscript nuclear protein/RNA preparation'
-AUTHORITY='AssociatedNIHMS1745895/PMC8532076.1 selectedMethods173–209; Publication Methods in the author-hosted version of record confirm the GEX library handoff and HTO/ADT PCR. Full source and kit geometry remain open.'
+TITLE='inCITE-seq: selected nuclear protein and RNA libraries'
+AUTHORITY='Chung et al., Nature Methods (2021), version of record DOI 10.1038/s41592-021-01278-1, Methods, selected HeLa nuclei and independent GEX, HTO and ADT library production.'
 def vendor_gex_index_contacts():
     """Reference contacts from the v3 Rev A appendix, pp. 54–55."""
     bead_arm = TRUSEQ_READ1[-22:]
@@ -209,13 +211,38 @@ def protocol_graph():
                    'DemuxEM assigns hashtag observations to nuclei and filters ambiguous '
                    'treatment assignments. The physical tag and RNA libraries were pooled '
                    'before the run. Exact tag, bead, primer and index contacts remain open.'))
-    g.add_source_item(SourceItem('unassembled','AssociatedAMrecipe;publishedreportingsummaryidentitychecked. Published GEX handoff verified; exact study revision, CITE-A and nucleus-hashing component orderings remain open.','No full-sourceabsenceorchemistryvalidationclaim.'));return g
+    g.declare_reviewed_scope((
+        'hela_cells', 'nucleus_extract', 'extraction_preparation', 'fix_permeabilize', 'fa_nt',
+        'quench', 'glycine', 'fix_pellet', 'fix_pellet_condition', 'block', 'block_stock',
+        'block_pellet', 'block_pellet_condition', 'stain', 'p65_antibody_tag', 'nucleus_hash',
+        'stain_buffer_stock', 'stain_wash', 'stain_wash_condition', 'resuspend', 'resuspend_buffer',
+    ), 'Published Methods, Nuclei extraction and Intranuclear antibody staining of nuclear suspensions.')
+    g.declare_reviewed_scope((
+        'nucleus_load', 'other_hashed_nuclei', 'gem', 'gem_preparation', 'cdna_amp', 'amp_preparation',
+        'size_split', 'size_conditions', 'wta_wash', 'wta_wash_condition', 'wta_aliquot',
+        'tag_cleanup', 'tag_cleanup_condition', 'tag_aliquots',
+    ), 'Published Methods, inCITE-seq, from HeLa channel loading to recovered WTA and tag fractions. '
+       'Stock identities and local operations are reported. Exact kit revision, molecules and junctions remain open.')
+    g.declare_reviewed_scope(tuple(
+        name + '_' + item for name in ('hto', 'adt') for item in (
+            'index_mix', 'index_mix_inventory', 'master_mix', 'master_mix_inventory', 'index_pcr',
+            'cleanup', 'cleanup_condition',
+        )
+    ), 'Published Methods, inCITE-seq, independent HTO and ADT library construction and SPRI cleanup.')
+    g.declare_reviewed_scope((
+        'gex_qc', 'hto_qc', 'adt_qc', 'gex_pool_input', 'hto_pool_input', 'adt_pool_input', 'pool_libraries',
+    ), 'Published Methods, inCITE-seq, Qubit and TapeStation checks followed by library pooling.')
+    g.add_source_item(SourceItem(
+        'unassembled', 'Native Chromium and antibody-derived library molecular geometry',
+        'Published Methods establish preparation order and independently pooled library classes. '
+        'The actual study kit revision, tag orders, occupied ligation and PCR contacts, and feature read placements remain open.'))
+    return g
 
 PAGE_FILE = 'incite-seq.html'
 
 
 def render_page():
-    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from chemdraw import panel, workflow_from_protocol_graph, workflow_panel
     from page import head, info
     from protocol_views import deposited_read_layouts, render_annotations
     from protocol_graph import AnnotationSlot
@@ -253,6 +280,8 @@ def render_page():
                       'Transcript-derived sequence for GEX. Exact tag read positions remain open.', 'include'),
         ), 'The published NextSeq schedule is 28/8/55. The matched HeLa archive preserves one '
            'fixed 55-base block.'),
+        panel(graph.materials['gex_index_clean_kept'].state.rows(),
+              caption='INFERRED — gene-expression library reference with nucleus barcode, UMI and sample index'),
         '<h2>From the selected cDNA fraction to the gene-expression library</h2>',
         workflow_panel(workflow),
         '<details><summary>Full gene-expression production route</summary>',
@@ -273,6 +302,7 @@ def render_page():
 def selftest():
     from checks import Check
     c=Check();g=protocol_graph();c('ActualGEX10of40input',g.steps['gex_library'].inputs[0].material,'wta_ten_ul');c('WTA30ulremainder','wta_thirty_ul'in g.terminals,True);c('Tag12ulremainder','tag_twelve_ul'in g.terminals,True);c('Two6ultagaliquots',len(g.steps['tag_aliquots'].outputs),3);c('HTOusesitsownaliquot',g.steps['hto_index_pcr'].inputs[0].material,'hto_six_ul');c('ADTusesitsownaliquot',g.steps['adt_index_pcr'].inputs[0].material,'adt_six_ul');c('Sourcebothnuclearpopulationscontribute',len(g.steps['pool_nuclei'].inputs),2);c('Threeactuallibraryclassespooled',len(g.steps['pool_libraries'].inputs),3);c('Sequencingstockremaindersretained',all(n+'_pool_input_remainder'in g.terminals for n in ('gex','hto','adt')),True);c('NoFACSselectionborrowed',all(s.kind!=S.SELECTION for s in g.steps.values()),True);c('KnownBSAinstocknotjustcondition',g.materials['block_stock'].kind,K.MOLECULAR);c('Privatepartialgraph',bool(g.publication_problems()),True)
+    c('Resuspension is a handling step on the stained nuclei', g.steps['resuspend'].changes_molecule, False)
     original = g.materials['wta_ten_ul'].state.strands['top'].segs[0]
     c('GEX comparator preserves the same transcript interval through ligation and indexing',
       all(original in g.materials[key].state.strands['top'].segs

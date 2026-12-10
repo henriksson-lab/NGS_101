@@ -9737,3 +9737,24 @@ LASER-Seq, LISH-seq and LoopSeq. Check the original ordered oligos
 and library-end figures before inferring an exact contact. For
 independent control or reference libraries, tie each read description
 to its own sample and state any disagreement with the study acquisition.
+
+### Checkpoint 16460 historical kit indexes and sample-specific readouts
+
+The [round ledger](../catalogue/curation_rounds/2026-12-10-publication-followup-16460.tsv)
+records ten disabled candidates. The LoopSeq v1.7 manual supplies all four pool
+indexes and supports a visible P1 interval. The corresponding archive stores
+assembled contigs. The ini-seq historical guide supports an inferred blunt and
+dA-tailed intermediate while the actual adapter and primers remain open.
+The inCITE-seq published Methods distinguish the gene-expression, hashtag
+and antibody-derived library preparations. The LABS comparison and H01
+archive describe separate read lengths. All ten keep their publication holds.
+
+### Next batch resolve modification and enrichment readouts
+
+Review m1A-ID-seq, m1A-MAP, m1A-seq, m6A-REF-seq, m6A-SEAL,
+MAD-DASH, MAPR, MAZTER-seq, Methyl-ATAC-seq and MethylCap-seq.
+Check the source that establishes each modifier-sensitive operation
+and the matching acquisition. Trace the retained molecule from the
+selected chemical change to the read or mismatch used for the call.
+Check kit revisions and delegate originals before drawing an exact
+library boundary or sampling public reads.

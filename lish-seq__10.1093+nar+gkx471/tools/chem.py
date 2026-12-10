@@ -9,7 +9,7 @@ from protocol_graph import AnnotationSlot,ProtocolGraph,MaterialKind as K,InputR
 from pcr import PCRGeometry,PCRPrimer
 from protocol_views import render_annotations
 from illumina import P5,P7,TRUSEQ_READ2,INDEX1_PRIMER
-from seqprimers import read_spec, read_spec_table
+from seqprimers import custom, diagram, read_spec, read_spec_table
 OF='AGATCGGAAGAGCACAC'
 OR='GGAGCTGTCGTTCACTC'
 LEFT_TARGET_DNA='TAGAACCAGTTCTCATCG'
@@ -141,7 +141,7 @@ def protocol_graph():
         f=g.product(k+'_f','Source '+forward,K.OLIGO,state=source_primer(forward),chemical_state={'source_ordering':forward});r=g.product(k+'_r','Source '+reverse,K.OLIGO,state=source_primer(reverse),chemical_state={'source_ordering':reverse})
         buf=g.product(k+'_buffer','Condition component of same PCR stock',K.CONDITION)
         g.react(k+'_components','Same source prepared stock components; no duplicate independent additions',S.GENERIC,((bulk,R.TEMPLATE),),(enzyme,nts,f,r,buf),changes_molecule=False)
-        op(k,label,S.PCR,((enzyme,R.CATALYST),(nts,R.STRUCTURAL),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(buf,R.CONDITION)),geometry=PCRGeometry.unavailable(x.state if x.state is not None else unknown_scene(),reason=reason),product='Source amplified DNA reporters plus residual chimeric reporters, primers and nucleotides; whole population unassembled',state=state)
+        op(k,label,S.PCR,((enzyme,R.CATALYST),(nts,R.NUCLEOTIDES),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(buf,R.CONDITION)),geometry=PCRGeometry.unavailable(x.state if x.state is not None else unknown_scene(),reason=reason),product='Source amplified DNA reporters plus residual chimeric reporters, primers and nucleotides; whole population unassembled',state=state)
     op('bake','Source60C1h bake',S.THERMAL_TREATMENT,(inp('bake_conditions','60C1h'),))
     wash('deparaffinize','SourceTrilogy95C2x30min,4water rinses,3x10minPBS/.1percentTriton,2x5min2xSSC/20percentformamide/.1percentTween')
     left=g.input('diribo_probe','ActualhRPS19_2 3primeDiribo '+LEFT_ORDERING,K.OLIGO,state=left_scene(),chemical_state={'source_ordering':LEFT_ORDERING,'sugar_map':'DNA until terminal two RNA residues','known_end':'3OH'})
@@ -233,6 +233,14 @@ PAGE_FILE = 'lish-seq.html'
 
 def render_page():
     graph = protocol_graph()
+    duplex = Construct(graph.materials['library'].state.strands['top'].segs,
+                       name='Conditional indexed hRPS19_2 DNA reporter')
+    primer_source = 'Published Additional Table S3, Custom_Read1_SP, i7_SP and i5_SP'
+    readout_primers = (
+        custom('Read 1', 'NextSeq custom Read 1', CUSTOM_R1, primer_source),
+        custom('Index 1 (i7)', 'NextSeq i7', I7_SP, primer_source),
+        custom('Index 2 (i5)', 'NextSeq custom i5', CUSTOM_I5, primer_source),
+    )
     initial = graph.materials['hybridize_product']
     workflow = Workflow(MolecularState('Adjacent probes on the selected RNA interval',
                                        tuple(initial.state.rows())), track_graph=False)
@@ -255,6 +263,10 @@ def render_page():
                                    'the last 10 bases before matching the 40-base reporter.', 'include'),),
                         'Human FFPE tonsil. The study used two 8-base sample indexes and reported '
                         'NextSeq 500 or HiSeq 2500. The tonsil instrument and index cycle mask remain open.'),
+        diagram(duplex, readout_primers,
+                caption='INFERRED — conditional NextSeq primer contacts on a complete indexed reporter copy'),
+        '<p>The founding outside-primer contact remains unresolved. The printed OF primer and '
+        'the right-probe tail have the same orientation.</p>',
         '<h2>From the RNA-bound probes to the reporter library</h2>',
         workflow_panel(workflow),
         '<details><summary>Full FFPE preparation and library recovery</summary>',
@@ -273,6 +285,15 @@ def selftest():
     from storage import sources_root
     c=Check();g=protocol_graph();rc=reporter_class()
     c('ActualreporterRNAratherthanDNA',rc['internal_RNA_residues'],2)
+    from seqprimers import locate
+    product = Construct(g.materials['library'].state.strands['top'].segs)
+    nextseq_r1 = custom('Read 1', 'NextSeq custom Read 1', CUSTOM_R1, AUTHORITY)
+    c('The conditional NextSeq read becomes the reported 40-base reporter after trimming',
+      locate(product, nextseq_r1, 50).reads[:40], LEFT_TARGET_DNA + 'TA' + RIGHT_TARGET)
+    c('Each conditional index primer encounters the corresponding eight-base window',
+      tuple(locate(product, custom(role, role, sequence, AUTHORITY), 8).reads.upper()
+            for role, sequence in (('Index 1 (i7)', I7_SP), ('Index 2 (i5)', CUSTOM_I5))),
+      ('N' * 8, 'N' * 8))
     c('Primerorientationissuepreserved',RIGHT_ORDERING.endswith(OF),True)
     c('Noimplicitreplacementwithreversecomplement',OF!=revcomp(OF),True)
     c('Indexreverseprimerdoesendinopposedtail',P7_ORDERING.endswith(revcomp(OF)),True)
@@ -290,6 +311,6 @@ def selftest():
     p=sources_root()/Path(__file__).resolve().parents[1].name/'nar_gkx471_supp_gkx471_supp.pdf.txt'
     if have(c,Source(p,'https://doi.org/10.1093/nar/gkx471')):
         t=''.join(p.read_text().split())
-        for n,s in [('OF',OF),('OR',OR),('CustomR1',CUSTOM_R1),('Customi5',CUSTOM_I5),('P5index',P5_ORDERING),('P7index',P7_ORDERING)]:c('Sourcewholeordering '+n,s in t,True)
+        for n,s in [('OF',OF),('OR',OR),('CustomR1',CUSTOM_R1),('Customi5',CUSTOM_I5),('i7_SP',I7_SP),('P5index',P5_ORDERING),('P7index',P7_ORDERING)]:c('Sourcewholeordering '+n,s in t,True)
     c('Partialnotpublicready',bool(g.publication_problems()),True);c.report()
 if __name__=='__main__':selftest()

@@ -260,6 +260,20 @@
       "deferred": [
         "The exact circle-to-PCR and acquired primer site, historical kit scope and remaining delegated reviewer obligations remain open."
       ]
+    },
+    {
+      "round": "16460",
+      "reviewer": "checkpoint_16460_dna",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Ordinary human K562 LASER-MaP preparation and measured endpoint.",
+      "locations": "Published PMC6326810 Methods, Sequencing library preparation and Processing of sequencing data lines 76–80; published Supplementary Table S1 linker, RT and PCR orders.",
+      "findings": "Accounts for the previously uncovered grouped PCR input inventory using the local stated amplification and primer evidence. The open readout explains MaP mismatch and coverage counting, UV-only background, and the distinct RT-stop endpoint. Spacer-bearing circle contacts remain conditional.",
+      "deferred": [
+        "Exact circular first copying across the seam, final occupied sequencing contacts, Direct-Zol revision and the full cited Feng 2018 reagent-synthesis supplement scope remain open. No reads were sampled."
+      ],
+      "verification": "Twenty native checks and the private build pass. Structured readout precedes six visible reactions. Visible sequence passes and pairing lint reports zero. Scope audit reduces from three findings to one source hold.",
+      "oligo_scraper": "Six candidates in three cached texts; checked published Table S1 independently of any analogous oligo stock."
     }
   ]
 }

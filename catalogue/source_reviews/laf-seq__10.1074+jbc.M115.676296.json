@@ -72,6 +72,21 @@
         "finding": "The historical PGM kit guide explicitly distinguishes primer annealing on the particle preparation from chip loading. It is an instrument-family comparator. The specific kit and chip revision used by the article remain open, and the guide cannot assign a native physical primer sequence or cycle count."
       },
       "pass_2": null
+    },
+    {
+      "id": "published_fig4_run_summary_original",
+      "role": "defining",
+      "locator": "https://cdn.ncbi.nlm.nih.gov/pmc/blobs/cbb4/4645595/b3768bfbcf10/zbc0421526620004.jpg",
+      "source_version": "Published JBC version of record PMC4645595 Figure 4",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "round16460-library-reader",
+        "date": "2026-12-10",
+        "locations": "Original image, panels B and D",
+        "finding": "Panels B and D show variable read spans across the two runs in alignment summaries. They leave the acquisition clock and physical primer geometry open."
+      },
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -182,6 +197,20 @@
       ],
       "oligo_scraper": "Ran the mandatory source bundle scraper. Verified RC-A1 modification and sequence directly against Table 1 and the single-strand reaction from Methods.",
       "verification": "Eight native checks passed. Private build has five visible reaction states with sequence and zero pairing findings. Native ligation occupancy and actual Ion acquisition remain graph obligations."
+    },
+    {
+      "round": "2026-12-10-publication-follow-up-16460",
+      "reviewer": "round16460-library-reader",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Bounded ordinary analytical selected library and readout. No public raw reads sampled.",
+      "locations": "Published PMC4645595 Library Construction and Analysis of Sequencing Data, lines 1266–1273, and author Figure 4B/D original image endpoint",
+      "findings": "Use the original alignment plots to show that read spans vary. Make the inline barcode, read direction and trimmed aligned 5′ lesion signal explicit in the first view.",
+      "deferred": [
+        "Native ligation occupancy, loaded strand and actual sequencing primer remain open. The alignment plots do not define acquired length."
+      ],
+      "verification": "8 native checks, private build, structured readout ahead of 5 open reactions, 2 graph findings, visible sequence, zero pairing.",
+      "oligo_scraper": "Mandatory cached-bundle scan performed; only exact original evidence was used."
     }
   ],
   "linked_information": {

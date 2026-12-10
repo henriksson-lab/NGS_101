@@ -330,7 +330,7 @@ def amplify(operation, reagent, key, template, source, label, forward, reverse,
 
 
 def render_page():
-    from page import head, info, table
+    from page import head, info
     from seqprimers import read_spec, read_spec_table
     from protocol_graph import AnnotationSlot
     from protocol_views import render_annotations
@@ -349,32 +349,29 @@ def render_page():
     return '\n'.join((
         head(TITLE), '<div class="wrap"><h1>iSeq</h1>',
         '<p><a href="01_iseq.html">Research notes</a></p>',
-        '<h2>Sequencing readout</h2>',
-        table(('Library', 'Acquisition', 'Reported use'), (
-            ('I-RNA', '2 × 65 bases', 'Find the released fragment’s 3′ nucleotide. A G call opposite genomic A is a candidate inosine.'),
-            ('B-RNA', '2 × 65 bases', 'Use the independently retained fraction for coverage and background comparisons.'),
-        )),
-        info('Each library used two Genome Analyzer IIx lanes. The paired alignment locates '
-             'the fragment’s 3′ end. Exact loaded primer contacts and index cycles remain open.'),
-        info('The two fractions come from the same mouse-brain RNA. Only I-RNA carries '
-             'the released cleavage end used for site calls. The detailed Supplemental '
-             'Protocol remains inaccessible. The library reactions follow the named kit references.'),
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        read_spec_table(tuple(
+            read_spec(read, plan.read_lengths[read], plan.read_uses[read], 'include')
+            for read in plan.acquired_roles
+        ), 'I-RNA and B-RNA each used two Genome Analyzer IIx lanes and paired 65-base reads.'),
+        info('The I-RNA pair locates the released RNA’s 3′ end. Reverse transcription copies '
+             'terminal inosine as C in the complementary cDNA. A G call opposite genomic A '
+             'in RNA orientation is the candidate editing signal. The separate B-RNA library '
+             'supplies coverage and background comparisons. Exact sequencing primer contacts '
+             'and index cycles remain open.'),
         render_annotations(g, AnnotationSlot.INTRO),
         '<h2>I-RNA — RNase T1 release</h2>',
         workflow_panel(workflow),
         '<details><summary>Full I-RNA preparation</summary>',
+        info('The I-RNA and bead-retained B-RNA fractions originate from the same mouse-brain '
+             'RNA. The detailed Supplemental Protocol remains unread.'),
         workflow_panel(workflow_from_protocol_graph(g, 'i_sequencing')),
         '</details>',
         render_annotations(g, AnnotationSlot.AFTER_WORKFLOW),
         '<details><summary>B-RNA — bead-retained material</summary>',
         workflow_panel(workflow_from_protocol_graph(g, 'b_sequencing')),
         '</details>',
-        '<details><summary>Paired read assignments</summary>',
-        read_spec_table(tuple(
-            read_spec(read, plan.read_lengths[read], plan.read_uses[read], 'include')
-            for read in plan.acquired_roles
-        ), 'The I-RNA and B-RNA libraries were acquired independently.'),
-        '</details></div>',
+        '</div>',
     ))
 
 

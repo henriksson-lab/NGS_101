@@ -109,3 +109,7 @@ and untreated controls estimate background. The checked article and
 study-title searches yielded no matching public accession. The exact
 fragment terminus, instrument primer and acquired length remain open.
 [Published Library Construction and Analysis of Sequencing Data](https://pmc.ncbi.nlm.nih.gov/articles/PMC4645595/)
+
+Figure 4B and D plot reads over their positions in the two alignment summaries.
+The plotted read spans vary. The instrument primer and acquired length remain open.
+[Published Figure 4](https://pmc.ncbi.nlm.nih.gov/articles/PMC4645595/figure/F4/)

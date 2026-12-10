@@ -93,6 +93,15 @@
       },
       "pass_2": null,
       "discovered_from": "main"
+    },
+    {
+      "id": "official_legacy_pe_orders",
+      "role": "vendor",
+      "locator": "https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsPairedEndDNA.htm",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Illumina Adapter Sequences Doc. 1000000002694 v22, obsolete Oligonucleotide Sequences for Paired End DNA.",
+      "inspection_scope": "Table lines 7–27, PE adapter strand orders, Library PCR 1.0/2.0 and PE Read 1/2 orders. This identifies the named reference class and leaves study stock-sealing and occupancy open."
     }
   ],
   "linked_information": {
@@ -289,6 +298,20 @@
       ],
       "verification": "Focused private tests and build, pairing lint and source guard.",
       "oligo_scraper": "Primer scraper run on validated source bundle as a locator."
+    },
+    {
+      "round": "16460",
+      "reviewer": "checkpoint_16460_dna",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Ordinary untreated human brain cDNA, its selected PE reference contact and archival comparison.",
+      "locations": "Published ICE Supplementary Methods, Preparation of cDNA for RNA-seq and sequencing; original Illumina PE RNA-Seq v3.6 §§4–7; official Illumina obsolete PE DNA order table Doc 1000000002694 v22, PE adapters, PCR 1.0/2.0 and Read 1/2 primers.",
+      "findings": "Checks the named reference PE adapter 3′ dT against the actual modeled recovered cDNA 3′ dA, retaining the conditional sealed-strand view. The open structured readout gives the 75-base published mates and separately identifies the matching 76-base deposited fields.",
+      "deferred": [
+        "Exact study adapter and sealing geometry, native historical loading primer contacts, cycles and lane-to-run equivalence remain open. No reads were sampled."
+      ],
+      "verification": "Four native checks and the private build pass. Structured readout precedes nine visible reactions. Visible sequence passes and pairing lint reports zero. Two native geometry source holds remain.",
+      "oligo_scraper": "2,761 candidates in 16 cached textual source derivatives, including unrelated assay oligos. The official PE order table independently verifies reference adapter and PCR/read primer bodies."
     }
   ],
   "checkpoint_6420": {

@@ -84,3 +84,18 @@ the deposited file `Zymo_contig_list_trimmed.fq`. The deposited
 The archive leaves the raw instrument cycles, barcode register and
 index acquisition open. No reads were sampled.
 [Matched archive record](https://www.ncbi.nlm.nih.gov/sra/SRX8668195)
+
+## Pool index added during library PCR
+
+The July 2019 v1.7 manual specifies one Index Primer in Section 4.4
+and lists its index in the Illumina Index Table on printed page 10.
+P1 is D701 `ATTACTCG`, P2 is D702 `TCCGGAGA`, P3 is D703
+`CGCTCATT`, and P4 is D704 `GAGATTCC`. The schematic shows the
+P1 interval in the table's reported orientation. P1 is an example of
+a kit choice. The study's actual pool-index choice, complete primer
+bodies, interval placement and raw instrument index cycles remain open.
+This PCR index is distinct from the kit well's sample tag and from
+the parent-molecule UMI. The cited BAsE-Seq and Stapleton papers
+appear in the Introduction as ancestry. The Methods delegate the
+16S preparation to the historical vendor manual.
+[Historical kit manual](https://github.com/benjjneb/LoopManuscript/blob/master/Docs/LoopSeq_16S_16S18S_Microbiome_SSC_Manual_v1p7.pdf)
