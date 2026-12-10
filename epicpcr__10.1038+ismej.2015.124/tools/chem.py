@@ -2,10 +2,10 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, feature, panel, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, Scene, Segment, feature
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SequencingPlan, Terminal, Disposition, SourceItem
 from pcr import PCRGeometry
-from page import head, info
+from page import head
 PAGE_FILE='chem.html'
 
 def unknown_template(label):
@@ -79,7 +79,6 @@ def protocol_graph():
     g.add_source_item(SourceItem('unassembled_source','Full source primer-pool, intermediate and final-strand assembly',LIMIT+' Source material is available for follow-up; not an absence finding.'))
     return g
 
-def detail():return panel(blocker_scene().rows(),caption='Source blocking oligos carry a nonextendable3′ C3 spacer')
 
 REVIEWED=('beads', 'fusion_forward', 'bridge', 'fusion_reverse', 'fusion_enzyme', 'fused', 'emulsion_recovery_selection', 'emulsion_recovery_kept', 'emulsion_recovery_waste', 'nested_forward', 'nested_reverse', 'blockers', 'nested_enzyme', 'nested_product', 'nested_cleanup_selection', 'nested_cleanup_kept', 'nested_cleanup_waste', 'adapter_pcr_forward', 'adapter_pcr_reverse', 'adapter_pcr_enzyme', 'adapter_pcr_product', 'library_cleanup_selection', 'library_cleanup_kept', 'library_cleanup_waste', 'fusion', 'emulsion_recovery', 'nested', 'nested_cleanup', 'adapter_pcr', 'library_cleanup')
 def extra_checks(c,g):
@@ -101,9 +100,25 @@ def source_checks(c,g):
     c('Blocking oligos have nonextendable ends',tuple(x.mod3 for x in blocker_scene().strands.values()),('C3 spacer','C3 spacer'))
 
 def render_page():
-    return '\n'.join([head(TITLE),'<div class="wrap"><h1>'+TITLE+'</h1>',
-        '<p class="research-notes"><a href="01_epicpcr.html">Research notes</a></p>',
-        info(LIMIT),detail(),''.join(workflow_panel(workflow_from_protocol_graph(protocol_graph(),endpoint)) for endpoint in ['library_cleanup_kept']),'</div>'])
+    from seqprimers import read_spec, read_spec_table
+
+    title = 'epicPCR — synthetic control readout'
+    return '\n'.join((
+        head(title), '<main class="wrap"><h1>' + title + '</h1>',
+        '<p><a href="01_epicpcr.html">Research notes</a></p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        read_spec_table((
+            read_spec('Sequencing output', 'unassigned',
+                      'Reads assigned to the synthetic positive and negative controls '
+                      'in the associated author manuscript.', 'include'),
+        ), 'The reference comparison recovered both control labels. The linkage-specific '
+           'result reported only the positive-control label. This comparison applies to '
+           'the reported synthetic controls.'),
+        '<p>The controls were included in mixed study samples. The authors identify '
+        'PRJNA264605 for the study as a whole. A standalone control run, its read and '
+        'index assignments, and the control-specific acquisition settings remain open.</p>',
+        '</main>',
+    ))
 
 def selftest():
     from checks import Check

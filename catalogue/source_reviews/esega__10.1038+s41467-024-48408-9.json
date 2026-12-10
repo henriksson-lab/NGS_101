@@ -23,6 +23,23 @@
       "source_version": "Published SI Table1 originalp5 includingcompleteZP1/A1/B1/fivebarcodedfamiliesandred8ntannotations; Table2p6 identity/text; selectedscope245\u2013404/515\u2013518. OriginalTable1 renderedandread.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "fig3_source_data",
+      "role": "supplement",
+      "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11094070.1/41467_2024_48408_MOESM4_ESM.xlsx",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Original Source Data workbook, Fig3D sheet title, named per-preparation columns, position and base-call headings."
+    },
+    {
+      "id": "archive_srx24354113",
+      "role": "linked_material",
+      "discovered_from": "source_0",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX24354113&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Original SRX24354113, Figure 3D ZP-1, run SRR28789876. Archive lists HiSeq 2000, single layout and one variable read field (mean 248.33 bases). No READ_SPEC or assignment of native mate/index cycles."
     }
   ],
   "linked_information": {
@@ -57,6 +74,20 @@
         "before_open_counter": "/tmp/round28-dna-original-counts.tsv",
         "source_investigation_closed": true
       }
+    },
+    {
+      "round": "16200",
+      "reviewer": "first-reading-16200",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Readout of the completed Figure 3D ZP-1 analytical sample, including internal sample assignment and the selected deposited read field.",
+      "locations": "Published PMC11094070 Figure 3D, Methods NGS data analysis and Data Availability; original MOESM4 Source Data workbook Fig3D sheet headers; exact SRA SRX24354113 layout, instrument and Statistics.",
+      "findings": "The private readout ties the selected sample to SRR28789876 and distinguishes the variable-length archived field from the published read-merging procedure. It explains internal barcode filtering and base-call summaries. The full existing preparation model stays private.",
+      "deferred": [
+        "The relation between instrument mates and the one archived field, exact cycles, native primer/adapter geometry and sample index acquisition remain open. No reads were sampled."
+      ],
+      "oligo_scraper": "Ran the mandatory source bundle scraper. No operative oligo assignments were added from the archive or its metadata.",
+      "verification": "26 native checks passed, direct private build and structured readout, 27 existing graph findings and zero pairing findings. No qualifying sequence is asserted in a visible reaction."
     }
   ],
   "independent_implementation_recheck": {

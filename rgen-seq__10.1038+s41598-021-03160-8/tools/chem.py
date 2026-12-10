@@ -1,8 +1,9 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,revcomp,feature,workflow_from_protocol_graph,workflow_panel
-from page import head,info
+from chemdraw import Scene,Segment,revcomp,feature
+from page import head
+from seqprimers import read_spec, read_spec_table
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 class B:
@@ -147,14 +148,22 @@ PAGE_FILE = 'rgen-seq.html'
 
 
 def render_page():
-    graph = protocol_graph()
     return '\n'.join((
-        head('RGEN-seq library preparation'),
-        '<main class="wrap"><h1>RGEN-seq library preparation</h1>',
-        '<p><a href="01_rgen-seq.html">Research notes</a></p>',
-        info('Private human DNA library schematic beginning with the selected recovered digest. '
-             'The local adapter ends and distal P5 arm are shown. The occupied genomic junctions remain open.'),
-        workflow_panel(workflow_from_protocol_graph(
-            graph, 'productive_library', stop_steps=frozenset({'tail_template'}))),
+        head('RGEN-seq — human genomic DNA readout'), '<main class="wrap">',
+        '<h1>RGEN-seq</h1>',
+        '<p>The selected archived analytical library is from human HEK293 genomic DNA '
+        '(SRX11330709).</p>',
+        '<h2>Sequencing readout</h2>',
+        read_spec_table((
+            read_spec('Read 1', 26, 'Earlier mate. The article treats it as ancillary in the selected '
+                      'readout.', 'technical'),
+            read_spec('Read 2', 151, 'Genomic sequence used to locate the observed DNA end in the '
+                      'human reference.', 'include'),
+        ), 'These are the acquisition cycles reported in the article. Its supplementary '
+           'sequencing section gives 25 cycles for Read 1 and 100–300 for Read 2. '
+           'The two source statements have different scopes.'),
+        '<p>The NextSeq 550 archive for SRR15018816 is marked single-end. Its sole populated '
+        'field averages 147.63 stored bases and has no direction label. A separate index '
+        'and native primer contacts remain open.</p>',
         '</main>',
     ))

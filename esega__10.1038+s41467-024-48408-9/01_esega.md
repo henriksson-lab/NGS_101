@@ -51,3 +51,15 @@ The analysis merges reads before filtering by the internal amplicon
 barcode. That filtering step does not establish a separate index read.
 Instrument, cycle counts and acquired index roles remain open.
 [Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC11094070/)
+
+## Figure 3D archive and readout
+
+The selected ZP-1 analytical library is SRX24354113 / SRR28789876.
+SRA lists HiSeq 2000 and one variable-length archived read field with a
+mean of 248.33 bases. The Methods describe merging reads and then checking
+the internal sample barcode. The archive leaves the relationship between
+its single field and the instrument mates unresolved. Figure 3D Source Data
+list the bases called at each position for the separate preparations.
+Native adapter ends, mate cycles and index acquisition remain open.
+No reads were sampled.
+[Article and Figure 3D Source Data](https://doi.org/10.1038/s41467-024-48408-9) · [Selected archive](https://www.ncbi.nlm.nih.gov/sra/SRR28789876)

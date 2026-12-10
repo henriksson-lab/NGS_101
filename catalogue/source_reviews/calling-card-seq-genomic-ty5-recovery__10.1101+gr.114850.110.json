@@ -9,9 +9,27 @@
       "availability": "unavailable",
       "reason": "Actualprimarypublisherfallbackcurlerror47redirectlimit; EPMC500/PMCcooldown/PMCCloudnouseablefile. No validatedoriginal.",
       "relevance": "relevant",
-      "inspection_scope": "No mainoriginalread; discoveryidentityonly.",
+      "inspection_scope": "Indexed original HTML excerpts for multiplex Results, Paired-end sequence map back and the GEO data statement. A complete validated chemistry original is still unavailable.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "geo_gse27381",
+      "role": "linked_material",
+      "locator": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE27nnn/GSE27381/soft/GSE27381_family.soft.gz",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "main",
+      "inspection_scope": "Original series GSE27381 and GSM677083 yeast background sample, platform, source and exact SRA relationship."
+    },
+    {
+      "id": "sra_srx043819",
+      "role": "linked_material",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX043819&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "geo_gse27381",
+      "inspection_scope": "Illumina Genome Analyzer II SRR107274 paired layout, forward and reverse read starts, two different declared spot-length fields, and absent per-read Statistics."
     }
   ],
   "bounded_checks": [
@@ -28,6 +46,20 @@
         "Genomicjunction/circle/iPCR/barcode/readlayoutsourcefacts"
       ],
       "oligo_scraper": "Mandatorywholebundle runs; promoter/probehitsnotadopted asIPODlibraryoligos. EmptyCalling/ChORhitsnotabsenceevidence."
+    },
+    {
+      "round": "16200",
+      "reviewer": "checkpoint_16200_dna",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Completed S. cerevisiae background genomic library and published analytical assignments for the separate multiplex arm.",
+      "locations": "Published Genome Research HTML indexed excerpts, multiplex Results, Paired-end sequence map back, and GEO data statement; official GEO GSE27381 family SOFT sample GSM677083; exact NCBI SRX043819 / SRR107274 platform, paired layout, and SPOT_DECODE_SPEC.",
+      "findings": "Published Results distinguish the mapped genomic flank in the first mate from the protein-assignment barcode in the second mate for the multiplex assay. The Results and Methods describe five- and eight-base barcode intervals respectively. Exact background sample GSM677083 has Genome Analyzer II forward and reverse application reads starting at 1 and 37 in a declared 72-base spot. The paired layout nominal length is separately 79, and no per-read statistics are present.",
+      "deferred": [
+        "The full validated published file and named chemistry supplement remain open. True stored read lengths, exact barcode-window relationship, and native library geometry are unassigned. No raw reads were sampled."
+      ],
+      "verification": "Official GEO and exact SRA identity and read descriptors checked; research-note expansion passes. No native suite, schematic build or pairing model exists for this source-blocked entry.",
+      "oligo_scraper": "Mandatory cache scraper found no eligible local original text files. Retrieved indexed readout excerpts do not establish oligo absence."
     }
   ],
   "linked_information": {

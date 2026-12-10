@@ -9506,7 +9506,7 @@ separate scar and transcriptome libraries. CARLIN and GESTALT match
 archive layouts to named specimens, while read roles remain as bounded
 as the sources require.
 
-### Next batch distinguish retained library signals from assay assignments
+### Checkpoint 16200 distinguish retained library signals from assay assignments
 
 Review SELECT-seq, SEnd-seq, ESEGA, Repair-seq, Perturb-DBiT,
 Calling Card-seq genomic recovery, RGEN-seq, T-Scan, TCR-MAP and epicPCR.
@@ -9515,3 +9515,20 @@ computational assignments and assay design distinct. Verify acquisition
 claims from the exact selected deposit when applicable. Retain the
 source and publication gaps for entries where only analytical or
 non-operational scope is supported.
+
+The [round ledger](../catalogue/curation_rounds/2026-12-10-first-reading-16200.tsv)
+records the ten reviews. ESEGA links the selected analytical sample to
+its single stored read field and preserves the published read-merging
+statement. SEnd-seq keeps the reported cycles and deposited lengths
+separate. Repair-seq and Perturb-DBiT identify the archived control
+libraries used in their readout reviews.
+
+### Next batch verify readouts and construct boundaries
+
+Review CRISPR-MIP, CRISPR Circle-seq, in4mer, CHyMErA, DropSynth,
+MEGAWHOP, ET-recombineering, LiGA, silent cPTM phage encoding and
+Phage-ATAC. Check the existing source and display boundaries first.
+For construct entries, clarify the retained endpoint and whether the
+source reports a separate analytical readout. For sequencing entries,
+verify what the read represents at the source-supported level. Record
+the scope and disposition where methodological detail remains open.

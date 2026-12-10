@@ -2,6 +2,18 @@
 
 Kula et al. (2019), **T-Scan: A Genome-wide Method for the Systematic Discovery of T Cell Epitopes**, Cell. [Defining DOI](https://doi.org/10.1016/j.cell.2019.07.009).
 
+## Sequencing readout
+
+The associated author manuscript describes sequencing counts assigned to
+reference library entries. Each selected result is compared with a
+separately sequenced input-library reference. The reported change is a
+relative representation of an entry between those outputs. It does not
+directly measure binding affinity. Data and Code Availability refers to
+datasets included with the article. The exact acquired layout and a
+standalone archived control run remain unresolved.
+
+## Earlier source review
+
 The positive wet-preparation boundary is functional T-cell recognition of antigen-library epitope-discovery cells (EDCs), fluorogenic granzyme-B reporter selection, and antigen-cassette sequencing from recovered cells. This is a cell-selection front end, rather than an ordinary target panel. Premade engineered EDC and effector-T-cell stocks are inputs; their complete construction is unassembled.
 
 The operational original is the version-qualified PMC6939866.1 author manuscript, overview85, NGS Methods289–295 and reference673–677. One original inspected; no superseded preprint used. Mandatory scraper29 candidates/one file; every selected whole primer body and index pattern was checked against the actual Methods. Final published main comparison and the unreviewed supplements remain ordinary scope, not confirmed missing disclosure.

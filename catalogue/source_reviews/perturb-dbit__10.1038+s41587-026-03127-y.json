@@ -28,6 +28,15 @@
       "relevance": "relevant",
       "inspection_scope": "PublishedTables1\u20138 actualTableS3Primersrows3\u201317, firstA/Bfamilyrows2\u20135; C/D/DCwholeorderingscontext only. Table6headers/firstbarcodeUMIrows. Wholemodifiedprimaryorderings/representativeA1/B1 ZIP/XMLverified.",
       "cached_original": "s41587-026-03127-y_41587_2026_3127_MOESM4_ESM.xlsx"
+    },
+    {
+      "id": "srx32141874",
+      "role": "linked_material",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX32141874&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "source1",
+      "inspection_scope": "NTC.SP.1 mouse control GSM9514745, SRR37205380, NovaSeq 6000, fixed stored 150/150."
     }
   ],
   "bounded_checks": [
@@ -48,6 +57,20 @@
       ],
       "verification": "47focusedPASS(Perturb22/EP25);two-graphguard6exact0fail0exceptions0unassembledintroducedinputs;6established128unresolved0contradictory. FullsourcefixturescheckadditionalproducedPCRinventory; notcompletechemicalvalidation. GLASSuncollected/nograph.",
       "oligo_scraper": "MandatoryscrapersPerturb205candidates/2representations;EP9/2;GLASS0/0emptybundle. Originalwholeoligosindependentlyverified, nonegativeinferencefromscraper."
+    },
+    {
+      "round": "16200",
+      "reviewer": "round16200_spatial",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Archived NTC.SP.1 host transcriptome analytical readout",
+      "locations": "Published Nature Methods line 1107 and Data availability line 1133. Published MOESM1 Computational Methods lines 13\u201323. Linked NTC.SP.1 GSM9514745/SRX32141874 and exact SRA original.",
+      "findings": "Selected host RNA view identifies Read 1 transcript cDNA and Read 2 UMI plus spatial barcode. Published PE150 NovaSeq 6000 matches fixed stored 150/150 in SRR37205380. Guide-derived and Xenium readouts stay independently scoped.",
+      "deferred": [
+        "Exact study sequencing-primer register and index acquisition open. Private native graph retains independent unresolved upstream chemistry. No guide/sample assay design or raw reads in this pass."
+      ],
+      "verification": "22 native checks passed, direct private build, structured readout, 103 graph findings from existing molecular model, visible sequence absent and 0 pairing findings. Research note markup rendered. Source oligo guard 6 checked and 0 failures.",
+      "oligo_scraper": "Mandatory scraper ran. No exact oligo used in the analytical preview."
     }
   ],
   "pass_1": null,

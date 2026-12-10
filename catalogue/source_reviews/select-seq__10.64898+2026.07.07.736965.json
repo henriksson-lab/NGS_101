@@ -78,6 +78,15 @@
         "locations": "Cited original protocols.io Smart-seq3 V.3 PDF List of oligos extracted lines 76–120; source scraper independently rerun",
         "finding": "Original predecessor specifies /5Biosg/ oligo-dT30VN, /5Biosg/ N8rGrGrG TSO, and phosphorothioate PCR primers. It says custom Nextera indexes are used but does not assign the SELECT study wells to index members."
       }
+    },
+    {
+      "id": "ena_project_runs",
+      "role": "linked_material",
+      "discovered_from": "defining_preprint",
+      "locator": "https://www.ebi.ac.uk/ena/portal/api/filereport?accession=PRJEB115314&result=read_run&fields=run_accession%2Cexperiment_accession%2Cexperiment_title%2Csample_title%2Clibrary_name%2Cinstrument_model&format=tsv&limit=0",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "The original ENA metadata report lists Element AVITI for all 359 run rows. The searched title and library fields do not assign a standalone benchmark reference or exact read layout."
     }
   ],
   "linked_information": {
@@ -140,6 +149,20 @@
       ],
       "oligo_scraper": "Mandatory existing-bundle scans /tmp/unlinked27-select-scraper.log and /tmp/unlinked27-simple-scraper.log; large workbook text skip handled through actual selected original ZIP/XML rows.",
       "verification": "SIMPLE focused suite/public build/known pairing/source guard and chemistry checked; see /tmp/unlinked-targeted28.json final counts. SELECT docs-only, no model tests/build applicable."
+    },
+    {
+      "round": "16200",
+      "reviewer": "round16200_spatial",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Distinct analytical measurements in human cell-line benchmark",
+      "locations": "Defining bioRxiv v1 Methods Read alignment and gene expression analysis pp. 12–13, target-amplicon sequence interpretation, Library purification and sequencing lines 806–808 and Data and code availability lines 891–894. Original ENA PRJEB115314 run report lists Element AVITI on all 359 rows, with no identifiable standalone benchmark reference in title or library fields.",
+      "findings": "Notes distinguish RNA gene counting from target-amplicon allele assignment and fluorescence. The targeted gene is excluded from expression comparison. The RNA output reports paired-end 150-cycle Element AVITI sequencing with per-read layout open.",
+      "deferred": [
+        "No safely identified matched archived benchmark control or exact per-mate/index configuration assigned. Existing preparation provenance remains open. No raw reads sampled."
+      ],
+      "verification": "Rendered the individual research note and checked the analytical readout. No repo-native schematic or pairing audit applies.",
+      "oligo_scraper": "Mandatory scraper ran. No molecular or target sequence newly used in the readout."
     }
   ]
 }

@@ -2,6 +2,17 @@
 
 Kohlgruber et al. (2024), **High-throughput discovery of MHC class I- and II-restricted T cell epitopes using synthetic cellular circuits**, Nature Biotechnology. [Defining DOI](https://doi.org/10.1038/s41587-024-02248-6).
 
+## Sequencing readout
+
+The published analysis assigns reads to reference library entries and
+compares their relative representation in selected samples with the
+independent input library. The output is a relative sequencing count
+comparison. Data Availability points to the figure source data included
+with the paper. An exact archived control run and its mate and index
+assignments remain unresolved.
+
+## Earlier source review
+
 The positive wet-preparation boundary is cell-associated sortase transfer of a biotinylated peptide onto nearby antigen-presenting target cells after TCR engagement, followed by target-cell isolation and genomic antigen-library sequencing. This differs from T-Scan's granzyme reporter selection. G5-target APC-library cells and SrtA-Jurkat/TCR cells enter as premade stocks; complete upstream circuit, MHC and antigen-cassette assembly is unassembled.
 
 Published main PMC11994455.1 sections74/104/110 and Methods252–280 were read. The other two original identity inspections were MOESM1 (reporting summary) and MOESM2 (UBMTA implementing letter), **administrative documents, not chemistry supplements**. The three-original cap includes those identity checks and is closed. The downloaded XLSB originals remain unreviewed; no XLSB absence claim is made and no reader/fetcher migration was attempted. Mandatory scraper12 candidates/two files; no oligo sequence was borrowed from an unrelated table or another version.

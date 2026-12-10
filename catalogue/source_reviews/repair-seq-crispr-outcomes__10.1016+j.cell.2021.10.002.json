@@ -37,6 +37,20 @@
       ],
       "verification": "Repair9/inCITE12focusedchecksPASS; two-graphsourceguard0exact/0failed/0exceptions/1unassembledinput. Chemistry51unresolved0contradictory; not complete validation. ProximIDno model/notcollected.",
       "oligo_scraper": "Mandatoryscrapers:Repair1candidate/1representation atselectedreadtime;inCITE1200/6 withactualMOESM7normal10MBscan-size-skip;ProximID0/0. No sourceabsenceinferredfromhits."
+    },
+    {
+      "round": "16200",
+      "reviewer": "checkpoint_16200_dna",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Completed human K562 pooled outcome readout and exact separate mock-nucleofection control.",
+      "locations": "Associated PMC9074467 manuscript, data availability line 204, Sequencing line 292 and Figure S1F caption line 378; exact official NCBI SRX15667178 / SRR19616477 sample title, layout, platform and Statistics.",
+      "findings": "Private readout distinguishes Read 1 perturbation class, Read 2 outcome allele, first technical index read UMI and second index read sample identity. The exact independent mock control has paired NovaSeq 6000 layout and fixed 45- and 258-base stored fields. The XML identifies no separate index fields.",
+      "deferred": [
+        "Final publisher Methods and native primer geometry, experimental index member and field assignment within the deposited control remain open. No raw reads were sampled."
+      ],
+      "verification": "Nine native checks and the private build pass. Structured readout is visible and pairing lint reports zero. The existing graph retains 38 findings. The readout-only page supplies no qualifying visible reaction. Research-note expansion passes.",
+      "oligo_scraper": "Mandatory scraper found 14 candidates in three cache source files. Only readout and experimental assignment metadata were used."
     }
   ],
   "pass_1": null,

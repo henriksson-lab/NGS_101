@@ -1,8 +1,9 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,revcomp,workflow_from_protocol_graph,workflow_panel
-from page import head,info
+from chemdraw import Scene,Segment,revcomp
+from page import head
+from seqprimers import read_spec, read_spec_table
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 
 def unknown_scene(label='Unassembled whole molecular product'):
@@ -94,14 +95,23 @@ PAGE_FILE = 'repair-seq-crispr-outcomes.html'
 
 
 def render_page():
-    graph = protocol_graph()
     return '\n'.join((
-        head('Repair-seq outcome library'),
-        '<main class="wrap"><h1>Repair-seq outcome library</h1>',
-        '<p><a href="01_repair-seq-crispr-outcomes.html">Research notes</a></p>',
-        info('Private readout preparation. INFERRED — the displayed local cohesive ends use the '
-             'study’s NotI compatibility and the manufacturer’s NotI-HF cleavage register.'),
-        workflow_panel(workflow_from_protocol_graph(
-            graph, 'library', stop_steps=frozenset({'target_gel'}))),
+        head('Repair-seq — human outcome readout'), '<main class="wrap">',
+        '<h1>Repair-seq</h1>',
+        '<p>The associated manuscript reports a pooled repair-outcome readout in human K562 cells. '
+        'SRX15667178 is the separate mock control replicate 1.</p>',
+        '<h2>Sequencing readout</h2>',
+        read_spec_table((
+            read_spec('Read 1', 45, 'Sequence identifying the perturbation class.', 'extract'),
+            read_spec('Read 2', 258, 'Target-locus sequence used to classify the observed allele.', 'include'),
+            read_spec('Index 1 (i7)', 12, 'Unique molecular identifier for the recovered DNA molecule.',
+                      'extract'),
+            read_spec('Index 2 (i5)', 8, 'Sample index for the sequencing library.', 'demultiplex'),
+        ), 'The entries are the source-reported acquisition roles for the pooled assay. '
+           'The independent mock control’s NovaSeq 6000 record SRR19616477 stores fixed '
+           '45- and 258-base fields. It lists no separate stored index fields.'),
+        '<p>The perturbation identifier groups observations by experimental class. '
+        'The molecular identifier groups copies within that class, and the sample index '
+        'distinguishes sequencing libraries.</p>',
         '</main>',
     ))

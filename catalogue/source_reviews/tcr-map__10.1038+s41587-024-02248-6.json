@@ -58,6 +58,20 @@
       ],
       "oligo_scraper": "Mandatory closed-preflight existing-bundle scraper completed; no exact oligo bodies newly adopted and no absent-information inference.",
       "verification": "9focusedchecksPASS; directmoduleentry points retained(noPAGE_FILE); temporaryprivategraph renders/pairing0; combinedguard0eligible0failed0exempt0unknownexternaloligos (notsequencevalidation), chemistry13unresolved0contradictory. No new sources or public promotion."
+    },
+    {
+      "round": "2026-12-10-first-reading-16200",
+      "reviewer": "downstream-readout-audit",
+      "date": "2026-12-10",
+      "documents": 1,
+      "scope": "Downstream source scope: analytical control or sequence-output interpretation.",
+      "locations": "Published JATS PMC11994455 read processing and alignment line 294, figure source-data inventory 312–354 and Data Availability 420–422. Mandatory cache scraper ran.",
+      "findings": "The private research note starts with read assignment and the relative count comparison against an independently sequenced input library. It distinguishes article figure source data from an exact archive run.",
+      "deferred": [
+        "No standalone control run, acquired mate or index role assigned. Delegated preparation and unresolved molecular details are recorded in prior scope. No raw reads."
+      ],
+      "verification": "9 native checks, direct graph audit 5 findings, research-note render and pairing audit passed. No schematic entry point.",
+      "oligo_scraper": "Mandatory cache-wide primer scraper run, with no sequence assignment in the readout preview."
     }
   ],
   "linked_information": {

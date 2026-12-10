@@ -80,27 +80,47 @@ def protocol_graph():
     g.react('service', 'Submit the gel-purified amplicons to GENEWIZ Amplicon-EZ',
             S.GENERIC, ((x, R.TEMPLATE),), (lib,), changes_molecule=False)
     g.sequence(lib, SequencingPlan(
-        acquisition='unspecified',
-        limitation='The published Methods identify Amplicon-EZ and describe computational '
-                   'read merging followed by internal barcode filtering. The historical service '
-                   'handling, sequencer, cycle lengths and acquired index roles remain unverified.',
+        acquisition="unspecified",
+        limitation="The Methods describe read merging. The selected SRA record declares one "
+                   "variable-length read and lists HiSeq 2000. Individual instrument cycles, "
+                   "mate processing and separate index acquisition remain open.",
     ))
     g.add_source_item(SourceItem('pending','Historical Amplicon-EZ finishing and exact Z/P-containing whole product/primer geometry unassembled; main279 premix vs Results five-nucleotide supplement bookkeeping unassigned.','Selected source-positive private scope; no missing-information claim or full linked-source audit.'))
     return g
 
 PAGE_FILE = 'esega.html'
+FIGURE_3D_RUN = "SRR28789876"
+FIGURE_3D_URL = "https://www.ncbi.nlm.nih.gov/sra/" + FIGURE_3D_RUN
 
 
 def render_page():
-    from chemdraw import workflow_from_protocol_graph, workflow_panel
     from page import head, info
+    from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
-    terminal = next(iter(graph.sequencing))
+    plan = graph.sequencing["library"]
     return "\n".join((
-        head('ESEGA synthetic DNA library readout'), '<main class="wrap"><h1>ESEGA synthetic DNA library readout</h1>',
-        info('Private preview begins with the treated synthetic specimen. Only the expected primer-derived boundaries are represented; the converted insert and exact indexed product remain unresolved.'),
-        workflow_panel(workflow_from_protocol_graph(graph, terminal, stop_steps={'heat_stop'})),
+        head("ESEGA"), '<main class="wrap"><h1>ESEGA</h1>',
+        '<p><a href="01_esega.html">Research notes</a></p>',
+        '<p>This readout shows the synthetic DNA test specimen ZP-1 from Figure 3D. '
+        'The instrument reads standard DNA bases. The analysis uses those calls to '
+        'infer which positions carried the nonstandard bases.</p>',
+        '<h2>Sequencing readout</h2>',
+        read_spec_table((
+            read_spec("Sequencing output", "Variable in the deposit",
+                      "Amplicon sequence. The analysis checks the internal sample barcode "
+                      "before aligning the insert and counting bases by position.",
+                      "extract_then_include"),
+        ), plan.limitation),
+        info("The internal barcode identifies the amplicon’s sample. The figure compares "
+             "separate analytical preparations. Source Data values summarize "
+             "the bases called at each position."),
+        '<details><summary>Figure 3D sample and archive</summary>',
+        '<p>The Figure 3D ZP-1 archive reports a mean read length of 248.33 bases. '
+        'The original instrument and index settings are unresolved.</p>',
+        '<p><a href="' + FIGURE_3D_URL + '">Selected sequence archive metadata</a> · '
+        '<a href="https://doi.org/10.1038/s41467-024-48408-9">Article and Source Data</a></p>',
+        '</details>',
         '</main>',
     ))
 
@@ -125,5 +145,6 @@ def selftest():
         compact=''.join(path.read_text().split())
         for name,seq in [('ZP1',ZP1),('A1',A1),('B1',B1)]+[(f'{w}Bod{i+1}',seq)for w in('A','B')for i,seq in enumerate(barcode_members(w))]:c('Whole source ordering '+name,seq in compact,True)
     c('Private source scope remains incomplete',bool(g.publication_problems()),True)
+    c("Variable stored reads do not set instrument cycles", dict(g.sequencing["library"].read_lengths), {})
     c.report()
 if __name__=='__main__':selftest()

@@ -1,8 +1,9 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,revcomp,workflow_from_protocol_graph,workflow_panel
-from page import head,info
+from chemdraw import Scene, Segment, revcomp
+from page import head
+from seqprimers import read_spec, read_spec_table
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 
 def unknown_scene(label='Unassembled whole molecular product'):
@@ -151,14 +152,23 @@ PAGE_FILE = 'perturb-dbit.html'
 
 
 def render_page():
-    graph = protocol_graph()
-    return '\n'.join((
-        head('Perturb-DBiT host transcriptome library'),
-        '<main class="wrap"><h1>Perturb-DBiT host transcriptome library</h1>',
-        '<p><a href="01_perturb-dbit.html">Research notes</a></p>',
-        info('Private host-transcript finishing schematic. INFERRED — the depicted P5 region is shared '
-             'by the source primer family. The selected index and occupied primer sites remain open.'),
-        workflow_panel(workflow_from_protocol_graph(
-            graph, 'wta_library', stop_steps=frozenset({'pcr_fractionate'}))),
+    return "\n".join((
+        head('Perturb-DBiT host transcriptome'),
+        '<main class="wrap"><h1>Perturb-DBiT host transcriptome</h1>',
+        '<p>The host RNA readout links a transcript to its tissue location and '
+        'counts molecules within each spot. The selected archive example is the '
+        'NTC.SP.1 control.</p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        read_spec_table((
+            read_spec('Read 1', 150, 'Transcript-derived cDNA for gene assignment', 'include'),
+            read_spec('Read 2', 150, 'Spatial barcode and RNA UMI', 'extract'),
+        ), 'Published NovaSeq 6000 paired-end 150-base settings match the fixed 150/150 stored '
+           'for NTC.SP.1 (SRR37205380). Physical primer and sample-index '
+           'acquisitions remain open.'),
+        '<p>Spatial barcodes assign spots. UMIs distinguish RNA molecules within each spot. '
+        'The separately generated guide-derived library and the independent Xenium dataset '
+        'have their own readouts.</p>',
+        '<p><a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM9514745">'
+        'NTC.SP.1 archive record</a></p>',
         '</main>',
     ))

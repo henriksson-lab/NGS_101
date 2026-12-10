@@ -26,6 +26,20 @@
       ],
       "verification": "21 focused checks pass (7 each); source guard5 exact strands checked,0failed,1 documented lowercase-x pattern exemption independently checked whole by local suite,12unassembled inputs across3graphs. Chemistry0established/46unresolved/0contradictory; not complete chemical validation. Notes render successfully.",
       "oligo_scraper": "Mandatory source scraper: 29 candidates/one source file. Actual source pointers verified for selected facts; not absence evidence."
+    },
+    {
+      "round": "2026-12-10-first-reading-16200",
+      "reviewer": "downstream-readout-audit",
+      "date": "2026-12-10",
+      "documents": 1,
+      "scope": "Downstream source scope: analytical control or sequence-output interpretation.",
+      "locations": "Associated Cell author manuscript PMC6939866 JATS, Sequence alignment and analysis lines 403–405 and Data and Code Availability lines 431–433. Mandatory cache scraper ran.",
+      "findings": "The private research note leads with read assignment and explains the relative sequence representation reported against a separately sequenced input-library reference.",
+      "deferred": [
+        "Exact complete acquired layout and standalone control archive remain unassigned. Version-of-record Methods comparison and linked source boundaries remain open. No raw reads."
+      ],
+      "verification": "7 native checks, direct graph audit 31 findings, research-note render and pairing audit passed. No schematic entry point.",
+      "oligo_scraper": "Mandatory cache-wide primer scraper run, with no sequence assignment in the readout preview."
     }
   ],
   "linked_information": {

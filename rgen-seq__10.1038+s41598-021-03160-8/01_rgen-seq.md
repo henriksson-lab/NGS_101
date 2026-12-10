@@ -16,7 +16,22 @@ The main reportsR1=26/R2=151, whereas SupplementaryProtocolH saysR1=25/R2=100–
 
 Whole guide scaffolds, genomic end distributions, occupied ligation junctions, historical kit compositions and complete sequencing products remain unassembled. Adapter-only geometry is not proof of full ligation. This is a private positive partial graph, not a full reaction or absence audit.
 
-The private sequencing schematic begins with the recovered human DNA.
+The underlying private graph begins with recovered human DNA.
 It shows the fixed distal P5 region supplied to the second ligation.
 Allocation between attached and unreacted adapter and the exact
 genomic junctions remain open.
+
+## Archived human readout
+
+The readout uses genomic sequence in Read 2 to locate an observed DNA
+end in the human reference. The defining article reports paired
+acquisition with 26 and 151 cycles. Supplementary Protocol H
+specifies 25 and 100–300 cycles. These are separate source statements.
+
+The selected HEK293 archive run, SRX11330709 / SRR15018816, is NextSeq
+550 and is labelled single-end. One read statistics field is empty.
+The populated field has mean length 147.63 bases with standard
+deviation 12.17. Its exact direction and any separate sample-index
+acquisition remain open.
+[Published article, Fig. 1A, Methods, and Data Availability](https://pmc.ncbi.nlm.nih.gov/articles/PMC8654851/)
+[Official SRA run](https://www.ncbi.nlm.nih.gov/sra/SRR15018816)

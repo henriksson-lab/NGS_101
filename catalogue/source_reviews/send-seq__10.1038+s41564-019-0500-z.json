@@ -33,6 +33,15 @@
         "finding": "The author-hosted version of record and exact deposit identify wild-type laboratory K-12 MG1655 total-RNA replicate 2. GEO reports NextSeq 500 and paired reads. The Methods distinguish the paired SEnd-seq acquisition from standard RNA-seq settings. No model or read analysis was needed for this provenance check."
       },
       "pass_2": null
+    },
+    {
+      "id": "srx4473915",
+      "role": "linked_material",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX4473915&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "geo_total_wt_rep2",
+      "inspection_scope": "Total SEnd-seq WT log phase replicate 2, K-12 MG1655, GSM3307950, SRR7609042 NextSeq 500, fixed stored 151/151."
     }
   ],
   "bounded_checks": [
@@ -49,6 +58,20 @@
       ],
       "verification": "Source-record check only; no native graph or renderer",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "16200",
+      "reviewer": "round16200_spatial",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Archived laboratory K-12 total-RNA readout",
+      "locations": "Author-hosted version of record Data analysis lines 1748–1758 and Data availability lines 1854–1857. Exact GEO GSM3307950 and official SRX4473915 archive.",
+      "findings": "Notes now distinguish observations of the sequencing insert from the transcript interval inferred after merging and mapping linked ends. Study SEnd 150/150 differs from stored fixed 151/151 for SRR7609042 on NextSeq 500. The separate standard RNA-seq comparison uses the reported 75/75 setting.",
+      "deferred": [
+        "No source-qualified molecular route, primer landing or index acquisition assigned. No raw reads sampled."
+      ],
+      "verification": "Rendered the individual research note and checked the analytical readout. No repo-native schematic or pairing audit applies.",
+      "oligo_scraper": "Mandatory scraper ran. No exact sequence, ligation or substrate preparation was used in the readout."
     }
   ],
   "linked_information": {

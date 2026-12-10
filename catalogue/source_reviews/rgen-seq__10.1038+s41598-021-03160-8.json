@@ -48,6 +48,20 @@
         "SupersededbioRxiv/ResearchSquarepreprintsexcluded, nopreprintrecipeadopted."
       ],
       "oligo_scraper": "Mandatoryavailablewholebundlescraper434hits/4files; selectedwholeoligosfollowedtoactualSI2PDFp1andTableS1ZIPXML; noabsenceinference or20ntguide-as-wholeRNA substitution."
+    },
+    {
+      "round": "16200",
+      "reviewer": "checkpoint_16200_dna",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Completed human HEK293 genomic-DNA analytical library and acquisition metadata.",
+      "locations": "Published PMC8654851 Fig. 1A, readout line 48, Methods and downstream acquired-read analysis lines 110–114, Data Availability line 148; published MOESM2 Supplementary Protocol H sequencing summary; exact NCBI SRX11330709 / SRR15018816 layout, platform and Statistics.",
+      "findings": "Private readout distinguishes mapped genomic-end evidence in Read 2 and ancillary Read 1 from the published acquisition settings. The main 26/151 acquisition and supplemental 25/100–300 instructions are kept separately. The exact HEK293 NextSeq 550 archive is labelled single-end, with one empty field and one populated field averaging 147.63 stored bases, standard deviation 12.17.",
+      "deferred": [
+        "The exact archived field direction, native primer contacts, separate sample-index configuration and relationship between acquisition statements remain open. No raw reads were sampled."
+      ],
+      "verification": "Twenty-three native checks and the private build pass. Structured readout is visible and pairing lint reports zero. The existing graph retains 71 findings. The readout-only page supplies no qualifying visible reaction. Research-note expansion passes.",
+      "oligo_scraper": "Mandatory scraper found 434 candidates in four source files. Consulted acquisition and analysis statements only; no new oligo assignment."
     }
   ],
   "linked_information": {

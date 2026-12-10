@@ -1,5 +1,22 @@
 # SELECT-seq — preprint source intake
 
+## Sequencing readout
+
+In the human cell-line benchmark, RNA-derived reads provide gene counts
+and UMIs. Allele assignments come from the target-amplicon analysis and
+are distinct from the expression measurement. The preprint excludes the
+directly amplified target gene from expression comparisons to avoid
+inflating its apparent abundance. Fluorescence is a separate measurement
+made before sequencing.
+
+The preprint reports paired-end 150-cycle sequencing on Element AVITI.
+The wording leaves the exact mate and index acquisition open here.
+The ENA report for PRJEB115314 lists Element AVITI on all 359 run rows.
+The experiment, sample and library titles do not identify a separately
+named benchmark control. The selected sample and mate cycles remain open.
+[SELECT-seq preprint](https://doi.org/10.64898/2026.07.07.736965),
+[ENA project](https://www.ebi.ac.uk/ena/browser/view/PRJEB115314)
+
 Defining preprint: *SELECT-seq allows Pre-Sequencing Enrichment of SNP Edits in One-Pot
 Single-Cell Whole-Transcriptome Sequencing*, DOI
 [10.64898/2026.07.07.736965](https://doi.org/10.64898/2026.07.07.736965).

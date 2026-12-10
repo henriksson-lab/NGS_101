@@ -28,3 +28,20 @@ contact using the source's remaining NotI end and the manufacturer's
 NotI-HF cleavage register. The study oligo workbook and full joined
 strand orders remain open.
 [NotI-HF cleavage register](https://enzymefinder.neb.com/?category=cutsLong&exact=yes&exactlen=no&type=any)
+
+## Pooled outcome readout and mock control
+
+In the associated manuscript, Read 1 identifies the experimental
+perturbation and Read 2 supplies the observed allele sequence. The
+first index read captures the molecular UMI and the second captures
+the sample index. Their roles distinguish experimental assignment,
+molecule grouping and sample demultiplexing.
+
+SRX15667178 / SRR19616477 identifies a human K562 mock-nucleofection
+control replicate. Its NovaSeq 6000 record has a paired layout and
+two fixed stored fields of 45 and 258 bases. The separate index reads
+reported for the pooled assay have no identified stored fields in
+that record. Exact genome-locus and index assignments for the
+individual archive fields remain open.
+[Associated manuscript, Sequencing and Fig. S1F](https://pmc.ncbi.nlm.nih.gov/articles/PMC9074467/)
+[Official SRA mock control](https://www.ncbi.nlm.nih.gov/sra/SRR19616477)

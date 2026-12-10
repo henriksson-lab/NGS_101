@@ -53,6 +53,20 @@
       ],
       "verification": "Protocol-local suites: Han6,epicPCR9,DART8,TAP8 passed (31total); all four private previews build, no completion marker; duplex pairing0problems; scoped chemistry4established,51unresolved,0contradictory. Sourceguard8checked1failed: faithful TAP N7XX8base window fails matcher against source [X]8 notation; reported to coordinator, no exemption added.",
       "oligo_scraper": "Mandatory standard scraper; relevant source hits checked, including modifications. DART large code-reference FASTA skipped, not a chemistry omission."
+    },
+    {
+      "round": "2026-12-10-first-reading-16200",
+      "reviewer": "downstream-readout-audit",
+      "date": "2026-12-10",
+      "documents": 1,
+      "scope": "Downstream source scope: analytical control or sequence-output interpretation.",
+      "locations": "Associated author manuscript PMC4737934 JATS Results lines 126\u2013137 and Methods data deposit line 114. Mandatory cache scraper ran.",
+      "findings": "The private page explains the contrast between synthetic positive and negative control readouts and the shared project scope. It limits the preview to the reported control comparison.",
+      "deferred": [
+        "PRJNA264605 is the study-level deposit. The controls were present in mixed samples. Standalone control record and its acquisition remain unassigned. No raw reads."
+      ],
+      "verification": "9 native checks, private build and structured readout, 1 graph finding, visible-sequence gate missing, 0 pairing findings.",
+      "oligo_scraper": "Mandatory cache-wide primer scraper run, with no sequence assignment in the readout preview."
     }
   ],
   "linked_information": {

@@ -26,3 +26,18 @@ The private finishing schematic follows only the host transcriptome
 fraction. The final PCR product and recovered library show the
 shared P5-derived region inferred from Table S3. The selected index,
 native primer sites and complete read placement remain open.
+
+
+## Archived host RNA readout
+
+The NTC.SP.1 control is tracked under GSM9514745 in GSE319277. The
+published Methods report 150-base paired reads on NovaSeq 6000, matching the fixed 150/150 stored
+for NTC.SP.1 (SRR37205380).
+Supplementary Computational Methods assign RNA-derived cDNA to Read 1
+and the UMI and spatial barcode to Read 2. Those identifiers support
+molecule counting and spot assignment. The companion guide-derived
+library and separately deposited Xenium Spatial dataset GSE319123
+provide distinct measurements. The exact native primer contacts and
+index acquisition remain open.
+[Published paper](https://doi.org/10.1038/s41587-026-03127-y),
+[GEO sample GSM9514745](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM9514745)
