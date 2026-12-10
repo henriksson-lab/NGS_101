@@ -2,6 +2,8 @@
 
 Single-molecule, quantitative detection of low-abundance somatic mutations by high-throughput sequencing. Science Advances (2022), [doi:10.1126/sciadv.abm3259](https://doi.org/10.1126/sciadv.abm3259).
 
+The published indexing-PCR total balances with separate P5 and P7 aliquots of 1 µL each. The aliquot volumes are inferred from the source total. Exact oligo orders and their occupied RCA product contacts remain open. [SMM library preparation Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC8993124/)
+
 🟢 Sources: published PMC8993124 main76/82/134–140; original PDFp4; publishedSI tablesS1–S3/FigS1–S4captions. TWO originals counted before opening; source investigation closed. SI tables are donor/results tables, not an accepted absence finding for linked oligo disclosures. Mandatory scraper reviewed6hits/2representations of main. Historical NEB/BIORON and cited predecessor originals remain unreviewed.
 
 🟢 SMM-seq ligates hairpins at both ends to make dumbbell-like substrates, uses thermostable pulse-RCA to copy representations of both strands, and PCR-amplifies individual copied units. This differs from single-strand circle sequencing or vector-based CypherSeq. Exact copy number, independence, yield and error elimination are not guaranteed by this private incomplete graph; strand-family filtering remains computational.

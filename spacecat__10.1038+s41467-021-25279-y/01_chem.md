@@ -10,6 +10,8 @@ Genshaft et al. (2021), **Live cell tagging tracking and isolation for spatial t
 
 This remains a private molecular model. The bounded follow-up below resolves the WTA oligos and representative amplification geometry. Historical Nextera XT ends, exact specimen assignments and complete sequencing-primer placement remain open.
 
+The graph distinguishes the shared nucleotide supply for RNA copying and template switching from fresh nucleotides in the later Klenow reaction. The compact library route shows the first inferred ISPCR copy between the Klenow duplex and WTA product. [Published Methods, Seq-Well library preparation](https://pmc.ncbi.nlm.nih.gov/articles/PMC8371137/)
+
 
 ## Supplementary Table 1 and Seq-Well WTA
 

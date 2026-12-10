@@ -57,6 +57,33 @@
         "locations": "Document #1000000002694 v22 p. 100, obsolete Paired End DNA adapters, PCR and sequencing primers.",
         "finding": "Two vendor adapter strands and the two PE PCR and sequencing primer sequences support a buildable conditional reference for the named kit family. Native study stock and occupancy remain open."
       }
+    },
+    {
+      "id": "k562_nascent_srx059276",
+      "role": "other",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX059276&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Official NCBI XML for SRX059276, GSM716435.",
+      "inspection_scope": "Genome Analyzer IIx, paired layout, forward and reverse Application Read fields and fixed 35/35 read statistics on SRR190808 through SRR190811."
+    },
+    {
+      "id": "early_martin_supplement_bound_to_article",
+      "role": "supplement",
+      "locator": "https://genome.cshlp.org/content/early/2011/08/02/gr.124644.111.full.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Genome Research publisher accepted manuscript, originally published August 3, 2011, with appended early supplemental sections.",
+      "inspection_scope": "Sequence Alignment and Replication Initiation Enrichment, printed pp. 34–35. The publisher PDF was read through the web text view. Supports paired hg19 mapping, independently sequenced sheared-DNA control and non-directional random priming. Exact final supplemental revision remains open."
+    },
+    {
+      "id": "wang_2004_extraction",
+      "role": "predecessor",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC381644/",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Wang et al. 2004 DOI 10.1128/MCB.24.8.3373-3386.2004, direct SNS cited predecessor.",
+      "inspection_scope": "Replication initiation analyses describe denaturation and neutral sucrose fractionation. Further extraction is delegated to the predecessor’s reference 4. The selected SNS source also specifies local modifications."
     }
   ],
   "linked_information": {
@@ -152,6 +179,20 @@
       ],
       "oligo_scraper": "Ran mandatory scraper on the original article and newly registered vendor originals. Checked inferred adapter and primer orders directly against p. 100. No absent-sequence claim.",
       "verification": "18 native checks, direct private build, structured readout ahead of seven open reaction states, visible sequence, four graph findings and zero pairing findings. Inferred orders are checked against the vendor original by the native suite; the exact-input guard does not count them."
+    },
+    {
+      "round": "16660",
+      "reviewer": "checkpoint_16660_dna",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Ordinary human K562 nascent-fragment analytical library and its four exact deposited runs.",
+      "locations": "Exact SRX059276 XML, GSM716435 Application Read roles and run Statistics/Read. Martin accepted publisher PDF 2011-08-03 appended Supplemental Methods, Sequence Alignment and Replication Initiation Enrichment, printed pp. 34–35. Wang et al. 2004 PMC381644, Replication initiation analyses.",
+      "findings": "Places both exact fixed 35-base stored mate roles in the open readout for all four runs. Clarifies non-directional random priming and comparison with independently sequenced sheared DNA. Adds graph inventory coverage for the directly delegated isolation operation, while preserving unassigned source adaptations.",
+      "deferred": [
+        "Final supplemental revision, Wang et al. Methods reference 4 for underlying extraction, SNS-specific adaptations, historical kit orders and native primer contacts, and run cycles remain open. No raw reads were sampled."
+      ],
+      "verification": "Eighteen native checks, private build and updated notes pass. Structured readout precedes seven visible reactions. Qualifying sequence passes and pairing has zero findings. Graph findings fall from four to two.",
+      "oligo_scraper": "Scraped defining cached bundle, 200 returned candidates at scanner limit. Exact archive mate statistics do not identify loaded oligos."
     }
   ],
   "implementation_review": {

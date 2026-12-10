@@ -470,7 +470,7 @@ def protocol_graph():
     g.react('amplify', 'Amplify the retained cDNA with Visium primers and fresh FB additive',
             S.PCR, ((x, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
                     (amp_add, R.STRUCTURAL), (enzyme, R.CATALYST),
-                    (nucleotide_mix, R.STRUCTURAL), (buffer, R.CONDITION),
+                    (nucleotide_mix, R.NUCLEOTIDES), (buffer, R.CONDITION),
                     (cycle_count, R.CONDITION)), (amplified,),
             geometry=PCRGeometry.unavailable(
                 x.state, reason='The defining supplement names the Visium primer stock and FB additive. '
@@ -657,20 +657,23 @@ def render_page():
     return '\n'.join((
         head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
         '<p><a href="01_spots.html">Research notes</a></p>',
+        '<p>One tissue section yields separate libraries for transcript abundance and antibody tags. '
+        'Both use the spatial identifiers copied from the capture surface.</p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
         '<p>Both matched mouse spleen replicate 1 libraries list NextSeq 500 and deposit '
-        '28-base Read 1 and 90-base Read 2. The antibody-tag FASTQ filenames carry '
+        'the mate lengths shown below. '
+        'The antibody-tag FASTQ filenames carry '
         '<code>GTAATCTT</code>, the index-read sequence printed for RPI_B1.</p>',
         '<h3>Gene expression library</h3>',
         sp.read_spec_table(
-            (sp.read_spec('Read 1', None, gene.read_uses['Read 1'], 'extract'),
-             sp.read_spec('Read 2', None, gene.read_uses['Read 2'], 'include')),
-            gene.limitation),
+            tuple(sp.read_spec(role, length, gene.read_uses[role],
+                               'extract' if role == 'Read 1' else 'include')
+                  for role, length in GEX_DEPOSIT.reads), gene.limitation),
         '<h3>Antibody-derived tag library</h3>',
         sp.read_spec_table(
-            (sp.read_spec('Read 1', None, tags.read_uses['Read 1'], 'extract'),
-             sp.read_spec('Read 2', None, tags.read_uses['Read 2'], 'include')),
-            tags.limitation),
+            tuple(sp.read_spec(role, length, tags.read_uses[role],
+                               'extract' if role == 'Read 1' else 'include')
+                  for role, length in ADT_DEPOSIT.reads), tags.limitation),
         '<h2>From the mixed cDNA pool to the antibody-tag library</h2>',
         retained_adt_route(g),
         '<details><summary>Full antibody-tag cleanup, indexing and quantification</summary>',

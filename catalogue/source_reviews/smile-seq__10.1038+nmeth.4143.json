@@ -41,7 +41,18 @@
       "locator": "https://protocolexchange.researchsquare.com/article/nprot-5373/v1.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Protocol Exchange v1, published January 17, 2017, DOI 10.1038/protex.2016.089. Steps 3.5\u20134.3 confirm proteinase K release, PCR on outlet eluate, MinElute and sequencing-pool contribution. Original-study Table 6 assignment remains open."
+      "inspection_scope": "Protocol Exchange v1, published January 17, 2017, DOI 10.1038/protex.2016.089. Steps 3.5–4.3 confirm proteinase K release, PCR on outlet eluate, MinElute and sequencing-pool contribution. Original-study Table 6 assignment remains open."
+    },
+    {
+      "id": "max_sra_run_layout",
+      "role": "linked_material",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=2443995,2443994&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": [
+        "blocked1"
+      ],
+      "inspection_scope": "Official SRP073361 experiment packages SRX1706846 and SRX1706847, both single-end HiSeq 2000. Reported run Statistics describe archived read lengths. Defined assay archive is named in the Nature accession list, while full Methods remain gated."
     }
   ],
   "bounded_checks": [
@@ -67,7 +78,7 @@
       "date": "2026-10-30",
       "documents": 1,
       "scope": "Bounded private-model provenance/physical-operation fixes and retained publication source hold",
-      "locations": "nmeth.4143_41592_2017_BFnmeth4143_MOESM206_ESM.pdf(.txt): Fig1caption3\u20139 setup; Fig5acaption59\u201364 andactualp5render/tmp/smile17-fig5.png fourphysicalstages. Other workbookheaders not reopened/unnecessarily counted.",
+      "locations": "nmeth.4143_41592_2017_BFnmeth4143_MOESM206_ESM.pdf(.txt): Fig1caption3–9 setup; Fig5acaption59–64 andactualp5render/tmp/smile17-fig5.png fourphysicalstages. Other workbookheaders not reopened/unnecessarily counted.",
       "findings": "Defining publishedmainMethods unread. InspectedSI only supports microfluidicantibody/TF/Cy5dsDNAcapture/trap/wash andfluorescentheterodimerreadout. Actualrelease/recovery/PCR/DNA-libraryfinish/acquisition unresolved, notprovided bysourcecomponentnames. Current libraryboundary cannotestablishsequencingreadyDNA. Requiredlinked-original/fullgeometryitem cannotbeexcluded. Required broad item stays uncovered. Physical-only operation semantics and literalcaptureinventory; unreadlibraryboundaryuncovered",
       "deferred": [
         "unassembled"
@@ -88,6 +99,21 @@
         "Defining main Methods, native GA2seq primer orders and occupied contacts, original library-to-run identity, raw read direction, acquisition and index implementation. The publisher and institutional routes did not yield an accessible defining Methods copy during this pass. No raw reads analyzed."
       ],
       "verification": "10 native checks passed, direct private build, structured readout ahead of 4 open reactions with fixed visible sequence, 3 remaining graph findings and 0 pairing findings."
+    },
+    {
+      "round": "16660",
+      "reviewer": "checkpoint-16660-library-reader",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected ordinary analytical library and readout.",
+      "locations": "Published Table 6 and Figure 5A in MOESM206; companion Protocol Exchange steps 3.5–5.1; combined official SRP073361 MAX experiment XML SRX1706846 and SRX1706847.",
+      "findings": "Scoped native HiSeq 2000 single-end stored read lengths to the two MAX archive records. The processed 30-base analyte is separate from bait barcodes. Reused the retained protected fraction to begin the open route and covered both named GA2 supplies.",
+      "deferred": [
+        "Defining main Methods, native GA2 orders and occupied contacts, original bait-to-MAX assignment, raw direction and acquisition index remain open.",
+        "No raw reads sampled."
+      ],
+      "oligo_scraper": "Mandatory source-cache scraper rerun at /tmp/round16660-smile-seq-oligos.txt. Relevant hits checked in originals where applicable. No absence claim.",
+      "verification": "10 native checks, private build, structured readout ahead of 3 visible reactions, visible sequence present, 1 source graph hold and zero pairing findings. Scoped oligo guard and research-note rendering passed."
     }
   ],
   "linked_information": {

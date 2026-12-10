@@ -257,6 +257,20 @@
         "Exact historical Visium guide revision, native capture and selected PCR contact geometry, and instrument cycle mask. No raw reads were sampled."
       ],
       "verification": "19 native checks, private first-reading gates, source review, source oligo guard and pairing lint."
+    },
+    {
+      "round": "16660",
+      "reviewer": "round16660_spatial",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Ordinary mouse spleen replicate 1 GEX and ADT libraries, with the ADT-enriched supernatant as the primary molecular route.",
+      "locations": "Published MOESM1 Supplementary Note 2, cDNA amplification and size selection lines 1034–1077 and RPI_B1 table lines 1280–1284. Publisher VOR landing page and preview checked for identity and access. Existing version-qualified NIHMS and matched SRX14429858 and SRX14429860 observations retained.",
+      "oligo_scraper": "Defining published bundle searched. Native guards verify the published modified oligos and source index.",
+      "findings": "The shared amplification graph declares the nucleotide supply separately from its primers and FB additive. The compact readout tables pair the 28- and 90-base stored mate lengths with separately qualified GEX and ADT roles.",
+      "deferred": [
+        "The complete VOR body remains unavailable after publisher and institutional checks. Native capture and PCR footprints, original instrument cycle masks and full library assembly remain open. No raw reads sampled."
+      ],
+      "verification": "19 native checks, direct private build, notes render, readout before 3 open reactions, visible sequence, 1 graph finding, 0 pairing findings."
     }
   ],
   "linked_information": {

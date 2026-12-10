@@ -30,6 +30,7 @@ def incomplete(g):
         'proteinase_k', 'release_buffer', 'library_boundary', 'kapa_hifi',
         'pcr_dntps', 'pcr_buffer', 'pcr_water', 'amplify',
         'minelute_selection', 'minelute', 'library_handoff', 'library',
+        'ga2_forward', 'ga2_reverse',
     ), 'Author Protocol Exchange v1 steps 3.5–4.3; scoped to named operations and materials.')
     g.add_source_item(SourceItem('unassembled','Unreviewed linked originals and full molecular geometry',LIMIT));return g
 
@@ -43,12 +44,10 @@ def join(g,key,inputs,label):
 
 def render_page():
     graph = protocol_graph()
-    bait = graph.materials['dna_bait'].state
-    route = Workflow(MolecularState('Representative Table 6 bait', tuple(bait.rows())),
+    bait = graph.materials['wash_kept'].state
+    route = Workflow(MolecularState('Table 6 bait in the recovered protected fraction', tuple(bait.rows())),
                      track_graph=False)
     for key, action, note in (
-        ('wash_kept', 'Retain the protected bait-bearing fraction',
-         'Washing separates material outside the membrane-protected fraction.'),
         ('released_dna', 'Recover bait DNA from the retained complexes',
          'Proteolytic release transfers the selected DNA to the outlet fraction.'),
         ('amplified_dna', 'Copy the retained bait and its two flanking barcodes',
@@ -66,10 +65,19 @@ def render_page():
         read_spec_table((
             read_spec('Sequencing output', 'Unresolved', 'The companion analysis trims the demultiplexed '
                       'output to the 30-base binding interval used for motif analysis.', 'include'),
-        ), 'The companion method names HiSeq or NextSeq 500. The 30-base analysis interval is '
-            'a processed sequence length. Original raw cycles, read direction and index assignment remain open.'),
+        ), graph.sequencing[ENDPOINT].limitation),
+        '<p>The example bait carries two flanking identifiers. The 30-base interval is the '
+        'sequence scored for binding, after barcode and flank processing.</p>',
+        '<p>The original study’s MAX archive has single-end HiSeq 2000 runs. Replicate 1 '
+        'stores 101 bases per read, and replicate 2 stores a variable-length read. The '
+        'archive leaves the precise bait and barcode assignment of this diagram open.</p>',
         '<h2>From the recovered DNA to the library contribution</h2>',
         workflow_panel(route),
+        '<details><summary>Original study MAX archive</summary>',
+        '<p><a href="https://www.ncbi.nlm.nih.gov/sra/SRR3405065">MAX replicate 1</a> stores '
+        'one fixed 101-base read. <a href="https://www.ncbi.nlm.nih.gov/sra/SRR3405067">MAX '
+        'replicate 2</a> reports a populated read field averaging 84.58 bases (SD 1.07) and '
+        'an empty second field. These lengths describe the deposited reads.</p></details>',
         '<details><summary>Cy5 primer on the representative bait</summary>',
         panel(cy5_contact().rows(), caption='Companion protocol, step 1.2. Cy5 labels the primer’s 5′ end.'), '</details>',
         '<details><summary>Full capture and library preparation</summary>',
@@ -156,7 +164,7 @@ def protocol_graph():
                           K.MOLECULAR, state=copied_bait)
     g.react('amplify', 'Amplify the chip eluate with the GA2seq primer pair', S.PCR,
             ((eluate, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
-             (polymerase, R.CATALYST), (nucleotides, R.STRUCTURAL),
+             (polymerase, R.CATALYST), (nucleotides, R.NUCLEOTIDES),
              (buffer, R.CONDITION), (water, R.CONDITION)),
             (amplified,), geometry=PCRGeometry.unavailable(
                 eluate.state, reason='Table 6 gives the bait arms and the Cy5 primer. The GA2seq '
@@ -166,7 +174,8 @@ def protocol_graph():
     g.react('library_handoff', 'Supply cleaned DNA to the sequencing pool', S.GENERIC,
             ((cleaned, R.TEMPLATE),), (library,), changes_molecule=False)
     end(g, library, 'The companion method names HiSeq or NextSeq 500 and trims to the 30-base '
-                    'binding interval for analysis. Original-study cycles, indexes and primer geometry remain open.')
+                    'binding interval for analysis. The defining study identifies SRP073361 as '
+                    'the assay archive. Original-study cycles, indexes and exact primer geometry remain open.')
     return incomplete(g)
 def selftest():
     from checks import Check, Source, have

@@ -66,15 +66,16 @@ The defining Methods and data-deposition statement link the original
 K562 and MCF7 nascent-strand and independent genomic-control experiments
 from GSE28911. The original K562 nascent record GSM716435 describes
 the Illumina Paired-End DNA Sample Prep Kit and corresponds to paired
-SRX059276 runs on Genome Analyzer IIx. Each of its four runs reports a
-mean of 70 bases per paired spot. The independent K562 control GSM716436
+SRX059276 runs on Genome Analyzer IIx. Each of its four runs stores fixed
+35-base forward and reverse reads. The independent K562 control GSM716436
 is single-end, with 35 bases per deposited spot on average. The original
 MCF7 records likewise distinguish paired nascent from single-end control
-data. The aggregate archive values do not establish original mate
-lengths or instrument cycles. The exact kit edition, native adapter
+data. The original acquisition cycles remain open. The exact kit edition, native adapter
 orders and occupied contacts remain unresolved. No reads were sampled.
 [Nascent sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM716435)
 [Matched control](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM716436)
+
+The published-site accepted PDF, dated 2011-08-03, appends the early Supplemental Methods and Table 1. Its Sequence Alignment section maps to hg19 and its Replication Initiation Enrichment section describes non-directional random-primed reads. The final linked supplemental revision remains open. Wang et al. directly describe heat denaturation and neutral sucrose fractionation, and delegate the upstream extraction to an earlier source. The SNS-specific extraction modifications remain open. [Early supplement bound into the accepted PDF](https://genome.cshlp.org/content/early/2011/08/02/gr.124644.111.full.pdf) · [Wang et al. Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC381644/)
 
 ## Inferred historical paired-end library for K562
 

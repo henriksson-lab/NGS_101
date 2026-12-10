@@ -82,6 +82,17 @@
         "locations": "Published S1 Figure sample preparation and resulting sequencing read",
         "finding": "One displayed strand illustrates the 16-base molecule barcode, example CC spacer and retained target fragment. Whole detailed multi-strand junction and run assembly unresolved."
       }
+    },
+    {
+      "id": "author_hct116_makefile",
+      "role": "linked_material",
+      "locator": "https://raw.githubusercontent.com/jstapleton/synthetic_reads/master/HCT116/makefile",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": [
+        "article"
+      ],
+      "inspection_scope": "Lines 19 and 23 identify two main-library files and the first separately barcoded pairing-library mate in the authors’ HCT116 computation. Exact public raw-run match remains open."
     }
   ],
   "bounded_checks": [
@@ -201,6 +212,21 @@
       ],
       "verification": "25 native checks, direct private build, readout before seven open reactions, visible fixed sequence, one graph finding and zero pairing findings.",
       "oligo_scraper": "Cached bundle scanned and matched source pointers checked in the selected original."
+    },
+    {
+      "round": "16660",
+      "reviewer": "checkpoint-16660-library-reader",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected ordinary analytical library and readout.",
+      "locations": "Published PMC4720449 Methods human mRNA and Assembly of synthetic long reads, lines 202–212; published S13 Table relevant cDNA oligo rows; original author HCT116 makefile lines 19 and 23.",
+      "findings": "Aligned default audited graph with the private HCT 116 cDNA route. Author makefile corroborates both main-library mates and Read 1 of the separate barcode-pairing library. The readout separates barcode linking from transcript-fragment sequence assembly.",
+      "deferred": [
+        "Exact public raw run mapping, instrument and index settings, native junctions and occupied contacts remain open.",
+        "No raw reads sampled."
+      ],
+      "oligo_scraper": "Mandatory source-cache scraper rerun at /tmp/round16660-stapleton-synthetic-long-reads-oligos.txt. Relevant hits checked in originals where applicable. No absence claim.",
+      "verification": "25 native checks, private build, structured readout ahead of 7 visible reactions, visible sequence present, 1 source graph hold and zero pairing findings. Scoped oligo guard and research-note rendering passed."
     }
   ],
   "linked_information": {

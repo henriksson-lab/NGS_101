@@ -154,7 +154,7 @@ def protocol_graph():
  cdna = g.product('rt_first_copy', 'Bead-linked nascent first-strand cDNA and RNA template', K.MOLECULAR)
  g.react('rt_copy', 'Copy bead-captured RNA from the bead oligo(dT) primer', S.REVERSE_TRANSCRIPTION,
          ((captured_rna, R.TEMPLATE), (bead_primer, R.STRUCTURAL), (enzyme, R.CATALYST),
-          (nts, R.STRUCTURAL), (buffer, R.CONDITION)), (cdna,))
+          (nts, R.NUCLEOTIDES), (buffer, R.CONDITION)), (cdna,))
  copied = Scene()
  copied.strand('First strand', list(first_strand_parts()), label='Selected bead-linked cDNA after template switching')
  copied.note('First strand', 'The TSO-derived end is outside this displayed interval.')
@@ -162,7 +162,7 @@ def protocol_graph():
                  K.MOLECULAR, state=copied, inferred=True)
  g.react('rt_ts', 'INFERRED — copy the switching oligo in the same RT reaction', S.TEMPLATE_SWITCHING,
          ((cdna, R.TEMPLATE), (tso, R.STRUCTURAL), (enzyme, R.CATALYST),
-          (nts, R.STRUCTURAL), (buffer, R.CONDITION)), (xrt,))
+          (nts, R.NUCLEOTIDES), (buffer, R.CONDITION)), (xrt,))
  x = cleanup(g, 'rt_wash', xrt, 'Source 1000g 1 min bead washes, 1× TE-SDS and 2× TE-Tween')
  x=op(g,'exoi',x,'Source170ulH2O/20ul10xExoIbuffer/10ulExoI37C1h endoverend;hydrolysisproductsretaineduntilwash',S.DIGESTION,'SourceExonucleaseI')
  x=cleanup(g,'exoi_wash',x,'SourceTE-SDSonce/TE-TWtwice physicalbeadwashes')
@@ -171,10 +171,14 @@ def protocol_graph():
  primer=g.input('second_primer','dN-SMRT from Supplementary Table 1', K.OLIGO,
                 state=Construct(randomer(), name="dN-SMRT"), source=TABLE_1)
  enzyme=g.input('klenow','Klenow for random second-strand synthesis',K.CATALYST)
+ second_nts = g.input('second_nts', 'Fresh dNTPs in the second-strand reaction mix', K.MOLECULAR)
+ second_buffer = g.input('second_buffer', 'Maxima RT buffer, water and PEG in the second-strand mix',
+                         K.CONDITION)
  y=g.product('second_product','random-primed second strand on bead-bound cDNA',
              K.MOLECULAR, state=second_strand_scene())
  g.react('second_strand','INFERRED register — Klenow copies toward the bead (37 °C, 1 h)',
-         S.EXTENSION,((x,R.TEMPLATE),(primer,R.STRUCTURAL),(enzyme,R.CATALYST)),(y,),
+         S.EXTENSION, ((x, R.TEMPLATE), (primer, R.STRUCTURAL), (enzyme, R.CATALYST),
+                       (second_nts, R.NUCLEOTIDES), (second_buffer, R.CONDITION)), (y,),
          source=TABLE_1 + "; " + SEQWELL_BEAD)
  x=y
  for suffix, buffer in (('tw_1','TE-Tween'),('tw_2','TE-Tween'),('te','TE'),('water','water')):
@@ -275,7 +279,22 @@ def protocol_graph():
  x=cleanup(g,'final_clean',amplified,'Source first final library AMPure XP cleanup, 0.6×')
  x=cleanup(g,'final_clean2',x,'Source second final library AMPure XP cleanup, 0.8×')
  other=g.input('other_arrays','TwootherindependentlypreparedsourceSeqWellarraylibrariesforactual3arraypool;identities/massesunassigned',K.LIBRARY,primary=True);pool=g.product('array_pool','Source3arrayphysicallibrarypool',K.LIBRARY,state=x.state);g.react('pool_arrays','Source3SeqWellarraylibrariespooledforsequencing',S.POOL,((x,R.TEMPLATE),(other,R.TEMPLATE)),(pool,))
- g.declare_reviewed_scope(('wta_pool', 'wta_clean', 'wta_clean_condition', 'tapestation_qc',
+ g.declare_reviewed_scope(
+     ('seqwell_load', 'seqwell_load_stock', 'array_wash', 'array_wash_condition',
+      'seal_lysis_capture', 'seal_lysis_capture_stock', 'collect_beads', 'collect_beads_condition'),
+     'Published PMC8371137 Methods, Seq-Well library preparation, line 304.')
+ g.declare_reviewed_scope(
+     ('tso', 'rt', 'rt_nts', 'rt_buffer', 'rt_capture_components', 'rt_copy', 'rt_ts',
+      'rt_wash', 'rt_wash_condition', 'exoi', 'exoi_stock', 'exoi_wash', 'exoi_wash_condition',
+      'alkali', 'alkali_stock', 'alkali_wash', 'alkali_wash_condition',
+      'second_primer', 'klenow', 'second_nts', 'second_buffer', 'second_strand',
+      'second_wash_tw_1', 'second_wash_tw_1_buffer', 'second_wash_tw_2',
+      'second_wash_tw_2_buffer', 'second_wash_te', 'second_wash_te_buffer',
+      'second_wash_water', 'second_wash_water_buffer', 'wta_resuspension', 'resuspend_wta',
+      'allocate_wta', 'wta_p0', 'wta_enzyme', 'wta_first_extension', 'wta'),
+     'Published PMC8371137 Methods, Seq-Well library preparation, line 306 '
+     'and Supplementary Table 1 for the listed oligos. Primer registers are inferred.')
+ g.declare_reviewed_scope(('wta_pool', 'wta_pool_stock', 'wta_clean', 'wta_clean_condition', 'tapestation_qc',
                            'qubit_qc', 'tag_allocation', 'xt_tagmentation_mix',
                            'xt_tagmentation_components', 'nextera_xt', 'xt_forward',
                            'xt_reverse', 'xt_pcr_mix', 'xt_pcr_inventory', 'xt_index',
@@ -300,6 +319,10 @@ def selftest():
   c("dN-SMRT sequence and variant tail", "".join(segment.top for segment in randomer()) in table_text, True)
   c("ISPCR sequence", first_wta_copy().primer.top() in table_text, True)
   c("Custom Read 1 primer sequence", CR1P in table_text, True)
+ c('RT and second strand use separate nucleotide supplies',
+   tuple((step, tuple(port.material for port in g.steps[step].inputs if port.role is R.NUCLEOTIDES))
+         for step in ('rt_copy', 'rt_ts', 'second_strand')),
+   (('rt_copy', ('rt_nts',)), ('rt_ts', ('rt_nts',)), ('second_strand', ('second_nts',))))
  library = g.materials['library'].state
  c('The selected WTA barcode-bearing interval survives in the library',
    library.strands['top'].segs[:6], g.materials['wta_product'].state.strands['top'].segs[:6])
@@ -337,6 +360,9 @@ def render_page():
         ('second_product', 'Copy the bead-linked cDNA to make a second strand',
          'Klenow extends a dN-SMRT primer toward the capture bead. The copy preserves the '
          'cell barcode and molecular UMI interval.'),
+        ('wta_first_copy', 'Extend the first ISPCR copy',
+         'The inferred first copy makes a duplex with the Klenow strand and supplies both '
+         'ISPCR sites on the completed WTA representative.'),
         ('wta_product', 'Amplify the cDNA with ISPCR',
          'The same ISPCR oligo binds both ends of the inferred WTA duplex. The identifier '
          'interval is carried along with the transcript-derived sequence.'),

@@ -9944,3 +9944,23 @@ SPOTS, Stapleton synthetic long reads, Spatial-ATAC-Hi-C and
 Spatial Hi-C-RNA. Resolve the material selected for sequencing,
 the read that identifies it, and any distinct physical or
 computational role assigned to a companion fraction.
+
+### Checkpoint 16660 companion library continuity
+
+The [round ledger](../catalogue/curation_rounds/2026-12-10-publication-followup-16660.tsv)
+records the ten repairs. Spatial Hi-C-RNA carries the contact-DNA
+interval and the RNA primer's UMI into their respective indexed
+libraries. The matching mouse-brain archives confirm separate
+paired libraries. The snAP-seq and SNS-seq records establish fixed
+stored lengths for their selected samples. SPACECAT now separates
+the RT and Klenow nucleotide stocks and shows the first ISPCR copy.
+The published SMRF-seq oligo workbook supports a checked FUS primer
+contact in the selected endogenous example.
+
+### Next batch resolve lesion, capture and sequence assignments
+
+Review Sprox-seq, SSB-Seq, ssDNA-Seq (permanganate), ssGap-seq,
+SSiNGLe (Illumina), Subassembly (Hiatt), SUGAR-seq, TAB-seq,
+TAm-Seq and TAmC-Seq. Follow the selected fragment from its source
+and verify any change to the ends, adapters and identifiers. Keep
+the assay's reported read signal and physical molecule distinct.

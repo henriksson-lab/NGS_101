@@ -104,3 +104,16 @@ The published Methods distinguish main-library Bioanalyzer sizing and pairing-li
 ### Inferred human cDNA LongAmp contact
 
 🟡 The mRNA methods hand doubly barcoded cDNA to the same LongAmp stage. The S13 physical Oligo 2, including its dU residues, pairs across its full length to the copied Oligo 13 tract on the selected first cDNA. An inferred daughter carries both barcode intervals into the pool of LongAmp products. The opposite initiating contact, products after USER treatment, and overall reaction occupancy remain open. [Published mRNA Methods and Supplementary Table S13](https://pmc.ncbi.nlm.nih.gov/articles/PMC4720449/)
+
+## HCT 116 read roles
+
+The default graph and private preview both follow the human HCT 116
+mRNA-derived library. The authors’ HCT116 makefile uses both mates from
+the main library and Read 1 from the separate barcode-pairing library.
+The paired transcript fragments supply sequence for assembly. The
+separate pairing file links the two end barcodes on the original
+molecule. Exact public run assignment, acquired cycle settings and
+native primer occupancies remain open. The paper’s Figshare item is the
+assembled synthetic output. No short reads were sampled.
+[Published human mRNA preparation and assembly](https://doi.org/10.1371/journal.pone.0147229) ·
+[Authors’ HCT116 makefile](https://raw.githubusercontent.com/jstapleton/synthetic_reads/master/HCT116/makefile)

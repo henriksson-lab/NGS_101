@@ -44,6 +44,8 @@ Actual formaldehyde, blocking, saponin and amplification supplies now contribute
 A literal inspected source inventory replaces graph-node enumeration and excludes unreviewed Visium internals and complete products. Original `unassembled` remains required: historical guide/revision, whole capture/ADT polymers and full product/read geometry. Both0.6xSPRI fractions are retained as source says. No missing-information claim or public completion marker is accepted.
 
 
+The GEX and ADT readout tables report 28 and 90 stored bases for each matched spleen replicate 1 run. The Visium guide supplies the GEX read assignments and the SPOTS supplement supports the conditional ADT assignment. The RPI_B1 sequence match comes from the ADT filenames and Supplementary Note 2. [GEX run SRR18292191](https://www.ncbi.nlm.nih.gov/sra/SRR18292191) [ADT run SRR18292175](https://www.ncbi.nlm.nih.gov/sra/SRR18292175)
+
 The private ADT schematic now carries the representative precursor region order from the 0.6× SPRI supernatant through both cleanup steps into PCR. The second bead addition enters the first bead resuspension directly. Only the clear 45 µl eluate after the second cleanup enters indexing PCR. Library quantification and sequencing are allocated separately after final bead cleanup. The expected precursor regions are drawn symbolically, with exact primer footprints left unresolved. [Published Supplementary Note 2 and Extended Data Fig. 2](https://www.nature.com/articles/s41587-022-01536-3)
 
 ## CD4 tag contact references

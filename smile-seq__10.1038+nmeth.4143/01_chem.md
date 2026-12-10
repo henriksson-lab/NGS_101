@@ -62,3 +62,17 @@ does not assign a physical dye attachment site in the modeled duplex
 or establish that the Cy5 primer is a GA2seq amplification primer.
 Actual GA2seq primer orders, full amplicon boundaries, index assignment
 and acquisition remain open. No public reads were inspected.
+
+## Original-study MAX read archive
+
+The primary project SRP073361 contains SRX1706846/SRR3405065 (MAX replicate 1)
+and SRX1706847/SRR3405067 (MAX replicate 2). Both experiment records specify
+single-end Illumina HiSeq 2000. Replicate 1 stores a fixed 101-base read.
+Replicate 2 has one populated field with mean 84.58 bases and standard
+deviation 1.07 and an empty second field. These are stored lengths. The
+30-base binding interval belongs to the trimmed analysis. The assignment
+of the representative Table 6 bait, raw direction and index to an exact
+archived read remain open.
+[Defining accession list](https://www.nature.com/articles/nmeth.4143) ·
+[MAX replicate 1](https://www.ncbi.nlm.nih.gov/sra/SRR3405065) ·
+[MAX replicate 2](https://www.ncbi.nlm.nih.gov/sra/SRR3405067)

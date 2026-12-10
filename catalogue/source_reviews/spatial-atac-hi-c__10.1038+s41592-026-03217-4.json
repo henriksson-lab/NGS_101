@@ -183,6 +183,20 @@
         "No raw reads sampled."
       ],
       "verification": "24 native checks, private build, qualifying visible sequence, one graph finding and zero pairing findings."
+    },
+    {
+      "round": "16660",
+      "reviewer": "round16660_spatial",
+      "date": "2026-12-10",
+      "documents": 1,
+      "scope": "Ordinary mouse brain joint spatial contact/accessibility library and its barcode split.",
+      "locations": "Published PMC13645645 JATS lines 279 and 285–287, library readout and data preprocessing. Previously checked original author bcsplit.py coordinate assignments and invoking wrapper scope retained, along with known R6 and R8 archive layouts.",
+      "oligo_scraper": "Defining bundle searched, with two oversized analysis workbooks skipped by the scraper. Native guards verify previously scoped Supplemental Tables 1–2 oligo orders.",
+      "findings": "The primary readout identifies raw mate versus pipeline output by name. Raw Read 2 carries both spatial barcode windows and one genomic segment; raw Read 1 supplies the other. The same genomic fragments feed distinct contact and accessibility outputs.",
+      "deferred": [
+        "Printed reagent descriptors are still contested. Native junctions and occupied primer sites, sample indexes, and the archive layout-field discrepancy remain open. No raw reads sampled."
+      ],
+      "verification": "24 native checks, direct private build, notes render, readout before 3 open reactions, visible sequence, 1 graph finding, 0 pairing findings."
     }
   ],
   "linked_information": {

@@ -50,9 +50,9 @@ def pcrmix(b,key,label):
 def unknown_oligo_scene(label):
     s=Scene();s.strand('source',[Segment(label,'[whole oligo unassembled]',placeholder=True)]);return s
 TABLE_S7 = "https://ars.els-cdn.com/content/image/1-s2.0-S0092867426008718-mmc8.xlsx"
-MOUSE_BRAIN_GEO = {
-    "hic": ("GSM9320916", "SRX31223591"),
-    "rna": ("GSM9320917", "SRX31223592"),
+MOUSE_BRAIN_RUNS = {
+    "hic": ("SRX31223591", "SRR36186249"),
+    "rna": ("SRX31223592", "SRR36186246"),
 }
 P5_MEA_HANDLE = "AAGCAGTGGTATCAACGCAGAGT"
 P5_SL = "ACTCTGCGTTGATACCACTGCTT"
@@ -162,13 +162,15 @@ def indexed_primer_scene(family, library_branch):
     return scene
 
 
-def primer_bounded_product(forward_stock, reverse_stock):
+def primer_bounded_product(forward_stock, reverse_stock, interior):
     """Selected duplex bounded by the two actual primer families."""
     forward = forward_stock.strands["N50X"].segs
     reverse = reverse_stock.strands["N70X"].segs
     bounded = (
         *forward,
-        Segment("Unassigned interior", "X" * 24, placeholder=True),
+        Segment("Unassigned join to the forward end", "X" * 6, placeholder=True),
+        *interior,
+        Segment("Unassigned join to the reverse end", "X" * 6, placeholder=True),
         *complement_segments(reverse, suffix=" (rc)"),
     )
     scene = Scene.duplex(
@@ -344,8 +346,9 @@ def protocol_graph():
                     'contacts on the P5-adapted genomic DNA remain open.',
          ),
          product='Amplified Hi-C library reaction before SPRI purification',
-         state=primer_bounded_product(g.materials['gdna_pcr_mix_n50x'].state,
-                                      g.materials['gdna_pcr_mix_n70x'].state))
+        state=primer_bounded_product(g.materials['gdna_pcr_mix_n50x'].state,
+                                     g.materials['gdna_pcr_mix_n70x'].state,
+                                     p5_product_view.strands['retained genomic interval'].segs))
     b.clean('hic_library_clean', '0.7× SPRI, elute the Hi-C library')
     hic = b.x
     b.x = cdna
@@ -433,12 +436,15 @@ def protocol_graph():
          product='Amplified cDNA pool for Nextera XT preparation',state=copied_span)
     b.clean('cdna_amplicon_clean', '0.6× SPRI recovery of the amplified cDNA')
     b.split('xt_2ng','Actual2ngcDNAstockaliquot/diluteto5ul','Actual2ngXTinput','ActualuntransferredcDNAstock/otherPCRallocations')
+    umi = b.x.state.strands['top'].segs[1]
     tag_view = Scene()
     tag_view.strand("Selected tagmented cDNA", [
         role("Inserted tag arm; occupied sequence unresolved"),
-        role("Fragment of selected cDNA"),
+        umi,
+        Segment("Unassigned interval adjacent to the retained UMI", "X" * 6, placeholder=True),
+        cdna_insert,
         role("Opposite arm; strand and gap unresolved"),
-    ], label="Representative fragmented cDNA with incompletely assigned tag ends")
+    ], label="INFERRED — selected cDNA fragment retaining its RT-primer UMI")
     xt_stock = g.input('xt_mix', 'Source Nextera XT Amplicon Tagment Mix', K.MOLECULAR)
     loaded = components(b, 'xt_mix_inventory', xt_stock, [
         ('transposase', K.CATALYST, R.CATALYST, 'Catalytic contribution of the loaded stock'),
@@ -479,7 +485,8 @@ def protocol_graph():
          ),
          product='Amplified RNA-library reaction mixture before SPRI purification',
          state=primer_bounded_product(g.materials['xt_pcr_mix_n50x'].state,
-                                      g.materials['xt_pcr_mix_n70x'].state))
+                                      g.materials['xt_pcr_mix_n70x'].state,
+                                      complement_segments(tag_view.strands['Selected tagmented cDNA'].segs[1:-1])))
     b.clean('rna_library_clean', '0.7× SPRI final RNA library')
     rna = b.x
     g.declare_reviewed_scope(
@@ -590,11 +597,13 @@ def protocol_graph():
                           'from bases 99–108.',
             },
         }[name]
+        experiment, run = MOUSE_BRAIN_RUNS[name]
         g.sequence(lib, SequencingPlan(
             acquired_roles=('Read 1', 'Read 2'),
             read_lengths={'Read 1': 150, 'Read 2': 150},
             read_uses=read_uses,
-            limitation='The manuscript reports paired-end 150-base acquisition. '
+            limitation=f'The manuscript reports paired 150-base acquisition. Mouse-brain replicate 1 '
+                       f'archive {experiment} ({run}) confirms the paired library and instrument. '
                        'Exact primer sites, index reads and replicate pooling remain unassigned.',
         ))
     for step, prefix in (("gdna_pcr", "gdna_pcr_mix"), ("xt_pcr", "xt_pcr_mix")):
@@ -623,7 +632,7 @@ def render_page():
     from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
-    title = "Spatial Hi-C-RNA"
+    page_title = "Spatial Hi-C-RNA"
     hic = graph.sequencing["hic_library"]
     rna = graph.sequencing["rna_library"]
     start = graph.materials["gdna_supernatant"]
@@ -646,25 +655,26 @@ def render_page():
         ("free_cdna_pcr", "Amplify the cDNA and separate copies from the beads",
          "The drawn copies retain the RT-primer sequence interval. The monitored PCR uses these products."),
         ("xt_tagment_product", "Tagment the selected amplified cDNA",
-         "The active tag ends and the retained fragment boundary remain open."),
+         "The selected class carries the original RT-primer UMI and a transcript-derived interval. Its tag junctions remain open."),
         ("rna_library", "Amplify and recover the RNA library",
          "Expression reads use the transcript. Read 2 identifies the extracted RNA UMI and spatial barcodes."),
     ):
         output = graph.materials[key]
         retained_rna.react(title, output.state.rows(), name=output.label, note=caption)
-    hic_sample, hic_experiment = MOUSE_BRAIN_GEO["hic"]
-    rna_sample, rna_experiment = MOUSE_BRAIN_GEO["rna"]
+    hic_experiment, hic_run = MOUSE_BRAIN_RUNS["hic"]
+    rna_experiment, rna_run = MOUSE_BRAIN_RUNS["rna"]
     return "\n".join((
-        head(title),
-        f'<main class="wrap"><h1>{title}</h1>',
+        head(page_title),
+        f'<main class="wrap"><h1>{page_title}</h1>',
         '<p><a href="01_spatial-hi-c-rna.html">Research notes</a></p>',
         info("The two workflows follow the separate DNA and RNA fractions. Table S7 establishes the P5 stock. Occupied contacts and sequencing-primer geometry remain open."),
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
         '<p>The chromatin contact and expression libraries use paired 150-base reads '
         'on NovaSeq X Plus.</p>',
-        f'<p>The mouse-brain replicate 1 deposit identifies separate '
-        f'<a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc={hic_sample}">Hi-C ({hic_experiment})</a> and '
-        f'<a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc={rna_sample}">RNA ({rna_experiment})</a> libraries.</p>',
+        '<p>The mouse-brain replicate 1 archive records both libraries as paired NovaSeq X Plus. '
+        f'<a href="https://www.ncbi.nlm.nih.gov/sra/{hic_run}">Hi-C ({hic_experiment})</a> has eight run records. '
+        f'<a href="https://www.ncbi.nlm.nih.gov/sra/{rna_run}">RNA ({rna_experiment})</a> has one. '
+        'The archive metadata leave the stored field lengths open.</p>',
         '<h3>Hi-C readout</h3>',
         read_spec_table((
             read_spec("Read 1", hic.read_lengths["Read 1"], hic.read_uses["Read 1"], "include"),
@@ -707,6 +717,13 @@ def selftest():
     c('The retained genomic strand continues from the duplex through P5 ligation',
       g.materials['gdna_supernatant'].state.strands['top'].segs,
       g.materials['p5_ligate_product'].state.strands['retained genomic interval'].segs)
+    template = g.materials['free_cdna_pcr'].state.strands['top'].segs[1]
+    c('The selected RT UMI persists through tagmentation and indexing',
+      [segment.feature.id for material, strand in (
+          ('xt_tagment_product', 'Selected tagmented cDNA'), ('rna_library', 'top'))
+       for segment in g.materials[material].state.strands[strand].segs
+       if segment.feature and segment.feature.role == 'umi'],
+      [template.feature.id, template.feature.id])
     c('Monitored amplification uses only carried components and its thermal program',
       (qpcr_inventory.inputs[0].material,
        {port.material for port in g.steps['cdna_qpcr'].inputs if port.role != R.CONDITION}),

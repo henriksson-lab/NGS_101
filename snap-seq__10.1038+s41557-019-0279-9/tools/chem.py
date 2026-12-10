@@ -8,6 +8,10 @@ from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, featu
                       oligo, panel, workflow_from_protocol_graph, workflow_panel)
 from protocol_model import role, molecule
 from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, AnnotationSlot, DepositedReadLayout, DetailView, Terminal, Disposition, SequencingPlan, SourceItem
+
+HELA_RUN_RECORD = 'https://www.ebi.ac.uk/ena/browser/api/xml/ERR2777659'
+HELA_RUN_STATS = ('https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi'
+                  '?db=sra&id=ERR2777659&rettype=full&retmode=xml')
 from adapter_ligation import AdapterLigationGeometry
 from endprep import dA_tailed_scene, repair_and_dA_tail
 from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
@@ -85,7 +89,11 @@ def render_page():
                   '<h3>Separate reference wells</h3>',
                   workflow_panel(workflow_from_protocol_graph(g, 'qa_standard_curve'), reference=True),
                   '</details>', '<details><summary>Matched stored read lengths</summary>',
-                  deposited_read_layouts(plan), '</details>',
+                  deposited_read_layouts(plan),
+                  f'<p>The <a href="{HELA_RUN_RECORD}">exact Lib141 run record</a> links ERR2777659 '
+                  f'to ERX2789734. Its <a href="{HELA_RUN_STATS}">NCBI read statistics</a> '
+                  'record two fixed 75-base mates. The other three matched enrichments use the '
+                  'study SDRF read positions.</p></details>',
                   render_annotations(g, AnnotationSlot.AFTER_WORKFLOW,
                                                    collapse_detail_views=True), '</main>'])
     return '\n'.join(parts)
@@ -527,7 +535,8 @@ def protocol_graph():
     g.declare_reviewed_scope((standards.id, 'calibrate_library_quantification',
                               'interpret_library_quantification'), kapa_source)
     acquisition_source = ('Associated manuscript PMC6589398, P5 adapter ligation Methods; '
-                          'E-MTAB-7152 and ENA PRJEB28471 for ERR2777659–ERR2777662')
+                          'E-MTAB-7152 and ENA PRJEB28471 for ERR2777659–ERR2777662; '
+                          'exact ENA and NCBI ERR2777659 Lib141 run records')
     nextseq = g.input('nextseq', 'Illumina NextSeq 500', K.CONDITION, source=acquisition_source)
     loading = g.product('library_loading', 'Selected HeLa library submitted for NextSeq 500 sequencing',
                         K.LIBRARY, state=stock.state)
@@ -540,6 +549,7 @@ def protocol_graph():
         deposited_reads=tuple(
             DepositedReadLayout(
                 run, (('Read 1', 75), ('Read 2', 75)),
+                HELA_RUN_STATS if run == 'ERR2777659' else
                 'https://www.ebi.ac.uk/biostudies/files/E-MTAB-7152/E-MTAB-7152.sdrf.txt',
             )
             for run in ('ERR2777659', 'ERR2777660', 'ERR2777661', 'ERR2777662')

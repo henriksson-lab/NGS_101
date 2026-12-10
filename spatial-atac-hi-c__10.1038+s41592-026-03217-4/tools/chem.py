@@ -238,9 +238,10 @@ def protocol_graph():
             changes_molecule=False, source=load_source)
     g.declare_reviewed_scope(
         (first_beads.id, second_beads.id, 'double_size', platform.id, 'load', lib.id), load_source)
-    g.sequence(lib,SequencingPlan(acquired_roles=("Read 1", "Read 2"), read_lengths={"Read 1": 150, "Read 2": 150},read_uses={'Read 1': 'Retained independently as the pipeline genomic Read 3.',
+    g.sequence(lib,SequencingPlan(acquired_roles=("Read 1", "Read 2"), read_lengths={"Read 1": 150, "Read 2": 150},read_uses={'Read 1': 'First genomic mate, carried forward as pipeline Read 3.',
                    'Read 2': 'After trimming and linker filtering, positions 23–30 and 61–68 supply '
-                             'the barcode. Positions 118 onward supply the genomic output.'},
+                             'spatial barcode A and B (pipeline Read 2). Positions 118 onward '
+                             'supply the second genomic mate (pipeline Read 1).'},
         limitation='The Methods describe paired 150-base sequencing. The four mouse-brain '
                    'archive records list SINGLE at experiment level and contain separate R1/R2 '
                    'FASTQ filenames plus two variable-length read entries per run. Fixed deposited '
@@ -322,8 +323,9 @@ def render_page():
         f'<main class="wrap"><h1>{title}</h1>',
         '<p><a href="01_spatial-atac-hi-c.html">Research notes</a></p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        '<p>A single paired-end library supplies both contact and accessibility measurements. '
-        'Read 2 carries the spatial barcodes and one genomic segment.</p>',
+        '<p>A single paired-end DNA library supplies both contact and accessibility measurements. '
+        'The two genomic mates carry the contact information. The accessibility analysis '
+        'uses the aligned genomic fragments, assigned to spatial locations by barcodes A and B.</p>',
         read_spec_table(tuple(read_spec(read, plan.read_lengths[read], plan.read_uses[read], 'include')
                               for read in plan.acquired_roles), plan.limitation),
         "<h2>Captured spatial DNA to the joint library</h2>", retained_route(graph),

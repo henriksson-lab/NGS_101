@@ -116,6 +116,20 @@
         "Read analysis remains pending until the relevant linked methods are reviewed."
       ],
       "verification": "12 native checks, private build, visible source sequence, 6 graph findings and zero pairing findings."
+    },
+    {
+      "round": "16660",
+      "reviewer": "checkpoint_16660_dna",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Ordinary human hepatocyte L11 paired-read analytical library.",
+      "locations": "Published PMC8993124 Methods Human specimens, DNA isolation and SMM library preparation lines 126–138; exact L11 SRR15669412 read statistics. Previously checked Figure 1A and modified hairpin source retained.",
+      "findings": "Links low-level source inventory for the hepatocyte DNA, its isolated QC aliquot and both PCR primer roles. Models the separately stated P5/P7 contributions with one microliter each inferred from the 50 microliter total. Retains the distinction between that allocation and unresolved actual primer orders and contacts.",
+      "deferred": [
+        "Exact PCR primer orders and native occupied registers, kit and linked procedural geometry remain open. No reads were sampled."
+      ],
+      "verification": "Twelve native checks, private build and updated notes pass. Structured readout precedes five visible reactions. Visible sequence passes and pairing has no findings. Graph findings fall from six to one.",
+      "oligo_scraper": "Six candidates in two cached source-bundle text files. Original modified hairpin remains in existing verified scope."
     }
   ],
   "independent_implementation_review": {

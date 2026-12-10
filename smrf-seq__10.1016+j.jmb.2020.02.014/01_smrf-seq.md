@@ -133,3 +133,17 @@ III and VII acting on unligated or damaged products. The original
 PacBio guide and published Table S2 still remain necessary to assign
 native stocks and exact locus contacts.
 [Defining article, Methods ll. 138–148](https://pmc.ncbi.nlm.nih.gov/articles/PMC7669280/) · [Malig and Chédin, §3.5](https://doi.org/10.1007/978-1-0716-0680-3_15)
+
+## Published FUS primer pair and native reference window
+
+Original published Supplementary Table S2 supplies both FUS primer orders.
+Their footprints bound a 2,586-base interval in the selected UCSC hg19
+reference. The illustrative exposed window is plus-strand chr16:31,201,413–
+31,201,419, with one non-CpG cytosine inside the actual native reference
+interval. The drawing shows a conditional C-to-dU conversion and its
+reference-oriented T in the copied strand. Figure 1 establishes the
+selected non-enriched FUS scope. Exact occupancy of primer sites after
+conversion remains open. The archived RS II polymerase read statistics
+remain pooled across loci. A computed consensus combines multiple passes.
+[Published Table S2](https://ars.els-cdn.com/content/image/1-s2.0-S0022283620301649-mmc13.xlsx) ·
+[Exact hg19 window](https://api.genome.ucsc.edu/getData/sequence?genome=hg19;chrom=chr16;start=31200409;end=31202997)

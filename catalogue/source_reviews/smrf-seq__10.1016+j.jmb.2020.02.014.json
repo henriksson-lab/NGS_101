@@ -133,6 +133,28 @@
         "finding": "Applies to extracted genomic DNA before restriction. SDS/proteinase K lysis, phase-lock organic extraction, aqueous transfer, ethanol precipitation, washes, drying and TE recovery verified. The defining study shortens proteinase K treatment to 2 h. Optional S9.6 workup remains outside this pass."
       },
       "pass_2": null
+    },
+    {
+      "id": "published_table_s2_fus",
+      "role": "supplement",
+      "locator": "https://ars.els-cdn.com/content/image/1-s2.0-S0022283620301649-mmc13.xlsx",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": [
+        "associated_manuscript"
+      ],
+      "inspection_scope": "Exact publisher Table S2 FUS forward and reverse order columns. Verified independently against native hg19 boundaries."
+    },
+    {
+      "id": "fus_hg19_reference_window",
+      "role": "linked_material",
+      "locator": "https://api.genome.ucsc.edu/getData/sequence?genome=hg19;chrom=chr16;start=31200409;end=31202997",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": [
+        "published_table_s2_fus"
+      ],
+      "inspection_scope": "The exact UCSC sequence contains both Table S2 FUS ends and the selected chr16:31,201,413–31,201,419 window. The locus strand and footprint illustration are assigned separately."
     }
   ],
   "linked_information": {
@@ -210,7 +232,7 @@
       "date": "2026-12-06",
       "documents": 2,
       "scope": "Capped native downstream library-state review of retained geometry across cleanup and local ligation contacts.",
-      "locations": "Defining PMC7669280, SMRTbell library construction JATS line 148; Malig and Chedin native amplicon comparator \u00a73.5 steps 5\u20139 and Note 9.",
+      "locations": "Defining PMC7669280, SMRTbell library construction JATS line 148; Malig and Chedin native amplicon comparator §3.5 steps 5–9 and Note 9.",
       "findings": "Preserve the previously opaque PCR daughter interval as the selected blunt-end amplicon during bead recovery and show that same DNA in the SMRTbell blunt ligation boundary. Companion classes remain distinct.",
       "deferred": [
         "Original historical PacBio 001-143-835-08 manual and exact hairpin chemistry remain open."
@@ -245,6 +267,21 @@
       ],
       "verification": "17 native checks, structured three-reaction private view and zero pairing findings. Single-base illustrative footprint leaves the visible sequence gate unmet. Two source obligations remain.",
       "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence was checked against the selected originals."
+    },
+    {
+      "round": "16660",
+      "reviewer": "checkpoint-16660-library-reader",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected ordinary analytical library and readout.",
+      "locations": "Published Supplementary Table S2 FUS row, exact UCSC hg19 chr16:31200409–31202997 JSON and existing exact pooled SRR9080436 metadata. Prior associated manuscript Fig. 1/Methods 144–148 retained for locus and assay scope.",
+      "findings": "Verified both published FUS PCR orders and bounded their reference interval. Used a true internal non-CpG FUS window to show illustrative C-to-dU-to-T continuity; this passes the visible-sequence gate. Preserved variable pooled RS II lengths and computed consensus as distinct facts.",
+      "deferred": [
+        "Exact historical kit and native adapter/primer occupancy, actual FUS footprint configuration and locus assignment of pooled archive reads remain open.",
+        "No raw reads sampled."
+      ],
+      "oligo_scraper": "Mandatory source-cache scraper rerun at /tmp/round16660-smrf-seq-oligos.txt. Relevant hits checked in originals where applicable. No absence claim.",
+      "verification": "17 native checks, private build, structured readout ahead of 3 visible reactions, visible sequence present, 1 source graph hold and zero pairing findings. Scoped oligo guard and research-note rendering passed."
     }
   ],
   "unlinked_page_adjudication": {

@@ -166,6 +166,20 @@
         "Upstream source coverage and remaining cited NGS-method dependencies before raw analysis. The optical tag contributes selection history only."
       ],
       "verification": "13 native checks, direct private build, structured readout ahead of five open reactions, visible known sequence, 56 graph findings and 0 pairing findings."
+    },
+    {
+      "round": "16660",
+      "reviewer": "round16660_spatial",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Ordinary mouse lung-tumor border Seq-Well library, bead capture through WTA and sequencing.",
+      "locations": "Published PMC8371137 Methods lines 304–308 and Supplementary Table 1, Seq-Well TSO, dN-SMRT, ISPCR and CR1P. Prior matched SRX11037847 archive and Seq-Well S3 provenance retained.",
+      "oligo_scraper": "Defining published bundle searched. Native checks verify the Supplementary Table 1 orders.",
+      "findings": "The graph distinguishes the shared RT nucleotide supply from the fresh Klenow nucleotide and buffer contributions. Source-inventory pointers cover the explicit capture, workup, second strand and WTA operations. The compact route shows the first representative ISPCR copy; graph findings fell from 56 to 12.",
+      "deferred": [
+        "Native Nextera XT terminal geometry and selected indexes, complete CR1P register, and upstream source inventory. The authoritative pending completeness item remains open. No raw reads sampled."
+      ],
+      "verification": "14 native checks, direct private build, notes render, readout before 6 open reactions, visible sequence, 12 graph findings, 0 pairing findings."
     }
   ],
   "linked_information": {

@@ -9,7 +9,8 @@ from adapter_ligation import AdapterLigationGeometry
 from endprep import blunt_duplex_scene, dA_tail_only, dA_tailed_scene
 from illumina import PE_PCR_PRIMER_2, PE_READ2_PRIMER, STEM, TRUSEQ_P5_FULL, TRUSEQ_READ1
 from protocol_model import role, molecule
-from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceItem, SequencingPlan
+from protocol_graph import (DepositedReadLayout, ProtocolGraph, InputRole as R, MaterialKind as K,
+                            StepKind as S, Terminal, Disposition, SourceItem, SequencingPlan)
 from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from page import head, info
 import seqprimers as sp
@@ -37,6 +38,11 @@ def render_page():
              'their mapped coverage with an independent genomic DNA library.</p>',
              '<h2>Sequencing readout</h2>',
              info(READOUT),
+             sp.read_spec_table((
+                 sp.read_spec('Read 1', '35 deposited', 'One end of the randomly primed copy of nascent DNA', 'include'),
+                 sp.read_spec('Read 2', '35 deposited', 'Opposite end of the same copied fragment', 'include'),
+             ), 'The early supplemental analysis aligns these non-directional mates to hg19. '
+                'Genomic coverage is compared with the separate sheared-DNA control.'),
              sp.diagram(g.materials['library'].chemical_state, PE_SEQUENCING_PRIMERS,
                         'INFERRED — legacy paired-end kit reference on copied nascent DNA'),
              '<h2>From the recovered nascent DNA aliquot to the sequencing library</h2>',
@@ -44,13 +50,6 @@ def render_page():
              workflow_panel(workflow_from_protocol_graph(
                  g, 'pe_amplified', stop_steps=frozenset({'qc_split'}),
                  omit_unchanged=frozenset({'copy_cleanup_step', 'allocate_ga_input', 'pe_size_step'})))]
-    parts.extend(('<details><summary>Mate assignments and archive limits</summary>',
-                  sp.read_spec_table((
-                      sp.read_spec('Read 1', None, 'One end of copied nascent DNA', 'include'),
-                      sp.read_spec('Read 2', None, 'Opposite end of the same fragment', 'include'),
-                  ), 'The reference primer contacts are inferred. Archived spot totals '
-                     'leave the individual read lengths and instrument cycles open.'),
-                  '</details>'))
     for label, terminal in PREVIEWS:
         parts.extend(['<details><summary>' + html.escape(label) + '</summary>',
                       workflow_panel(workflow_from_protocol_graph(g, terminal)), '</details>'])
@@ -76,6 +75,9 @@ SOURCE = ('Published PMC3205567, Methods “Nascent strand abundance assay”, l
 PE_GUIDE = 'Illumina 2009 DNA Sequencing Product Guide, Paired-End Sequencing, pp. 62–65'
 PE_ORDERS = 'Illumina Adapter Sequences #1000000002694 v22, obsolete Paired End DNA oligos, p. 100'
 PE_DONOR = 'GATCGGAAGAGCGGTTCAGCAGGAATGCCGAG'
+K562_EXPERIMENT_XML = ('https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi'
+                       '?db=sra&id=SRX059276&rettype=full&retmode=xml')
+K562_NASCENT_RUNS = ('SRR190808', 'SRR190809', 'SRR190810', 'SRR190811')
 PE_SEQUENCING_PRIMERS = (
     sp.SeqPrimer('Read 1', 'PE Read 1', TRUSEQ_READ1, source=PE_ORDERS),
     sp.SeqPrimer('Read 2', 'PE Read 2', PE_READ2_PRIMER, source=PE_ORDERS),
@@ -88,10 +90,10 @@ CAVEAT = (
 READOUT = (
     'The <a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM716435">'
     'K562 nascent-DNA deposit</a> names the Illumina Paired-End DNA Sample Prep Kit and '
-    'a Genome Analyzer IIx. Its four runs average 70 archived bases per paired spot. The '
+    'a Genome Analyzer IIx. Each of its four runs stores fixed 35-base forward and reverse reads. The '
     '<a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM716436">'
-    'matched K562 genomic control</a> has a single-end archive layout. Individual nascent '
-    'mate lengths and instrument cycles remain open. Read 1 and Read 2 enter '
+    'matched K562 genomic control</a> has a single-end archive layout. Original instrument '
+    'cycles remain open. Read 1 and Read 2 enter '
     'opposite ends of a copied nascent DNA fragment.'
 )
 PREVIEWS=(('Complete original nascent-DNA preparation','library'),)
@@ -237,6 +239,12 @@ def protocol_graph():
             ((cells, R.TEMPLATE), (extraction, R.CONDITION)), (isolated,),
             reason='The defining method delegates isolation to Wang et al. with modifications. '
                    'Exact extraction chemistry and modifications remain unresolved.')
+    g.declare_reviewed_scope(
+        (extraction.id, 'isolation'),
+        'Martin et al. final Methods, Nascent strand abundance assay; Wang et al. 2004 '
+        'Replication initiation analyses bounds the directly delegated scope. Its upstream '
+        'extraction method and exact SNS-specific modifications remain open.',
+    )
     heating = g.input('denature_conditions', 'Reference boiling and rapid cooling',
                       K.CONDITION, source=wang)
     denatured = g.product(
@@ -304,14 +312,21 @@ def protocol_graph():
     g.declare_reviewed_scope(('denature_conditions', 'denature'), wang)
     g.sequence(lib, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
+        deposited_reads=tuple(DepositedReadLayout(run, (('Read 1', 35), ('Read 2', 35)),
+                                                 K562_EXPERIMENT_XML) for run in K562_NASCENT_RUNS),
         read_uses={'Read 1': 'Map K562 nascent DNA with its mate to hg19',
                    'Read 2': 'Map the opposite end of the K562 nascent DNA fragment to hg19'},
         limitation='The published method sequences the random-primed nascent DNA and sheared '
                    'genomic control separately on the Genome Analyzer II. Both are aligned '
                    'to hg19 with Bowtie. GEO GSM716435 and ENA SRX059276 identify the original '
-                   'K562 nascent library as paired on Genome Analyzer IIx. Table 2 primers '
+                   'K562 nascent library as paired on Genome Analyzer IIx. Its four archived runs '
+                   'each store two fixed 35-base reads. Table 2 primers '
                    'belong to a separate diagnostic aliquot. Exact library oligos and cycles remain open.'))
-    g.add_source_item(SourceItem('supplement','Publisher Supplemental Methods, Table 1 and Data Analysis attachment','MainMethods/footnote1411links publisherarticleDOI; actualfile not recovered bystandardfetcher inthispass.'))
+    g.add_source_item(SourceItem(
+        'supplement', 'Final publisher Supplemental Methods and Table 1',
+        'The explicitly identified 2011-08-03 accepted PDF includes the early Supplemental '
+        'Methods and Table 1, supplying non-directional hg19 analysis context. Exact final '
+        'supplement revision and native method comparison remain open.'))
     g.add_source_item(SourceItem(
         'linked_isolation', 'Exact isolation adaptations and original DNA Prime/GAII documents',
         'Nascent strand abundance assay, lines 1368–1380, puts known-origin Table 2 primers in '

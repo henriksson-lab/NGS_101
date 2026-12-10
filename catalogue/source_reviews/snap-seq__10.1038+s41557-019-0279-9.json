@@ -64,6 +64,15 @@
       "relevance": "relevant",
       "discovered_from": "accepted_article",
       "inspection_scope": "Control-siRNA HeLa enrichment ERR2777659–ERR2777662, paired 150-base spots with the second read starting at base 76. Prior ENA PRJEB28471 review corroborates NextSeq 500."
+    },
+    {
+      "id": "err2777659_ncbi_read_statistics",
+      "role": "other",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=ERR2777659&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Official NCBI XML for ERR2777659 Lib141 ERX2789734.",
+      "inspection_scope": "Run Statistics/Read fields report two fixed 75-base mates on NextSeq 500. The ENA view crosslinks study ERP110678 and sample ERS2702127 and gives a mean of 150 bases per spot. The archive does not establish programmed cycles or index acquisition."
     }
   ],
   "linked_information": {
@@ -217,6 +226,20 @@
       ],
       "verification": "18 native checks passed, direct private build, structured readout ahead of 5 open reactions, visible sequence, 3 graph findings and 0 pairing findings.",
       "oligo_scraper": "Defining bundle queried. Native fixtures verify source P5/P7 orders and both PCR primers. A new check verifies the same first retained genomic base before the P5 seal and in the derived PCR product."
+    },
+    {
+      "round": "16660",
+      "reviewer": "checkpoint_16660_dna",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Ordinary endogenous HeLa AP-site analytical library, Lib141 control-siRNA sample and related deposited technical and biological replicates.",
+      "locations": "Published MOESM1 Sequencing data processing pp. 13–14; original E-MTAB-7152 SDRF four control enrichment rows; exact ERR2777659 ENA and NCBI record views, ERX2789734 and NCBI Statistics/Read fields.",
+      "findings": "Uses exact Lib141 metadata for one explicitly identified member of the four matched control libraries. Shows the fixed 75-base mates on NextSeq 500, preserving the Read 1-only strand track and distinction between archived reads and instrument cycles or index acquisition.",
+      "deferred": [
+        "Full version-of-record procedures, exact historical Ultra II stock, native primer/adapter contacts and programmed cycles/index remain unresolved. No reads were sampled."
+      ],
+      "verification": "Eighteen native checks and the private build pass. Structured readout precedes five visible molecular reactions. Visible sequence and pairing checks pass. Three distinct graph holds remain.",
+      "oligo_scraper": "Sixty-six candidates in three cached source representations. No whole new study oligo order asserted."
     }
   ],
   "pending_linked_targets": [

@@ -4,7 +4,7 @@ from dataclasses import replace
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from protocol_graph import (DepositedReadLayout, DetailView, Disposition, InputRole as R,
-                            MaterialKind as K, ProtocolGraph, SequencingPlan, SourceItem,
+                            MaterialKind as K, ProtocolGraph, SequencingPlan, SourceCoverage, SourceItem,
                             StepKind as S, Terminal)
 from chemdraw import Construct, Scene, Segment, bases_pair, complement_segments, revcomp
 from adapter_ligation import AdapterLigationGeometry
@@ -247,7 +247,8 @@ def protocol_graph():
         'pcr_oligo_allocation', 'Published Methods, pulse-RCA product indexing PCR',
         'The paper gives a 50 µL total and lists 23 µL RCA product, 25 µL master mix and '
         '“1 µl of P5 and P7 dual index oligos.” Reading this as 1 µL for each oligo balances '
-        'the total. Exact indexing oligos and their contacts remain unresolved.'))
+        'the total.'))
+    g.cover_source_item(SourceCoverage('pcr_oligo_allocation', 'modelled', 'pcr'))
     clean('pcr_clean','Source0.7xAMPure/elute30ulTE')
     qc('final_quant','SourceQubitpostPCRquantification')
     run_source = 'Published PMC8993124 Methods, line 138, SMM-seq library preparation'
@@ -286,9 +287,15 @@ def protocol_graph():
     ), 'Published PMC8993124 Fig. 1A and Methods line 136; named steps and materials.')
     g.declare_reviewed_scope((
         'dilute', 'dilute_stock', 'rca_input', 'rca_clean', 'rca_clean_condition',
-        'pcr', 'pcr_stock', 'pcr_clean', 'pcr_clean_condition', 'final_quant',
+        'pcr', 'pcr_oligo_0', 'pcr_oligo_1', 'pcr_stock', 'pcr_clean',
+        'pcr_clean_condition', 'final_quant',
     ), run_source)
-    g.add_source_item(SourceItem('pending',DEFERRED,'Selected original sections read; linked-source/whole molecular geometry review incomplete. No accepted absence claim.'))
+    g.declare_reviewed_scope(('input', 'input_quant'),
+                             'Published PMC8993124 Methods, Human specimens and DNA isolation.')
+    g.add_source_item(SourceItem(
+        'pending', DEFERRED,
+        'Exact P5/P7 oligo orders, their native PCR contacts, and remaining linked-source '
+        'and molecular geometry are unresolved.'))
     return g
 
 
@@ -350,6 +357,8 @@ def render_page():
         '<details><summary>Matched L11 sequencing archive</summary>',
         deposited_read_layouts(plan), '</details>',
         '<details><summary>Full retained preparation</summary>',
+        '<p>The indexing-PCR volume balances with separate P5 and P7 aliquots. '
+        'The two volumes are inferred from the source total. Exact primer oligos and their registers remain open.</p>',
         workflow_panel(workflow_from_protocol_graph(graph, terminal)),
         '</details>',
         '<details><summary>Independent P5_HP6N hairpin preparation</summary>',

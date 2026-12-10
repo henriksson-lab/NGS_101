@@ -530,7 +530,16 @@ def variant_graph(variant):
                       'Smart-seq2 preparation enters the downstream workflow at library '
                       'quantification. The paper does not assign that arm a specific platform '
                       'or read cycle count in its mRNA preparation section.')
-    g.sequence(main, SequencingPlan(acquisition='unspecified', limitation=limitation))
+    if variant.startswith('rna'):
+        g.sequence(main, SequencingPlan(
+            acquired_roles=('Read 1', 'Read 2'),
+            read_uses={'Read 1': 'First mate of the HCT 116 main transcript-fragment library.',
+                       'Read 2': 'Second mate of the HCT 116 main transcript-fragment library.'},
+            limitation=limitation + ' The authors’ HCT116 makefile uses both main-library '
+                       'mates and Read 1 from the separate barcode-pairing library.',
+        ))
+    else:
+        g.sequence(main, SequencingPlan(acquisition='unspecified', limitation=limitation))
     g.declare_reviewed_scope(COMMON_TARGETS, SOURCE)
     g.declare_reviewed_scope(RNA_TARGETS if variant.startswith('rna') else DNA_TARGETS, SOURCE)
     if pair is not None:
@@ -573,12 +582,13 @@ PAIR_TARGETS = tuple("""
 """.split())
 
 
-def protocol_graph():return variant_graph('dna_two_tube')
+def protocol_graph():return variant_graph('rna_two_tube')
 
 def render_page():
-    rna = variant_graph('rna_two_tube')
+    rna = protocol_graph()
+    plan = rna.sequencing['run_pool']
     start = rna.materials['rna']
-    workflow = Workflow(MolecularState('Human mRNA', tuple(start.state.rows())), track_graph=False)
+    workflow = Workflow(MolecularState('Human HCT 116 mRNA', tuple(start.state.rows())), track_graph=False)
     for key, action, note in (
         ('rna_first_copy', 'Copy human mRNA from the barcoded oligo-dT primer',
          'Oligo 12 contributes a 16-base molecule barcode to the first strand.'),
@@ -601,13 +611,15 @@ def render_page():
     parts = [
         head(TITLE), '<main class="wrap"><h1>'+TITLE+'</h1>',
         '<p><a href="01_stapleton.html">Research notes</a></p>',
-        '<h2>Sequencing readout</h2>',
-        read_spec_table((read_spec('Sequencing output', None,
-                                   'Barcoded cDNA fragments support assembly of transcript sequence '
-                                   'and joint splice junctions. A separately indexed library connects barcode pairs.',
-                                   'extract_then_include'),),
-                        'Human mRNA experiment. The paper does not assign that arm a specific platform, '
-                        'read cycle count or index acquisition mask.'),
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        read_spec_table(tuple(read_spec(read, None, plan.read_uses[read], 'extract_then_include')
+                              for read in plan.acquired_roles),
+                        'Selected HCT 116 mRNA preparation. The authors’ makefile uses both '
+                        'main-library mates and Read 1 of the pairing library.'),
+        '<p>The main library supplies short transcript-fragment reads. The separately indexed '
+        'pairing library reports the two end barcodes on the same starting molecule. Software '
+        'uses those barcode links to build synthetic transcript reads. Acquisition cycles '
+        'and native primer contacts remain open.</p>',
         '<h2>From barcoded human cDNA to the main library</h2>',
         workflow_panel(workflow),
         '<details><summary>Full human cDNA library and barcode pairing</summary>',
@@ -637,7 +649,7 @@ def render_page():
 def selftest():
     from checks import Check
     from storage import sources_root
-    c=Check();g=protocol_graph();single=variant_graph('dna_single_tube');rna=variant_graph('rna_two_tube')
+    c=Check();g=variant_graph('dna_two_tube');single=variant_graph('dna_single_tube');rna=protocol_graph()
     c('Allvariants private',any(x.publishable for x in (g,single,rna)),False)
     c('No false completion marker','data-protocol-complete=' in render_page(),False)
     c('Initialsingle-primerPCR inputcount',len([x for x in g.steps['long_pcr'].inputs if x.role==R.STRUCTURAL]),1)

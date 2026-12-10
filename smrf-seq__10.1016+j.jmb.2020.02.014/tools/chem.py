@@ -9,7 +9,7 @@ from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, oligo
 from protocol_model import role
 from dumbbell import Dumbbell
 from protocol_views import render_annotations
-from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceItem, SequencingPlan
+from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceCoverage, SourceItem, SequencingPlan
 from adapter_ligation import reported_adapter_end
 from pcr import PCRGeometry
 from page import head, info
@@ -35,12 +35,13 @@ def render_page():
     g = protocol_graph()
     states = g.materials
     plan = g.sequencing['rsii_library']
-    workflow = Workflow(MolecularState('Illustrative native R-loop window in extracted NTERA-2 DNA',
+    workflow = Workflow(MolecularState('Illustrative FUS R-loop window in extracted NTERA-2 DNA',
                                        tuple(states['spiked_genomic'].state.rloop().rows())),
                         track_graph=False)
     workflow.react('Convert exposed cytosine in the displaced DNA strand',
                    states['bisulfite_product'].state.rloop().rows(),
-                   name='Exposed original DNA with physical dU')
+                   name='Exposed original DNA with physical dU',
+                   note='The FUS reference window anchors an inferred conversion example.')
     workflow.react('Copy the treated DNA into a locus-specific PCR duplex',
                    states['amplified'].state.daughter().rows(),
                    name='Reference-oriented descendant carries T')
@@ -50,10 +51,11 @@ def render_page():
                    note='The exact historical adapter sequences and occupied ligation junctions remain open.')
     parts = [head(TITLE), '<main class="wrap"><h1>' + html.escape(TITLE) + '</h1>',
              '<p><a href="' + NOTES + '">Research notes</a></p>',
-             '<h2>Sequencing readout</h2>',
-             '<p>Repeated PacBio passes produce a consensus for each sequenced amplicon. '
-             'C-to-T changes in the reference-oriented copy mark exposed cytosines in the '
-             'original displaced DNA. The analysis uses the pattern to assign the strand.</p>',
+             '<h2 id="sequencing-readout">Sequencing readout</h2>',
+             '<p>One polymerase read can contain repeated passes over both strands of an '
+             'amplicon. Those passes give a computed consensus. The reference-oriented PCR '
+             'copy reports T where an exposed C in the original displaced DNA became dU. '
+             'The analysis uses conversion patterns to assign the strand and call a footprint.</p>',
              read_spec_table((ReadContent('PacBio polymerase read', 'Variable',
                                           'Repeated passes over both strands of a circularized PCR amplicon',
                                           plan.read_uses['Polymerase read']),), plan.limitation),
@@ -64,7 +66,7 @@ def render_page():
                   '<details><summary>Full extraction, conversion and SMRTbell preparation</summary>',
                   workflow_panel(workflow_from_protocol_graph(g, 'rsii_library')),
                   info(SOURCE), info(CAVEAT),
-                  '</details>', '<details><summary>FUS primer reference from the preprint</summary>',
+                  '</details>', '<details><summary>Published FUS primer orders</summary>',
                   *oligos(), '</details>',
                   '<details><summary>Conditional closed SMRTbell template</summary>',
                   render_annotations(g, AnnotationSlot.AFTER_WORKFLOW), '</details>', '</main>'))
@@ -111,24 +113,23 @@ def op(g,ident,label,kind,current,new_state,reagent_label,reagent_kind=K.CONDITI
 PAGE_FILE='smrf-seq.html'
 TITLE='SMRF-seq'
 NOTES='01_smrf-seq.html'
-SOURCE='<a href="https://doi.org/10.1016/j.jmb.2020.02.014">Defining article</a>; Associated accepted-manuscript PMC7669280 Methods122–148 and Results52–69; linked published supporting originals gated'
-CAVEAT='Nondenaturing bisulfite selects exposed DNA C-to-U chemical footprints; PCR-derived reference-orientedC-to-T is not physical RNA mutation or loss. Genomic DNA extraction follows the cited DRIP procedure with the study’s shortened proteinase K treatment. Optional S9.6 handling remains unresolved. Historical PacBio001-143-835-08 and original primerTableS2 remain unreviewed/gated. Direct-lysis conversion is a distinct source branch withD5020, not interchangeable withD5030extracted-DNA branch.'
+SOURCE='<a href="https://doi.org/10.1016/j.jmb.2020.02.014">Defining article</a>; Associated accepted-manuscript PMC7669280 Methods122–148 and Results52–69; published Supplementary Table S2'
+CAVEAT='Nondenaturing bisulfite selects exposed DNA C-to-U chemical footprints; PCR-derived reference-orientedC-to-T is not physical RNA mutation or loss. Genomic DNA extraction follows the cited DRIP procedure with the study’s shortened proteinase K treatment. Optional S9.6 handling remains unresolved. Historical PacBio001-143-835-08 kit instructions remain open. Published Table S2 supplies the FUS primer orders. Direct-lysis conversion is a distinct source branch withD5020, not interchangeable withD5030extracted-DNA branch.'
 
 
-FUS_V1_PRIMERS = (
+FUS_PRIMERS = (
     ("FUS forward", "TTTCACATTTGCATTTTCTCTGTT"),
     ("FUS reverse", "GAAAACTCTCTACCTTCCTGATCG"),
 )
-FUS_V1_TABLE = "https://www.biorxiv.org/content/10.1101/640094v1.supplementary-material"
+FUS_TABLE = "https://ars.els-cdn.com/content/image/1-s2.0-S0022283620301649-mmc13.xlsx"
 
 
 def oligos():
-    """Version-qualified reference for the FUS locus shown in both papers."""
     return [
-        info(f'<a href="{FUS_V1_TABLE}">May 2019 preprint v1, Table S2, p. 12</a>. '
-             'The accepted article also shows a native FUS amplicon in Figure 1. '
-             'The published ordering table and exact template contact remain unresolved.'),
-        *(oligo(name + " (preprint v1)", [Segment(name, seq)]) for name, seq in FUS_V1_PRIMERS),
+        info(f'<a href="{FUS_TABLE}">Published Supplementary Table S2</a>. '
+             'The orders bound the hg19 reference interval. Occupied contacts on the '
+             'bisulfite-treated population remain open.'),
+        *(oligo(name, [Segment(name, seq)]) for name, seq in FUS_PRIMERS),
     ]
 
 @dataclass(frozen=True)
@@ -144,7 +145,8 @@ class FootprintDNA:
     @property
     def reference_oriented_copy(self):return revcomp(self.first_copy)
 
-ILLUSTRATIVE_FOOTPRINT = FootprintDNA('C', frozenset({0}))
+# hg19 chr16:31,201,413–31,201,419, plus strand, inside the FUS amplicon.
+ILLUSTRATIVE_FOOTPRINT = FootprintDNA('AGACTTT', frozenset({3}))
 
 
 @dataclass(frozen=True)
@@ -156,22 +158,23 @@ class SMRFPopulation:
         original = self.stage in {'native', 'restricted'}
         sc = Scene()
         sc.strand('template DNA', (Segment('Helical flank 1', 'XXXX', placeholder=True),
-                                    Segment('Template G', 'G'),
+                                    Segment('FUS template interval', revcomp(ILLUSTRATIVE_FOOTPRINT.original_dna)),
                                     Segment('Helical flank 2', 'XXXX', placeholder=True)),
                   label='RNA-paired genomic DNA strand')
         exposed = Segment('Displaced DNA footprint position',
                           ILLUSTRATIVE_FOOTPRINT.original_dna if original
                           else ILLUSTRATIVE_FOOTPRINT.chemical_dna,
-                          note='Physical cytosine' if original else 'Physical deoxyuridine')
+                          note='Native FUS interval' if original else 'Illustrative physical dU in the FUS interval')
         sc.anneal('displaced DNA',
                   (Segment('Opposite flank 2', 'XXXX', placeholder=True), exposed,
                    Segment('Opposite flank 1', 'XXXX', placeholder=True)),
-                  to='template DNA', pair=(exposed.name, 'Template G'),
+                  to='template DNA', pair=(exposed.name, 'FUS template interval'),
                   unpaired=(exposed.name,), above=True,
                   label='Displaced native DNA strand at the footprint')
         sc.mark('displaced DNA', exposed.name, 'Unpaired at the footprint position')
-        sc.anneal('hybrid RNA', (Segment('Illustrative paired RNA C', 'C'),),
-                  to='template DNA', pair=('Illustrative paired RNA C', 'Template G'),
+        sc.anneal('hybrid RNA', (Segment('Illustrative RNA interval',
+                                       ILLUSTRATIVE_FOOTPRINT.original_dna.replace('T', 'U')),),
+                  to='template DNA', pair=('Illustrative RNA interval', 'FUS template interval'),
                   label='Illustrative original RNA:DNA contact')
         return sc
 
@@ -273,8 +276,9 @@ def graph_for_branch(direct=False,enriched=False):
     current=op(g,'bisulfite','Source non-denaturing DNA bisulfite; selected exposed C-to-U chemical footprints',S.CHEMICAL_CONVERSION,current,SMRFPopulation('bisulfite',control=not direct and not enriched),reagent)
     current=op(g,'desulfonate','Source kit desulfonation; exact historical conditions unreviewed',S.CHEMICAL_CONVERSION,current,current.state,'source D5020orD5030manufacturer desulfonation instruction; selected branch retained')
     current=cleanup(g,'bisulfite_recovery','Source kit sample recovery after desulfonation; detailed vendor operation unassembled',current,current.state)
-    f=g.input('forward','source locus-specificTableS2forward primer, exact gated sequence unreviewed',K.OLIGO)
-    r=g.input('reverse','source locus-specificTableS2reverse primer, exact gated sequence unreviewed',K.OLIGO)
+    f, r = (g.input(key, name + ' from published Table S2', K.OLIGO,
+                    state=Construct([Segment(name, sequence)]), source=FUS_TABLE)
+            for key, (name, sequence) in zip(('forward', 'reverse'), FUS_PRIMERS))
     enzyme = g.input('phusion_u', 'Phusion U DNA polymerase (F555S)', K.CATALYST)
     buffer = g.input('locus_pcr_buffer', 'Separate PCR buffer, 1× final', K.CONDITION)
     dntps = g.input('locus_pcr_dntps', 'Separate dNTP addition', K.MOLECULAR)
@@ -283,7 +287,7 @@ def graph_for_branch(direct=False,enriched=False):
                       K.CONDITION)
     amplified=g.product('amplified','source2–4kb locus amplicons plus original/carryover material',K.MOLECULAR,state=SMRFPopulation('amplified',control=not direct and not enriched))
     g.react('pcr','Source uracil-tolerant PhusionU locusPCR; original DNA/RNA not physically erased',S.PCR,((current,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(enzyme,R.CATALYST),
-            (buffer,R.CONDITION),(dntps,R.STRUCTURAL),(water,R.CONDITION),(program,R.CONDITION)),
+            (buffer,R.CONDITION),(dntps,R.NUCLEOTIDES),(water,R.CONDITION),(program,R.CONDITION)),
             (amplified,),geometry=PCRGeometry.unavailable(current.state.scene(),
                 reason='The recovered bisulfite-treated population is the locus-PCR precursor. Exact locus-specific primer landings remain unassigned.'))
     current=cleanup(g,'pcr_cleanup','Source1xAMPure after PCR',amplified,amplified.state)
@@ -391,7 +395,7 @@ def graph_for_branch(direct=False,enriched=False):
         limitation='The published library construction Methods report six-hour PacBio RS II movies. '
                    'GSM3772631 identifies a combined NTERA-2 SMRTbell library, '
                    'with RS II run SRR9080436. Its single variable-length archive field averages '
-                   '2,612.41 bases across the pooled targets. Individual loci remain unassigned. '
+                   '2,612.41 bases (SD 949.05) across the pooled targets. Individual loci remain unassigned. '
                    'The historical loading, '
                    'occupied primer and polymerase geometry remain open.',
     ))
@@ -446,11 +450,12 @@ def graph_for_branch(direct=False,enriched=False):
         comparator + ', steps 7–12 and local differences in PMC7669280 Methods line 148.',
     )
     g.add_source_item(SourceItem(
-        'gated_si', 'Published locus primer orders in Table S2 and original supporting files',
-        'The associated manuscript Results, Fig. 1 and Methods line 144 identify the human FUS '
-        'native-primer PCR and delegate oligo orders to Table S2. The May 2019 preprint Table S2 '
-        'gives FUS orders for that revision. The published supplement remains inaccessible, so '
-        'the exact published primer stock and its template contacts remain unassigned.'))
+        'published_fus_orders', 'Published locus primer orders in Table S2',
+        'The published Table S2 specifies the FUS primer orders. Each matches one '
+        'amplicon end on the native hg19 reference. Actual bisulfite-treated '
+        'primer contacts remain open.'))
+    g.cover_source_item(SourceCoverage('published_fus_orders', 'modelled', 'pcr',
+                                      'The two inputs use the published FUS orders.'))
     g.add_source_item(SourceItem('pending_vendor','Exact PacBio001-143-835-08, ZymoD5030/D5020 and optional DRIP enrichment','Main Methods 130/138/140/148; vendor editions and source-specific optional capture workup need review.'))
     return g
 

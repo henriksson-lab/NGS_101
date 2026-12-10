@@ -155,3 +155,22 @@ printed non-ATP volumes total 70 µL of a stated 80 µL. The remaining
 is stock or final concentration, and the diagram leaves its allocation
 open.
 [STAR Methods, Hi-C library generation](https://pmc.ncbi.nlm.nih.gov/articles/PMC13509204/)
+
+## Retained intervals in both libraries
+
+The selected Hi-C amplification keeps the genomic interval from the
+earlier P5 ligation view. In the separate RNA branch, the selected
+tagmented cDNA and indexed product keep the RT-primer UMI and a
+transcript-derived interval. These are inferred views of the retained
+regions. Their exact distance from the tag ends and the occupied
+indexing-primer sites remain open.
+[Associated STAR Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC13509204/)
+
+For mouse-brain replicate 1, the Hi-C experiment SRX31223591 lists
+eight runs, including SRR36186249. The companion RNA experiment
+SRX31223592 lists SRR36186246. Both experiment records specify paired
+NovaSeq X Plus libraries. The inspected metadata leave stored read
+lengths open. The manuscript reports a paired 150-base instrument
+program.
+[Hi-C archive](https://www.ncbi.nlm.nih.gov/sra/SRR36186249)
+[RNA archive](https://www.ncbi.nlm.nih.gov/sra/SRR36186246)
