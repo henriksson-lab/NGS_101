@@ -19,6 +19,15 @@
       "relevance": "relevant",
       "inspection_scope": "No original chemistry inspected;standard retrieval failed or sourcehostcooldown",
       "reason": "journal article; no open full text found (publisher page only)"
+    },
+    {
+      "id": "acs_article_abstract_and_index",
+      "role": "linked_material",
+      "locator": "https://pubs.acs.org/jacsat/article/138/1/32/790743/Silent-Encoding-of-Chemical-Post-Translational",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "blocked2",
+      "inspection_scope": "Article identity, published abstract, purchase marker and supporting file index. Full text remains gated; procedures not inspected."
     }
   ],
   "bounded_checks": [
@@ -37,6 +46,20 @@
       ],
       "verification": "Focusedlocaltests,sourceguard,chemistry,schema,build/pairing results reported tocoordinator;no full chemistryvalidation.",
       "oligo_scraper": "Mandatory standard bundle scraper run;relevant selectedoriginal pointers checked;zeroNGGMhits/cPTMretrievedfiles doesnotestablish absence."
+    },
+    {
+      "round": "16220",
+      "reviewer": "round16220_spatial",
+      "date": "2026-12-10",
+      "documents": 1,
+      "scope": "Published abstract and source access only",
+      "locations": "ACS published abstract, article identity, and Supporting Information index. Issue 138(1), pages 32\u201335; article page marked Available to Purchase.",
+      "findings": "Analytical notes distinguish peptide identity and the code denoting intended chemical modification. The record leaves exact read configuration open.",
+      "deferred": [
+        "Full main article remains purchase-gated. Indexed procedures PDF previously returned HTTP 403. No matched archive or read assignment asserted. No reads sampled."
+      ],
+      "verification": "Rendered the individual research note and checked the analytical readout. No repo-native schematic or pairing audit applies.",
+      "oligo_scraper": "No Methods, oligo or sequence table inspected in this scope."
     }
   ],
   "linked_information": {

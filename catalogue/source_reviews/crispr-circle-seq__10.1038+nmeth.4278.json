@@ -354,6 +354,24 @@
         "locations": "Official NEB E7600 Dual Index Primers Set 1 manual PDF, Adaptor Overview p.3 lines 55\u201376 and revision history p.14 lines 443\u2013461; primer Appendix pp.11\u201312 lines 283\u2013414",
         "finding": "Current manual prints E7601A as 65 nt with ACACTCTTTCCCTACACGACG, U-containing hairpin opened by USER and i5/i7 primer families. Revision history says NEB corrected adapter sequence in Nov 2017; this later manual cannot prove which physical lot/sequence Tsai used earlier in 2017."
       }
+    },
+    {
+      "id": "locator_corrigendum",
+      "role": "linked_material",
+      "discovered_from": "tsai2017",
+      "locator": "https://doi.org/10.1038/nmeth0518-394c",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Publisher corrigendum statement. The correction identifies an amended cited reference locator and does not change the reported sequencing acquisition."
+    },
+    {
+      "id": "archive_srx2729407",
+      "role": "linked_material",
+      "discovered_from": "tsai2017",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX2729407&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Original SRX2729407, HEK293 control SRR5439504. MiSeq and paired library declaration with one stored field, fixed 302 bases; no READ_SPEC giving an assignment."
     }
   ],
   "linked_information": {
@@ -429,6 +447,20 @@
         "Physical handling of degraded fragments/nucleotides through intermediate source cleanups remains outside the graph; no new cleanup placement or recovery assumed."
       ],
       "verification": "Local suite2 pass; page builds; scoped chemistry0established/0conditional/15unresolved/0contradictory; sourceguard2exact/0failed/3unassigned; pairing0; review schema checked."
+    },
+    {
+      "round": "16220",
+      "reviewer": "first-reading-16220",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Completed human HEK293 comparison library and reported CIRCLE-seq sequencing assignment.",
+      "locations": "Defining published Tsai et al. article acquisition and Accession Codes; publisher corrigendum nmeth0518-394c correction statement; exact SRA SRX2729407 library layout, platform and Statistics.",
+      "findings": "The private preview explains the published paired 150-base acquisition and the independent HEK293 control archive declaring paired MiSeq but containing one 302-base stored field. The published study accession resolves the associated manuscript placeholder. The corrigendum changes a reference locator only.",
+      "deferred": [
+        "The allocation of the archived control field to instrument reads, native primer and index acquisitions, and the historical adapter source discrepancy remain open. No reads were sampled."
+      ],
+      "oligo_scraper": "Ran the mandatory source bundle scraper. No operative oligo assignments were added from the archive or its metadata.",
+      "verification": "Two existing native checks passed, direct private readout build and zero pairing findings. Verified the absence of a publishable sequence-bearing reaction in the selected readout."
     }
   ]
 }

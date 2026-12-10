@@ -73,3 +73,15 @@ with a dummy poly(A) UMI (phages have no UMI). Index-read cycles are not stated.
   MOESM1 was read instead. MOESM2/MOESM3 (image-only/near-empty text) not inspected.
 - The ATAC library steps after the split follow the vendor protocol and are drawn at role
   level only.
+
+## Archived human PBMC chromatin readout
+
+The selected PBMC Channel 1 ATAC sample, GSM4766872, reports host
+chromatin fragments. Paired fragment ends support genome alignment and
+the cell barcode assigns fragments to cells. GSM4766873 is the matching
+protein-tag dataset and has its own output. These measurements can be
+linked by cell barcode. The selected view follows the host chromatin
+output. The matched archive SRR12588803 lists NextSeq 550 and three
+fixed stored fields of 34, 16 and 34 bases. The archive metadata does
+not assign their physical roles. [Published paper](https://doi.org/10.1038/s41587-021-01065-5),
+[PBMC Channel 1 ATAC BioSample](https://www.ncbi.nlm.nih.gov/biosample/SAMN16058302)

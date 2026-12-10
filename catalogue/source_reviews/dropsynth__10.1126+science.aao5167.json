@@ -129,6 +129,20 @@
         "Selected experimental fragment/primer/overlap designs and cloning junctions",
         "Separate published sequencing/functional-assay branches and full linked-source audit"
       ]
+    },
+    {
+      "round": "16220",
+      "reviewer": "checkpoint_16220_dna",
+      "date": "2026-12-10",
+      "documents": 1,
+      "scope": "Published construction endpoint and independent analytical validation, without new assembly or design evidence.",
+      "locations": "Published Plesa et al., Science 359:343–347, university-hosted version of record, pp. 344–345 analytical clone mapping and p. 347 data availability; checked existing module endpoint declaration via syntax inspection.",
+      "findings": "The study reports a constructed DNA collection. Separate study sequencing connects assembly identifiers with recovered sequences, and the published data statement names SRA SRP126669. These are analytical checks on the recovered products. The existing public page explicitly models an illustrative constructed-DNA endpoint, independent of the study validation.",
+      "deferred": [
+        "No archive run, sample-specific read layout or experimental sequence was assigned to the illustrative endpoint. The original source and molecular limitations in the published construct record remain open."
+      ],
+      "verification": "Static checks confirm the construct catalogue status, an explicit construct endpoint and no sequencing terminal. Reviewed the article data locator and source review schema. The round did not rebuild or execute construction.",
+      "oligo_scraper": "Scope limited to Results and data availability. No new procedural methods or oligo evidence inspected."
     }
   ],
   "linked_information": {

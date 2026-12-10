@@ -121,6 +121,14 @@
         "locations": "Entire original; primer appendix77–123 and all96 index/read pairs124–716, independently checked against actual source.",
         "finding": "Independently read shared staggered P5 and distinct lentiGuide/lentiCRISPRv2 P7 tails. The eight named P5 staggers are0,1,2,3,4,6,7,8 rather than contiguous0–7. Parsed all96 A01–H12 oligo/index-read pairs and confirmed all96 reverse-complement relationships. This is upstream library-representation QC, not a replacement for MIP TableS2 strands or probe geometry; no experiment-specific well choice inferred."
       }
+    },
+    {
+      "id": "zenodo_nb_v2",
+      "role": "other",
+      "locator": "https://zenodo.org/records/14893593",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Official metadata title, preprint DOI relationship, resource type (Computational notebook), version v2 and Software section. Package file was not retrieved."
     }
   ],
   "linked_information": {
@@ -251,6 +259,20 @@
         "Reaction/copying efficiencies and remaining checker relations are outside these construction invariants; no missing-publication finding is made."
       ],
       "verification": "Native graph constructs with10 steps; 178 suite checks, page, chemistry,3-strand source guard, pairing and source-review schema pass. Final shared/site check results recorded in AUDIT.md."
+    },
+    {
+      "round": "2026-12-10-first-reading-16220",
+      "reviewer": "source-and-endpoint-audit",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Non-operational source identity, analytical endpoint and existing render disposition.",
+      "locations": "BioRxiv v1 abstract and Data availability line 588 onward. Official Zenodo record 14893593 v2 metadata identifies a computational notebook and links the preprint. Mandatory cache scraper ran.",
+      "findings": "Recorded the distinction between unique captured-molecule counts and uncollapsed read counts. Zenodo is computational-notebook metadata. The preprint describes a separate intended ArrayExpress sequencing deposit.",
+      "deferred": [
+        "Exact sequencing archive/accession and acquisition evidence remain unresolved. Existing cached rendering places the readout after 11 open workflow steps. No rendered operational changes or raw reads."
+      ],
+      "verification": "178 existing native checks passed. Cached page visible-sequence gate present, 0 pairing findings.",
+      "oligo_scraper": "Mandatory cache-wide primer scraper run. No sequence assignment or derivative protocol work."
     }
   ]
 }

@@ -69,6 +69,20 @@
         "Defining published methods and figures, source-specific ET substrate and topology, and original donor/host implementation."
       ],
       "verification": "Fetcher completed with0valid files and3manual manifest rows; source-review schema and helper/ledger checks run before staging."
+    },
+    {
+      "round": "16220",
+      "reviewer": "checkpoint_16220_dna",
+      "date": "2026-12-10",
+      "documents": 1,
+      "scope": "Defining article identity and the difference between source-described DNA substrates and the existing hypothetical constructed endpoint.",
+      "locations": "Zhang et al., Nature Genetics 20:123–128, official publisher landing and PubMed 9771703 abstract, DOI 10.1038/2417; checked existing module endpoint declaration and existing source-access manifest via syntax and text inspection.",
+      "findings": "The defining abstract reports recombinant DNA products in several substrate contexts. The public example has a constructed-DNA terminal and identifies its molecules as invented. Neither the abstract nor the display establishes an NGS validation step for that illustration.",
+      "deferred": [
+        "The full validated published file and source-specific product evidence remain open. The publisher PDF route is recorded as returning HTML, and separate empirical validation or acquisition cannot be assigned from the consulted abstract."
+      ],
+      "verification": "Static checks confirm the construct catalogue status, an explicit construct endpoint and no sequencing terminal. Source-review schema passes. The round did not rebuild or execute construction.",
+      "oligo_scraper": "Abstract and source identity only. No new procedural methods or oligo evidence inspected."
     }
   ],
   "missing_claims": [],

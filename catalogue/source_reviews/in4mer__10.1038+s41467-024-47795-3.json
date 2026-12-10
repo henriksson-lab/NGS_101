@@ -42,6 +42,14 @@
       "relevance": "relevant",
       "inspection_scope": "Published MOESM1 Supplementary Figure 6 caption and PDF page identity. The figure describes array- and gene-level correlations across replicates. Other figure content remains to be inspected.",
       "reason": "Figure 6 is an analysis comparison. This bounded read does not close the remainder of Supplementary Information."
+    },
+    {
+      "id": "nlm_figshare_metadata",
+      "role": "other",
+      "locator": "https://datasetcatalog.nlm.nih.gov/dataset?q=0000815182",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Indexed NLM Dataset Catalog metadata identifies Figshare record version 1 and documents count-table resources for the published study. No dataset payload retrieved."
     }
   ],
   "bounded_checks": [
@@ -75,6 +83,20 @@
         "Complete linked-source inventory and independent reader"
       ],
       "verification": "Local12 and source-pattern11 checks pass; four inferred candidate primer rows separately checked literally against Data10. Pairing and visual review pass. Chemistry24 steps:0 established,6 conditional,24 unresolved,0 contradictory; recipients and three explicit assay boundaries remain unresolved. Shared1344,source227,catalogue83 pass; source-free local suite8 pass with one source-dependent group skipped. Full site412/412 diagrams,411 public schematics and all links pass. Final page/data regenerated and reassembled with publication/link audit passing."
+    },
+    {
+      "round": "2026-12-10-first-reading-16220",
+      "reviewer": "source-and-endpoint-audit",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Non-operational source identity, analytical endpoint and existing render disposition.",
+      "locations": "Published PMC11055879 JATS Data availability section at lines 343–347 and NLM Dataset Catalog metadata for author-deposited Figshare 10.6084/m9.figshare.24243832.v1. Mandatory cache scraper ran.",
+      "findings": "Recorded separate construct and analytical outputs. The published analytical comparison uses count summaries for the Prototype and Inzolia experiments. The linked study-level Figshare metadata lists count tables and does not assign an individual acquisition.",
+      "deferred": [
+        "Exact sample run and per-read acquisition remain open. Existing cached rendering places readout after 23 open workflow steps. No rendered operational changes or raw reads."
+      ],
+      "verification": "12 existing native checks passed. Cached page visible-sequence gate present, 0 pairing findings.",
+      "oligo_scraper": "Mandatory cache-wide primer scraper run. No sequence assignment or derivative protocol work."
     }
   ],
   "linked_information": {

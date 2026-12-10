@@ -115,6 +115,15 @@
         "locations": "Sheet1 plasmid inventory lines 1–18",
         "finding": "Lists pDXinit and nanobody-display plasmids/Addgene IDs; no ATAC adapter/index sequences in this table."
       }
+    },
+    {
+      "id": "srx9075333",
+      "role": "linked_material",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX9075333&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "published_article",
+      "inspection_scope": "GSM4766872 PBMC_Channel1_ATAC, SAMN16058302, SRR12588803 NextSeq 550, three fixed stored fields 34/16/34. No READ_SPEC role declarations."
     }
   ],
   "linked_information": {
@@ -158,6 +167,20 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "local suite passes (workflow construction, 0 explicit checks); page builds; pairing 0 problems; chemistry 0 established/0 conditional/14 unresolved/0 contradictory; source guard 2 exact checked (EF147, EF91), 0 failed, 6 inputs without exact states; Markdown built; review schema checked"
+    },
+    {
+      "round": "16220",
+      "reviewer": "round16220_spatial",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Archived human PBMC Channel 1 host chromatin readout",
+      "locations": "Published PMC10549956 abstract, Extended Data Fig. 2a caption at line 232 and Data Availability line 304; official GSE157486 sample roster and exact SRX9075333 XML with GSM4766872 title.",
+      "findings": "Private view presents host chromatin fragment sequencing, cell barcode linkage and independently deposited protein-tag counts. Exact NextSeq 550 host run SRR12588803 stores fixed 34/16/34 fields. No roles assigned to those archive fields.",
+      "deferred": [
+        "Exact physical index field assignment is open. The companion protein-tag experiment is outside the selected host RNA-free chromatin scope. No reads sampled."
+      ],
+      "verification": "Existing private smoke test and direct wrapper build passed. Structured readout, existing graph audit 0 findings, selected preview visible sequence absent and 0 pairing findings. Research note markup rendered.",
+      "oligo_scraper": "No Methods, oligo or sequence table inspected in this scope."
     }
   ]
 }

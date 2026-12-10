@@ -9523,7 +9523,7 @@ statement. SEnd-seq keeps the reported cycles and deposited lengths
 separate. Repair-seq and Perturb-DBiT identify the archived control
 libraries used in their readout reviews.
 
-### Next batch verify readouts and construct boundaries
+### Checkpoint 16220 verify readouts and construct boundaries
 
 Review CRISPR-MIP, CRISPR Circle-seq, in4mer, CHyMErA, DropSynth,
 MEGAWHOP, ET-recombineering, LiGA, silent cPTM phage encoding and
@@ -9532,3 +9532,20 @@ For construct entries, clarify the retained endpoint and whether the
 source reports a separate analytical readout. For sequencing entries,
 verify what the read represents at the source-supported level. Record
 the scope and disposition where methodological detail remains open.
+
+The [round ledger](../catalogue/curation_rounds/2026-12-10-first-reading-16220.tsv)
+records the ten reviews. The construct checks distinguish the delivered
+DNA from independent validation. CIRCLE-seq and PHAGE-ATAC link
+non-operational readouts to selected archive records while preserving
+uncertainty about the physical interpretation of stored read fields.
+The existing catalogue dispositions remain in place.
+
+### Next batch verify the remaining first-reading dispositions
+
+Review ARTIC tiled amplicon sequencing, INSIGHT, CirSeq, LAMP-Seq,
+LamPORE, BAsE-Seq, ClickSeq, COMRADES, CIDER-Seq and dRNA-seq. Verify
+publication identity, assay scope and non-operational readout evidence.
+Keep archives and controls assigned only to the source samples they
+represent. After this batch, reconcile unique first-reading coverage
+against the whole catalogue and extract outstanding source, molecular
+and presentation obligations separately from the coverage count.

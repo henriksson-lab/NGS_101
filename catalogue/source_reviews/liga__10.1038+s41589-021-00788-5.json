@@ -50,6 +50,20 @@
       ],
       "oligo_scraper": "Mandatoryclosed-pass /tmp/unlinked33-liga-scraper.log; no new oligo body adopted from scraper alone.",
       "verification": "15 focusedchecksPASS; sourceprivatebuild/render/pairingPASS. Combinedsourceguard1exact/0failed/2externalunknownstates; producedunknownLiGAPCRprimerfunctions andmethyladapter/optionalprimer classes also remainunassembled outsideexternalguard. Chemistry59unresolved/0contradictory; requireditems preserved."
+    },
+    {
+      "round": "16220",
+      "reviewer": "round16220_spatial",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Published barcode-count interpretation only",
+      "locations": "Published Nature Chemical Biology abstract, Figure 3 and Data Availability; associated PMC8380037 Data Availability lines 292–296, dataset-specific Table S3 pointer.",
+      "findings": "Private view identifies DNA reporter counts as a proxy for probe identity and relative enrichment. The readout separates study-dictionary assignment from exact sequencing layout.",
+      "deferred": [
+        "Exact analytical run configuration was not assigned from project-level pointers. Source disposition remains limited to analytical interpretation and access. No reads sampled."
+      ],
+      "verification": "15 native checks passed, direct private build and structured readout, 6 graph findings from existing molecular model, visible sequence absent and 0 pairing findings. Research note markup rendered.",
+      "oligo_scraper": "No Methods, oligo or sequence table inspected in this scope."
     }
   ],
   "linked_information": {

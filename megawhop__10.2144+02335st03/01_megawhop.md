@@ -19,3 +19,14 @@ The complete pTGFP+ and non-fluorescent parent maps, occupied junctions
 and recovered construct remain unassigned. The cited pTD-tac predecessor
 (Miyazaki 1996, reference 6) needs separate review for its backbone scope.
 The private graph stops at the synthesis intermediate.
+
+## Construction and validation endpoints
+
+The study's output is a collection of recovered plasmid constructs. It
+assessed the non-mutagenic GFP comparison by fluorescence and checked
+insert counts in sampled clones. A separate GFP variant screen used
+fluorescence to select two colonies for follow-up DNA sequence
+determination. This clone-level check does not establish a pooled
+sequencing-library endpoint or verify the exact constructs represented
+by the current private model.
+[Original article, Non-Mutagenic PCR Library of GFP and Fig. 3](https://doi.org/10.2144/02335st03)

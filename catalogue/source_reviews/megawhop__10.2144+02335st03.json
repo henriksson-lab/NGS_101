@@ -73,6 +73,20 @@
       "deferred": [
         "Original published methods and figures https://www.tandfonline.com/doi/pdf/10.2144/02335st03"
       ]
+    },
+    {
+      "round": "16220",
+      "reviewer": "checkpoint_16220_dna",
+      "date": "2026-12-10",
+      "documents": 1,
+      "scope": "Original 2002 BioTechniques article identity, completed GFP comparator and validation disposition.",
+      "locations": "Miyazaki and Takenouchi, BioTechniques 33:1033–1038, original article as rendered by publisher excerpts and mirrored article, Results Non-Mutagenic PCR Library of GFP, continuation and Fig. 3; checked existing module endpoint declaration via syntax inspection.",
+      "findings": "The intended endpoint is recovered plasmid constructs. The comparator evidence is GFP fluorescence and insert-count checks in sampled clones. In a separate variant screen, the paper reports DNA sequence determination for two selected fluorescent colonies. The research note now distinguishes these checks from a pooled sequencing-library claim.",
+      "deferred": [
+        "Exact empirical construct identity and map, physical recovery model and the separate DNA sequence acquisition details remain open. No new molecular route or absence claim was added."
+      ],
+      "verification": "Static checks confirm disabled catalogue status, construct output type and no sequencing terminal. Research-note expansion and source-review schema validation pass. The round did not rebuild or execute construction.",
+      "oligo_scraper": "Only Results and fluorescence and sequence-check outcomes inspected. No new procedural methods or oligo evidence inspected."
     }
   ],
   "missing_claims": [],

@@ -1,9 +1,10 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, feature, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, Scene, Segment, feature
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan
-from page import head,info
+from page import head
+from seqprimers import read_spec, read_spec_table
 from pcr import PCRGeometry
 PAGE_FILE='chem.html'
 
@@ -51,8 +52,20 @@ def measure(g,key,x,label):
     return keep
 
 def render_page():
-    g=protocol_graph()
-    return head(TITLE)+'<main class="wrap"><h1>'+TITLE+'</h1>'+info(LIMIT)+'<p><a href="01_chem.html">Research notes</a></p>'+workflow_panel(workflow_from_protocol_graph(g,ENDPOINT))+'</main>'
+    return "\n".join((
+        head('LiGA'), '<main class="wrap"><h1>LiGA</h1>',
+        '<p>LiGA reports relative representation of coded glycan probes across samples.</p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        read_spec_table((
+            read_spec('Sequencing output', None, 'DNA reporter identity for a glycan probe', 'extract'),
+        ), 'The publication compares test and reference barcode counts. The reported '
+           'identity is assigned from the study dictionary. This view has no exact run '
+           'or physically assigned sequencing read layout.'),
+        '<p>The barcode is a proxy for probe identity. Relative barcode abundance '
+        'reports enrichment in that comparison.</p>',
+        '</main>',
+    ))
+
 
 TITLE='LiGA — version-qualified glycan-phage selection and NGS interface'
 SOURCE='Published SI MOESM53 Fig1–3;associated accepted manuscript PMC8380037 Methods1.8–1.15'

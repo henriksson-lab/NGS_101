@@ -91,3 +91,16 @@ into those actual source passages. The later NEB manual was not re-read; its
 existing discrepancy evidence is retained. Other intermediate SPRI cleanups,
 optimization supplements, historical kit lot, selected indexes and run metadata
 remain deferred. This is not a full chemistry review or an absence conclusion.
+
+## Sequencing readout and archive identity
+
+The published study specifies paired 150-base reads for the main assay.
+The associated manuscript leaves the SRA accession as a placeholder.
+The published accession statement identifies study SRP103697. Its HEK293
+control SRX2729407 / SRR5439504 declares a paired MiSeq library and reports
+one fixed 302-base archive field. Its metadata do not assign that field to
+the instrument mates or identify any index acquisition. The 2018
+corrigendum corrects a cited reference locator. It leaves the original
+readout description unchanged. The native index assignments and adapter
+source discrepancy remain open. No reads were sampled.
+[Published article](https://doi.org/10.1038/nmeth.4278) · [Selected control](https://www.ncbi.nlm.nih.gov/sra/SRR5439504) · [Corrigendum](https://doi.org/10.1038/nmeth0518-394c)

@@ -7,7 +7,15 @@ Sources and exact selected scopes:
 - Unavailable: https://pubs.acs.org/doi/suppl/10.1021/jacs.5b10390/suppl_file/ja5b10390_si_004.pdf — Published procedures Supporting Information identified by primary ACS index; why: Source index names exact ja5b10390_si_004.pdf;verify returned original identity and procedures before use;main no open full text.; HTTP 403
 - Unavailable: https://doi.org/10.1021/jacs.5b10390 — journal article; no open full text found (publisher page only)
 
-Primary publisher indexed abstract establishes the method identity and broad preparation boundary: separate chemically modified random-peptide phage pools carry synonymous-codon identifiers;pooled affinity panning is decoded by deep sequencing. This differs from LiGA glycan display on the phage coat. Full chemistry has **not** been collected.
+## Sequencing readout
+
+In the publication's analytical comparison, sequencing reports the
+peptide identifier and an associated code for the intended chemical
+modification. Recovering a code identifies its category in the comparison.
+The presence of the chemical modification on an individual molecule is a
+separate measurement. The publisher abstract leaves the exact read
+configuration open. [Published abstract](https://doi.org/10.1021/jacs.5b10390)
+
 
 The standard source tool found no open full main at its DOI URL. The publisher index names the proceduresSI file `ja5b10390_si_004.pdf`;a coordinator-declared standard fetch attempted that exact source and receivedHTTP403. No further source chase or challenge workaround was attempted. Mandatory bundle scraper ran with zero retrieved originals;that is not evidence that sequences or details are absent.
 

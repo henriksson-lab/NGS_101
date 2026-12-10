@@ -34,3 +34,13 @@ Physical QC branch: analytical aliquots remain separate from the production prep
 ## Bounded publication follow-up (2026-10-30)
 
 LiGA remains an actual NGS-positive source-qualified phage selection, not a construct-only substitute. DBCO-NHS and glycan-azide are molecular reagents in source chemical transformations. Actual clone and indexed-PCR pools now have selected own contributions, stock remainders and distinct other source contributions rather than one-product relabelling. Prepared CD22/ProteinG beads are a physical selection reagent. The source2ulof30ul titer allocation is an actual split with unresolved later disposition, without invented storage; the residual source preparation is heated and the actual25ulsupernatant is preserved separately from residues. Phusion PCR is an actual DNA-producing step with source forward/reverse primer classes,1Uenzyme,50uMeachdNTP and buffer/Mg functions from actual aggregate supplies; whole bodies/cycling remain unassembled. MALDI/agarose/Qubit analytical aliquots remain separate from production. Selected final loading retains untransferredDNAstock. Fixed independently reviewed source targets replace runtime graph-enumerated coverage. The fullVOR/detailedPCR/genome/primer/source-mapping obligation remains uncovered; the publisherMOESM54 is only a ReportingSummary, not an inaccessible chemistry protocol. No public promotion.
+
+## Sequencing readout
+
+A LiGA DNA barcode identifies a glycan probe through the study dictionary.
+The published analysis compares relative barcode counts between test and
+reference samples. This is an enrichment measurement. The publication
+links its project data site and refers to Supplementary Table 3 for
+dataset-specific URLs. The project pointer supplies no exact instrument
+or mate assignment for the selected readout.
+[Published article](https://doi.org/10.1038/s41589-021-00788-5)

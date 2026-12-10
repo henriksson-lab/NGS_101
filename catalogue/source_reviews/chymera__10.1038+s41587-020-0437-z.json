@@ -117,6 +117,20 @@
         "GSE144281 sample-specific preparation methods",
         "Focused/higher-order branches and independent full review"
       ]
+    },
+    {
+      "round": "2026-12-10-first-reading-16220",
+      "reviewer": "source-and-endpoint-audit",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Non-operational source identity, analytical endpoint and existing render disposition.",
+      "locations": "Published 2020 Nature Biotechnology PDF Data availability lines 3563–3570, 2021 detailed protocol Data availability in PMC12314557, and locally cached official GEO GSE144281 series metadata lines 48–51. Mandatory cache scraper ran.",
+      "findings": "Recorded separate construct and sequencing outcomes and confirmed that the 2020 study points to GSE144281, which lists several distinct processed count tables. The current detailed-method source scope remains separate from the 2020 deposited analytical data.",
+      "deferred": [
+        "No acquisition layout or exact accession assigned to the particular detailed-method preparation. Existing cached rendering places readout after 22 open workflow steps. No rendered operational changes or raw reads."
+      ],
+      "verification": "10 existing native checks passed. Cached page visible-sequence gate present, 0 pairing findings.",
+      "oligo_scraper": "Mandatory cache-wide primer scraper run. No sequence assignment or derivative protocol work."
     }
   ],
   "linked_information": {
