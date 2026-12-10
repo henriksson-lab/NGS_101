@@ -6,12 +6,12 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
 from adapter_ligation import reported_adapter_end
-from chemdraw import Construct, Scene, Segment, complement_segments, revcomp
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
 from endprep import dA_tailed_scene, repair_and_dA_tail
-from illumina import TRUSEQ_READ1, TRUSEQ_READ2
 from pcr import PCRGeometry, PrimerExtension
 from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, SourceItem, StepKind, Terminal)
+import seqprimers as sp
 
 
 ARTICLE = "Esnault et al. 2023, doi:10.1038/s41588-023-01437-4, Methods: G4access library preparation"
@@ -20,24 +20,27 @@ KIT = "NEB E7645/E7103 manual, Version 6.1_5/20, Fig. 1 and §§1–4"
 
 READ1_THROUGH = 'AGATCGGAAGAGCACACGTCTGAACTCCAGTCA'
 READ2_THROUGH = 'AGATCGGAAGAGCGTCGTGTAGGGAAAGAGTGT'
+READ1_EXTENSION = 'CATCACGA'
+READ2_EXTENSION = 'AGATCTCGGTGG'
 SRA_STATISTICS = (
     ('SRR16700957', '75.59 ± 0.75', '75.63 ± 1.15'),
     ('SRR16700958', '75.57 ± 0.78', '75.61 ± 1.18'),
+)
+REFERENCE_READ_PRIMERS = (
+    replace(sp.TRUSEQ['R1'], min_anneal=len(READ2_THROUGH)),
+    replace(sp.TRUSEQ['R2'], min_anneal=len(READ1_THROUGH) + 1),
 )
 
 
 def reference_read_contacts(library):
     """Standard contacts on the conditional read-through-derived duplex."""
     return tuple(
-        PrimerExtension(Construct(library.strands[strand].segs, name=f'Reference {read} template'),
-                        Construct([Segment(f'TruSeq {read} primer', sequence, inferred=True)]),
-                        extent,
-                        f'{read} primer reference pairs across the reciprocal mate’s '
-                        'read-through-derived interval and points into the fragment.' + limit)
-        for read, strand, sequence, extent, limit in (
-            ('Read 1', 'bottom', TRUSEQ_READ1, len(READ2_THROUGH), ''),
-            ('Read 2', 'top', TRUSEQ_READ2, len(READ1_THROUGH),
-             ' The remaining 5′ primer base lies outside the observed interval.'))
+        PrimerExtension(Construct(library.strands[strand].segs, name=f'Reference {primer.role} template'),
+                        Construct([Segment(primer.name, primer.seq, inferred=True)]),
+                        primer.min_anneal,
+                        f'{primer.role} primer reference pairs across the reciprocal mate’s '
+                        'read-through-derived interval and points into the fragment.')
+        for primer, strand in zip(REFERENCE_READ_PRIMERS, ('bottom', 'top'), strict=True)
     )
 
 
@@ -315,13 +318,23 @@ def protocol_graph():
                           MaterialKind.OLIGO)
     copied_join = [replace(part, inferred=True)
                    for part in recovered.state.strands["joined DNA"].segs]
+    multiplex_index = feature(
+        'g4access.raji_dmsorep1.candidate_i7', 'sample_index', 'fixed',
+        note='Inferred i7 placement from SRR16700957 read-through. Acquisition is unassigned.',
+    )
     library_view = Scene.duplex(
-        copied_join,
+        [Segment('Complement of the observed P5-side extension', revcomp(READ2_EXTENSION),
+                 inferred=True), *copied_join,
+         Segment('Observed outer SBS12 base', READ1_EXTENSION[0], inferred=True),
+         Segment('Candidate six-base i7 interval', READ1_EXTENSION[1:-1],
+                 inferred=True, feature=multiplex_index),
+         Segment('First observed P7-side base', READ1_EXTENSION[-1], inferred=True)],
         label="INFERRED — amplified duplex with both conditional adapter boundaries",
     )
     library_view.junction("top", left_dT.name, insert_end.name, "Copied left ligation boundary")
     library_view.junction("top", dA.name, right_adapter.name, "Copied right ligation boundary")
-    library_view.note("top", "Adapter bodies, any primer-written ends and product length remain open.")
+    library_view.note("top", "The observed outer intervals extend the amplified read-through "
+                             "reference only. Complete oligo orders and native occupancy remain open.")
     amplified = graph.product("amplified", "Amplified DNA and PCR reaction companions",
                               MaterialKind.MOLECULAR, state=library_view)
     graph.react("pcr", "PCR copies the adapter-bearing DNA", StepKind.PCR,
@@ -383,8 +396,9 @@ def protocol_graph():
         "The E7645S library preparation kit is distinct from the separately supplied adapter and index oligos. Exact ligating arms, primer contacts, "
         "index acquisition and the native sequencing contacts remain open. Supplementary Table S2 "
         "covers synthesis experiments. SRR16700957 supports both proximal sequenced intervals. "
-        "Both TruSeq reference read contacts pair on the inferred amplified duplex. "
-        "Remaining oligo bodies, distal termini, index and native primer occupancy remain open."))
+        "Both TruSeq reference read contacts pair on the inferred amplified duplex, and the "
+        "distal R1 read-through supports a candidate six-base i7 interval. Remaining oligo "
+        "bodies, distal termini, loaded index recipe and native primer occupancy remain open."))
     return graph
 
 
@@ -394,7 +408,6 @@ PAGE_FILE = 'g4access.html'
 def render_page():
     from chemdraw import panel, workflow_from_protocol_graph, workflow_panel
     from page import head, info
-    from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
     title = 'G4access Raji library preparation'
@@ -412,22 +425,30 @@ def render_page():
         '<main class="wrap"><h1>' + title + '</h1>',
         '<p><a href="01_g4access.html">Research notes</a></p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        read_spec_table((
-            read_spec('Read 1', plan.read_lengths['Read 1'], 'Genomic sequence from one fragment end', 'include'),
-            read_spec('Read 2', plan.read_lengths['Read 2'], 'Genomic sequence from the opposite end', 'include'),
+        info('Read 1 and Read 2 map opposite ends of the same short MNase-derived '
+             'fragment. The paired alignments support peak calling for the selected '
+             'Raji sample. The study reports 75 bases per mate on NextSeq 500. '
+             'The matched deposits contain variable-length mates.'),
+        sp.diagram(Construct(library.strands['top'].segs),
+                   (*REFERENCE_READ_PRIMERS, sp.TRUSEQ['I1']),
+                   caption='INFERRED — paired genomic read directions on the '
+                           'read-through-derived reference and a candidate i7 direction.'),
+        info('Read-through supports a candidate six-base sample index in '
+             'SRR16700957. Acquisition of an index read remains unassigned.'),
+        '<h2>From the selected short fragments to the recovered Raji library</h2>',
+        info('Gel selection supplies the 0–100 bp fraction. The illustrated '
+             'ligation boundaries use the prior adapter read-through from '
+             'Raji DMSO run SRR16700957 and the reported dA-tailing step. '
+             'Complete adapter and PCR primer orders remain open.'),
+        workflow_panel(workflow_from_protocol_graph(graph, 'library', stop_steps={'allocate_library'})),
+        '<details><summary>Reported read settings and matched deposits</summary>',
+        sp.read_spec_table((
+            sp.read_spec('Read 1', plan.read_lengths['Read 1'], 'Genomic sequence from one fragment end', 'include'),
+            sp.read_spec('Read 2', plan.read_lengths['Read 2'], 'Genomic sequence from the opposite end', 'include'),
         ), plan.limitation),
-        '<details><summary>Deposited mate lengths in the matched Raji runs</summary>',
-        '<p>NCBI SRA reports variable sequence lengths, shown here as mean ± standard deviation '
-        'in bases. These statistics describe the deposit.</p>',
+        '<p>Deposited lengths are shown as mean ± standard deviation in bases.</p>',
         '<div class="tw"><table><tr><th>Run</th><th>Read 1</th><th>Read 2</th></tr>'
         + archive_rows + '</table></div></details>',
-        info('The first 4,096 spots of Raji DMSO run SRR16700957 contain recurring adapter '
-             'read-through on both mates. The junctions shown here use those intervals and '
-             'the reported dA-tailing step. Complete adapter and primer orders remain open.'),
-        panel(library.rows(),
-              caption='INFERRED — two read-through intervals on the recovered library duplex'),
-        '<h2>From the selected short fragments to the recovered Raji library</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'library', stop_steps={'allocate_library'})),
         '<details><summary>Full retained digest and library preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, endpoint)),
         '</details>',
@@ -453,7 +474,7 @@ def selftest():
     recovered = graph.materials["recovered"].state
     copy = graph.materials["amplified"].state
     check("The reference copy retains both ligation boundaries from the PCR template",
-          tuple((part.name, part.top) for part in copy.strands["top"].segs),
+          tuple((part.name, part.top) for part in copy.strands["top"].segs[1:-3]),
           tuple((part.name, part.top) for part in recovered.strands["joined DNA"].segs))
     check("Acquisition uses the post-PCR cleanup output",
           tuple(port.material for port in graph.steps["submit_raji_library"].inputs
@@ -462,7 +483,7 @@ def selftest():
           graph.materials["raji_library_at_acquisition"].state is graph.materials["library"].state, True)
     check('Both reference read contacts match across the entire read-through-derived arm',
           tuple(binding.anneal_nt for binding in reference_read_contacts(copy)),
-          (len(READ2_THROUGH), len(READ1_THROUGH)))
+          (len(READ2_THROUGH), len(READ1_THROUGH) + 1))
     check('Variable deposited lengths leave the fixed archive-read schema empty',
           graph.sequencing['raji_library_at_acquisition'].deposited_reads, ())
     check("Selected library model remains private", bool(graph.publication_problems()), True)

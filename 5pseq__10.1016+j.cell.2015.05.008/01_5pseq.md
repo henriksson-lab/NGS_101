@@ -91,9 +91,8 @@ puts indexes in its ligated P7 linker. The 5PSeq Table S2 instead puts
 the six-base sample index in the PE2_MPX amplification primer. The
 5PSeq figure uses the local adapter and amplification orders and the local
 HighPrep size selection. The published 5PSeq supplement also separates
-the native 5′P route from the pretreated control aliquots. The exact
-first-cycle primer occupancy and the selected sample's read layout
-remain under review.
+the native 5′P route from the pretreated control aliquots. The archived mates have fixed lengths. Physical sequencing-primer
+occupancy and run cycles remain open.
 
 [Wilkening et al. 2013, Materials and Methods, 3′T-fill](https://pmc.ncbi.nlm.nih.gov/articles/PMC3597643/)
 
@@ -103,13 +102,7 @@ GEO GSM1541704 (by_mono_1_p) is a BY4741 monosome-fraction sample
 from the by_mono_p condition in published Table S3. The sample record
 names S. pombe RNA and polyadenylated in vitro transcript controls
 in the starting mixture. It links to experiment SRX756027 and paired
-HiSeq 2000 run SRR1646629. NCBI and ENA report a mean of 87 deposited bases per
-paired spot. The ENA descriptor starts the forward application read
-at base 1 and the reverse application read at base 44, giving a
-43-base deposited Read 1 span. Read 2 length, physical cycle counts
-and index acquisition remain open.
-[NCBI run metadata](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX756027)
-[ENA run descriptor](https://www.ebi.ac.uk/ena/browser/api/xml/SRR1646629?format=xml)
+HiSeq 2000 run SRR1646629. The NCBI experiment package reports fixed 43-base Read 1 and 44-base Read 2 application reads. The sample index member, occupied sequencing-primer sites and programmed read/index cycles remain open. [NCBI run experiment package](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR1646629&rettype=full&retmode=xml)
 
 The bead-bound end-repair, dA-tailing and representative P7MPX ligation
 views carry the same copied rP5_RND handle and eight-position molecular
@@ -132,18 +125,18 @@ its own published common adapter and indexed primer family.
 
 [Delegated 3′T-fill Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC3597643/)
 
-The publication check requires a source-supported route to both PCR
-contacts. The reference panel now checks the terminal PE1.0 footprint
-directly on the modeled PE2_MPX extension product. The complete P5-side
-flank and occupancy in the native bead-bound input remain unresolved.
+The inferred bead-bound library checks the PE1.0 footprint across the filled
+P5 flank and the opposing PE2_MPX footprint at the joined adapter. A separate
+reference panel checks PE1.0 binding on the modeled PE2_MPX extension product.
+Occupancy across the native population remains open.
 
 
 ## Reading the native 5PSeq library
 
-The open diagram follows the tagged end of the RNA into the biotin-bearing cDNA and the recovered indexed library. The eight random RNA bases beside the captured 5′ end support molecule deduplication. The PE2_MPX primer supplies a separate six-base sample index. For GSM1541704 the archive establishes paired reads and the first deposited mate boundary. The exact cycle mask, selected index and occupied sequencing contacts remain open. The capped and composite preparations are shown separately from the native 5′ phosphate route.
+The open diagram follows the tagged end of the RNA into the biotin-bearing cDNA and the recovered indexed library. The bead-bound PCR product is inferred for the selected strand class and its two amplification-primer contacts are checked. The eight random RNA bases beside the captured 5′ end support molecule deduplication. The PE2_MPX primer supplies a separate six-base sample index. For GSM1541704 the archive establishes paired reads and fixed 43- and 44-base mates. The exact cycle mask, selected index and occupied sequencing contacts remain open. The capped and composite preparations are shown separately from the native 5′ phosphate route.
 
 [Published Supplemental Experimental Procedures and Table S2](https://ars.els-cdn.com/content/image/1-s2.0-S0092867415005565-mmc1.pdf) · [Selected run descriptor](https://www.ebi.ac.uk/ena/browser/api/xml/SRR1646629?format=xml)
 
 ## Conditional fill at the bead-bound P5 end
 
-The ordered BioNotI–P5–PET oligo leaves a 5′ tail on the biotinylated second strand after annealing to the cDNA. The extension step uses that already bound oligo. A retained 5′ overhang can template fill of the opposing recessed 3′ end during end repair. The private model shows this selected product, then both 3′ dA overhangs and a representative P7MPX join. The repaired strand supports the complete PE1.0 footprint opposite the PE2_MPX footprint on the sealed linker side. The original biotin stays on the parental strand. Both local contacts are now checked on a source-supported candidate. Exact native retention during repair and early-cycle occupancy remain open alongside the sample index and acquired cycles. [5PSeq Supplemental Experimental Procedures and Table S2](https://ars.els-cdn.com/content/image/1-s2.0-S0092867415005565-mmc1.pdf) [Delegated Wilkening et al. 3′T-fill preparation](https://pmc.ncbi.nlm.nih.gov/articles/PMC3597643/) [NEB E6040 end-repair reference](https://www.neb.com/en/protocols/protocol-for-use-with-nebnext-dna-library-prep-master-mix-set-for-illumina-e60401)
+The ordered BioNotI–P5–PET oligo leaves a 5′ tail on the biotinylated second strand after annealing to the cDNA. The extension step uses that already bound oligo. A retained 5′ overhang can template fill of the opposing recessed 3′ end during end repair. The model shows this selected product, then both 3′ dA overhangs and a representative P7MPX join. The repaired strand supports the complete PE1.0 footprint opposite the PE2_MPX footprint on the sealed linker side. The original biotin stays on the parental strand. Both local contacts are now checked on a source-supported candidate. Exact native retention during repair and early-cycle occupancy remain open alongside the sample index and acquired cycles. [5PSeq Supplemental Experimental Procedures and Table S2](https://ars.els-cdn.com/content/image/1-s2.0-S0092867415005565-mmc1.pdf) [Delegated Wilkening et al. 3′T-fill preparation](https://pmc.ncbi.nlm.nih.gov/articles/PMC3597643/) [NEB E6040 end-repair reference](https://www.neb.com/en/protocols/protocol-for-use-with-nebnext-dna-library-prep-master-mix-set-for-illumina-e60401)

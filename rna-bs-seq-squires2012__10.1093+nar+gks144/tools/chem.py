@@ -6,16 +6,18 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, revcomp, workflow_from_protocol_graph, workflow_panel
-from page import head, info, table
+from page import head, info
 from pcr import PCRGeometry, PCRStrandContact, StrandPCRGeometry
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph,
-                            Disposition, SequencingPlan, SourceClaim, SourceDiscrepancy, SourceItem, StepKind, Terminal)
+                            Disposition, DepositedReadLayout, SequencingPlan, SourceClaim, SourceDiscrepancy, SourceItem, StepKind, Terminal)
 from protocol_model import molecule, role
 
 PAGE_FILE = "rna-bs-seq-squires2012.html"
 SOURCE = "Squires et al. 2012, doi:10.1093/nar/gks144, Materials and Methods"
 KIT = "Applied Biosystems SOLiD Whole Transcriptome Analysis Kit, PN 4409491 Rev. F"
 BEAD_GUIDE = "Applied Biosystems SOLiD 3 Templated Bead Preparation Guide, PN 4407421 Rev. B, pp. 8–11"
+RUN_XML = ("https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?"
+           "db=sra&id=SRR088928&rettype=full&retmode=xml")
 P1 = "CCACTACGCCTCCGCTTTCCTCTCTATGGGCAGTCGGTGAT"
 P2 = "CTGCCCCGGGTTCCTCATTCTCTGTGTAAGAGGCTGCTGTACGGCCAAGGCG"
 
@@ -261,9 +263,11 @@ def protocol_graph():
         acquired_roles=("SOLiD color-space read",),
         read_lengths={"SOLiD color-space read": 50},
         read_uses={"SOLiD color-space read": "Align in color space to assess cytosine retention in the converted RNA."},
+        deposited_reads=(DepositedReadLayout(
+            "SRR088928", (("SOLiD color-space read", 50),), RUN_XML),),
         limitation="The study reports SOLiD v3 templated beads and 50-nt color-space reads. "
                    "The paper cites submission SRA027832.1. The linked SRR088928 run "
-                   "reports a single-end SOLiD System 3.0 run with a mean 50 bases per spot. "
+                   "reports a single-end SOLiD System 3.0 run with a fixed 50-position color-space read. "
                    "Its taxon field conflicts with the human HeLa sample description. "
                    "Optional multiplex barcode acquisition and the exact study "
                    "sequencing-primer geometry remain unresolved."))
@@ -271,7 +275,7 @@ def protocol_graph():
         deposited.id, "Taxon label in the archived run differs from the paper",
         (SourceClaim("Squires et al. 2012, Methods and SRA027832 submission description",
                      "Human HeLa RNA."),
-         SourceClaim("NCBI RunInfo for SRR088928, SRS150871",
+         SourceClaim("NCBI SRA experiment package for SRR088928, SRS150871",
                      "Sample name describes human RNA, while the scientific name is Phasianidae sp.")),
         "Model the human HeLa sample described in the paper and submission.",
         "The paper names this submission and the run is linked through its experiment SRX036806.",
@@ -299,26 +303,23 @@ def protocol_graph():
 
 def render_page():
     from protocol_graph import AnnotationSlot
-    from protocol_views import render_annotations
+    from protocol_views import deposited_read_layouts, render_annotations
+    from seqprimers import READ_USES, ReadContent, read_spec_table
 
     graph = protocol_graph()
     plan = graph.sequencing["deposited_beads"]
     read, = plan.acquired_roles
     return "\n".join((
         head("Squires RNA-BS-seq"), '<main class="wrap"><h1>Squires RNA-BS-seq</h1>',
-        info("Private SOLiD kit reference. INFERRED — the displayed strand uses the standard "
-             "primer pair. The study adapter mix, bead protocol revision and read-primer "
-             "contact remain open. The cited Schaefer et al. RNA bisulfite assay "
-             "supplies conversion precedent and uses separate target-specific validation primers. "
-             "The transcriptome library instead follows the SOLiD kit workflow."),
+        '<p><a href="01_pending_review.html">Research notes</a></p>',
+        info("The transcriptome-wide library starts with bisulfite-treated HeLa RNA. "
+             "The inferred library and bead products use the vendor reference primer pair. "
+             "The study adapter mix, bead protocol revision and read-primer contact remain open."),
         '<h2>Sequencing readout</h2>',
         info(plan.limitation),
-        info("In the aligned cDNA, a retained cytosine is a candidate modification signal. "
-             "Conversion at an RNA cytosine is represented by thymidine in the cDNA."),
-        table(("Read", "Reported length", "Content", "Use"), (
-            (read, f"{plan.read_lengths[read]} color-space positions",
-             "Sequenced cDNA from the converted native RNA library", plan.read_uses[read]),
-        )),
+        info("One color-space read per bead-derived template is aligned to the transcriptome. "
+             "A retained cytosine is a candidate modification signal. The cDNA represents "
+             "converted RNA cytosine as thymidine."),
         render_annotations(graph, AnnotationSlot.INTRO),
         '<h2>From the recovered gel slice to deposited beads</h2>',
         workflow_panel(workflow_from_protocol_graph(
@@ -326,7 +327,10 @@ def render_page():
         '<details><summary>Full preparation from the converted RNA</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, "deposited_beads")),
         '</details>',
-        '<p><a href="01_pending_review.html">Research notes</a></p></main>',
+        '<details><summary>Reported read and archived acquisition</summary>',
+        read_spec_table((ReadContent(read, "not fixed", plan.read_uses[read], READ_USES["include"]),),
+                        "The article reports 50 color-space positions."),
+        deposited_read_layouts(plan), '</details>', '</main>',
     ))
 
 
@@ -342,6 +346,9 @@ def selftest():
           ("gel_slice_1", "gel_slice_2"))
     check("Defining Methods account for the deposited bead material",
           graph.source_coverage["source_deposited_beads"].target, "deposited_beads")
+    check("The archived layout records one fixed-length color-space read",
+          graph.sequencing["deposited_beads"].deposited_reads[0].reads,
+          (("SOLiD color-space read", 50),))
     check("Source-limited model does not pass publication",
           graph.publishable, False)
     check.report()

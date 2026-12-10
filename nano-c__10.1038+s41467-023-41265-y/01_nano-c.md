@@ -97,3 +97,7 @@ basecalled sequence from 5′ to 3′. The physical substrate is the
 in vitro RNA copy of the contact DNA. No reads were sampled.
 [Defining Nano-C Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC10497529/)
 [Oxford Nanopore RNA002 reference](https://nanoporetech.com/document/ss-direct-rna-sequencing-sqk-rna002)
+
+### Representative upstream viewpoint in the sequenced RNA
+
+Supplementary Data 4 row B75 gives the upstream probe arm after the T7 promoter in the source order. The inferred local SbfI product retains that arm with the promoter on the released DNA. The productive RNA therefore carries the downstream arm with physical U, and the final regional RNA drawing retains it. The model leaves the exact T7 start and native genomic sequence beyond the arm open. This branch demonstrates how a viewpoint sequence reaches Read 1 and leaves the remaining native panels and exact RNA002 RMX junction open.

@@ -1,3 +1,4 @@
+from dataclasses import replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
@@ -8,8 +9,9 @@ from protocol_graph import (ProtocolGraph, MaterialKind as K, InputRole as R, St
                            DetailView, AnnotationSlot)
 from adapter_ligation import AdapterLigationGeometry
 from endprep import blunt_duplex_scene
-from pcr import PCRGeometry, PCRStrandContact, PrimerExtension, StrandPCRGeometry
+from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from illumina import INDEX1_PRIMER, P5, P7, TRUSEQ_READ1, TRUSEQ_READ2
+import seqprimers as sp
 class B:
     def __init__(self,title,authority,start,kind=K.BIOLOGICAL):
         self.g=ProtocolGraph(title,authority=authority,representation='published_instance');self.x=self.g.input('source',start,kind,primary=True)
@@ -37,6 +39,7 @@ T7_ADAPTER_ANTISENSE = 'ACATCGAGATCGGAAGAGCGTCGTGTACCCTATAGTGAGTCGTATTAAATTC'
 SAMPLE_INDEX_1 = feature('mint.sample','sample_index','whitelist',
                          whitelist='Published Supplemental Information Table S2, footnote a')
 RT_PRIMER_ARM = 'AGACGTGTGCTCTTCCGATCT'
+PARTIAL_SBS3 = T7_ADAPTER_CORE.split('TAATACGACTCACTATAGGG')[1]
 
 
 def adapter_scene(*, mark_end=False):
@@ -101,7 +104,9 @@ def rt_primer_scene():
 
 
 def first_strand_cdna(transcript):
-    sample = transcript.strands['T7 RNA'].segs[1]
+    transcribed_arm, sample, _ = transcript.strands['T7 RNA'].segs
+    if not transcribed_arm.top.replace('U', 'T').endswith(PARTIAL_SBS3):
+        raise ValueError('The selected IVT RNA lacks the partial SBS3 contact')
     sc = Scene()
     sc.strand('cDNA', [
         Segment('RT primer arm', RT_PRIMER_ARM),
@@ -109,13 +114,14 @@ def first_strand_cdna(transcript):
         Segment('Copied IVT RNA', '[variable cDNA]', placeholder=True, inferred=True),
         Segment('Copied T7 sample barcode', revcomp(sample.top.replace('U', 'T')),
                 feature=sample.feature, inferred=True),
-    ], label='INFERRED — first strand if copying reaches the example sample barcode')
+        Segment('Copied partial SBS3', revcomp(PARTIAL_SBS3), inferred=True),
+    ], label='INFERRED — first strand if copying reaches the example barcode and partial SBS3 arm')
     return sc
 
 
 def pcr1_forward_contact():
     # Conditional on transcription through the adapter and RT copying that arm.
-    template = T7_ADAPTER_CORE.split('TAATACGACTCACTATAGGG')[1]
+    template = PARTIAL_SBS3
     if not TRUSEQ_READ1.endswith(template):
         raise ValueError('Table S2 forward contact must reach the primer 3′ end')
     sc = Scene()
@@ -131,11 +137,10 @@ def pcr1_forward_contact():
 
 def pcr1_reverse_contact(retained_cdna):
     """Conditional reverse contact on the daughter copied from first-strand cDNA."""
-    copied_adapter = pcr1_forward_contact().strands['reference'].segs
-    cdna = Construct((*retained_cdna.strands['cDNA'].segs, *copied_adapter))
+    cdna = Construct(retained_cdna.strands['cDNA'].segs)
     forward = Construct((Segment('PCR1_for', TRUSEQ_READ1),))
     forward_copy = PrimerExtension(
-        cdna, forward, len(copied_adapter[0]),
+        cdna, forward, len(PARTIAL_SBS3),
         'Conditional PCR1 forward extension through the RT-primer arm.',
     ).product()
     reverse = Construct((Segment('PCR1_rev', TRUSEQ_READ2),))
@@ -154,7 +159,7 @@ def render_page():
     from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
-    title = 'Mint-ChIP — private pooled library schematic'
+    title = 'Mint-ChIP — pooled chromatin and assay libraries'
     plan = graph.sequencing['submitted_assay_library_pool']
     states = graph.materials
     selected = states['h3k27me3_pool_input_selected'].state
@@ -170,10 +175,18 @@ def render_page():
     return '\n'.join((
         head(title), f'<main class="wrap"><h1>{title}</h1>',
         '<p><a href="01_mint-chip.html">Research notes</a></p>',
-        info('The PCR1 contact is conditional on copying through both adapter-derived '
-             'regions. Exact occupied contacts, assay index assignments and sequencing '
-             'primer geometry remain open.'),
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        info('Read 1 begins with the six-base sample barcode, followed by genomic '
+             'sequence. The eight-base i7 identifies the ChIP assay. Read 2 supplies '
+             'the genomic mate for alignment with trimmed Read 1. The deposited '
+             'H3K27me3 reads were already demultiplexed and trimmed.'),
+        sp.diagram(Construct(selected.strands['top'].segs),
+                   (sp.TRUSEQ['R1'], sp.TRUSEQ['I1'], sp.TRUSEQ['R2']),
+                   caption='INFERRED — computed contacts on the selected H3K27me3 '
+                           'reference library. The actual barcode members and loaded primers remain open.'),
+        '<h2>From the recovered H3K27me3 assay RNA to its indexed library</h2>',
+        workflow_panel(route),
+        '<details><summary>Read content and deposited mate lengths</summary>',
         read_spec_table((
             read_spec('Read 1', None, 'Six-base inline T7-adapter sample barcode, then genomic sequence',
                       'extract_then_include'),
@@ -181,10 +194,7 @@ def render_page():
             read_spec('Read 2', None, 'Genomic mate for alignment with trimmed Read 1', 'include'),
         ), plan.limitation),
         deposited_read_layouts(plan),
-        panel(selected.rows(), caption='Conditional H3K27me3 duplex. The inline barcode is '
-              'a Table S2 example. The exact sequences used in the matched library remain open.'),
-        '<h2>From the recovered H3K27me3 assay RNA to its indexed library</h2>',
-        workflow_panel(route),
+        '</details>',
         '<details><summary>Full four-assay pooled preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'submitted_assay_library_pool')),
         '</details>',
@@ -427,8 +437,7 @@ def protocol_graph():
                                            (enhancer, R.STRUCTURAL))
         pcr1_primers = []
         for key, sequence in (('for',TRUSEQ_READ1),('rev',TRUSEQ_READ2)):
-            primer = Scene()
-            primer.strand(key,[Segment('PCR1_'+key,sequence)],label='Table S2 PCR1_'+key)
+            primer = Construct((Segment('PCR1_' + key, sequence),))
             pcr1_primers.append(b.stock(name+'_pcr1_'+key,'Source 0.2 µM PCR1_'+key,
                                       K.OLIGO,R.STRUCTURAL,state=primer))
         reverse_contact = pcr1_reverse_contact(b.x.state)
@@ -442,11 +451,16 @@ def protocol_graph():
         )
         b.op(name+'_pcr1','INFERRED — PCR1, up to 12 cycles (usually six)',
              S.PCR,(*pcr_mix_ports[1], *pcr1_primers), state=pcr1_view,
-             geometry=PCRGeometry.unavailable(
+             geometry=StrandPCRGeometry(
                  b.x.state,
-                 reason='PCR1_for can contact a copied SBS3 arm if retained in the IVT RNA and copied by RT. '
-                        'PCR1_rev matches the RT-primer arm in the same orientation and requires its complementary copy. '
-                        'The workup leaves the retained RT preparation as the PCR1 input. Exact occupied contacts and full products remain open.'))
+                 (PCRStrandContact(
+                     'cDNA', pcr1_primers[0][0].id,
+                     pcr1_primers[0][0].state,
+                     len(PARTIAL_SBS3),
+                 ),),
+                 'PCR1_for pairs to the partial SBS3 interval in the selected cDNA. '
+                 'The opposite reference contact needs the first PCR copy. Actual '
+                 'occupied products and precursor fractions remain open.'))
         g.annotate(DetailView(name + '_pcr1', 'INFERRED — PCR1 reverse contact after forward extension',
                               reverse_contact.statement + ' The actual molecular occupancy remains open.',
                               reverse_contact.rows()))
@@ -466,26 +480,21 @@ def protocol_graph():
             Segment('SBS12 annealing arm', TRUSEQ_READ2),
         ), name='Table S2 PCR2_rev example; assay-specific member unassigned')
         retained_pcr1 = b.x.state
-        sample_index = next(part for part in retained_pcr1.strands['top'].segs
-                            if part.feature == SAMPLE_INDEX_1)
-        assay_index = pcr2_reverse.segments[1]
-        forward_prefix = pcr2_forward.segments[0]
-        reverse_prefix, _, reverse_arm = pcr2_reverse.segments
+        reverse_copy = PrimerExtension(
+            Construct(retained_pcr1.strands['bottom'].segs), pcr2_reverse, len(TRUSEQ_READ2),
+            'The indexed primer copies the retained PCR1 reference strand.')
+        forward_copy = PrimerExtension(
+            reverse_copy.product(), pcr2_forward, len(TRUSEQ_READ1),
+            'The opposite primer copies the indexed daughter.')
+        identifier_roles = {SAMPLE_INDEX_1, pcr2_reverse.segments[1].feature}
         amplified_pcr2 = Scene.duplex([
-            Segment('Source PCR2_for outer P5 region', forward_prefix.top, inferred=True),
-            Segment('Unassigned sequence before the sample barcode', 'N' * 8, placeholder=True),
-            Segment('T7-derived sample barcode', 'N' * len(sample_index), placeholder=True,
-                    inferred=True, feature=sample_index.feature),
-            Segment('Unassigned intervening PCR2 DNA', 'N' * 24, placeholder=True),
-            Segment('Copied PCR2_rev SBS12 arm', revcomp(reverse_arm.top), inferred=True),
-            Segment('Assay index-derived interval', 'N' * len(assay_index.top), placeholder=True,
-                    inferred=True, feature=assay_index.feature),
-            Segment('Copied PCR2_rev outer P7 region', revcomp(reverse_prefix.top), inferred=True),
+            replace(part, inferred=True, top='N' * len(part), placeholder=True)
+            if part.feature in identifier_roles else replace(part, inferred=True)
+            for part in forward_copy.product()
         ], label='INFERRED — retained barcode intervals of the ' + name + ' PCR2 class')
-        amplified_pcr2.note('top', 'Both identifier roles are source-reported. '
-                                   'The shown P5 region follows PCR2_for incorporation. The SBS12-to-P7 boundary follows '
-                                   'PCR2_rev incorporation and copying. The assay member, other '
-                                   'outer intervals and intervening span remain unresolved.')
+        amplified_pcr2.note('top', 'The illustrated copy starts Read 1 at the inline '
+                                   'sample barcode. The selected sample and assay '
+                                   'barcode members remain unresolved.')
         forward = b.stock(name + '_pcr2_forward', 'Table S2 forward primer, 0.2 µM in PCR2',
                           K.OLIGO, R.STRUCTURAL, state=pcr2_forward)
         reverse = b.stock(name + '_pcr2_reverse', 'Table S2 assay-indexed reverse primer family, 0.2 µM in PCR2',

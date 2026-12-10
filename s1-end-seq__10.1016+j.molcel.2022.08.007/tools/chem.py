@@ -4,7 +4,7 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, MolecularState, Scene, Segment, Workflow, complement_segments, panel, revcomp, workflow_from_protocol_graph, workflow_panel
 from endprep import blunt_duplex_scene
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,DetailView,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,DepositedReadLayout,DetailView,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
 from page import head, info
@@ -14,6 +14,7 @@ WONG_FINISH = 'Wong et al. 2021, END-seq, Table 1 and §3.5, cited by PMC9547894
 S1_METHODS = 'Associated PMC9547894, END-seq, S1-END-seq and P1-END-seq, line 205'
 END_PREP = 'Canela et al. 2016, END-seq Methods (PMC6299834), Figure 1A and library preparation'
 RKO_SAMPLE = 'GSE204808, GSM6180989 extraction protocol and SRR19364489 archive metadata'
+RKO_RUN = 'https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR19364489&rettype=full&retmode=xml'
 class B:
     def __init__(self,title,authority,start):
         self.g=ProtocolGraph(title,authority=authority,representation='published_instance');self.x=self.g.input('source',start,K.MOLECULAR,primary=True)
@@ -61,12 +62,45 @@ def inferred_stem(n):
     return scene
 
 
-def unresolved_ligation(substrate, adapter):
-    return AdapterLigationGeometry.unavailable(
-        'The ordered adaptor supports an inferred stem and exposed 3′ thymidine. '
-        'Canela et al. describe A-tailing in the cited END-seq workup. The study '
-        'recipient and ordered adapter are shown with the occupied joint unassigned.',
-        substrate.state, adapter.state)
+def hairpin_contact(substrate, number):
+    stem = inferred_stem(number)
+    recipient, = substrate.overhangs
+    donor, = stem.overhangs
+    return AdapterLigationGeometry.known(
+        'cohesive', substrate, stem, contact_pairs=((donor, recipient),),
+        statement='INFERRED — the ordered hairpin 3′ dT pairs the 3′ dA described '
+                  'by the cited END-seq route. Native ligation occupancy remains open.')
+
+
+def retained_ends(insert, *, second='unassigned'):
+    first = inferred_stem(1)
+    first_p, = first.strands['5′ window'].segs
+    first_arm, first_t = first.strands['3′ window'].segs
+    second_stem = inferred_stem(2)
+    second_p, = second_stem.strands['5′ window'].segs
+    second_arm, second_t = second_stem.strands['3′ window'].segs
+    top = [insert, Segment('Captured end dA', 'A', inferred=True), first_p]
+    original_bottom, = complement_segments([insert])
+    bottom = [first_arm, first_t, original_bottom]
+    if second in ('tailed', 'ligated', 'opened'):
+        bottom.append(Segment('Opposite 3′ dA', 'A', inferred=True))
+    if second in ('ligated', 'opened'):
+        top[:0] = [second_arm, second_t]
+        bottom.append(second_p)
+    scene = Scene()
+    scene.strand('top', top, label='INFERRED — selected adapter-bearing DNA')
+    scene.anneal('bottom', bottom, to='top', pair=(original_bottom.name, insert.name))
+    if second == 'tailed':
+        scene.overhang('bottom', 'Opposite 3′ dA', polarity='3-prime', owner='substrate')
+    if second == 'opened':
+        scene.note('top', 'USER opens the two omitted dU loops. The displayed terminal stem '
+                   'and junction intervals remain in this inferred product class.')
+    else:
+        scene.note('top', 'Terminal windows only. Adapter 1 remains attached across shearing '
+                   'and capture. Its two stems connect through the omitted biotinylated loop.')
+    if second == 'ligated':
+        scene.note('bottom', 'Adapter 2 has a separate omitted dU loop at the other end.')
+    return scene
 def protocol_graph():
     b = B('S1-END-seq RKO replicate 1', S1_METHODS,
           'Untreated human RKO cells, GSM6180989');g=b.g
@@ -105,40 +139,29 @@ def protocol_graph():
                  K.CATALYST, source=END_PREP, inferred=True)
     l2 = g.input('ligase2', 'Second hairpin ligation catalyst, native stock unassigned',
                  K.CATALYST, source=END_PREP, inferred=True)
-    b.op('ligation1','SourceFig1biotinylatedadapterligationtoDSBends; fullendpreparationunassembled',S.LIGATION,((a1,R.STRUCTURAL),(l1,R.CATALYST)),unresolved_ligation(b.x, a1))
-    captured_end = Scene.duplex([
-        Segment('Representative genomic interval', 'N' * 24, placeholder=True),
-    ], label='Selected DSB-derived fragment after shearing')
-    captured_end.note('top', 'The ligation-installed biotinylated adapter remains on the captured class. '
-                              'Its native seal and the opposite sheared end remain unassigned.')
+    captured_end = retained_ends(genomic_segment)
+    b.op('ligation1', 'INFERRED — attach the biotinylated hairpin at the selected end',
+         S.LIGATION, ((a1,R.STRUCTURAL),(l1,R.CATALYST)), hairpin_contact(b.x.state, 1),
+         state=captured_end)
     b.op('sonicate', 'Shear DNA after attaching the biotinylated adapter', S.FRAGMENTATION,
          (b.cond('sonicator','Historical END-seq sonication conditions unresolved'),),
          state=captured_end, product='Sheared DNA including the biotin-adapted fragment class')
     b.capture('streptavidin', 'Recover the biotin-adapted DNA on streptavidin beads',
               (b.stock('beads','Streptavidin magnetic beads',K.SELECTION,R.SELECTION),),
               state=b.x.state)
-    repaired = Scene.duplex([captured_end.strands['top'].segs[0]],
-                            label='INFERRED blunt sheared end opposite the captured adapter')
+    repaired = retained_ends(genomic_segment, second='blunt')
+    repaired.note('bottom', 'The inferred polished end opposite the captured adapter is blunt.')
     b.op('repair_sheared_end', 'INFERRED — polish the sheared end after capture', S.END_REPAIR,
          (b.stock('sheared_end_repair', 'Cited END-seq uses T4 DNA polymerase, Klenow and T4 PNK',
                   source=END_PREP, inferred=True),), state=repaired, source=END_PREP)
-    opposite_tailed = Scene()
-    opposite_tailed.strand('top', [genomic_segment], label='Selected insert interval')
-    opposite_tailed.anneal('bottom', [complement[0], Segment('Opposite 3′ dA', 'A', inferred=True)],
-                           to='top', pair=(complement[0].name, genomic_segment.name))
-    opposite_tailed.overhang('bottom', 'Opposite 3′ dA', polarity='3-prime', owner='substrate')
-    opposite_tailed.note('top', 'The captured adapter remains at the other end. This view shows '
-                        'only the inferred geometry at the newly prepared sheared end.')
+    opposite_tailed = retained_ends(genomic_segment, second='tailed')
     b.op('tail_sheared_end', 'INFERRED — add a 3′ dA at the sheared end', S.TAILING,
          (b.stock('sheared_end_tail', 'Cited END-seq uses Klenow exo-minus',
                   source=END_PREP, inferred=True),), state=opposite_tailed, source=END_PREP)
-    b.op('ligation2','SourceFig1additionalIlluminaadapterinstallation; detailedhistoricalprocessingunassembled',S.LIGATION,((a2,R.STRUCTURAL),(l2,R.CATALYST)),unresolved_ligation(b.x, a2),state=b.x.state)
-    genomic_interval, = b.x.state.strands['top'].segs
-    opened = Scene.duplex([
-        Segment('Opened region of hairpin 1', 'N' * 8, placeholder=True),
-        genomic_interval,
-        Segment('Opened region of hairpin 2', 'N' * 8, placeholder=True),
-    ], label='Selected duplex interval after opening both hairpins')
+    b.op('ligation2', 'INFERRED — attach the second hairpin at the opposite end',
+         S.LIGATION, ((a2,R.STRUCTURAL),(l2,R.CATALYST)), hairpin_contact(b.x.state, 2),
+         state=retained_ends(genomic_segment, second='ligated'))
+    opened = retained_ends(genomic_segment, second='opened')
     early_mix = b.stock('end_user_ready_mix','KAPA HiFi HotStart ReadyMix present during USER in the Wong reference',
                         source=WONG_FINISH,inferred=True)
     b.op('open_hairpins','INFERRED — open both dU-bearing hairpins with USER',
@@ -149,12 +172,11 @@ def protocol_graph():
                       K.OLIGO, source=WONG_FINISH, inferred=True)
     reverse = g.input('end_p7', 'TruSeq P7-side primer family from the cited END-seq reference',
                       K.OLIGO, source=WONG_FINISH, inferred=True)
-    _, retained_insert, _ = b.x.state.strands['top'].segs
     amplified = Scene.duplex([
         Segment('Fixed AD1-side interval in a completed END-seq copy',
                 a1.state.strands['ordering'].segs[-1].top, inferred=True),
         Segment('Unassigned region spanning the copied AD1 junction', 'N' * 8, placeholder=True),
-        retained_insert,
+        genomic_segment,
         Segment('Primer-completed arm B', 'N' * 8, placeholder=True),
     ], label='INFERRED — completed END-seq molecule with a retained AD1-side interval')
     amplified.note('top', 'The represented interval follows the cited adapter and primer families. '
@@ -195,11 +217,13 @@ def protocol_graph():
     g.sequence(lib, SequencingPlan(
         acquired_roles=('Read 1',),
         read_lengths={'Read 1': 75},
+        deposited_reads=(DepositedReadLayout('SRR19364489', (('Read 1', 75),), RKO_RUN),),
         limitation='GSM6180989 and SRR19364489 identify the selected untreated RKO run as '
-                   'single-end NextSeq 550. The sample record describes 75-base reads, consistent '
-                   'with the archive mean of 75 bases. The associated manuscript separately '
+                   'single-end NextSeq 550. The archive contains 45,188,415 reads of 75 bases. '
+                   'The associated manuscript separately '
                    'reports a 150-base paired-end kit on an instrument printed as “MiSeq 200”. '
-                   'The selected run’s index acquisition and native sequencing contacts remain open.'))
+                   'No index stream was deposited. Instrument index acquisition and native '
+                   'sequencing contacts remain open.'))
     g.declare_reviewed_scope(
         ('source', 'allocate_quantification', kapa.id, 'quantify',
          'loading_split', 'loading_boundary', lib.id), RKO_SAMPLE)
@@ -230,6 +254,7 @@ PREVIEW_TITLE = 'S1-END-seq library finishing'
 def render_page():
     from protocol_graph import AnnotationSlot
     from protocol_views import render_annotations
+    from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
     terminal, = graph.sequencing
@@ -240,7 +265,8 @@ def render_page():
         ('end_frontend_product','INFERRED — add a 3′ dA to the selected end'),
         ('streptavidin_bound','Attach the first hairpin and recover biotin-bearing fragments after shearing'),
         ('tail_sheared_end_product','INFERRED — polish and tail the opposite sheared end'),
-        ('open_hairpins_product','Attach the second hairpin and open both with USER'),
+        ('ligation2_product','INFERRED — attach the second hairpin'),
+        ('open_hairpins_product','Open both dU-bearing loops with USER'),
         (terminal,'INFERRED — amplify and recover the library for Read 1'),
     ):
         workflow.react(title,graph.materials[material].state.rows())
@@ -249,12 +275,18 @@ def render_page():
         '<main class="wrap"><h1>' + PREVIEW_TITLE + '</h1>',
         '<p><a href="01_s1-end-seq.html">Research notes</a></p>',
         '<h2>Sequencing readout</h2>',
-        '<p>Read 1 maps the processed end of the captured fragment to the human genome reference.</p>',
+        '<p>Read 1 maps the processed end of the captured fragment to the human genome reference. '
+        'The selected RKO run deposited one 75-base read per spot.</p>',
         info(graph.sequencing[terminal].limitation),
         panel(graph.materials['end_finish_product'].state.rows(),
               caption='INFERRED — selected END-seq copy with the fixed AD1-side interval'),
         '<h2>From the selected DNA end to the sequenced library</h2>',
         workflow_panel(workflow),
+        '<details><summary>Read 1 and the selected RKO sequencing run</summary>',
+        read_spec_table((read_spec('Read 1', 75, 'Map the captured end to the human genome.',
+                                   'include'),),
+                        'SRR19364489 deposited one fixed 75-base read per spot on the NextSeq 550.'),
+        '</details>',
         '<details><summary>Full S1 and END-seq preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, terminal)), '</details>',
         '<details><summary>Conditional adapter folds</summary>',
@@ -274,6 +306,8 @@ def selftest():
       'end_frontend_product')
     c('Second ligation follows tailing at the sheared end', g.steps['ligation2'].inputs[0].material,
       'tail_sheared_end_product')
+    for key in ('ligation1', 'ligation2'):
+        c(key + ' regional dA:dT contact pairs', g.steps[key].geometry.cohesive_end_compatibility(), True)
     c('RKO single-end read length', g.sequencing['library'].read_lengths, {'Read 1': 75})
     c('Quantification takes the analytical aliquot', g.steps['quantify'].inputs[0].material,
       'quantification_aliquot')

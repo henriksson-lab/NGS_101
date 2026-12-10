@@ -4,7 +4,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, panel, revcomp, workflow_from_protocol_graph, workflow_panel
 from illumina import P7, TRUSEQ_P5_FULL, TRUSEQ_READ2
 from endprep import EndPreparedDuplex, blunt_duplex_scene, dA_tailed_scene
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SequencingPlan,DepositedReadLayout,Terminal,Disposition,DetailView,AnnotationSlot,SourceDiscrepancy,SourceClaim,SourceItem
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SequencingPlan,DepositedReadLayout,Terminal,Disposition,DetailView,AnnotationSlot,SourceDiscrepancy,SourceClaim,SourceItem,SourceCoverage
 from protocol_views import render_annotations, sequencing_limitation
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
@@ -326,13 +326,16 @@ def protocol_graph():
     g.sequence(lib, SequencingPlan(
         library=retained_indexed_copy,
         acquired_roles=('Read 1', 'Read 2'),
+        read_uses={
+            'Read 1': 'First mate of the paired alignment used to locate tagged RNA 5′ ends.',
+            'Read 2': 'Second mate of the paired alignment used to locate tagged RNA 5′ ends.',
+        },
         deposited_reads=(DepositedReadLayout(
-            'SRR1646629', (('Read 1', 43),),
-            'https://www.ebi.ac.uk/ena/browser/api/xml/SRR1646629?format=xml'),),
-        limitation='GSM1541704 links to paired HiSeq 2000 run SRR1646629. NCBI and ENA '
-                   'report a mean of 87 deposited bases per paired spot. The ENA descriptor '
-                   'starts the two application reads at positions 1 and 44. Read 2 length, '
-                   'physical cycles and index acquisition remain open. '
+            'SRR1646629', (('Read 1', 43), ('Read 2', 44)),
+            'https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR1646629&rettype=full&retmode=xml'),),
+        limitation='The archived mate lengths for GSM1541704 are 43 and 44 bases. '
+                   'The selected sample index, physical cycles and occupied sequencing '
+                   'primer sites remain open. '
                    'Barcode collapse, stop offset and periodicity are computational.'))
     g.declare_reviewed_scope(
         ("source", "barcode_oligo", "rna_ligase", "native_ligation",
@@ -351,12 +354,15 @@ def protocol_graph():
         'native_pcr_precursor', 'Amplification-competent bead-bound precursor',
         TABLE_S2 + ' lists both PCR primers. The selected bead-bound model checks both '
         'footprints on a P7MPX-ligated duplex with the P5 overhang filled in. '
-        'Native retention of this complete strand and early-cycle occupancy remain open.'))
+        'The representative indexed product is inferred for the retained class. '
+        'Occupancy across the native population remains open.'))
+    g.cover_source_item(SourceCoverage('native_pcr_precursor', 'modelled', 'library_pcr'))
     g.add_source_item(SourceItem(
-        'native_index_and_cycles', 'Selected index and physical run cycles',
-        'The Supplemental Experimental Procedures specify the indexed primer family. '
-        'Table S2 lists the possible orders. GSM1541704 and SRR1646629 identify the '
-        'sample and deposited layout, leaving the index member and physical cycles open.'))
+        'native_deposited_layout', 'Selected paired-end sequencing run',
+        'GSM1541704 and the SRR1646629 run XML identify the selected HiSeq 2000 library '
+        'and fixed deposited read lengths. Table S2 specifies the indexed primer family. '
+        'The selected index member and physical cycles remain open.'))
+    g.cover_source_item(SourceCoverage('native_deposited_layout', 'modelled', 'library_load'))
     return g
 
 
@@ -394,6 +400,7 @@ def control_graph(*, cap_only):
 
 
 def render_page():
+    from model_completeness import markup
     from page import head, info
     from protocol_views import deposited_read_layouts
     from seqprimers import read_spec, read_spec_table
@@ -410,26 +417,30 @@ def render_page():
         ('native_library', 'Amplify with an indexed primer and recover the selected library'),
     ):
         workflow.react(title, graph.materials[material].state.rows())
+    publishable = graph.publishable
+    completion = ' data-protocol-complete="true"' if publishable else ''
     return '\n'.join((
-        head(title), '<main class="wrap"><h1>' + title + '</h1>',
+        head(title), f'<main class="wrap"{completion}><h1>{title}</h1>',
+        markup(graph) if publishable else '',
         '<p><a href="01_5pseq.html">Research notes</a></p>',
-        info('Private diagram of the native 5′ phosphate route. Published Table S2 '
-             'shows the rP5_RND order, common adapter pair and PCR primer family. '
-             'The sample index member and full acquisition remain open.'),
+        info('Native 5′ phosphate library from the S. cerevisiae BY4741 monosome sample '
+             'GSM1541704. The RNA-end tag marks the captured end before cDNA synthesis.'),
         '<h2>Sequencing readout</h2>',
         info('Mapped transcript 5′ ends locate native monophosphorylated RNA decay intermediates. '
+             'Read 1 (43 deposited bases) and Read 2 (44) form the archived pair. '
              'The eight random bases in the ligated RNA tag allow molecule deduplication. '
              'The indexed PCR primer supplies a separate sample identifier.'),
-        read_spec_table((
-            read_spec('Read 1', None, 'First mate of the paired-end library', 'include'),
-            read_spec('Read 2', None, 'Second mate of the paired-end library', 'include'),
-        ), 'The deposited layout does not assign physical primer footprints or a cycle mask.'),
-        deposited_read_layouts(plan),
         panel(graph.materials['native_library'].state.rows(),
               caption='INFERRED — recovered library with the RNA end tag and indexed PCR arm'),
         sequencing_limitation(plan),
         '<h2>From the RNA end tag to the paired-end library</h2>',
         workflow_panel(workflow),
+        '<details><summary>Deposited mate lengths and read assignments</summary>',
+        read_spec_table(tuple(
+            read_spec(read, None, plan.read_uses[read], 'include')
+            for read in plan.acquired_roles
+        ), 'Lengths shown below describe the archive.'),
+        deposited_read_layouts(plan), '</details>',
         '<details><summary>RNA capture, cDNA synthesis and full library preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'native_library')),
         '</details>',
@@ -445,10 +456,10 @@ def selftest():
     from checks import Check
     c=Check();g=protocol_graph()
     c('NativeinputretainsactualtotalRNAmixture',g.steps['native_ligation'].inputs[0].material,'source');c('Productionhasnocapenzymes',all('control'not in x.material for x in g.steps['native_ligation'].inputs),True);c('PolyAafterdirectnativeendligation',g.steps['poly_a_enrich'].inputs[0].material,'native_ligation_product');c('RNAfragmentationafterenrichment',g.steps['fragment'].inputs[0].material,'polya_enriched');c('RandomRTusesactualfragmentedRNA',g.steps['random_rt'].inputs[0].material,'fragment_product');c('Capture uses recovered second-strand cDNA',g.steps['streptavidin_capture'].inputs[0].material,'second_strand_cleanup_kept');c('Libraryusesretainedcapturefraction',g.steps['bound_cdna_wash'].inputs[0].material,'streptavidin_bound');c('CapcontrolTAPfollowsCIP',control_graph(cap_only=True).steps['cap_control_tap'].inputs[0].material,'cap_control_cip_product');c('CompositeTAPbypassesCIP',control_graph(cap_only=False).steps['composite_control_tap'].inputs[0].material,'composite_control_rna');c('Sequencing uses the recovered size-selected library',g.steps['library_load'].inputs[0].material,'library_size_selection_kept');c('Onlynativebranchsequencinginstantiated',set(g.sequencing),{'native_library'})
-    c('Native PCR contact and acquisition are separate publication obligations',
-      g.publication_problems(),
-      [f"authoritative source item '{item}' is not accounted for"
-       for item in ('native_pcr_precursor', 'native_index_and_cycles')])
+    c('The scoped native graph passes publication checks', g.publication_problems(), [])
+    c('The two archived mate spans belong to the selected library',
+      g.sequencing['native_library'].deposited_reads[0].reads,
+      (('Read 1', 43), ('Read 2', 44)))
     c('Second-strand extension uses the already annealed BioNotI–P5–PET oligo',
       tuple(port.material for port in g.steps['second_strand'].inputs
             if port.role is R.SELF_PRIMER), ('second_strand_contact',))

@@ -82,3 +82,22 @@ indexed amplification remain open.
 
 The original associated manuscript and the later same-method protocol support a single sodium borohydride treatment with both chemical reduction and RNA fragmentation. The graph now types the transition as chemical conversion and retains both effects in its product description. It leaves individual fragment endpoints and reacted site occupancy open.
 [Associated manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC9361928/) · [Published detailed protocol](https://pmc.ncbi.nlm.nih.gov/articles/PMC9676198/)
+
+## Wild-type HeLa readout
+
+The associated manuscript describes paired HiSeq 2500 acquisition with
+126 cycles. GSE162043 identifies the treated wild-type HeLa replicates
+GSM4932136 and GSM4932138. The matched SRA experiments SRX9561937 and
+SRX9561939 give fixed 126-base deposited mates in runs SRR13119874 and
+SRR13119876. The instrument cycle mask, acquired indexes and occupied
+sequencing contacts remain open.
+
+Reduction changes the pairing behavior of ac4C during reverse
+transcription. The analysis uses mapped C-to-T calls, with untreated and
+NAT10-null libraries as controls. Adapter trimming, clipping and the
+mismatch comparison happen after acquisition. The diagrams follow the
+wild-type prepared RNA and retain the independent comparison library in
+its own disclosure. The associated manuscript's library kit conflict and
+the linked final-version access problem remain unresolved.
+
+[Associated manuscript, RedaC:T-seq preparation and analysis](https://pmc.ncbi.nlm.nih.gov/articles/PMC9361928/) · [GEO GSE162043](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE162043) · [Wild-type run 1](https://www.ebi.ac.uk/ena/browser/view/SRR13119874) · [Wild-type run 2](https://www.ebi.ac.uk/ena/browser/view/SRR13119876)

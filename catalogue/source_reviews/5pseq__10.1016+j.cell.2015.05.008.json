@@ -36,9 +36,9 @@
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/4461875/bin/NIHMS688997-supplement-6.docx",
       "availability": "unavailable",
-      "reason": "ActualnamedDOCXstandardfetchTDMgate; rolemappingtoExtendedProceduresunverified, notclaimedbyextension. Main/JATSgeneric1–7mappingunresolved.",
-      "relevance": "relevant",
-      "inspection_scope": "Notread; actuallinkedfileidentity/chemistryrole needverification, noabsenceinference.",
+      "reason": "This is an attachment from the associated author manuscript outside the published-route scope. PMC4461875 JATS records SD6 as the uncaptioned attachment with label 6 and does not assign it to the native library method. The Cell version-of-record supplement independently contains Preparation of Sequencing Libraries through acquisition, Sequence Analysis and Table S2. Use that supplement and its cited Wilkening original for the selected route. The DOCX remains inaccessible and its contents are unassigned.",
+      "relevance": "not_relevant",
+      "inspection_scope": "Associated manuscript JATS supplementary-material SD6 label and media link; published Cell Supplemental Experimental Procedures and Table S2 checked. DOCX contents unread.",
       "pass_1": null,
       "pass_2": null
     },
@@ -135,6 +135,22 @@
       },
       "pass_2": null,
       "discovered_from": "native_runinfo"
+    },
+    {
+      "id": "native_sra_srr1646629_experiment",
+      "role": "linked_material",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR1646629&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "native_geo_sample",
+      "source_version": "NCBI SRA experiment package for SRR1646629",
+      "pass_1": {
+        "reviewer": "checkpoint_15180_source_reader",
+        "date": "2026-12-10",
+        "locations": "Experiment/Sample identifiers, platform, read descriptors and fixed length run statistics.",
+        "finding": "Read-length statistics list 13,395,422 records for each fixed mate span, 43 and 44 bases respectively, on HiSeq 2000."
+      },
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -276,6 +292,20 @@
       ],
       "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals.",
       "verification": "19 native checks, direct build, early readout and visible sequence, zero pairing findings. Two existing graph holds remain."
+    },
+    {
+      "round": "15180",
+      "reviewer": "checkpoint_15180_source_reader",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Native S. cerevisiae BY4741 5′P RNA, GSM1541704 (by_mono_1_p).",
+      "locations": "Cell Supplemental Experimental Procedures, Preparation of Sequencing Libraries and Sequence Analysis, Table S2; associated manuscript PMC4461875 JATS SD6 metadata; NCBI experiment SRX756027 package for run SRR1646629.",
+      "findings": "The published supplement independently covers the full selected sequencing library preparation and local oligo orders. PMC manuscript SD6 supplies only label 6 and an uncaptioned DOCX, which is outside the chosen published route. Native run statistics report no variable read length and 13,395,422 records per mate at 43 and 44 bases respectively. Checked native library PCR primer geometry accounts for the inferred representative product and the run XML accounts for the deposited pair.",
+      "oligo_scraper": "Source-bundle oligo locator rerun; inspect source text for assignment.",
+      "deferred": [
+        "Selected six-base sample index, exact occupied sequencing-primer footprints, and programmed read/index cycles remain open. The deposited two-mate layout has no index sequence or external primer footprints. No read sequences were examined."
+      ],
+      "verification": "23 native tests and direct graph audit with no findings, visible sequence and no pairing findings."
     }
   ],
   "linked_information": {

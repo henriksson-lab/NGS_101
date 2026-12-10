@@ -119,6 +119,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "15180",
+      "reviewer": "protocol_curator",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected native Raji DMSO chromatin library and distal SRR16700957 read-through",
+      "locations": "Esnault defining G4access library Methods in cached HAL-04793061 author copy; NEB E7645 version 6.1_5/20 manual Fig. 1/§§1–4; author GSM5665731 extraction/processing. Reused the prior scoped SRR16700957 subset after its recorded cited-method review.",
+      "findings": "After the exact Read 1 adapter motif, all 66 reads spanning the next base show C and all 22 spanning eight further bases show CATCACGA. The full SBS12 reference contact and candidate six-base i7 interval ATCACG are now shown. All 12 reads spanning 12 bases past the exact Read 2 motif show AGATCTCGGTGG, consistent with P5. Show the observed extensions only on the amplified state and leave index acquisition unassigned.",
+      "deferred": [
+        "Exact ordered separately supplied oligos, applicability of any USER opening, native PCR and sequencing occupancy and index acquisition. No new reads downloaded."
+      ],
+      "verification": "Eight native checks, six visible reactions after the genuine sequencing readout, visible sequence and zero pairing findings. One graph source hold.",
+      "oligo_scraper": "Ran the original protocol source bundle."
+    },
+    {
       "round": "2026-10-30-ngs-expansion-41",
       "reviewer": "round41_multi_owner",
       "date": "2026-10-30",
@@ -242,7 +256,7 @@
       "why": "The official PDF standard route returned HTML; the published Methods were read in a publicly readable full-text copy. Official PDF not yet cached."
     }
   ],
-  "conclusion": "The archived article and period-matched E7645S manual support a private model with two inferred ligation boundaries and the nominal paired Raji readout. Exact oligos and contacts remain open, and the visible-sequence gate still fails.",
+  "conclusion": "The archived article and period-matched E7645S manual support a private model with two inferred ligation boundaries and the nominal paired Raji readout. The private preview passes the visible-sequence gate. Exact oligo bodies, native contacts, and index acquisition remain open.",
   "independent_implementation_recheck": [
     {
       "round": "2026-10-30-ngs-expansion-41",
@@ -259,6 +273,13 @@
     "verification": "Private graph tests and preview passed; 0 visible sequence-bearing states; publication blocked."
   },
   "bounded_read_checks": [
+    {
+      "accession": "SRR16700957",
+      "sample": "GSM5665731 Raji DMSO Rep1, paired NextSeq 500",
+      "subset": "Reused already stored first 4096 spots per mate from the prior bounded check.",
+      "method": "After matching the entire previously checked 33-base motif exactly, count each following prefix among reads with enough trailing bases for that prefix. No new reads.",
+      "result": "Read 1: following C in 66/66, CATCACGA in 22/22. Read 2: following AGATCTCGGTGG in 12/12. The observations support the additional SBS12 base, putative i7 interval, and amplified P5-side region. Exact ordered stocks and acquired index roles remain unassigned."
+    },
     {
       "accession": "SRR16700957",
       "sample": "GSM5665731 Raji DMSO Rep1, paired NextSeq 500",

@@ -3,6 +3,36 @@
   "status": "in_progress",
   "source_checklist": [
     {
+      "id": "illumina_2012_genomic_dna_stock",
+      "role": "vendor",
+      "locator": "https://content.ilabsolutions.com/wp-content/uploads/2013/04/Illumina-adapter-Sequences.pdf",
+      "source_version": "Illumina letter dated 7 September 2012, genomic DNA and paired-end DNA oligonucleotides",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_15180_source_breaks",
+        "date": "2026-12-10",
+        "locations": "Dated letter on p. 1 and printed genomic DNA and paired-end DNA reagent tables on p. 10",
+        "finding": "Genomic DNA adapter A and B have an inferred compatible 12-base stem and terminal 3′ dT. The reported RV23 matches genomic DNA arm A, and FW22 matches a derived copy of arm B. The table separately lists a paired-end adapter. The SSB study does not identify which vendor stock was used."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "baranello_2018_ssb_chapter",
+      "role": "other",
+      "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC8057127.1/PMC8057127.1.xml",
+      "source_version": "Baranello et al. Methods Mol Biol 1672, doi:10.1007/978-1-4939-7306-4_13",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_15180_source_breaks",
+        "date": "2026-12-10",
+        "locations": "Author manuscript materials and §3.5 Preparation of DNA Libraries for Sequencing",
+        "finding": "The authors repeat the two exact SSB short primer orders and call the ligation reagent Illumina adapter oligo mix, without specifying the historical stock or read mask. This later account does not replace the 2014 publication."
+      },
+      "pass_2": null
+    },
+    {
       "id": "main",
       "role": "defining",
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC4139894.1/PMC4139894.1.xml",
@@ -30,6 +60,19 @@
   ],
   "bounded_checks": [
     {
+      "round": "15180",
+      "reviewer": "checkpoint_15180_source_breaks",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected native analytical library only.",
+      "locations": "Published PMC4139894 §§3.5–3.7, Baranello 2018 chapter §3.5 and Illumina 7 September 2012 letter p. 10",
+      "findings": "The protocol shows a source-qualified adapter fork and both verified primer contacts in a closed conditional comparison. The production route still uses the source-exact primers, and 36 aligned bases remain a processed value. A bounded archive search yielded no matching HCT116 SSB deposit. No raw read analysis.",
+      "deferred": [
+        "Study stock, PCR occupancy, and actual Genome Analyzer read configuration"
+      ],
+      "oligo_scraper": "Whole local source bundle scraped before reading. Reviewed candidates against original entries."
+    },
+    {
       "round": "2026-10-30-ngs-expansion-33",
       "reviewer": "coordinator_round33",
       "date": "2026-10-30",
@@ -49,7 +92,7 @@
     "result": "enumerated",
     "pass_1": null,
     "pass_2": null,
-    "notes": "Historicalvendororiginalsandlater2018chapterunread; DSBpredecessorref24belongsotherroute, notimportedintoSSB. NoSI/absenceclaimaccepted."
+    "notes": "The 2012 Illumina stock letter and 2018 same-lab chapter have scoped reviews. Manufacturer instructions for the native stock remain unassigned. The DSB predecessor reference 24 belongs to the other route. No accepted absence claim."
   },
   "missing_claims": [],
   "conclusion": "Source-positiveprivatepartialSSBpreparation; fullchemicalproduct/sourceabsenceauditnotcomplete.",

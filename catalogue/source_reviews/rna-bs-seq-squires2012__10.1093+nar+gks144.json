@@ -65,6 +65,22 @@
         "finding": "The original distinguishes targeted RT/PCR validation (including Table S2 primers) from the SOLiD transcriptome library. It explicitly omits kit fragmentation because the converted RNA is already fragmented and reports 50 nt in the resulting readout. The targeted primers cannot supply the kit contact gap."
       },
       "pass_2": null
+    },
+    {
+      "id": "native_sra_srr088928_experiment",
+      "role": "linked_material",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR088928&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "paper",
+      "source_version": "NCBI SRA experiment package for SRR088928",
+      "pass_1": {
+        "reviewer": "checkpoint_15180_source_reader",
+        "date": "2026-12-10",
+        "locations": "Experiment/Sample identifiers, platform, read descriptors and fixed length run statistics.",
+        "finding": "SRX036806 and SRR088928 identify 95,677,185 fixed 50-position color-space reads on SOLiD System 3.0. The sample title describes human RNA and the taxon field gives Phasianidae sp."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -197,6 +213,20 @@
         "Historical adapter mix and exact study guide revision, occupied ligation and bead geometry. Retain the disabled gate."
       ],
       "verification": "Private suite and preview, direct graph gates, pairing lint and source review validator"
+    },
+    {
+      "round": "15180",
+      "reviewer": "checkpoint_15180_source_reader",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Native HeLa RNA bisulfite library with SOLiD color-space sequence readout.",
+      "locations": "Squires published methods and color-space results, institutional journal copy pp. 5024–5026; PN 4409491 Rev. F and PN 4407421 Rev. B reviewed previously; NCBI experiment SRX036806 package for run SRR088928.",
+      "findings": "NCBI XML confirms a single fixed 50-position color-space application read. The run carries the HeLa/human sample description and a conflicting Phasianidae sp. taxon label. The paper anchors the requested human HeLa preparation. The guide-reference product and SOLiD acquisition are visibly distinguished.",
+      "oligo_scraper": "Source-bundle oligo locator rerun; inspect source text for assignment.",
+      "deferred": [
+        "Native SOLiD adapter mix, historical guide revisions and occupied primer sites remain open. The conflicting taxon and an application read limited to 50 color-space positions prevent meaningful assignment of the physical primer contacts from this deposition. No read sequences were examined."
+      ],
+      "verification": "5 native tests; direct audit with the intended study-specific kit hold, visible sequence and no pairing findings."
     }
   ],
   "checkpoint_12140_scoped_evidence": {

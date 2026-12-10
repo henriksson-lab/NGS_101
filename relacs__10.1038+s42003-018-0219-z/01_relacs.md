@@ -224,3 +224,19 @@ historical guide mirror and the v03 asset route remained inaccessible
 in this pass, so the delegated loading procedure stays unresolved.
 No reads were sampled.
 [ENA run descriptor](https://www.ebi.ac.uk/ena/browser/api/xml/SRR6761485)
+
+## Paired barcode positions on the retained library
+
+Supplementary Figure 1 defines the two biological mate roles and the
+separate assay index. On the inferred Bar1 library, the two legacy
+reference mate primers each begin their read at the corresponding
+eight-base nuclear barcode, then continue into opposite ends of the
+CviKI-1 fragment. The candidate i7 reference points into the separate
+PCR-derived library-index interval. The selected index member and its
+acquisition remain open. The visible route now follows the closed
+hairpins through USER opening, amplification and recovery of the cleaned
+library before the loading workup. The instrument discrepancy and the
+specific delegated loading guide still require resolution. No reads were
+sampled.
+[Published RELACS, Methods and Supplementary Figure 1](https://pmc.ncbi.nlm.nih.gov/articles/PMC6281648/)
+[Matched archive record](https://www.ebi.ac.uk/ena/browser/api/xml/SRR6761485)

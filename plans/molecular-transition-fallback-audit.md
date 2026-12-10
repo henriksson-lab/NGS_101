@@ -8916,3 +8916,23 @@ instrument program.
 Record which material a deposit actually contains. A pooled specimen,
 an independent control, and one selected library from a series each
 support different claims about the retained molecular route.
+
+### Checkpoint 15180 scope archive evidence to the native assay
+
+The [round ledger](../catalogue/curation_rounds/2026-12-10-first-reading-15180.tsv)
+records which native libraries were selected and which originals verified
+their readout. A project may contain multiple assays, controls or library
+formats. Match the specimen and treatment through the sample and run
+records before assigning per-mate lengths.
+
+For RedaC:T-seq, the two treated wild-type HeLa deposits have fixed
+126-base mates. That establishes the deposited layout. The conflicting
+library kit names and study-specific adapter contacts remain open.
+Check the source scope of the common cDNA operations and retain the
+independently prepared comparison library outside the first reading.
+
+The native yeast 5PSeq route passes after checking both PCR footprints
+on the representative bead-derived library and verifying the matched
+43-base and 44-base deposited mates. The published supplement contains
+the production route and local oligo orders. The older associated
+manuscript attachment has no identified role in that route.

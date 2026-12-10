@@ -5,7 +5,10 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, feature, workflow_from_protocol_graph, workflow_panel
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from adapter_ligation import AdapterLigationGeometry
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,SourceClaim,SourceDiscrepancy,AnnotationSlot
+from protocol_graph import (AnnotationSlot, DepositedReadLayout, Disposition, InputRole as R,
+                            MaterialKind as K, ProtocolGraph, SequencingPlan, SourceClaim,
+                            SourceCoverage, SourceDiscrepancy, SourceItem, StepKind as S, Terminal)
+from seqprimers import read_spec, read_spec_table
 class B:
     def __init__(self,title,authority,label,kind=K.MOLECULAR):
         self.g=ProtocolGraph(title,authority=authority,representation='published_instance');self.x=self.g.input('source',label,kind,primary=True)
@@ -31,6 +34,14 @@ class B:
 AUTHORITY='AssociatedAMNIHMS1809916/PMC9361928main95–101/231/keyresources1081–1085 plusactualassociatedcorrectionNIHMS1822996PMC9365200. Finalpublishedmain403; noSTAR/vendor/predecessorrecipeequivalence.'
 END_PREP_REFERENCE = ("NEB E7760/E7765 manual v7.0_4/25, §4.4–4.5, and NEB E7770 manual, "
                       "Workflow and §4.4–4.5, rRNA-depleted RNA: common cDNA recovery and end preparation")
+REDAC_METHODS = 'RedaC:T-seq preparation and analysis, associated manuscript PMC9361928 lines 229–231 and 289–295.'
+WT_DEPOSITS = tuple(
+    DepositedReadLayout(
+        run, (('Read 1', 126), ('Read 2', 126)),
+        f'https://www.ebi.ac.uk/ena/browser/view/{run}',
+    )
+    for run in ('SRR13119874', 'SRR13119876')
+)
 def protocol_graph():
     b=B('RedaC:T-seq selectedWT/NAT10-null reduction preparations',AUTHORITY,'SourceWTHeLatotalRNAafterTRIzol; preparedbiologicalstock, upstreamcultureunassembled');g=b.g
     ko=g.input('nat10_null','SourceNAT10-nullHeLatotalRNAafterseparateTRIzolpreparation; notaliquotofWTstock',K.BIOLOGICAL,primary=True)
@@ -38,6 +49,11 @@ def protocol_graph():
     g.add_source_item(SourceItem('correction','Actualassociatedcorrection10.1016/j.molcel.2022.06.022 changescryo-EMFig7Fnonacetylatedcomplexhydrogenbond2.1to2.1or2.7angstrom afterrefinement.','InspectedbodydoesnotstateNGS/reductionrecipechange; notcompletefinal/AMrecipeequivalence. No cryo-EMatomgeometry inheritedintoRNAreductionmodel.'))
     g.add_source_item(SourceItem('kit_catalogue','Associatedmain231rRNAE7850/libraryE7760 versusKeyResourcesrRNAE6310L/libraryE7770S.','Both retained; actualusedkitvariant/wholekitcomponentsunassembled, no silentcatalogueorcurrentvendorequivalence.'))
     g.add_source_item(SourceItem('specificity','Associatedmain95–101NaBH4→tetrahydro-ac4C linkedtoC:Treadmismatches; NaBH4reactswithothermodifiedRNAs andconversionisincomplete.','SelectedWTandNAT10-nullsourcepreparations areindependentbiologicalstocks. Untreatedinputvariantfiltering/genotypecomparison arecomputational, notphysicalpurificationofac4C orabsolutestoichiometryproof. AcidicNaCNBH3ac4C-seq/TGIRTrecipe not imported.'))
+    g.cover_source_item(SourceCoverage(
+        'correction', 'not applicable',
+        reason='The correction concerns cryo-EM refinement and figure labels. '
+               'It supplies no library or readout step for the selected RNA assay.',
+    ))
     for key,start in seeds:
         b.x=start
         b.op(key+'_dnase','Digest residual DNA in the RNA preparation before aliquoting',
@@ -93,7 +109,7 @@ def protocol_graph():
         prepared = g.product(
             key+'_end_prepared', 'Representative end-prepared cDNA', K.MOLECULAR, inferred=True,
             state=dA_tailed_scene(EndPreparedDuplex(
-                duplex, five_prime_phosphate=False, overhang_inferred=True),
+                duplex, five_prime_phosphate=None, overhang_inferred=True),
                 label='Prepared cDNA with opposed 3′ dA overhangs'),
         )
         g.react(key+'_end_prepare', 'INFERRED — repair and dA-tail the recovered cDNA', S.END_REPAIR,
@@ -133,7 +149,7 @@ def protocol_graph():
     others=g.input('other_biological_library_contributions','Otheractualbiologicalreplicatelibrarycontributions; source2biologicalreplicatesmentioned, exactpools/stocks/volumesunassembled',K.MOLECULAR)
     pool=g.product('multiplexed_library_pool','ActualHiSeqmultiplexedlibrarypool; ratiosandreplicateallocationsunassigned',K.MOLECULAR)
     g.react('multiplex','Sourcephysicalmultiplexingofpreparedlibraries, noequimolarassumption',S.POOL,tuple((x,R.TEMPLATE)for x in contributions)+((others,R.TEMPLATE),),(pool,));b.x=pool
-    acquisition_source = 'Associated RedaC:T-seq STAR Methods, PMC9361928 JATS line 231'
+    acquisition_source = REDAC_METHODS
     instrument = g.input('hiseq_2500', 'HiSeq 2500 with TruSeq V4.0 chemistry',
                          K.CONDITION, source=acquisition_source)
     lib = g.product('library', 'Multiplexed RNA-derived DNA library on the HiSeq 2500',
@@ -147,6 +163,16 @@ def protocol_graph():
         'Associated RedaC:T-seq STAR Methods, PMC9361928 line 231, separately extracted HeLa '
         'RNA inputs, biological replicates and multiplexed acquisition.')
     for key, _ in seeds:
+        g.declare_reviewed_scope(
+            tuple(key + suffix for suffix in (
+                '_kit_components', '_second_strand_enzyme', '_second_strand_synthesis',
+                '_second_strand_cleanup', '_second_strand_cleanup_condition',
+                '_second_strand_beads', '_end_prepare', '_library_adapter',
+                '_ligation_components', '_adapter_ligation')),
+            REDAC_METHODS + ' Comparative operations only. ' + END_PREP_REFERENCE
+            + ' Section 4.6 in both guides describes ligation. '
+              'The selected kit, adapter geometry and subsequent native handoff remain open.',
+        )
         g.declare_reviewed_scope(
             tuple(key + suffix for suffix in (
                 '_dnase_stock', '_dnase', '_one_ug', '_ribodeplete_inventory', '_ribodeplete',
@@ -163,14 +189,19 @@ def protocol_graph():
             'study-specific downstream steps remain open.')
     g.sequence(lib, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
+        read_uses={'Read 1': 'Map cDNA fragments and score C-to-T mismatches.',
+                   'Read 2': 'Map the opposite mate and score mismatches in the same analysis.'},
+        deposited_reads=WT_DEPOSITS,
         limitation='Associated Methods report paired-end acquisition for 126 cycles. '
-                   'Per-role cycle allocation, index masks and primer landing remain open. '
+                   'Two matched wild-type HeLa deposits store 126 bases per mate. '
+                   'The programmed cycle mask, acquired indexes and primer landing remain open. '
                    'C:T observation and genotype filtering are downstream analysis.'))
+    g.cover_source_item(SourceCoverage('specificity', 'modelled', 'wt_reduce'))
     g.annotate(SourceDiscrepancy(
         'wt_library_build', 'Two kit numbers identify different library chemistries',
         (SourceClaim('Associated manuscript STAR Methods, RedaC:T-seq preparation',
                      'E7760, NEBNext Ultra II Directional RNA.'),
-         SourceClaim('STAR Protocols Key Resources Table, DOI 10.1016/j.xpro.2022.101858',
+         SourceClaim('Associated manuscript Key Resources Table, PMC9361928',
                      'The table labels E7770S directional. NEB lists E7770 in its non-directional family.')),
         'The schematic shows cDNA synthesis, cleanup and end preparation shared by both kit families.',
         'Both catalog numbers are printed by the study. NEB documents dUTP marking of the '
@@ -197,24 +228,41 @@ PAGE_FILE = 'redac-t-seq.html'
 
 def render_page():
     from page import head, info
-    from protocol_views import render_annotations
+    from protocol_views import deposited_read_layouts, render_annotations
 
     graph = protocol_graph()
+    plan = graph.sequencing['library']
     return '\n'.join((
         head('RedaC:T-seq'), '<main class="wrap"><h1>RedaC:T-seq</h1>',
         '<p><a href="01_redac-t-seq.html">Research notes</a></p>',
-        info('Private schematic of the separate wild-type and NAT10-null HeLa RNA preparations. '
-             'INFERRED — the cDNA duplex and its dA-tailed ends are kit-family reference views. '
-             'Study-specific strand marking remains open.'),
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        '<p>Both mates provide sequence for mapping RNA fragments and scoring mismatches '
+        'at reference cytidines. Reduction of ac4C changes pairing during reverse '
+        'transcription. The analysis compares C-to-T calls with untreated and NAT10-null '
+        'libraries to account for other sources of mismatches. Each of the two matched '
+        'wild-type HiSeq 2500 deposits stores 126 bases per mate.</p>',
+        info('INFERRED — the cDNA duplex and its dA-tailed ends show geometry shared by '
+             'the two cited kit families. Study-specific strand marking and adapter '
+             'contacts remain open.'),
         render_annotations(graph, AnnotationSlot.INTRO),
-        '<h2>Wild-type library preparation</h2>',
+        '<h2>From rRNA-depleted wild-type HeLa RNA to adapter-ligated cDNA</h2>',
+        workflow_panel(workflow_from_protocol_graph(
+            graph, 'wt_adapter_ligated', stop_steps={'wt_ribodeplete'})),
+        '<details><summary>Mate assignments and wild-type archive records</summary>',
+        read_spec_table((read_spec(role, None, plan.read_uses[role], 'include')
+                         for role in plan.acquired_roles), plan.limitation),
+        deposited_read_layouts(plan),
+        '</details>',
+        '<details><summary>Full wild-type preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'wt_pool_input_selected')),
-        '<h2>NAT10-null library preparation</h2>',
+        '</details>',
+        '<details><summary>Independent NAT10-null comparison library</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'null_pool_input_selected')),
-        '<h2>Multiplexed library acquisition</h2>',
+        '</details>',
+        '<details><summary>Multiplexed library acquisition</summary>',
         workflow_panel(workflow_from_protocol_graph(
             graph, 'library', stop_steps={'wt_pool_input', 'null_pool_input'})),
-        info(graph.sequencing['library'].limitation),
+        '</details>',
         '</main>',
     ))
 

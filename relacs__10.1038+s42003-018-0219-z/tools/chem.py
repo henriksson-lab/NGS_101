@@ -138,29 +138,33 @@ PAGE_FILE = 'relacs.html'
 def render_page():
     from page import head, info
     from protocol_graph import AnnotationSlot
-    from protocol_views import render_annotations
-    from seqprimers import read_spec, read_spec_table
+    from protocol_views import deposited_read_layouts, render_annotations
+    import seqprimers as sp
 
     graph = protocol_graph()
-    title = 'RELACS — private H3K27ac library schematic'
+    title = 'RELACS — multiplexed nuclear chromatin libraries'
     plan = graph.sequencing['library']
+    library = Construct(graph.materials['pcr_product'].state.strands['top'].segs)
     reads = (
-        read_spec('Read 1', None, 'Eight-base nuclear barcode, then chromatin sequence from one end',
+        sp.read_spec('Read 1', None, 'Eight-base nuclear barcode, then chromatin sequence from one end',
                   plan.read_uses['Read 1']),
-        read_spec('Index 1 (i7)', None, 'ChIP or input library identity in the published design',
+        sp.read_spec('Index 1 (i7)', None, 'ChIP or input library identity in the published design',
                   'undetermined'),
-        read_spec('Read 2', None, 'Eight-base nuclear barcode, then chromatin sequence from the other end',
+        sp.read_spec('Read 2', None, 'Eight-base nuclear barcode, then chromatin sequence from the other end',
                   plan.read_uses['Read 2']),
     )
     return '\n'.join((
         head(title), f'<main class="wrap"><h1>{title}</h1>',
         '<p><a href="01_relacs.html">Research notes</a></p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        '<p>The matched HepG2 HiSeq 2000 record has two 75-base deposited reads. '
-        'Each mate carries the nuclear barcode. Acquisition of the separate i7 is unassigned for this run.</p>',
-        read_spec_table(reads, plan.limitation),
-        panel(graph.materials['pcr_product'].state.rows(),
-              caption='INFERRED — Bar1 library showing both barcode-bearing ends'),
+        '<p>Both mates begin with the eight-base barcode of the source nuclear '
+        'population and read into opposite chromatin ends. The separate i7 design '
+        'identifies the ChIP or input library. The HepG2 deposit has two '
+        '75-base reads on HiSeq 2000. The paper names HiSeq 3000. The acquired '
+        'index setting remains open for the matched run.</p>',
+        sp.diagram(library, (sp.TRUSEQ['R1'], sp.TRUSEQ['I1'], sp.TRUSEQ['R2']),
+                   caption='INFERRED — paired genomic read directions and candidate i7 '
+                           'direction on the Bar1 reference library'),
         info('Supplementary Figure 1C supports the closed and then USER-opened '
              'representative. Bar1 illustrates one published adapter order. The study Methods '
              'report 100 mM hairpin stock, 15 mM for annealing and a 0.9× first post-PCR '
@@ -177,7 +181,12 @@ def render_page():
         'PCR and lists HiSeq 2000. It leaves the loading instructions unassigned. '
         'Pooling with other finished libraries and PhiX precedes denaturation.</p>',
         workflow_panel(workflow_from_protocol_graph(
-            graph, 'pcr_product', stop_steps=frozenset({'pcr_input'}))),
+            graph, 'ampure_second_kept', stop_steps=frozenset({'pcr_input'}),
+            omit_unchanged={'ampure_first'})),
+        '<details><summary>Reported read content and deposited mate lengths</summary>',
+        sp.read_spec_table(reads, plan.limitation),
+        deposited_read_layouts(plan),
+        '</details>',
         '<details><summary>Full nuclei barcoding, ChIP and library preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
         '</details>',

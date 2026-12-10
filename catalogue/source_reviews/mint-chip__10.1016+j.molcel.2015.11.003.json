@@ -119,6 +119,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "15180",
+      "reviewer": "protocol_curator",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Native K562 Exp004-2 H3K27me3 IVT-derived analytical sequencing library",
+      "locations": "Associated PMC4707994 Library construction, RT, PCR and demultiplexing Methods; published Table S2 and Figure S4B; matched GSM1918596 / SRR2817285 record.",
+      "findings": "Retain the copied partial SBS3 segment in the inferred first strand and attach the forward PCR1 contact to that actual graph state. Compute PCR2 from the retained PCR1 reference with the printed primer arms, so Read 1 begins at the six-base sample barcode and the separate P7-side assay index has its own computed direction.",
+      "deferred": [
+        "Actual BC05 nucleotide assignment, per-assay index allocation, loading and occupancy. Available matched FASTQs are demultiplexed and trimmed. No raw reads sampled."
+      ],
+      "verification": "15 native checks, three visible reactions after the genuine sequencing readout, visible sequence and zero pairing findings. One graph source hold.",
+      "oligo_scraper": "Ran the original protocol source bundle."
+    },
+    {
       "round": "2026-10-30-ngs-expansion-36",
       "reviewer": "dna_owner_round36",
       "date": "2026-10-30",

@@ -4,12 +4,12 @@ from pathlib import Path
 import sys
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE.parents[1]/'lib'))
-from chemdraw import (MolecularState, Scene, Segment, Workflow, panel, revcomp,
+from chemdraw import (MolecularState, Scene, Segment, Workflow, complement_segments, panel, revcomp,
                       workflow_from_protocol_graph, workflow_panel)
 from adapter_ligation import AdapterLigationGeometry
 from protocol_model import molecule, role
 from restriction import RestrictionEnzyme
-from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
+from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceCoverage,SourceItem,SequencingPlan
 AUTHORITY='PublishedPMC10497529 main231–245/113–121/Fig3PDFp5; SI1actualFigS4p7; Data4MOESM7 originalXLSX A72/B75–B104. Closed3originals.'
 LINKER='TTAGA'
 SBFI='CCTGCAGG'
@@ -36,6 +36,7 @@ def sbfi_product_references():
                        inferred=True)
     promoter = Segment('site remnant and T7 promoter', SBFI[enzyme.top_cut:] + SPACER + T7,
                        inferred=True)
+    target_arm = Segment('Representative upstream viewpoint arm (Data 4 B75)', UP, inferred=True)
     top_overhang = Segment('biotin-side 3′ overhang', enzyme.overhang, inferred=True)
     bottom_overhang = Segment('promoter-side 3′ overhang', revcomp(enzyme.overhang),
                               inferred=True)
@@ -49,11 +50,12 @@ def sbfi_product_references():
     bead.note('linker', 'The source linker begins with a biotinylated T.')
 
     released = Scene()
-    released.strand('promoter', [promoter], label='INFERRED — promoter-bearing released DNA', mod5='P')
+    released.strand('promoter', [promoter, target_arm],
+                    label='INFERRED — promoter-bearing released DNA', mod5='P')
     released.anneal('promoter complement',
-                    [Segment('promoter complement', revcomp(promoter.top), inferred=True),
+                    [*complement_segments([promoter, target_arm]),
                      bottom_overhang],
-                    to='promoter', pair=('promoter complement', promoter.name),
+                    to='promoter', pair=(promoter.name + "'", promoter.name),
                     unpaired=(bottom_overhang.name,), mod3='OH')
     released.overhang('promoter complement', bottom_overhang.name, polarity=enzyme.end)
     released.note('promoter', 'The endogenous DNA continues beyond the local 3-prime edge.')
@@ -104,7 +106,9 @@ def render_page():
     states = graph.materials
     route = Workflow(MolecularState('Released promoter-bearing chromatin contact DNA',
                                     tuple(states['ivt_aliquot_used'].state.rows())), track_graph=False)
-    route.react('Transcribe the contact DNA and add a poly(A) tail',
+    route.react('Transcribe the contact DNA with its viewpoint interval',
+                states['ivt_product'].state.rows(), name='INFERRED — selected viewpoint-bearing RNA')
+    route.react('Add a poly(A) tail to the RNA',
                 states['poly_a_product'].state.rows(), name='Conditional poly(A)-tailed contact RNA')
     route.react('Attach the first adapter and copy the adjacent RNA for stabilization',
                 states['kit_rt_product'].state.rows(), name='INFERRED — RNA002 adapter-bearing hybrid',
@@ -116,18 +120,25 @@ def render_page():
         head(title), f'<main class="wrap"><h1>{title}</h1>',
         '<p><a href="01_nano-c.html">Research notes</a></p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        read_spec_table((
-            read_spec('Read 1', 'Variable', plan.read_uses['Read 1'], 'include'),
-        ), plan.limitation),
+        '<p>Read 1 is a variable-length direct RNA read. The viewpoint match identifies the '
+        'retained transcript, and the rest of the mapped sequence reports chromatin contacts. '
+        'Published Nano-C Methods identify RNA as the input to the pore.</p>',
         panel(states['native_rna_library'].state.rows(), caption='INFERRED — regional RNA002 library. '
               'RNA passes through the pore from 3′ to 5′ and the basecalled read is displayed 5′ to 3′.'),
         '<h2>From released contact DNA to the direct-RNA library</h2>',
         workflow_panel(route),
         info('The first adapter contact uses the vendor RNA002 poly(A) reference. '
              'Native tail lengths, exact kit revision and the RMX junction remain open.'),
+        '<details><summary>Read 1 acquisition and archive attribution</summary>',
+        read_spec_table((
+            read_spec('Read 1', 'Variable', plan.read_uses['Read 1'], 'include'),
+        ), plan.limitation),
+        '</details>',
+        '<details><summary>Study-specific RNA002 bead recovery</summary>',
         info('Nano-C Methods use 24 µL of beads and give 40 µL as the kit baseline. '
              'The checked RNA002 revR guide gives 16 µL; the study’s exact guide revision remains open. '
              'The diagram follows the study’s 24 µL allocation.'),
+        '</details>',
         '<details><summary>Full chromatin contact and direct-RNA library preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'native_rna_library')), '</details>',
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
@@ -233,10 +244,18 @@ def protocol_graph():
     ivt_components=components('ivt_mix','Actual3ulT7EnzymeMix, ONEpreparedstock',[
         ('polymerase',K.CATALYST,R.CATALYST,'PositiveT7polymerasecatalystclasscopresentinactual3ulmix; doseunassigned'),
         ('other',K.MOLECULAR,R.STRUCTURAL,'OthercopresentT7EnzymeMixcomponentsunassembled, notfreshadditions')],prepared=True)
-    op('ivt','Source10DNA+15twoXT7RiboMAXbuffer+3enzymeMix+2betaine+1inhibitor=31ul/37C60min',ivt_components+(inp('ivt_buffer','Actual15ul2xT7RiboMAXbuffer; stockNTcompositionunassembled',K.MOLECULAR,R.STRUCTURAL),inp('ivt_conditions','Actual2ul5Mbetaine/1ulSUPERaseIn')),product='ActualIVTRNAreportsofDNAcontacts pluscopresentDNA/reagents/offproducts; completeRNAstarts/lengths/yieldunassembled')
+    released_arm = x.state.strands['promoter'].segs[-1]
+    viewpoint_rna = Segment('Copied upstream viewpoint interval', released_arm.top.replace('T', 'U'),
+                            inferred=True,
+                            note='Shared interval downstream of the T7 start on the B75 branch')
     contact_region = Segment('RNA transcribed from the contact DNA', 'X' * 24, placeholder=True,
                              note='Regional width is schematic; native RNA sequence and ends remain open')
-    rna_parts = [contact_region,
+    transcript = (viewpoint_rna, contact_region)
+    ivt_view = molecule('INFERRED — regional B75-bearing contact RNA', transcript)
+    ivt_view.note('molecule', 'The upstream transcript edge and exact T7 start register are outside this regional view.')
+    op('ivt','Source10DNA+15twoXT7RiboMAXbuffer+3enzymeMix+2betaine+1inhibitor=31ul/37C60min',ivt_components+(inp('ivt_buffer','Actual15ul2xT7RiboMAXbuffer; stockNTcompositionunassembled',K.MOLECULAR,R.STRUCTURAL),inp('ivt_conditions','Actual2ul5Mbetaine/1ulSUPERaseIn')),product='ActualIVTRNAreportsofDNAcontacts pluscopresentDNA/reagents/offproducts; completeRNAstarts/lengths/yieldunassembled',
+       state=ivt_view)
+    rna_parts = [*transcript,
                  Segment('Selected 3′ poly(A) interval', 'A' * 10, inferred=True)]
     tailing_supplies = components('tailing_supplies', 'Actual AM1350 poly(A) tailing kit', [
         ('polymerase', K.CATALYST, R.CATALYST, 'Poly(A)-adding enzyme from the named kit'),
@@ -398,6 +417,15 @@ def protocol_graph():
         'adapter-associated preparation. The exact study guide revision remains open.')
     g.add_source_item(SourceItem('probe_modification','Data4A72 firstbasebiotinylated; B75/B76wholeprobes/T7/SbfI/targetarmsknown.','No5primebiotinlinkerchemistryinvented. binding_scene inferredtargetdefault; The local inferred SbfI ends are separate from unresolved whole DNA products and distal termini.'))
     g.add_source_item(SourceItem('source_quantities','Main231printedBSA10ugul;239recipe50.5ul;243IVT31ul.','Retainactualvalueswithoutnormalizingorpublicationerrorclaim.55→53.5,11→10and28.5fromunknownrepairedstockexplicit.'))
+    g.cover_source_item(SourceCoverage('probe_modification', 'modelled', 'probe_components',
+                                      'The supplied source-written probes retain the documented first-base biotin modification.'))
+    g.cover_source_item(SourceCoverage('source_quantities', 'modelled', 'extension_aliquot',
+                                      'The graph retains the printed BSA concentration, extension and IVT recipes, and the separately reported allocations.'))
+    g.add_source_item(SourceItem(
+        'rna002_native_contacts', 'Study-specific RNA002 running adapter and native occupancy',
+        'Published Nano-C Methods line 245 and historical ONT DRS_9080 v2 revR pp. 6–8. '
+        'The reference assigns the RTA poly(A) side, leaving the study kit revision, '
+        'receiving strand and sealed native RMX contact open.'))
     return g
 
 def selftest():
@@ -419,6 +447,10 @@ def selftest():
     c('Releaseuseswashedbeadfraction',g.steps['sbfi_release'].inputs[0].material,'bead_wash_kept')
     c('ResidualbeadsnotIVT',g.terminals['residual_beads'].disposition,Disposition.UNRESOLVED)
     c('IVTuses10of11',g.steps['ivt'].inputs[0].material,'ivt_aliquot_used')
+    c('Viewpoint arm is retained during release and copied to RNA in the native library',
+      (g.materials['ivt_aliquot_used'].state.strands['promoter'].segs[-1].top,
+       g.materials['native_rna_library'].state.strands['RNA'].segs[0].top),
+      (UP, UP.replace('T', 'U')))
     c('RNAQCseparate',g.terminals['rna_qc'].disposition,Disposition.QC)
     c('RT uses the first ligation preparation and its co-present adapter primer',
       (g.steps['retain_rta_primer'].inputs[0].material, g.steps['kit_rt'].inputs[0].material),

@@ -58,6 +58,44 @@
         "finding": "The STAR Protocols key-resource name says directional for E7770S. NEB assigns E7770 to the nondirectional family and lists E7760 separately. Clarified the source attribution for the existing physical kit discrepancy."
       },
       "pass_2": null
+    },
+    {
+      "id": "gse162043_family_soft",
+      "role": "other",
+      "locator": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE162nnn/GSE162043/soft/GSE162043_family.soft.gz",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Native treated wild-type sample titles GSM4932136 and GSM4932138 and Relations distinguish their run assignments from the separate comparison libraries and translation assays."
+    },
+    {
+      "id": "srx9561937_statistics",
+      "role": "other",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX9561937&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "SRR13119874",
+      "pass_1": {
+        "reviewer": "protocol_curator",
+        "date": "2026-12-10",
+        "locations": "Sample TITLE, experiment platform and paired library layout, Run Statistics/Read",
+        "finding": "Wild-type treated replicate 1. Both populated mates on HiSeq 2500 average 126 with zero standard deviation."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "srx9561939_statistics",
+      "role": "other",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX9561939&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "SRR13119876",
+      "pass_1": {
+        "reviewer": "protocol_curator",
+        "date": "2026-12-10",
+        "locations": "Sample TITLE, experiment platform and paired library layout, Run Statistics/Read",
+        "finding": "Wild-type treated replicate 2. Both populated mates on HiSeq 2500 average 126 with zero standard deviation."
+      },
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -133,6 +171,19 @@
         "Exact study-specific chemistry and acquisition assignments left under existing gates."
       ],
       "verification": "Focused protocol suite and private preview."
+    },
+    {
+      "round": "2026-12-10-first-reading-15180",
+      "reviewer": "protocol_curator",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Sample-qualified native HeLa acquisition and existing conditional library coverage.",
+      "locations": "GEO GSE162043 native sample titles/relations and SRA SRX9561937/39 Run Statistics/Read. Prior original associated manuscript and correction and named NEB reference sections retained.",
+      "findings": "The verified WT records have two 126-base HiSeq 2500 mates. Show the common C-to-T interpretation and retain the independently prepared comparison library. Inventory now anchors the already represented shared kit operations in their existing reference scope.",
+      "deferred": [
+        "Version of record and historical E7760 versus E7770S selection, actual oligo kit and occupied contacts, and unassigned native bases. Raw data sampling requires applicable original methods."
+      ],
+      "verification": "12 native checks, direct build/audit and pairing lint. One catalogue identity hold and missing visible sequence."
     }
   ],
   "linked_information": {

@@ -6,11 +6,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
 from chemdraw import Construct, Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel
 from illumina import P5, P7, TRUSEQ_SMALL_RNA_RA3, TRUSEQ_SMALL_RNA_RA5, TRUSEQ_SMALL_RNA_PCR_ARM
 from page import head, info
-from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan, Terminal, Disposition
+from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, DepositedReadLayout, SequencingPlan, Terminal, Disposition
 from pcr import PCRGeometry, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from adapter_ligation import AdapterLigationGeometry
 from protocol_model import role
-from protocol_views import render_annotations
+from protocol_views import deposited_read_layouts, render_annotations
+from seqprimers import read_spec, read_spec_table
 
 def scene(name, text):
     sc = Scene(); sc.strand(name, [Segment(name, text, placeholder=True)]); return sc
@@ -110,7 +111,7 @@ HISTORICAL_GUIDE = (
 )
 
 
-def original_preparation_graph():
+def protocol_graph():
     graph = ProtocolGraph("cP-RNA-seq original BT-474 input preparation", authority=ORIGINAL_SOURCE)
     rna = graph.input("original_total_rna", "Extracted total RNA from BT-474 cells",
                       K.MOLECULAR, primary=True, source=ORIGINAL_SOURCE)
@@ -234,27 +235,58 @@ def original_preparation_graph():
     graph.sequence(sequenced, SequencingPlan(
         acquired_roles=('Read 1',),
         read_uses={'Read 1': 'Trim the reported 3′ adapter and align the RNA-derived insert.'},
+        deposited_reads=(DepositedReadLayout(
+            'SRR2064659', (('Read 1', 50),),
+            'https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR2064659&rettype=full&retmode=xml'),),
         limitation='The 2015 paper reports the HiSeq 2000 and a computational 3′ adapter '
                    'trimming interval. The matched BT-474 experiment SRX1060214 archives '
-                   'a single biological read per spot in SRR2064659, with 50 bases per spot '
-                   'on average. The library junction, loaded primers and index cycles remain open.',
+                   'a single fixed 50-base biological read per spot in SRR2064659. '
+                   'The library junction, loaded primers and index cycles remain open.',
     ))
+    graph.declare_reviewed_scope((
+        rna.id, window.id, 'original_size_select',
+        'original_cip_reagent', 'original_cip', 'original_cip_recovery_condition',
+        'original_cip_recovery', 'original_periodate_reagent', 'original_periodate',
+        'original_periodate_recovery_condition', 'original_periodate_recovery',
+        'original_pnk_reagent', 'original_pnk', 'original_kit_input_condition', 'original_kit_input',
+    ), ORIGINAL_SOURCE)
+    graph.declare_reviewed_scope((
+        adapter.id, ligation_stock.id, 'original_3_ligation', five_adapter.id, five_ligase.id,
+        'original_5_ligation', rt.id, rt_primer.id, 'original_rt',
+        forward.id, reverse.id, polymerase.id, 'original_library_preparation', hiseq.id,
+        'original_submit_library', sequenced.id,
+    ), ORIGINAL_SOURCE + '; Bioinformatics Analyses and Figure 5B. '
+       'The kit handoff and amplified product are reported. Kit-internal orders remain inferred or open.')
+    graph.add_source_item(SourceItem(
+        'pending', '2015 appendix and native TruSeq primer assignments',
+        'The linked pnas.1510077112.sapp.pdf appendix remains inaccessible. '
+        'The 2015 main article assigns Tables S1 and S6 to RACE and mature-tRNA qRT-PCR. '
+        'Its cP-RNA-seq methods name the kit and give the 3′ adapter trimming interval. '
+        'The 2016 workflow is a separate reference. The specific 2015 stocks, '
+        'occupied RT/PCR contacts, index assignment and acquired cycle mask remain open.'))
     return graph
 
 
 def render_page():
-    graph = protocol_graph()
-    original = original_preparation_graph()
+    graph = detailed_protocol_graph()
+    original = protocol_graph()
+    plan = original.sequencing["original_sequencing_library"]
     title = "cP-RNA-seq — BT-474 library"
     return "\n".join((
         head(title), '<main class="wrap">', f"<h1>{title}</h1>",
         '<p><a href="01_chem.html">Research notes</a></p>',
         '<h2>Sequencing readout</h2>',
-        info(original.sequencing["original_sequencing_library"].limitation),
+        info('One read samples the RNA-derived insert selected by terminal chemistry. '
+             'Analysis trims the reported 3′ adapter interval before alignment.'),
+        info(plan.limitation),
         '<h2>2015 BT-474 input preparation</h2>',
         info('The 2015 paper prints 35–50 nt in Methods and 30–50 nt in Results. '
              'The original preparation diagram uses the procedural Methods window.'),
         workflow_panel(workflow_from_protocol_graph(original, "original_sequencing_library")),
+        '<details><summary>Deposited read length</summary>',
+        read_spec_table((read_spec('Read 1', None, plan.read_uses['Read 1'], 'include'),),
+                        'The reported library used an Illumina HiSeq 2000.'),
+        deposited_read_layouts(plan), '</details>',
         '<details><summary>Historical kit primer comparison</summary>',
         info(HISTORICAL_GUIDE),
         render_annotations(original, AnnotationSlot.AFTER_WORKFLOW), '</details>',
@@ -267,7 +299,7 @@ def render_page():
     ))
 
 
-def protocol_graph():
+def detailed_protocol_graph():
     g=ProtocolGraph('cP-RNA-seq —published 2016 detailed procedure',authority=SOURCE,representation='published_instance')
     x=g.input('total_rna','SourceextractedtotalRNA;targetsizeclassesstillmixedbyterminalchemistry',K.MOLECULAR,primary=True)
     x = clean(g, 'rna_page', x, 'Excise the target interval of the 15% denaturing RNA gel')
@@ -488,22 +520,11 @@ def protocol_graph():
                               'final_pellet_wash_condition','final_pellet_wash',
                               'final_resuspension_water','final_resuspension',
                               'illumina_platform','library_identity','library'), procedure + ' steps 60–72, referring to 21–26.')
-    g.add_source_item(SourceItem(
-        'pending', '2015 SI review and native TruSeq primer and run assignments',
-        'Published 2015 Materials and Methods (PMC4517238 lines 323–327) establish the '
-        'TruSeq Small RNA kit handoff after phenol–chloroform recovery, HiSeq 2000, and a '
-        'reported 3′ adapter trimming interval. The linked pnas.1510077112.sapp.pdf '
-        'attachment remains unread. The main article assigns its Table S1 to RACE and '
-        'Table S6 to mature-tRNA qRT-PCR. Figure 5B independently reports the size of the '
-        'native amplified cDNA. The 2016 procedure supplies a separate reference preview. '
-        'The cited BT-474 deposit SRR2064659 matches the original library. Analysis of '
-        'its bases awaits review of the original appendix and confirmation of the kit reference. '
-        'Study-specific indexed primer, occupied contacts and run mask remain open.'))
     return g
 
 def selftest():
     from checks import Check
-    c=Check();g=protocol_graph()
+    c=Check();g=detailed_protocol_graph()
     c('PeriodateactsafterCIPcleanup',g.steps['periodate'].inputs[0].material,'cip_clean_kept')
     c('PNKactsafterperiodatecleanup',g.steps['pnk'].inputs[0].material,'periodate_clean_kept')
     c('RA3usesphysicalhalfinput',g.steps['ra3'].inputs[0].material,'ligation_input_used')
@@ -515,6 +536,14 @@ def selftest():
       g.materials['pcr_f'].state.top(),
       P5+'GTTCAGAGTTCTACAGTCCGA')
     c('RemainingPNKRNAexplicit',g.terminals['ligation_input_remainder'].disposition,Disposition.UNRESOLVED)
-    c('Incompletegraphnotpublishable',bool(g.publication_problems()),True)
+    native = protocol_graph()
+    c('The upstream PNK-selected RNA reaches the original library route',
+      native.steps['original_3_ligation'].inputs[0].material, 'original_kit_input_kept')
+    c('Audit publication gate follows the native preparation',
+      native.publication_problems(),
+      ["authoritative source item 'pending' is not accounted for"])
+    c('The BT-474 deposit contains one fixed 50-base mate',
+      native.sequencing['original_sequencing_library'].deposited_reads[0].reads,
+      (('Read 1', 50),))
     c.report()
 if __name__=='__main__':selftest()

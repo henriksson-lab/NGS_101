@@ -186,3 +186,21 @@ four-assay preparation is expandable. No reads were sampled.
 ## Exact Exp004-2 H3K27me3 archive match
 
 GSM1918596 identifies the 500-cell, four-unit MNase K562 H3K27me3 sample from Exp004-2. The submitter labels its T7 adapter `Ad_BC05` and lists NextSeq 500. NCBI RunInfo maps the experiment SRX1383842 to paired run SRR2817285. The ENA descriptor gives a fixed 72-base deposited spot with application reads starting at 1 and 33. Those positions establish deposited 32-base and 40-base mates. GEO describes the FASTQs as already demultiplexed and trimmed, so the deposited layout leaves physical cycles, the assay index member and its index-read settings unresolved. Table S2 lists the possible T7 adapter barcodes without an explicit assignment to the `Ad_BC05` label. The separate Exp015-2 example above describes a different sample design. [GEO GSM1918596](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1918596) [NCBI RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX1383842) [ENA run descriptor](https://www.ebi.ac.uk/ena/browser/api/xml/SRR2817285)
+
+## Continuous Read 1 and assay-index geometry
+
+The selected IVT RNA includes the partial SBS3 interval upstream of the
+six-base sample barcode. The inferred first-strand view retains both
+copied intervals when RT reaches that arm. PCR1 forward primer pairing
+is checked on that retained cDNA interval. The reverse primer pairs
+after the first copy supplies the complementary RT primer arm.
+PCR2 is derived from the retained PCR1 reference and the printed Table S2
+primer arms. It puts the inline sample barcode directly after SBS3, as
+specified by Figure S4B, and carries the separate assay index next to the
+P7 end. The illustrated Read 2 register enters the random priming tract
+before genomic sequence. Native occupied fractions, the exact sample
+and assay barcode members and acquisition cycles remain open.
+The native H3K27me3 archive material is already demultiplexed and
+trimmed. No reads were sampled.
+[Published Table S2 and Figure S4B](https://ars.els-cdn.com/content/image/1-s2.0-S1097276515008631-mmc1.pdf)
+[Selected archive sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1918596)

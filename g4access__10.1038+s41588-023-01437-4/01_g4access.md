@@ -151,3 +151,21 @@ Its remaining 5′ base lies outside the read-through evidence. These
 are checked local reference contacts. The actual loaded primer stocks,
 their occupancy and the study index remain open.
 [Illumina Adapter Sequences, 1000000002694 v00, PE sequencing primers](https://dnatech.ucdavis.edu/sites/g/files/dgvnsk15531/files/inline-files/illumina-adapter-sequences_1000000002694-00.pdf#page=30)
+
+## Paired directions on the retained reference
+
+The default readout shows the directions of both genomic mates on the
+inferred library made from the selected 0–100 bp Raji fraction. We
+rechecked the same saved SRR16700957 subset after the existing
+defining-study, GEO sample and period NEB guide review. Among exact
+33-base Read 1 motif hits, all 66 reads with at least one further base
+continue with C. All 22 with at least eight further bases continue with
+`CATCACGA`. This extends the paired SBS12 interval by one base and
+supports `ATCACG` at a candidate six-base i7 position followed by the
+first base expected on the P7 side. All 12 reads with at least 12
+bases after the exact Read 2 motif begin that extension with
+`AGATCTCGGTGG`, consistent with the complementary P5-side region.
+The model places those observed extensions on the amplified state.
+The study's separate adapter stock, possible opening reaction,
+native occupancy and index acquisition remain open.
+[Matched archive](https://www.ncbi.nlm.nih.gov/sra/SRR16700957)

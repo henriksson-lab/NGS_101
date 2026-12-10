@@ -110,6 +110,19 @@
   ],
   "bounded_checks": [
     {
+      "round": "15180",
+      "reviewer": "checkpoint_15180_source_breaks",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Selected native analytical library only.",
+      "locations": "Published PMC10497529 Methods lines 231–245 and Supplementary Data 4 A72/B75–B76, selected upstream native chromatin-contact branch",
+      "findings": "The source probe arm downstream of the T7 start persists through the inferred released DNA, IVT RNA and RNA002 substrate. The graph covers the published probe modification and allocations and explicitly retains the source hold for the RNA002 native receiving strand and RMX junction.",
+      "deferred": [
+        "Study RNA002 revision and occupied motor adapter contact. The earlier identified LC8 submitted archive is a bundled tar without standalone ENA FASTQ. A fresh exact ENA metadata request timed out and direct NCBI EFetch access was unavailable. No archive reads sampled."
+      ],
+      "oligo_scraper": "Whole local source bundle scraped before reading. Reviewed candidates against original entries."
+    },
+    {
       "round": "2026-10-30-ngs-expansion-39",
       "reviewer": "round39_nanoc_owner",
       "date": "2026-10-30",

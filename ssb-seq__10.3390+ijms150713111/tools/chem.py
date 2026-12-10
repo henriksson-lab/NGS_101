@@ -10,12 +10,46 @@ from protocol_graph import (AnnotationSlot, Disposition, InputRole as R, Materia
                             ProtocolGraph, SequencingPlan, SourceClaim, SourceDiscrepancy,
                             SourceItem, StepKind as S, Terminal)
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PrimerExtension
 FORWARD=TRUSEQ_READ1[:22]
 REVERSE=P7[:22]+'C'  # source terminalC; not a full canonicalP7 or a silent correction.
+GENOME_ANALYZER_A = 'GATCGGAAGAGCTCGTATGCCGTCTTCTGCTTG'
+GENOME_ANALYZER_B = 'ACACTCTTTCCCTACACGACGCTCTTCCGATCT'
 AUTHORITY='PublishedPMC4139894main54–72/94–120; originalFigure1aPDFp3. PubMed25056547identity only. No later2018chapter inheritance.'
 def oligo(seq):
     s=Scene();s.strand('primer',[Segment('whole source primer',seq)]);return s
+
+
+def historical_adapter_reference():
+    """Conditional genomic-DNA adapter from Illumina's 7 September 2012 letter, p. 10."""
+    arm_a, arm_b = GENOME_ANALYZER_A, GENOME_ANALYZER_B
+    stem = max(n for n in range(1, len(arm_a)) if arm_a[:n] == revcomp(arm_b[-n-1:-1]))
+    a_core = Segment('A paired stem', arm_a[:stem], inferred=True)
+    b_core = Segment('B paired stem', arm_b[-stem-1:-1], inferred=True)
+    scene = Scene()
+    scene.strand('arm A', [a_core, Segment('A free arm', arm_a[stem:], inferred=True)],
+                 label='Historical genomic DNA adapter A', mod5='phosphate')
+    scene.anneal('arm B', [Segment('B free arm', arm_b[:-stem-1], inferred=True),
+                           b_core, Segment('B terminal dT', arm_b[-1], inferred=True)],
+                 to='arm A', pair=(b_core.name, a_core.name),
+                 unpaired=('B free arm',),
+                 label='Historical genomic DNA adapter B')
+    scene.overhang('arm B', 'B terminal dT', polarity='3-prime')
+    scene.mark('arm A', 'A free arm', 'Unpaired arm')
+    scene.mark('arm B', 'B free arm', 'Unpaired arm')
+    reference = Construct([
+        Segment('Candidate adapter B', arm_b, inferred=True),
+        Segment('Genomic insert', 'N' * 24, placeholder=True),
+        Segment('Added dA', 'A', inferred=True),
+        Segment('Candidate adapter A', arm_a, inferred=True),
+    ])
+    reason = 'Conditional historical genomic DNA stock and the exact printed SSB-Seq primers.'
+    first = PrimerExtension(reference, Construct([Segment('Study RV23', REVERSE)]),
+                            len(REVERSE), reason)
+    second = PrimerExtension(first.product(), Construct([Segment('Study FW22', FORWARD)]),
+                             len(FORWARD), reason)
+    return scene, first, second
+
 
 def adapted_fragment(tailed):
     scene = Scene()
@@ -219,14 +253,25 @@ PAGE_FILE = 'ssb-seq.html'
 
 
 def render_page():
-    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from chemdraw import MolecularState, Workflow, panel, workflow_from_protocol_graph, workflow_panel
     from page import head, info
     from protocol_views import render_annotations
     from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
     title = 'SSB-seq library preparation'
-    workflow = workflow_from_protocol_graph(graph, 'library', stop_steps={'capture_dna'})
+    repaired = graph.materials['end_repair_product']
+    workflow = Workflow(MolecularState('Blunt, end-repaired HCT116 DNA from anti-DIG capture',
+                                       tuple(repaired.state.rows())), track_graph=False)
+    for material, title in (
+        ('a_tail_product', 'Add a 3′ dA to each end of the repaired fragment'),
+        ('ligate_product', 'Ligate Illumina adapters to the dA-tailed fragment'),
+        ('pre_pcr_gel_kept', 'Retain the 200–400 bp region for amplification'),
+        ('pcr_product', 'Copy the fragments with the two printed Illumina primers'),
+        ('library', 'Recover the 220–500 bp region for sequencing'),
+    ):
+        workflow.react(title, graph.materials[material].state.rows())
+    adapter, rv, fw = historical_adapter_reference()
     return "\n".join((
         head(title),
         '<main class="wrap"><h1>' + title + '</h1>',
@@ -242,6 +287,17 @@ def render_page():
         render_annotations(graph, AnnotationSlot.INTRO),
         '<h2>Library preparation</h2>',
         workflow_panel(workflow),
+        '<details><summary>Full library preparation from anti-DIG capture</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'library', stop_steps={'capture_dna'})),
+        '</details>',
+        '<details><summary>Historical Genome Analyzer adapter and study primer comparison</summary>',
+        '<p>The 2012 Illumina letter specifies this genomic DNA adapter. Both study '
+        'primers have compatible contacts on this candidate. The original paper and the '
+        'later authors’ chapter leave the actual Illumina stock unassigned.</p>',
+        panel(adapter.rows(), caption='INFERRED — terminal pairing of the historical genomic DNA adapter'),
+        panel(rv.rows(), caption='Study RV23 contact on candidate adapter A'),
+        panel(fw.rows(), caption='Study FW22 contact on the first candidate-derived copy'),
+        '</details>',
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '</main>',
     ))
@@ -254,5 +310,12 @@ def selftest():
     p=sources_root()/Path(__file__).resolve().parents[1].name/'ijms150713111_PMC4139894.xml.txt'
     if have(c,Source(p,'https://doi.org/10.3390/ijms150713111')):
         t=''.join(p.read_text().split());c('PublishedwholeFwsource',FORWARD in t,True);c('PublishedwholeRvsource',REVERSE in t,True);c('SourceDIG/terminatorinventory','digoxigenin-11-dUTP' in t and 'ddATP' in t and '1000units' in t,True)
+    candidate, rv, fw = historical_adapter_reference()
+    c('Candidate genomic DNA adapter has a 12-base paired stem',
+      len(candidate.strands['arm A'].segs[0]), 12)
+    c('Candidate RV footprint is on the terminal part of genomic DNA arm A',
+      rv.template.top()[slice(*rv.site())], revcomp(REVERSE))
+    c('Candidate FW footprint is present on the first extended copy',
+      fw.template.top()[slice(*fw.site())], revcomp(FORWARD))
     c('Privatepartial',bool(g.publication_problems()),True);c.report()
 if __name__=='__main__':selftest()

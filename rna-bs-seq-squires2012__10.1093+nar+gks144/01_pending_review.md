@@ -44,7 +44,10 @@ The analysis maps those reads with SOCS-B, whose conversion-aware alignment
 allows C-to-T changes from bisulfite treatment. Retention of C at a reference
 cytosine is candidate modification evidence. Figure 1 documents how the
 positive and negative controls inform that interpretation. The SRR088928 taxon
-discrepancy remains visible in the preview. Exact adapter mix, guide revisions
+discrepancy remains visible in the preview. The archive reports one fixed
+50-position color-space read per spot. Exact adapter mix and guide revisions
 and occupied bead/read-primer contacts remain open. No reads were sampled.
 
 [Published article, pp. 5025–5026](https://doi.org/10.1093/nar/gks144)
+
+[NCBI fixed read layout for SRR088928](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR088928&rettype=full&retmode=xml)

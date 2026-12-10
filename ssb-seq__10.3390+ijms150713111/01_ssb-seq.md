@@ -47,3 +47,9 @@ Section 3.5 sends the gel-recovered product directly to cluster
 generation on the Genome Analyzer. Section 3.7 gives 36 bases as
 the length of the aligned reads. The detailed loading allocation,
 programmed instrument cycles and mate or index structure remain open.
+
+### Historical Genome Analyzer adapter comparison
+
+The [Illumina letter of 7 September 2012](https://content.ilabsolutions.com/wp-content/uploads/2013/04/Illumina-adapter-Sequences.pdf#page=10) gives distinct genomic-DNA and paired-end DNA adapter stocks. For the genomic-DNA candidate, the 5′-phosphorylated A strand and the B strand form an inferred 12-base stem with a 3′ dT on B. The printed RV23 anneals to the terminal interval of A. Extending RV23 across a representative dA-tailed insert and B creates the site for the printed FW22.
+
+The [same authors’ later chapter](https://pmc.ncbi.nlm.nih.gov/articles/PMC8057127/) repeats both exact primers and identifies the reagent only as Illumina adapter oligo mix in the materials and §3.5. The comparison remains conditional. The native stock, native primer occupancy, and programmed read configuration remain open. The 36-base alignment interval is a processed read length.

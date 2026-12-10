@@ -112,6 +112,22 @@
       "pass_1": null,
       "pass_2": null,
       "reason": "The exact attachment still did not open through PMC or the publisher DOI supplement route. The version-of-record PDF p. E3824 links its Table S1 specifically in the RACE preparation. The native cP-RNA-seq preparation names the TruSeq Small RNA kit independently. This formal scope does not assign RACE oligos to the sequencing library or decide what other material is in the unread appendix."
+    },
+    {
+      "id": "native_sra_srr2064659_experiment",
+      "role": "linked_material",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR2064659&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "pnas_2015_vor",
+      "source_version": "NCBI SRA experiment package for SRR2064659",
+      "pass_1": {
+        "reviewer": "checkpoint_15180_source_reader",
+        "date": "2026-12-10",
+        "locations": "Experiment/Sample identifiers, platform, read descriptors and fixed length run statistics.",
+        "finding": "SRX1060214 and SRR2064659 identify the BT-474 HiSeq 2000 sample with 50,220,564 single-read spots, all at the fixed 50-base span."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -340,6 +356,20 @@
       ],
       "oligo_scraper": "Ran the cached source-bundle locator and verified the cited source sections.",
       "verification": "Focused protocol tests, preview build, pairing lint and scoped source validation."
+    },
+    {
+      "round": "15180",
+      "reviewer": "checkpoint_15180_source_reader",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Native human BT-474 RNA, 2015 cP-RNA-seq preparation and readout.",
+      "locations": "Published 2015 PNAS cP-RNA-seq Methods and Bioinformatics Analyses, Fig. 5B; exact SI Appendix retrieval; NCBI experiment SRX1060214 package for run SRR2064659.",
+      "findings": "NCBI run XML confirms a single fixed 50-base application read on the BT-474 HiSeq 2000 run. The canonical graph and audit now check the rendered 2015 native preparation. The 2016 workflow remains an independent reference. The contemporary vendor RA3 interval agrees with the printed 2015 trimming interval and remains an inferred region.",
+      "oligo_scraper": "Source-bundle oligo locator rerun; inspect source text for assignment.",
+      "deferred": [
+        "Exact pnas.1510077112.sapp.pdf returned HTTP 404 via PMC author package route and HTTP 403 via the legacy publisher attachment URL. The known source access block remains. Native occupied RT/PCR contacts, index and physical cycles are unassigned. No read sequences were examined."
+      ],
+      "verification": "12 native and reference tests; direct audit with the intended 2015 appendix/primer hold, visible sequence and no pairing findings."
     }
   ],
   "implementation_review": {

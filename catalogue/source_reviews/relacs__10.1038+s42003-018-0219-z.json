@@ -136,6 +136,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "15180",
+      "reviewer": "protocol_curator",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Native HepG2 H3K27ac library through Bar1 USER opening, PCR and recovery",
+      "locations": "Published RELACS, PMC6281648 Methods lines 189 and 195–201 plus Supplementary Figure 1; Protocol Exchange v1 §7; Illumina 15050107 v06, cover/Protocol A/revision history and attempted v03 candidate routes.",
+      "findings": "Computed legacy PE reference arrows begin at the two eight-base Bar1 intervals and point into opposite chromatin ends. The candidate i7 direction points into the separate PCR-derived interval. Carry the visible workflow through cleaned library recovery and keep the archive, published values and conditional reference scope distinct.",
+      "deferred": [
+        "Sample-specific index and physical index acquisition, applicable Illumina loading guide, and discrepancy between HiSeq 3000 in the paper and HiSeq 2000 in the matched deposit. The candidate v03 guide remains inaccessible. No raw reads sampled."
+      ],
+      "verification": "60 native checks, four visible reactions after the genuine sequencing readout, visible sequence and zero pairing findings. One graph source hold.",
+      "oligo_scraper": "Ran the original protocol source bundle."
+    },
+    {
       "round": "2026-10-30-ngs-expansion-40",
       "reviewer": "round40_relacs_handoff_owner",
       "date": "2026-10-30",
