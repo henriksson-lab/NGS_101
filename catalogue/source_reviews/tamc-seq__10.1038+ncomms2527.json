@@ -49,6 +49,20 @@
   "conclusion": "Private source-qualified incomplete molecular/operational graph andnotes; no full review, public promotion or accepted absence.",
   "bounded_checks": [
     {
+      "round": "15600",
+      "reviewer": "checkpoint_15600_mod",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected mESC original 5mC lineage from covalent capture to read-ready copy.",
+      "locations": "Associated PMC3679896 Fig. 1 and Methods 136–156; published ESM S14 capture and release; previously scoped legacy Illumina Genomic DNA oligo listing, Doc. 1000000002694 v22.",
+      "oligo_scraper": "Cached scraper exact adapter matches reviewed with the legacy vendor original. Synthetic validation oligos remain outside the selected genomic route.",
+      "findings": "Tracks the selected 5mC-derived cytosine through the azide, disulfide-linked biotin and thiol-linker remnant, then distinguishes the retained original template from the polymerase copy. The conditional legacy Read 1 arm and genomic copy carry into the selected sequenced interval. Readout separates the acquired 51 bases from computational bin-count extension.",
+      "deferred": [
+        "Historical C1 wash and study-specific Illumina stock/contact geometry, actual primer orders and native archive identity. The named MeDIP archive accessions refer to comparison libraries. No raw reads analyzed."
+      ],
+      "verification": "16 native checks, direct private build, structured readout before seven open reactions, visible fixed sequence, one graph finding and zero pairing findings."
+    },
+    {
       "round": "13740",
       "reviewer": "checkpoint_13740_source_reader",
       "date": "2026-12-08",

@@ -104,6 +104,22 @@
         "Actual LABS adapter orders, downstream sample indexes, and exact occupied PCR contacts."
       ],
       "verification": "Scoped self-test, preview and pairing."
+    },
+    {
+      "round": "15600",
+      "reviewer": "root",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Native extracted human cfDNA from retained T7 adapter through the selected sequencing library.",
+      "locations": "Published PMC11177480 PDF Fig. 1A and JATS Results line 129 and Methods 219, 233–241; published MOESM2 Table S1 human cfDNA comparison rows; official GEO GSE186007 family SOFT sample H01 GSM7426135, fraction, platform and experiment link. Reuses the prior scoped KAPA KK8541 RNA HyperPrep review.",
+      "oligo_scraper": "Four candidates in two representations of the source; native tests check the whole modified T7 order and the full complementary primer contact.",
+      "findings": "Follows the same region through bisulfite conversion, verified template-bound T7 primer extension, RNA copying and recovery, and cDNA and PCR recovery. The structured SE75 comparison readout precedes eight visible reactions. Separately identifies H01 as a NextSeq 500 clinical example, without assigning acquisition cycles.",
+      "deferred": [
+        "Exact full native junctions, historical kit documentation, transcript start and length, actual KAPA RNA adapter/index and PCR primer orders, and H01 run mask remain open.",
+        "No raw reads sampled. Relevant cited methods and vendor documents remain under review.",
+        "The registered June 2023 Roche guide returned HTTP 403 on this pass. Its kit scope is reused from the prior review."
+      ],
+      "verification": "19 native checks, private build, visible source sequence, 1 graph finding and zero pairing findings."
     }
   ],
   "pending_linked_targets": [

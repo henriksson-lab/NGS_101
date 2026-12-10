@@ -67,3 +67,19 @@ The conditional KAPA RNA HyperPrep view now carries both cDNA strands
 and their terminal dA bases into the adapter-bearing duplex. The
 kit-compatible dT contacts are paired at opposite ends. The LABS
 adapter orders and index assignment remain open.
+
+## Selected molecular route and readout
+
+The methylated T7 long strand keeps its source sequence through conversion.
+The printed 33-base T7 primer is its full reverse complement. On the
+represented intact converted template, extension gives a duplex promoter
+and copies the adjacent converted genomic region. The inferred RNA view
+preserves the copied junction and the genomic interval. It leaves the
+transcription start and transcript length open. The selected RNA survives
+template digestion and cleanup, and the same genomic interval remains
+traceable through cDNA synthesis and PCR. [Published Figure 1A and Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC11177480/)
+
+Supplementary Table S1 specifies a single 75-base read for the human cfDNA
+comparison. The separate clinical archive example H01 identifies a human
+plasma cfDNA preparation on NextSeq 500. The example's run cycles and
+study-specific primer and index positions remain open. [H01 GEO record](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM7426135)

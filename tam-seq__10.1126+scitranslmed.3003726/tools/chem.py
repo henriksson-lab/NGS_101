@@ -14,7 +14,7 @@ def scene(label):
 def op(g,key,x,label,kind=S.MAGIC,reagent='Source reagents; exact chemical inventory/geometry unassembled'):
  role=R.CATALYST if kind==S.DIGESTION else R.STRUCTURAL if kind==S.HYBRIDIZATION else R.CONDITION
  st=g.input(key+'_stock',reagent,K.CATALYST if role==R.CATALYST else K.OLIGO if role==R.STRUCTURAL else K.CONDITION);y=g.product(key+'_product',label+'; retained native/copied DNA, companion species and reaction remnants unassembled',K.MOLECULAR,state=x.state)
- kw={'reason':'Source operation established, complete molecular inventory/geometry not yet assembled.'} if kind in {S.MAGIC,S.GENERIC} else {}
+ kw={'changes_molecule':False} if kind is S.GENERIC else {}
  g.react(key,label,kind,((x,R.TEMPLATE),(st,role)),(y,),**kw);return y
 
 def cleanup(g,key,x,label):
@@ -38,9 +38,11 @@ def pcr(g,key,x,label,pair_labels,*,state=None,primers=None,primer_states=(None,
       x.state or scene('Source-specific initial template'),
       reason='Individual target-primer sites and their reaction products remain unresolved.')
  else:
+  footprint = ('The selected Table S1 EGFR exon 19 primers dock on the preamplified target.'
+               if key == 'singleplex' else
+               'Table S2 and Fig. S1 primers dock on the two CS handles of the singleplex product.')
   geometry=PCRGeometry.exact(
-      x.state,*primers,statement='Table S2/Fig. S1 primer tails dock on the CS-tagged singleplex product. '
-      'Exact here covers the two tag footprints on a selected product with a variable genomic interval.')
+      x.state,*primers,statement=footprint + ' The selected genomic interior remains symbolic.')
  ps=[g.input(key+'_p'+str(i),lab,K.OLIGO,state=primer_state)
      for i,(lab,primer_state) in enumerate(zip(pair_labels,primer_states))]
  source = 'Forshew et al., Supplementary Methods, pp. SI 2–3'
@@ -81,6 +83,8 @@ CS2='TACGGTAGCAGAGACTTGGTCT'
 PE1=P5[:25]
 PE2=P7[:24]
 INDEX='GTATCGTCGT'
+EGFR_FORWARD = 'TCACAATTGCCAGTTAACGTCT'
+EGFR_REVERSE = 'CCACACAGCAAAGCAGAAAC'
 SOURCE='Final2012paper+SI in original PTABexhibit;SIpp2–3/TableS2/FigS1 controls selected case, published discrepancies retained in note.'
 _BARCODE_COMPONENT_EVIDENCE = (
     'Published SI Table S2 prints PE1 and PE2 bodies, the separate FLD0001 value, and '
@@ -92,6 +96,11 @@ SOURCE_OLIGO_EXCEPTIONS = {
     key: _BARCODE_COMPONENT_EVIDENCE
     for key in ('barcode_forward_p0','barcode_forward_p1','barcode_reverse_p0','barcode_reverse_p1')
 }
+SOURCE_OLIGO_EXCEPTIONS.update({
+    key + '_p' + str(side): 'SI Table S1 p. 9 prints the EGFR exon 19 primer arms '
+    'and the separate CS1/CS2 handles. The complete oligo is assembled from those components.'
+    for key in ('preamplification', 'singleplex') for side in range(2)
+})
 
 def barcode_primer(orientation='forward',indexed=False):
  if orientation not in {'forward','reverse'}:raise ValueError('Two source read orientations only')
@@ -103,10 +112,21 @@ def barcode_primer(orientation='forward',indexed=False):
 def tagged_amplicon():
  return Construct([
      Segment('CS1 tag',CS1),
-     Segment('variable genomic target','XXXXXXXX',placeholder=True,
-             note='Paired schematic interval; length and target bases vary.'),
+     Segment('EGFR exon 19 forward primer interval', EGFR_FORWARD),
+     Segment('EGFR exon 19 genomic interior','XXXXXXXX',placeholder=True,
+             note='Paired schematic interval; internal bases remain unassigned.'),
+     Segment('EGFR exon 19 opposite primer interval', revcomp(EGFR_REVERSE)),
      Segment('opposite CS2 tag',revcomp(CS2)),
- ],name='Selected CS1/CS2-tagged duplex')
+ ],name='Selected CS1/CS2-tagged EGFR exon 19 duplex')
+
+
+def target_primer(handle_name, handle, primer):
+    scene = Scene()
+    scene.strand('EGFR exon 19 primer', (
+        Segment(handle_name, handle),
+        Segment('EGFR exon 19 targeting interval', primer),
+    ))
+    return scene
 
 def barcode_pair(orientation):
  # Geometry is oriented with CS1 on the top strand's 5′ end in both physical reactions.
@@ -124,7 +144,7 @@ def indexed_reference(orientation):
     reverse_parts = reverse.strands["source TableS2 primer"].segs
     return Construct((
         *forward_parts,
-        tagged_amplicon().segments[1],
+        *tagged_amplicon().segments[1:-1],
         *complement_segments(reverse_parts),
     ), name=f"Selected Table S2 {orientation} indexed library")
 
@@ -140,8 +160,14 @@ def indexed_reference_primers(orientation):
 
 def protocol_graph():
  g=ProtocolGraph('TAm-Seq — source SI bidirectional sample-indexed libraries',authority=SOURCE,representation='published_instance')
- x=g.input('input_dna','Source extracted fragmented plasmaDNA; amount/sample identity unassigned',K.MOLECULAR,primary=True)
- x=pcr(g,'preamplification',x,'Source10ul,50nM each targetprimer,FastStartHiFi;95C10min then15cycles95C15s/60C4min',('Source CS1-tagged forward target primer pool','Source CS2-tagged reverse target primer pool'))
+ target = tagged_amplicon()
+ genomic = Construct([Segment('Selected EGFR exon 19 target interval', 'XXXXXXXX', placeholder=True)],
+                     name='Selected target within extracted fragmented human DNA')
+ primers = (
+     target_primer('CS1', CS1, EGFR_FORWARD), target_primer('CS2', CS2, EGFR_REVERSE),
+ )
+ x=g.input('input_dna','Source extracted fragmented plasmaDNA; amount/sample identity unassigned',K.MOLECULAR,primary=True,state=genomic)
+ x=pcr(g,'preamplification',x,'Source10ul,50nM each targetprimer,FastStartHiFi;95C10min then15cycles95C15s/60C4min',('Source CS1-tagged forward pool; EGFR exon 19 member shown','Source CS2-tagged reverse pool; EGFR exon 19 member shown'),state=target,primer_states=primers)
  exo_source = 'Forshew et al., Supplementary Methods, Preamplification for TAm-Seq, p. SI 2'
  x=op(g,'exo_sap',x,'Incubate the preamplification reaction with ExoSAP-IT at 37 °C',
       S.DIGESTION,'Source 4 µL ExoSAP-IT, Affymetrix')
@@ -157,8 +183,10 @@ def protocol_graph():
  x=op(g,'dilute5',x,'Source fivefold dilution in PCR-grade water',S.GENERIC,'PCR-gradewater')
  used,rest=split(g,'access_input',x,('Source1ul diluted preparation plus4ul pre-sample mastermix','Unused preamplified preparation; exact amount/fate unassigned'));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Unused source stock not silently consumed.'))
  st=g.input('ifc_conditions','Source IFCAXcontroller/individual targetprimerpairs; exact chamberoccupancy/unusedvolume unassigned',K.CONDITION)
- x=g.product('access_array_product','Source target-specific AccessArray33nlchambers;source0.7percentinputvolume each;full48chambergeometryunassembled',K.MOLECULAR);rem=g.product('access_array_remainder','Unallocated IFCDNA/reagents; exact amount/fate unassigned',K.MOLECULAR);g.react('access_array','SourceAccessArrayIFC spatialpartitioning',S.PARTITION,((used,R.TEMPLATE),(st,R.CONDITION)),(x,rem));g.mark_terminal(Terminal(rem.id,Disposition.UNRESOLVED,'WholeloadedIFCvolume notsilentlyassignedtoonechamber.'))
- x=pcr(g,'singleplex',x,'Source35cycleBiomark programme;FastStartHiFi/CS-taggedtargetprimers',('Source single target CS1-forward primer per chamber','Source single target CS2-reverse primer per chamber'),state=tagged_amplicon())
+ x=g.product('access_array_product','Partitioned source DNA; selected EGFR exon 19 chamber',K.MOLECULAR,state=used.state);rem=g.product('access_array_remainder','Unallocated IFCDNA/reagents; exact amount/fate unassigned',K.MOLECULAR);g.react('access_array','SourceAccessArrayIFC spatialpartitioning',S.PARTITION,((used,R.TEMPLATE),(st,R.CONDITION)),(x,rem));g.mark_terminal(Terminal(rem.id,Disposition.UNRESOLVED,'WholeloadedIFCvolume notsilentlyassignedtoonechamber.'))
+ contacts = (PCRPrimer('CS1–EGFR exon 19 forward', CS1 + EGFR_FORWARD),
+             PCRPrimer('CS2–EGFR exon 19 reverse', CS2 + EGFR_REVERSE))
+ x=pcr(g,'singleplex',x,'Source35cycleBiomark programme;FastStartHiFi/CS-taggedtargetprimers',('Source single target CS1-forward primer per chamber','Source single target CS2-reverse primer per chamber'),state=x.state,primers=contacts,primer_states=primers)
  x=op(g,'harvest',x,'Source0.05percentTween20 harvest withIFCAXcontroller; recovered source sample product',S.EXTRACTION,'Source harvesting solution')
  used,rest=split(g,'harvest_input',x,('Source1ul harvested product only; water added in following dilution','Remaining harvested stock; amount/fate unassigned'));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'No invented full-stock consumption.'))
  x=op(g,'dilute100',used,'Source100fold dilution',S.GENERIC,'99ulPCR-freewater')
@@ -184,52 +212,74 @@ def protocol_graph():
  g.react('pool_orientations','Pool both independently barcoded products',S.POOL,
          tuple((y,R.TEMPLATE) for y in ys),(pooled,),changes_molecule=False)
  x=cleanup(g,'ampure',pooled,'SourceAMPureXP bead:amplicon1.8:1cleanup');x=qc(g,'pool_quantification',x,'Source pooled library Bioanalyzer quantification assay')
+ g.declare_reviewed_scope((
+     'input_dna', 'exo_sap', 'exo_sap_stock', 'dilute5', 'dilute5_stock', 'access_input',
+     'ifc_conditions', 'access_array', 'harvest', 'harvest_stock',
+     'harvest_input', 'dilute100', 'dilute100_stock', 'two_plate_inputs',
+     'bioanalyzer_forward', 'bioanalyzer_reverse', 'pool_orientations',
+     'ampure', 'ampure_condition', 'pool_quantification',
+ ), 'Published TAm-Seq Supplementary Methods pp. 2–3, selected processing and aliquots.')
+ for stage in ('preamplification', 'singleplex', 'barcode_forward', 'barcode_reverse'):
+  g.declare_reviewed_scope((stage, stage+'_mix', stage+'_inventory', stage+'_p0', stage+'_p1'),
+                           'Published TAm-Seq Supplementary Methods pp. 2–3 and Tables S1–S2.')
  return library(g,x,'Source two-orientation sample-indexed library pool; whole target-specific geometry unassembled','GAIIx SE100plus10base index read,customCS1/CS2 readprimers and reversecomplements forindex. Fixed sampleindex introduced aftertargetPCR,not moleculeUMI. Main10vsSI15barcodecycles andSIp3PE1vsTableS2/FigS1PE2placement unresolved;selectedSI15/TableS2 topology.')
 
 PAGE_FILE = 'tam-seq.html'
 
 
 def render_page():
-    import html
-    from chemdraw import workflow_from_protocol_graph, workflow_panel
-    from page import head, info
-    from protocol_graph import AnnotationSlot
-    from protocol_views import assemble_page
-    from seqprimers import unresolved_read_content_table
+    from chemdraw import MolecularState, Workflow, duplex_rows, workflow_from_protocol_graph, workflow_panel
+    from page import head
 
     graph = protocol_graph()
     title = 'TAm-Seq plasma DNA'
-    parts = [
+    plan = graph.sequencing['library']
+    start = graph.materials['input_dna']
+    workflow = Workflow(MolecularState(start.label, tuple(duplex_rows(start.state))), track_graph=False)
+    for key, action, note in (
+        ('preamplification_product', 'Copy selected targets and install CS1 and CS2',
+         'The selected EGFR exon 19 example retains the Table S1 target-primer intervals.'),
+        ('singleplex_product', 'Amplify the same tagged target in its selected chamber',
+         'The target-specific primers copy the selected duplex before it is harvested and split.'),
+        ('barcode_forward_product', 'Add the Illumina tails and the sample index',
+         'One of two PCR arrangements is shown. Both use the same sample index on opposite genomic orientations.'),
+        ('library', 'Recover a pool of both indexed orientations',
+         'The two amplicon duplexes remain separate. Single-end sequencing samples both target orientations.'),
+    ):
+        output = graph.materials[key]
+        rows = duplex_rows(output.state) if isinstance(output.state, Construct) else output.state.rows()
+        workflow.react(action, rows, name=action, note=note)
+    reads = sp.read_spec_table((
+        sp.read_spec('Read 1', plan.read_lengths['Read 1'],
+                     'Custom CS1 or CS2 primer reads into the target. Both orientations are sampled as separate molecules.',
+                     'include'),
+        sp.read_spec('Index 1 (i7)', plan.read_lengths['Index 1 (i7)'],
+                     'The reverse CS primer reads the sample barcode from the indexed end. '
+                     'The selected Table S2 configuration gives the reverse complement of FLD0001.',
+                     'demultiplex'),
+    ), note='Supplementary Methods report a GAIIx single-end run followed by one index read.')
+    return '\n'.join((
         head(title),
-        '<main class="wrap"><h1>' + html.escape(title) + '</h1>',
-        info('Private preview. Source review and molecular verification are still open.'),
-        info('The two tagged directions contribute to one physical single-end pool. The main text reports ten barcode PCR cycles and detailed Supplementary Methods p. 3 reports fifteen, which the model uses. Those Methods place the index on PE1, while Table S2 and Fig. S1 place it on PE2, which the model uses. The Fig. S1 caption gives 3′ adapter placement, while its diagram and ordered primers support 5′ placement. The experiment-specific resolution remains open.'),
-        AnnotationSlot.INTRO,
-        AnnotationSlot.BEFORE_WORKFLOW,
-    ]
-
-    orientation_inputs = [port.material for port in graph.steps['pool_orientations'].inputs]
-    parts.extend((
-        '<h2>Independent second orientation before pooling</h2>',
-        workflow_panel(workflow_from_protocol_graph(
-            graph, orientation_inputs[1], stop_steps={'two_plate_inputs'})),
-    ))
-    for endpoint, plan in graph.sequencing.items():
-        parts.extend((
-            '<h2>' + html.escape(graph.materials[endpoint].label) + '</h2>',
-            workflow_panel(workflow_from_protocol_graph(graph, endpoint)),
-            unresolved_read_content_table(
-                plan.library, plan.limitation, plan.read_lengths, plan.acquired_roles,
-                declared_only=True, read_uses=plan.read_uses,
-                read_length_basis=plan.read_length_basis,
-            ),
-        ))
-    parts.extend((
-        AnnotationSlot.AFTER_WORKFLOW,
-        AnnotationSlot.SEQUENCING,
+        '<main class="wrap"><h1>TAm-Seq plasma DNA</h1>',
+        '<p>CS handles preserve the selected target through amplification and allow either '
+        'strand to be represented in a single-end sequencing pool.</p>',
+        '<h2>Sequencing readout</h2>',
+        reads,
+        '<p>The displayed adapter arrangement uses the 5′ PE2 index tail from Table S2 and '
+        'the Fig. S1 drawing. Supplementary Methods p. 3 places the index on PE1 and the '
+        'Fig. S1 caption calls the tails 3′. The main text reports ten indexing PCR cycles '
+        'and Supplementary Methods p. 3 reports fifteen. The study implementation remains open.</p>',
+        '<h2>From the selected plasma DNA target to both indexed orientations</h2>',
+        workflow_panel(workflow),
+        '<details><summary>Reverse-orientation PCR before pooling</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'barcode_reverse_product',
+                                                    stop_steps={'two_plate_inputs'})),
+        '</details>',
+        '<details><summary>Full plasma DNA library preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        '</details>',
         '<p><a href="01_chem.html">Research notes and remaining sources</a></p></main>',
     ))
-    return assemble_page(graph, parts)
 
 
 def selftest():
@@ -246,6 +296,15 @@ def selftest():
  src=Source(sources_root()/'tam-seq__10.1126+scitranslmed.3003726'/'source_pdf_1ef17b49d5c4fba54e01.pdf.txt','ExactPTABoriginal2012paper+SI;TableS1/S2originalp26rendered')
  if have(c,src,label='PublishedSI'):
   t=src.path.read_text();c('WholeliteralCSandPEbodiesverified',all(v in t for v in (CS1,CS2,PE1,PE2,INDEX)),True);c('PublishedSIidentityverified','10.1126/scitranslmed.3003726' in t and 'Published 30 May 2012' in t,True)
+  source_table = t.split('Table S1: Target-specific primers.', 1)[1]
+  c('Both selected EGFR exon 19 primers occur in Table S1',
+    all(value in source_table for value in ('EGFR_Exon19', EGFR_FORWARD, EGFR_REVERSE)), True)
+ target = tagged_amplicon().segments[1:-1]
+ for orientation in ('forward', 'reverse'):
+  submitted = g.materials['library'].state.strands[orientation]
+  c('Selected target intervals survive pooling for ' + orientation,
+    tuple(part.top for part in submitted.segs if part.name.startswith('EGFR exon 19')),
+    tuple(part.top for part in target))
  c('Both library orientations remain paired after cleanup and QC',
    tuple(g.materials['library'].state.strands),
    ('forward', 'forward complement', 'reverse', 'reverse complement'))

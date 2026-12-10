@@ -81,3 +81,12 @@ The human IMR90-4 R3 sample reports Ion Proton and a 165-base maximum
 for the processed reads. The linked experiment is SRX2404555. The
 deposition does not assign physical cycles or primer occupancy.
 [Author-deposited human sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2419868)
+
+The full archive XML for SRR5087290 records one variable-length read.
+The 165-base limit describes processing of human reads. Figure 1 places
+sequencing at the A arm on the barcode fusion primer. The inferred
+library follows one EP-primed copy reaching A2, a founding trP1–A2
+extension and the subsequent EP-side contact. The two printed barcode
+orders bound a seven-base variable interval. The study-selected barcode,
+its precise boundaries and the native priming and modification positions
+remain open. [Associated manuscript, Figure 1](https://pmc.ncbi.nlm.nih.gov/articles/PMC5291818/) · [Matched archive run](https://www.ncbi.nlm.nih.gov/sra/SRR5087290)

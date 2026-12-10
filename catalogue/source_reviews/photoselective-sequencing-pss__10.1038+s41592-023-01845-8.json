@@ -8,8 +8,8 @@
       "locator": "https://www.nature.com/articles/s41592-023-01845-8",
       "availability": "unavailable",
       "relevance": "relevant",
-      "inspection_scope": "Publishedmainidentity/abstract and sourceavailability: subscriptionpreview, actualcoreMethodsnotreceived",
-      "reason": "PublishedHTMLpreview/abstractread; actualcoreMethodsnotreceivedthroughsubscriptionpreview."
+      "inspection_scope": "Publisher subscription preview. The exact version of record is separately cached from the author archive and reviewed as main_vor.",
+      "reason": "Publisher full-text route is gated. Its article body is available via the exact author-archived published original."
     },
     {
       "id": "source2",
@@ -55,6 +55,15 @@
       "inspection_scope": "Published Library amplification, Library quantification and Supplementary oligo inventory; Roche KR0405 v9.17 pp. 1–2 and 6–7",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "dentate_1_sra_155",
+      "role": "linked_material",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX19498041&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "main_vor",
+      "inspection_scope": "Original SRX19498041 XML. The experiment title and instrument identify adult mouse dentate gyrus replicate 1 and NextSeq 500. The selected SRR23613189 stored-mate means are 51.12/51.13 with positive length standard deviations."
     }
   ],
   "bounded_checks": [
@@ -127,6 +136,21 @@
       ],
       "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
       "verification": "20 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
+    },
+    {
+      "round": "15600",
+      "reviewer": "round15600_spatial",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Mouse-brain chromatin accessibility from the recovered uncaged material into the production library.",
+      "locations": "Author-archived published VOR PSS.pdf lines 1563 and 1707–1762, Supplementary Table 2 MOESM4 Sheet1, and original SRA SRX19498041 for experiment title, platform, and SRR23613189 read statistics.",
+      "oligo_scraper": "Defining bundle searched, source-defined order fixtures and MOESM4 selected PSS5 schematic family checked.",
+      "findings": "Both checked local seals are shown as separate conditional termini. The PSS5 sample-index interval persists into the selected amplified duplex and computes to Index 1 cycles 12–19. The matched NextSeq archive has variable stored lengths of mean 51.12/51.13 bases, distinct from the published 60/60 plus Index 1 20 cycle program.",
+      "deferred": [
+        "Complete native opening contacts, actual ISS-to-PSS stock assignments and assigned PSS5 member.",
+        "Archive acquisition and file processing, and remaining cited NGS-method review before read analysis."
+      ],
+      "verification": "22 native checks, direct private build, structured readout ahead of four open reactions, visible known sequence, 3 graph findings and 0 pairing findings."
     }
   ],
   "linked_information": {
@@ -134,9 +158,7 @@
     "notes": "Cited precursor/vendor and additional source details not recursively pursued; selected capped pass only."
   },
   "missing_claims": [],
-  "pending_sources": [
-    "https://www.nature.com/articles/s41592-023-01845-8.pdf"
-  ],
+  "pending_sources": [],
   "independent_implementation_recheck": {
     "reviewer": "coordinator_round27",
     "date": "2026-10-30",

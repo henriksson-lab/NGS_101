@@ -85,6 +85,21 @@
       ],
       "verification": "all 9 checks passed; graph-only, no private renderer; publication blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
+    },
+    {
+      "round": "15600",
+      "reviewer": "checkpoint_15600_human_dna",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected human HapMap DNA capture, associated author manuscript and version-qualified published availability.",
+      "locations": "PMC9089460 author manuscript lines 163–185 and 189–209, PDF p. 18 Figure 1A, first 438-SNV Panel workbook row chr1:2329646–2329666, and publisher version-of-record Data Availability.",
+      "findings": "The printed probe body pairs to the inferred complementary insert of one candidate human library molecule. Both capture and amplification stages preserve the same target interval and the adapter identifier regions. The structured readout records either 101 or 151 bases per mate and the role of duplex UMIs. The publisher identifies the controlled-access deposit DUOS-000135.",
+      "deferred": [
+        "Unretrieved full published Methods, outstanding linked capture and historical vendor materials, actual adapter and postcapture primer orders, UMI cycle placement, sequencer assignment and instrument index acquisition.",
+        "The published sequencing deposit is controlled access. No reads were sampled."
+      ],
+      "verification": "Twelve native checks and the private build pass. Structured readout precedes five open reactions, the fixed-sequence gate passes and pairing lint reports zero. One authoritative source item and six postcapture stocks remain open.",
+      "oligo_scraper": "208 candidate intervals across cached representations. Verified the first HapMap panel row and diagnostic oligo roles independently in the originals."
     }
   ],
   "linked_information": {

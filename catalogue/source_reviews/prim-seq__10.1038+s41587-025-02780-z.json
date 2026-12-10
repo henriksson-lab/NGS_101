@@ -37,6 +37,24 @@
         "locations": "Official SOFT lines 6–12, 68–102. Extraction protocol and instrument field.",
         "finding": "Post-ligation biotin selection supplies washed bead material directly to indexing PCR. The extraction narrative and instrument field disagree on the sequencer."
       }
+    },
+    {
+      "id": "sra_hek1_15600",
+      "role": "linked_material",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX24945765&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "geo_hek1",
+      "inspection_scope": "Original SRA XML confirms the HEK-1 identity, HiSeq 4000 and two fixed 101-base stored mates in SRR29432925."
+    },
+    {
+      "id": "e7335_v8_15600",
+      "role": "vendor",
+      "locator": "https://www.neb.com/-/media/nebus/files/manuals/manuale7335.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "NEB E7335 manual version 8.0_6/24",
+      "inspection_scope": "Page 5 Set 1 universal and Index 1 full orders, terminal phosphorothioate bond and reference index read. Vendor reference only; precise kit lot and native contacts remain open."
     }
   ],
   "bounded_checks": [
@@ -111,6 +129,21 @@
       "deferred": [
         "The producer linking the two preparations remains unresolved. No component was attached to a production reaction."
       ]
+    },
+    {
+      "round": "15600",
+      "reviewer": "round15600_spatial",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected HEK-1 downstream library after adapter ligation, from bead capture into sequencing.",
+      "locations": "Official GSM8332737 sample within GSE270010 family SOFT lines 77–100; manufacturer NEB E7335 manual v8.0_6/24 p. 5, Index 1 and universal primer; original SRA SRX24945765 for SRR29432925 read statistics and instrument. The earlier exact published Fig. S9 component remains separate.",
+      "oligo_scraper": "Defining bundle searched, with named E7335 primer orders verified against the original vendor page 5.",
+      "findings": "The captured insert persists through bead wash and conditional PCR product. The displayed product derives both terminal primer arms, including the six-base sample index, from the vendor reference appropriate to the named primer family. The HiSeq 4000 archive stores 101/101, whereas the sample extraction text names NovaSeq 6000 and 150 cycles per mate.",
+      "deferred": [
+        "Defining published full body and Methods, exact intervening producer linking the independently modeled component to the HEK-1 preparation, actual bead-bound template geometry and historical kit lot.",
+        "Sequencing primer and index acquisition, reason for the narrative-to-archive discrepancy and cited NGS methods before read analysis."
+      ],
+      "verification": "16 native checks, direct private build, structured readout ahead of three open reactions, visible known inferred sequence, 7 graph findings including component disconnection, and 0 pairing findings."
     }
   ],
   "linked_information": {

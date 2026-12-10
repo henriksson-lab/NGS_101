@@ -2,14 +2,19 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene,Segment,feature,revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, feature, revcomp,
+                      workflow_from_protocol_graph, workflow_panel)
 from illumina import TRUSEQ_READ1,TRUSEQ_READ2
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,DetailView,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import (DepositedReadLayout, DetailView, Disposition, InputRole as R,
+                            MaterialKind as K, ProtocolGraph, SequencingPlan,
+                            SourceItem, StepKind as S, Terminal)
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PCRStrandContact, StrandPCRGeometry
-from page import head, info
+from page import head
 TITLE='HybriSeq: selected standard96well DNA-probe reporter preparation'
 AUTHORITY='PublishedPMC12365068main125–190 and MOESM3 Data1/2/6–9 selected originalwholeoligos. Twooriginals; sourceSI1/predecessors/fullproductionPCRorderings unreviewed.'
+ARCHIVE = DepositedReadLayout('SRR32763745', (('Read 1', 81), ('Read 2', 69)),
+                              'https://www.ncbi.nlm.nih.gov/sra/SRR32763745')
 LEFT=TRUSEQ_READ2[14:]
 RIGHT='GCTTTAAGGCCGGTCCTAGC'
 L='CAGAAATGCTGCTGCAAGAGTTAGAGCGCC';RGT='TATGTAGCTGTGGCTGGCTCATGAGTTGCT'
@@ -37,7 +42,8 @@ def barcode_join(n, retained):
     donor = BC1 if n == 1 else BC2
     linker = LINK1 if n == 1 else LINK2
     recipient_key = "selected reporter" if n == 1 else "reporter"
-    recipient = "".join(part.top for part in retained.strands[recipient_key].segs)
+    recipient_parts = retained.strands[recipient_key].segs
+    recipient = "".join(part.top for part in recipient_parts)
     stem = 15
     ready = Scene()
     ready.strand('linker', [Segment('donor splint arm', linker[:stem]),
@@ -48,13 +54,17 @@ def barcode_join(n, retained):
                  pair=(recipient_tip.name, 'recipient splint arm'), mod3='OH')
     ready.anneal('barcode', [donor_tip], to='linker',
                  pair=(donor_tip.name, 'donor splint arm'), mod5='phosphate')
+    ready.ligation_end('reporter', recipient_tip.name, kind='splinted', polarity='3-prime',
+                       owner='substrate')
+    ready.ligation_end('barcode', donor_tip.name, kind='splinted', polarity='5-prime')
+    donor_prefix = Segment(f'Round {n} barcode donor proximal arm', donor_tip.top)
     result = Scene()
-    result.strand('reporter', [recipient_tip, donor_tip,
-                  Segment('representative well barcode', donor[stem:stem+7], 'cbc',
+    result.strand('reporter', [*recipient_parts, donor_prefix,
+                  Segment(f'Round {n} A1 cell barcode', donor[stem:stem+7], 'cbc',
                           feature=feature('hybri_bc'+str(n),'cell_barcode','unknown')),
-                  Segment('barcode donor distal arm', donor[stem+7:])],
-                  label='INFERRED local A1 reporter product')
-    result.junction('reporter', recipient_tip.name, donor_tip.name,
+                  Segment(f'Round {n} barcode donor distal arm', donor[stem+7:])],
+                  label='INFERRED — conditional A1 reporter example')
+    result.junction('reporter', recipient_parts[-1].name, donor_prefix.name,
                     'reporter 3′ hydroxyl to barcode 5′ phosphate')
     return ready, result
 
@@ -77,11 +87,12 @@ def protocol_graph(*, gel_purification=True):
         y=g.product(k+'_kept','Sourcephysicallyretainedpreparation;recovery/carryoverunassigned',K.MOLECULAR,state=state);w=g.product(k+'_waste','Sourcephysicalworkupfractions',K.WASTE);g.react(k,label,S.CLEANUP,((x,R.TEMPLATE),cond(k+'_condition',label)),(y,w));g.discard(w,'Physicalwashing,notperfectmolecularspecificity.');x=y
     op('fix','Source4percentPFA30minRT at.5millioncells/ml',S.CROSS_LINKING,(cond('pfa','Sourceparaformaldehyde'),));clean('fix_wash','SourcePBSwashes/filter40um/count')
     probes=inp('prepared_probes','Source10nMperprobe preparedleft/rightDNApool; rightPNK5P/column preparationknown, fullpanelmembershipunassembled;KIF23pair islocalinventoryexample only',K.ADAPTER,R.STRUCTURAL,chemical_state={'source_representative_left':LEFT+L,'source_representative_right_5P':RGT+'N'*8+RIGHT,'umi':'rightprobe8nt','source_pool_scope':'otherpanelstrands/selectedcellRNAcontextunassembled'})
-    op('hybridize','Sourcehybridizationbufferpreincubation37C10min then10nMprobes37C18–24h',S.HYBRIDIZATION,(probes,cond('hyb_buffer','Source30percentformamide/BSA/Tween/2xSSC/RNasin')))
-    clean('hyb_wash','Source2x20percentformamidewash37C5min thenligationbufferwash')
-    # Explicit same-tube retained reporter component, not fresh probes after washing.
-    t=g.product('cell_component','Same-tubecellularRNAcomponent',K.MOLECULAR);p=g.product('retained_probes','RetainedhybridizedDNAprobecomponents;occupancyunassigned',K.ADAPTER);g.react('probe_components','Same-tubecomponentsnotnewaddition/physicalfractionation',S.GENERIC,((x,R.TEMPLATE),),(t,p),changes_molecule=False);x=t
     ready = probe_scene()
+    op('hybridize','Sourcehybridizationbufferpreincubation37C10min then10nMprobes37C18–24h',S.HYBRIDIZATION,(probes,cond('hyb_buffer','Source30percentformamide/BSA/Tween/2xSSC/RNasin')),state=ready)
+    clean('hyb_wash','Source2x20percentformamidewash37C5min thenligationbufferwash',state=x.state)
+    # Explicit same-tube retained reporter component, not fresh probes after washing.
+    t=g.product('cell_component','Same-tubecellularRNAcomponent',K.MOLECULAR,state=x.state);p=g.product('retained_probes','RetainedhybridizedDNAprobecomponents;occupancyunassigned',K.ADAPTER);g.react('probe_components','Same-tubecomponentsnotnewaddition/physicalfractionation',S.GENERIC,((x,R.TEMPLATE),),(t,p),changes_molecule=False);x=t
+    ready = x.state
     left = ready.strands['left'].segs
     right = ready.strands['right'].segs
     reporter = Scene()
@@ -95,7 +106,12 @@ def protocol_graph(*, gel_purification=True):
         prep=inp('round'+str(n)+'_preparation','Source ligation and quench preparations; well allocation unresolved',K.MOLECULAR,R.STRUCTURAL)
         ready, joined = barcode_join(n, x.state)
         op('round'+str(n),'Partition and ligate the current round barcode before quenching',
-           S.MAGIC,(adapters,prep,),state=joined)
+           S.LIGATION,(adapters,prep,),
+           AdapterLigationGeometry.known(
+               'splinted', ready,
+               statement='Representative A1 donor paired with the retained reporter end through '
+                         'the published blocked linker. Complete plate allocations remain open.'),
+           state=joined)
         g.annotate(DetailView(x.id, f'INFERRED — round {n} A1 ligation input',
                               'Local A1 windows check adjacent reporter and barcode termini on the blocked linker.',
                               state=ready))
@@ -126,25 +142,13 @@ def protocol_graph(*, gel_purification=True):
         x.state, (PCRStrandContact('reporter', 'round3_reverse', a1_primer, 15),),
         'The published A1 reverse primer pairs with the distal barcode arm on the '
         'retained, inferred A1 reporter. Forward contacts, other wells and complete products remain open.')
-    umi = next(part for part in probe_scene().strands['right'].segs if part.feature is not None)
-    barcode_parts = [
-        Segment(f'Round {round_number} cell barcode', 'N' * 7, placeholder=True,
-                feature=feature(f'hybri_bc{round_number}', 'cell_barcode', 'unknown'))
-        for round_number in (1, 2, 3)
-    ]
-    round3_view = Scene.duplex(
-        [Segment('Unassigned probe-side interval', 'X' * 6, placeholder=True),
-         umi,
-         Segment('Unassigned region before round 1 barcode', 'X' * 6, placeholder=True),
-         barcode_parts[0],
-         Segment('Unassigned span between ligated barcodes', 'X' * 6, placeholder=True),
-         barcode_parts[1],
-         Segment('Unassigned span before PCR barcode', 'X' * 6, placeholder=True),
-         barcode_parts[2],
-         Segment('Unassigned barcode-side terminal arm', 'X' * 6, placeholder=True)],
-        label='INFERRED — identifier-bearing reporter subclass after round 3 PCR')
-    round3_view.note('top', 'Barcode widths follow the source orders. The other widths are '
-                             'schematic. Actual sample values and terminal contacts remain open.')
+    reverse_extension, = landing.bindings()
+    copied = reverse_extension.product()
+    round3_view = Scene.duplex(list(copied),
+        label='INFERRED — complementary region after round 3 copying')
+    round3_view.note('top', 'The modeled reverse-primer copy carries the third barcode and copies '
+                             'the two ligated barcodes, probe-derived sequence and UMI. The source '
+                             'orders supply the A1 example. Full forward primer and sample assignments remain open.')
     op('round3','INFERRED — round 3 PCR contact in the selected well preparation',S.PCR,
        ((round3_forward, R.STRUCTURAL), (round3_readymix, R.CATALYST), round3_reverse),
        landing, state=round3_view)
@@ -224,10 +228,30 @@ def protocol_graph(*, gel_purification=True):
             ((x, R.TEMPLATE), (concentration, R.CONDITION), (instrument, R.CONDITION)), (lib,),
             changes_molecule=False, source=run_source)
     g.declare_reviewed_scope((instrument.id, concentration.id, 'load', lib.id), run_source)
+    g.declare_reviewed_scope(('cells', 'fix', 'pfa', 'fix_wash', 'fix_wash_condition',
+                              'prepared_probes', 'hybridize', 'hyb_buffer', 'hyb_wash',
+                              'hyb_wash_condition', 'probe_components', 'probe_ligate',
+                              'splintr', 'probe_lig_buffer'),
+                             'Published PMC12365068, lines 140–156, probe preparation through ligand mixture.')
+    g.declare_reviewed_scope(('round1', 'round1_adapters', 'round1_preparation',
+                              'round1_recovery', 'round1_recovery_condition', 'round2',
+                              'round2_adapters', 'round2_preparation', 'round2_recovery',
+                              'round2_recovery_condition', 'round3', 'round3_stock',
+                              'round3_components', 'round3_reverse'),
+                             'Published PMC12365068, lines 168–172, and Supplementary Data 6–9, '
+                             'barcoding and retained example contacts.')
+    finishing = ('round3_collect', 'round3_collection_inventory', 'round3_pool', 'round3_clean',
+                 'round3_clean_condition', 'qc', 'tapestation_d1000', 'measure_round3_dna',
+                 'adapter_pcr_aliquot', 'final_clean', 'final_clean_condition')
+    if gel_purification:
+        finishing += ('gel_choice', 'separate_round3_dna', 'gel_excision', 'conditional_gel',
+                      'gel_recovery', 'gel_recovery_condition')
+    g.declare_reviewed_scope(finishing, adapter_source)
     g.sequence(lib, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
         read_lengths={'Read 1': 75, 'Read 2': 75},
         read_uses={'Read 1': 'cell barcode', 'Read 2': 'probe and UMI'},
+        deposited_reads=(ARCHIVE,),
         limitation='MiSeq v3 paired-end DNA reporter reads. The complete production amplicon and sequencing primer sites remain unassigned.'))
     g.add_source_item(SourceItem('pending','Whole96wellfractions/sealedreporters/allpanelstrands/productionP5P7 andreadlandingunassembled.Supplementary Fig. 4 documents barcode extraction and sequencing validation; exact production primer contacts remain open.','Noabsenceorcompletechemistryclaim.'));return g
 
@@ -237,18 +261,50 @@ PREVIEW_TITLE = 'HybriSeq'
 
 def render_page():
     from protocol_graph import AnnotationSlot
-    from protocol_views import assemble_page
+    from protocol_views import deposited_read_layouts, render_annotations
+    from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
     terminal, = graph.sequencing
-    return assemble_page(graph, (
+    plan = graph.sequencing[terminal]
+    start = graph.materials['cell_component']
+    retained = Workflow(MolecularState('DNA probes paired on a target RNA', tuple(start.state.rows())),
+                        track_graph=False)
+    for key, title, caption in (
+        ('probe_ligate_product', 'Join the adjacent DNA probes',
+         'The target RNA positions the two probes. The DNA reporter retains the eight-base probe UMI.'),
+        ('round1_product', 'Ligate the first well barcode',
+         'The first linker holds the reporter and barcode donor ends together.'),
+        ('round2_product', 'Ligate the second well barcode',
+         'The retained reporter acquires a second well barcode and a site for the round 3 reverse primer.'),
+        ('round3_product', 'Copy the reporter with the third well barcode',
+         'The derived copy carries the third primer barcode along with the two ligated barcodes and the probe UMI.'),
+        ('library', 'Recover the adapter-bearing library',
+         'The displayed A1 example follows the reporter into the library. Final adapter contacts remain unresolved.'),
+    ):
+        output = graph.materials[key]
+        retained.react(title, output.state.rows(), name=title, note=caption)
+    return '\n'.join((
         head(PREVIEW_TITLE),
         '<main class="wrap"><h1>' + PREVIEW_TITLE + '</h1>',
         '<p><a href="01_hybriseq.html">Research notes</a></p>',
-        info('Private DNA-reporter preparation with the conditional gel route shown. The published probe and barcode examples do not establish the full panel, final adapter primer contacts, or the complete library.'),
+        '<p>HybriSeq uses target-specific DNA probes to count RNA molecules in individual cells.</p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        read_spec_table((
+            read_spec('Read 1', plan.read_lengths['Read 1'], 'Three seven-base cell barcode regions', 'extract'),
+            read_spec('Read 2', plan.read_lengths['Read 2'], 'Probe identities and the eight-base probe UMI', 'extract_then_include'),
+        ), 'The published Methods specify 75 bases per mate on MiSeq. Exact run-primer contacts remain open.'),
+        '<p>The matched HEK293/Do-11-10 replicate archive stores 81 bases in Read 1 and 69 in Read 2. '
+        'The reason for the difference from the paper remains open.</p>',
+        '<h2>From the target RNA to the retained DNA reporter</h2>',
+        workflow_panel(retained),
+        '<details><summary>Full library preparation and conditional gel recovery</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, terminal)),
-        AnnotationSlot.AFTER_WORKFLOW,
-        info(graph.sequencing[terminal].limitation),
+        '</details>',
+        '<details><summary>Representative ligation contacts and products</summary>',
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW), '</details>',
+        '<details><summary>Matched HEK293/Do-11-10 replicate archive</summary>',
+        deposited_read_layouts(plan), '</details>',
         '</main>',
     ))
 
@@ -272,5 +328,19 @@ def selftest():
       (2, 2, 0))
     c('The round 3 reverse primer is paired in the PCR figure',
       'Contact on reporter' in html, True)
+    copied = g.materials['round3_product'].state.strands['top'].segs
+    c('Round 3 copy retains all four identifiers in molecular order',
+      tuple(part.feature.id for part in copied if part.feature),
+      ('hybri_bc3', 'hybri_bc2', 'hybri_bc1', 'hybri_probe_umi'))
+    c('Final recovery keeps the same copied reporter', g.materials['library'].state.strands['top'].segs,
+      copied)
+    archive = Source(p.parent / 'sra-SRX28048512-full.xml', 'Official SRA XML for the matched HEK293/Do-11-10 replicate')
+    if have(c, archive):
+        import xml.etree.ElementTree as ET
+        record = ET.parse(archive.path)
+        reads = record.findall(f".//RUN[@accession='{ARCHIVE.accession}']/Statistics/Read")
+        c('Matched archive records the stored mate lengths',
+          [(read.get('average'), read.get('stdev')) for read in reads],
+          [(str(length), '0') for _, length in ARCHIVE.reads])
     c('Privateincompletegraph',bool(g.publication_problems()),True);c.report()
 if __name__=='__main__':selftest()

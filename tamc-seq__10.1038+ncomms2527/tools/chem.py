@@ -3,7 +3,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,revcomp
+from chemdraw import Scene, Segment, complement_segments, revcomp
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,DetailView,SourceClaim,SourceDiscrepancy
 from adapter_ligation import AdapterLigationGeometry
 from illumina import TRUSEQ_READ1
@@ -28,24 +28,27 @@ def cleanup(g,key,x,label):
 
 
 def qc(g,key,x,label):
-    keep=g.product(key+'_retained','Sourceproductionremainder; analyticalaliquotamountnotinvented',K.MOLECULAR);test=g.product(key+'_assay','Separateanalyticalaliquotforthe sourceassay',K.QC)
+    keep=g.product(key+'_retained','Sourceproductionremainder; analyticalaliquotamountnotinvented',K.MOLECULAR,state=x.state);test=g.product(key+'_assay','Separateanalyticalaliquotforthe sourceassay',K.QC)
     g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(keep,test));g.mark_terminal(Terminal(test.id,Disposition.QC,'Analyticalmaterialdoesnotbecomethepreparativesequencingtemplate.'));return keep
 
-def chip_library_fragment(*, ligated=False, tailed=True):
+def genomic_parts(cytosine):
+    return [Segment('Unresolved genomic flank', 'N'*14, placeholder=True),
+            Segment(cytosine, 'C', inferred=True),
+            Segment('Unresolved reciprocal genomic flank', 'N'*15, placeholder=True)]
+
+
+def chip_library_fragment(*, tailed=False, label='Selected genomic duplex',
+                          cytosine='5mC-derived cytosine with thiol-linker remnant'):
     sc = Scene()
-    top = [Segment('genomic duplex', 'N' * 30, placeholder=True)]
-    bottom = [Segment('genomic complement', 'n' * 30, placeholder=True)]
-    if ligated:
-        top = [Segment('left adapter region', '[adapter]', placeholder=True), *top,
-               Segment('right adapter region', '[adapter]', placeholder=True)]
-    elif tailed:
+    top = genomic_parts(cytosine)
+    bottom = complement_segments(top)
+    if tailed:
         top.append(Segment('top 3′ dA', 'A'))
         bottom.append(Segment('bottom 3′ dA', 'A'))
-    sc.strand('fragment', top, label=('Representative adapter-bearing fragment' if ligated else
-                               'dA-tailed duplex' if tailed else 'Representative repaired duplex'))
+    sc.strand('fragment', top, label=label)
     sc.anneal('complement', bottom, to='fragment',
-              pair=('genomic complement', 'genomic duplex'))
-    if tailed and not ligated:
+              pair=("Unresolved genomic flank'", 'Unresolved genomic flank'))
+    if tailed:
         sc.overhang('fragment', 'top 3′ dA', polarity='3-prime')
         sc.overhang('complement', 'bottom 3′ dA', polarity='3-prime')
     return sc
@@ -81,8 +84,15 @@ def unknown_pcr(g,key,x,label,reagent):
     r = g.input(key + '_r', 'Guide PCR Primer 2.1 role; native order unassigned',
                 K.OLIGO, inferred=True, source=guide)
     cat = g.input(key + '_enzyme', reagent, K.CATALYST)
+    fixed_arm, *genomic = x.state.strands['selected ligation strand'].segs
+    copied = [replace(part, name='Copied genomic cytosine') if part.top == 'C' else part
+              for part in genomic]
+    product = Scene.duplex([fixed_arm, *copied],
+                           label='INFERRED — adapter-bearing copy of the selected genomic interval')
+    product.note('top', 'The original DNA retains its thiol-linked mark. Newly synthesized '
+                 'DNA copies the genomic interval.')
     y = g.product(key + '_product', 'Amplified DNA and unresolved reaction companions',
-                  K.MOLECULAR)
+                  K.MOLECULAR, state=product, inferred=True)
     g.react(key,label,S.PCR,((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(cat,R.CATALYST)),(y,),geometry=PCRGeometry.unavailable(x.state, reason='The 200–350 bp gel-selected ligation fraction supplies PCR. The reviewed guide identifies Primer 1.1 and Primer 2.1 roles. The study names the historical ChIP-Seq workflow and uses 18 cycles. The native stock order, index identity and founding contacts remain unresolved.'));return y
 
 SOURCE='AssociatedPMC3679896 Methods136–156/Fig1 andpublishedSI MOESM327S14lines481–493; DOI10.1038/ncomms2527. SourcegenomicTAmCcaptureandHiScanSE51route.'
@@ -126,16 +136,20 @@ def model_duplex(short, long):
 
 def protocol_graph():
     g=ProtocolGraph('TAmC-Seq',authority=SOURCE,representation='published_instance')
-    x=g.input('genomic','SourcesonicatedmESCgenomicDNA; original5mC/5hmCsitesandoccupancyunassigned',K.MOLECULAR,primary=True)
+    native = chip_library_fragment(label='Selected sonicated mouse ESC DNA',
+                                   cytosine='Representative original 5mC')
+    x=g.input('genomic','SourcesonicatedmESCgenomicDNA; original5mC/5hmCsitesandoccupancyunassigned',K.MOLECULAR,primary=True,state=native)
     gt=g.input('block_gt','Actual source betaGT40pmol preblock contribution',K.CATALYST)
     glucose=g.input('block_glucose','Actual source ordinaryUDPglucose300uM preblock contribution',K.MOLECULAR)
-    x=op(g,'block',x,'Source3µgDNA/betaGT40pmol/UDPglucose300µM37°C1h',S.CHEMICAL_CONVERSION,reagent='SourceHEPES/MgCl2 and37C1h preblock programme',product='Selectedpreexisting5hmC→ordinaryglucosyl5hmC, original5mC/otherDNA/reagentmaterialretained',extra_inputs=((gt,R.CATALYST),(glucose,R.STRUCTURAL)))
+    x=op(g,'block',x,'Source3µgDNA/betaGT40pmol/UDPglucose300µM37°C1h',S.CHEMICAL_CONVERSION,reagent='SourceHEPES/MgCl2 and37C1h preblock programme',product='Selectedpreexisting5hmC→ordinaryglucosyl5hmC, original5mC/otherDNA/reagentmaterialretained',state=native,extra_inputs=((gt,R.CATALYST),(glucose,R.STRUCTURAL)))
     x=cleanup(g,'block_clean',x,'SourceQiagenDNApurification')
-    used=g.product('trap_input','Source2µgtreatedDNAallocatedforcoupledtrap',K.MOLECULAR);rest=g.product('protected_remainder','Unallocatedprotectedpreparation; exactmassafterpurification/recoveryunassigned',K.MOLECULAR);g.react('allocate','Source2µgprotectedDNAreactioninput',S.SPLIT,((x,R.TEMPLATE),),(used,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Notassumedexactly1µg: recoveryisnot100%guaranteed.'))
+    used=g.product('trap_input','Source2µgtreatedDNAallocatedforcoupledtrap',K.MOLECULAR,state=x.state);rest=g.product('protected_remainder','Unallocatedprotectedpreparation; exactmassafterpurification/recoveryunassigned',K.MOLECULAR);g.react('allocate','Source2µgprotectedDNAreactioninput',S.SPLIT,((x,R.TEMPLATE),),(used,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Notassumedexactly1µg: recoveryisnot100%guaranteed.'))
     tet=g.input('trap_tet','Actual source mTet1 160pmol contribution to coupled reaction',K.CATALYST)
     gttrap=g.input('trap_gt','Actual source betaGT80pmol contribution to same coupled reaction',K.CATALYST)
     sugar=g.input('trap_sugar','Actual source UDP6N3glucose150uM contribution',K.MOLECULAR)
-    x=op(g,'oxidize_trap',used,'Source160pmolmTet1/80pmolbetaGT/150µMUDP6N3glucose37°C1h',S.CHEMICAL_CONVERSION,reagent='SourceHEPES/FeII/ascorbate/alphaKG/MgCl2/DTT mixture',product='Selectedoriginal5mC→new5hmCsimultaneouslytrappedasN3-5gmC; preexisting5gmC/otherDNA/offproductsandenzymereagentsremain. NosequentialTET-onlybranchsubstitution',extra_inputs=((tet,R.CATALYST),(gttrap,R.CATALYST),(sugar,R.STRUCTURAL)))
+    trapped = chip_library_fragment(label='Selected azidoglucosylated genomic duplex',
+                                    cytosine='5mC-derived azidoglucosylated cytosine')
+    x=op(g,'oxidize_trap',used,'Source160pmolmTet1/80pmolbetaGT/150µMUDP6N3glucose37°C1h',S.CHEMICAL_CONVERSION,reagent='SourceHEPES/FeII/ascorbate/alphaKG/MgCl2/DTT mixture',product='Selectedoriginal5mC→new5hmCsimultaneouslytrappedasN3-5gmC; preexisting5gmC/otherDNA/offproductsandenzymereagentsremain. NosequentialTET-onlybranchsubstitution',state=trapped,extra_inputs=((tet,R.CATALYST),(gttrap,R.CATALYST),(sugar,R.STRUCTURAL)))
     short = SelectedLabelMap('GCGCACGCAGGC',((5,'5hmC'),))
     long = SelectedLabelMap('ATGCCTGCGTGCGCTA',((7,'5mC'),))
     blocked = short.block_existing_hmc()
@@ -155,9 +169,11 @@ def protocol_graph():
         state=model_duplex(blocked,long.oxidize_and_trap_selected())))
     x=cleanup(g,'trap_clean',x,'SourceDNApurificationbeforeclick')
     linker=g.input('click_linker','Actual source DBCOdisulfidebiotin150uM contribution in40ul click reaction',K.MOLECULAR)
-    x=op(g,'click',x,'Source150µMdisulfideDBCO-biotin37°C2h40µl',S.CHEMICAL_CONVERSION,reagent='Source37C2h click programme',product='SelectedSSbiotinN3-5gmCDNAplusunreactedDNA/freeprobeandreagents',extra_inputs=((linker,R.STRUCTURAL),))
+    tagged = chip_library_fragment(label='Selected DNA bearing cleavable biotin',
+                                   cytosine='5mC-derived cytosine with disulfide-linked biotin')
+    x=op(g,'click',x,'Source150µMdisulfideDBCO-biotin37°C2h40µl',S.CHEMICAL_CONVERSION,reagent='Source37C2h click programme',product='SelectedSSbiotinN3-5gmCDNAplusunreactedDNA/freeprobeandreagents',state=tagged,extra_inputs=((linker,R.STRUCTURAL),))
     x=cleanup(g,'click_clean',x,'SourceQiagennucleotideremovalkit/H2O50µl')
-    beads=g.input('beads','SourceMyOneStreptavidinC1captureperhistoricalmanual',K.SELECTION);bound=g.product('bound','SourcebeadDNAcomplexpluspossiblenonspecificmaterial',K.MOLECULAR);other=g.product('flowthrough','Actualcapture/washfraction; exactcomposition/fateunreviewed',K.MOLECULAR);g.react('capture','SourcebiotinDNApulldown',S.AFFINITY_CAPTURE,((x,R.TEMPLATE),(beads,R.SELECTION)),(bound,other));g.mark_terminal(Terminal(other.id,Disposition.UNRESOLVED,'Captureseparationestablished; completewash/recoveryinventoryunreviewed.'))
+    beads=g.input('beads','SourceMyOneStreptavidinC1captureperhistoricalmanual',K.SELECTION);bound=g.product('bound','SourcebeadDNAcomplexpluspossiblenonspecificmaterial',K.MOLECULAR,state=x.state);other=g.product('flowthrough','Actualcapture/washfraction; exactcomposition/fateunreviewed',K.MOLECULAR);g.react('capture','SourcebiotinDNApulldown',S.AFFINITY_CAPTURE,((x,R.TEMPLATE),(beads,R.SELECTION)),(bound,other));g.mark_terminal(Terminal(other.id,Disposition.UNRESOLVED,'Captureseparationestablished; completewash/recoveryinventoryunreviewed.'))
     dtt=g.input('dtt_reductant','Actual local source DTT100mM contribution in50ul release solution',K.MOLECULAR)
     capture_guide = ('Invitrogen Dynabeads MyOne Streptavidin C1 Rev. 007 (2010), '
                      '§2.2.1, historical revision comparator')
@@ -172,17 +188,19 @@ def protocol_graph():
             (washed, wash_liquid), changes_molecule=False, source=capture_guide)
     g.discard(wash_liquid, 'Separated wash in the historical capture-guide interpretation.')
     g.declare_reviewed_scope((wash_buffer.id, 'wash_capture', washed.id), capture_guide)
-    x=op(g,'dtt',washed,'Source100mMDTT50µlRT2h',S.CHEMICAL_CONVERSION,reagent='Source roomtemperature2h release programme',product='SelectedreleasedDNAwithcovalentthiollinkerremnantplusbead/biotinDTTproducts; noprematurephysicaldiscard',extra_inputs=((dtt,R.STRUCTURAL),))
-    cond=g.input('separate','Sourcesupernatantcollectionafterbeadrelease; exactseparatorunreviewed',K.CONDITION);released=g.product('released','SourcecollectedDNAsupernatant; original5mC-derivedtagremnantretained',K.MOLECULAR);beadrest=g.product('retained_beads','Physicallyseparatedbeads/linkerproducts; retainedDNAfractionunquantified',K.MOLECULAR);g.react('collect','SourcecollectreleasedDNAsupernatant',S.CLEANUP,((x,R.TEMPLATE),(cond,R.CONDITION)),(released,beadrest));g.mark_terminal(Terminal(beadrest.id,Disposition.UNRESOLVED,'Actualsupernatantseparation; nofurtherbeadfateassigned.'));x=released
+    released_view = chip_library_fragment(label='Released duplex retaining the thiol-linker remnant')
+    x=op(g,'dtt',washed,'Source100mMDTT50µlRT2h',S.CHEMICAL_CONVERSION,reagent='Source roomtemperature2h release programme',product='SelectedreleasedDNAwithcovalentthiollinkerremnantplusbead/biotinDTTproducts; noprematurephysicaldiscard',state=released_view,extra_inputs=((dtt,R.STRUCTURAL),))
+    cond=g.input('separate','Sourcesupernatantcollectionafterbeadrelease; exactseparatorunreviewed',K.CONDITION);released=g.product('released','SourcecollectedDNAsupernatant; original5mC-derivedtagremnantretained',K.MOLECULAR,state=x.state);beadrest=g.product('retained_beads','Physicallyseparatedbeads/linkerproducts; retainedDNAfractionunquantified',K.MOLECULAR);g.react('collect','SourcecollectreleasedDNAsupernatant',S.CLEANUP,((x,R.TEMPLATE),(cond,R.CONDITION)),(released,beadrest));g.mark_terminal(Terminal(beadrest.id,Disposition.UNRESOLVED,'Actualsupernatantseparation; nofurtherbeadfateassigned.'));x=released
     x=cleanup(g,'desalt',x,'SourceMicroBioSpin6DTTremoval')
     x=cleanup(g,'minelute',x,'SourceQiagenMinElutePCRpurification/EB')
-    selected=g.product('library_input','Source selected25ng enrichedDNA contribution',K.MOLECULAR)
+    selected=g.product('library_input','Source selected25ng enrichedDNA contribution',K.MOLECULAR,state=x.state)
     remainder=g.product('library_input_remainder','Untransferred capturedDNA stock; amount unassigned',K.MOLECULAR)
     g.react('library_allocate','Allocate actual25ng to library, not whole captured stock',S.SPLIT,((x,R.TEMPLATE),),(selected,remainder),changes_molecule=False)
     g.mark_terminal(Terminal(remainder.id,Disposition.UNRESOLVED,'Untransferred captured stock; recovery not normalized.'));x=selected
     x=op(g,'library_endrepair',x,'Source25ngenrichedDNAhistoricalIlluminagenomicChIPlibraryendprep',S.END_REPAIR,reagent='SourcehistoricalIlluminaendprepenzymesunreviewed',catalyst=True,
-         state=chip_library_fragment(tailed=False))
-    x=op(g,'atail',x,'Sourceadenylation',S.TAILING,reagent='SourcehistoricalIlluminaadenylationenzymesunreviewed',catalyst=True,state=chip_library_fragment())
+         state=chip_library_fragment(label='Representative repaired duplex'))
+    x=op(g,'atail',x,'Sourceadenylation',S.TAILING,reagent='SourcehistoricalIlluminaadenylationenzymesunreviewed',catalyst=True,
+         state=chip_library_fragment(tailed=True,label='Selected dA-tailed genomic duplex'))
     adapter_state = legacy_adapter_contact()
     end_reference = AdapterLigationGeometry.known(
         "cohesive", adapter_state, x.state,
@@ -193,8 +211,15 @@ def protocol_graph():
     adapter = g.input('adapter', 'Legacy Illumina Genomic DNA adapter reference', K.ADAPTER,
                       state=adapter_state, inferred=True, source=LEGACY_ADAPTER_SOURCE)
     ligase = g.input('ligase','Source historical Illumina ligase',K.CATALYST)
+    fixed_arm = Segment('Legacy Read 1 adapter arm', ''.join(
+        part.top for part in adapter_state.strands['reference oligo'].segs), inferred=True)
+    ligated_view = Scene()
+    ligated_view.strand('selected ligation strand', [fixed_arm, *genomic_parts(
+        '5mC-derived cytosine with thiol-linker remnant')],
+        label='INFERRED — one adapter-bearing strand of the captured fragment')
+    ligated_view.note('selected ligation strand', 'The reciprocal strand and exact junctions remain open.')
     ligated = g.product('ligated','Adapter-ligated enriched DNA with remaining ligation components',
-                       K.MOLECULAR,state=chip_library_fragment(ligated=True))
+                       K.MOLECULAR,state=ligated_view,inferred=True)
     g.react('ligate','INFERRED — ligate the legacy genomic adapter to the adenylated DNA',S.LIGATION,
             ((x,R.TEMPLATE),(adapter,R.STRUCTURAL),(ligase,R.CATALYST)),(ligated,),
             geometry=end_reference)
@@ -207,18 +232,21 @@ def protocol_graph():
     x = recovered
     x=unknown_pcr(g,'pcr',x,'Source18PCRcycles','SourcehistoricalIlluminagenomicChIP-libraryPCRenzymesunreviewed')
     x=qc(g,'bioanalyzer',x,'SourceBioanalyzerDNA1000quality/quantificationaliquot')
-    load=g.product('load_selected','Selected production library contribution for actual loading; volume unassigned',K.MOLECULAR)
+    load=g.product('load_selected','Selected production library contribution for actual loading; volume unassigned',K.MOLECULAR,state=x.state)
     rest=g.product('load_remainder','Untransferred production stock; volume unassigned',K.MOLECULAR)
     g.react('load_allocate','Select loading contribution after actualanalyticalQC',S.SPLIT,((x,R.TEMPLATE),),(load,rest),changes_molecule=False)
     g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Untransferred production stock; no whole-stock loading assumption.'))
     phix=g.input('phix_spike','Actual source1percent PhiX loadingcontrol library contribution; full control polymer and stock preparation unreviewed',K.LIBRARY)
-    pooled=g.product('loading_pool','Actual genomic library/PhiX loading mixture; no covalent fusion or genomic barcode assignment',K.MOLECULAR)
+    pooled=g.product('loading_pool','Actual genomic library/PhiX loading mixture; no covalent fusion or genomic barcode assignment',K.MOLECULAR,state=load.state)
     g.react('phix_pool','Actual1percentPhiX spike in samplelane; dedicatedPhiX lane remains a distinct source control outside selected lane',S.POOL,((load,R.TEMPLATE),(phix,R.TEMPLATE)),(pooled,))
     run_source = 'Song et al., published TAmC-Seq library sequencing and read processing'
     cluster_kit = g.input('cluster_kit', 'Illumina TruSeq cluster kit v2-cBot-HS',
                           K.CONDITION, source=run_source)
+    sequenced_region = Scene()
+    sequenced_region.strand('selected insert and arm', pooled.state.strands['top'].segs,
+                            label='INFERRED — tracked library interval in the selected clusters')
     clustered = g.product('clustered_library', 'Flow cell with separate genomic and PhiX clusters',
-                          K.LIBRARY)
+                          K.LIBRARY, state=sequenced_region, inferred=True)
     g.react('cluster', 'Generate clusters from the sample-lane loading mixture', S.MAGIC,
             ((pooled,R.TEMPLATE), (cluster_kit,R.CONDITION)), (clustered,),
             reason='The study identifies the kit. Occupied flow-cell contacts and cluster strands remain unresolved.',
@@ -275,34 +303,56 @@ PAGE_FILE = 'tamc-seq.html'
 
 
 def render_page():
-    from chemdraw import workflow_from_protocol_graph, workflow_panel
-    from page import head, info
+    from chemdraw import MolecularState, Workflow, workflow_from_protocol_graph, workflow_panel
+    from page import head
     from protocol_graph import AnnotationSlot
     from protocol_views import render_annotations
     from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
     plan = graph.sequencing['hiscan_library']
-    workflow = workflow_from_protocol_graph(
-        graph, 'hiscan_library', stop_steps=frozenset(('library_allocate',)),
-    )
+    start = graph.materials['trap_input']
+    workflow = Workflow(MolecularState('Preblocked mouse ESC genomic DNA', tuple(start.state.rows())),
+                        track_graph=False)
+    for key, title, caption in (
+        ('oxidize_trap_product', 'Mark the original 5mC class',
+         'Pre-existing 5hmC is already blocked. Coupled oxidation and trapping install '
+         'the azide-bearing sugar on the selected 5mC-derived cytosine.'),
+        ('click_product', 'Install cleavable biotin',
+         'The azide links the selected genomic fragment to cleavable biotin.'),
+        ('bound', 'Retain the tagged fragment on streptavidin',
+         'Biotin recruits the modified fragment to the capture beads.'),
+        ('released', 'Recover the previously captured genomic fragment',
+         'Reduction releases the captured DNA into the collected fraction. The original '
+         'cytosine retains its thiol-linked remnant.'),
+        ('atail_product', 'Prepare ligatable genomic ends',
+         'End repair and adenylation prepare a 3′ dA overhang at each end.'),
+        ('ligated', 'Add the sequencing adapter',
+         'The legacy Illumina comparator supports a conditional Read 1 arm. '
+         'Native stock identity and the precise seals remain open.'),
+        ('pcr_product', 'Copy the selected insert into the sequencing library',
+         'The gel-selected templates supply new copies of the genomic region. '
+         'The newly copied interval carries its base sequence. The chemical remnant '
+         'belongs to the captured template.'),
+    ):
+        output = graph.materials[key]
+        workflow.react(title, output.state.rows(), name=title, note=caption)
     return "\n".join((
         head('TAmC-Seq genomic library preparation'), '<main class="wrap"><h1>TAmC-Seq genomic library preparation</h1>',
         '<p><a href="01_tamc_seq.html">Research notes</a></p>',
-        '<h2>Sequencing readout</h2>',
+        '<p>The mouse ESC assay maps genomic regions enriched for DNA that originally carried 5mC.</p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
         read_spec_table((read_spec('Read 1', plan.read_lengths['Read 1'],
                                    'Genomic tag from the selected 5mC-enriched fraction', 'include'),),
-                        plan.limitation),
-        '<h2>Library preparation from the enriched DNA</h2>',
-        info(
-            'Private downstream preview from the isolated affinity-enriched genomic DNA. INFERRED — the '
-            'legacy Illumina Genomic DNA oligo listing supplies the conditional adapter interval. '
-            'The exact historical stock and native seals remain open.'
-        ),
+                        'HiScan records one 51-base genomic read. Analysis extends mapped tags to '
+                        '200 bases for counting in genomic bins. Native sequencing-primer contacts remain open.'),
+        '<h2>From the selected methylated fragment to the library</h2>',
         workflow_panel(workflow),
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
         '<details><summary>Full labeling, enrichment and library preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'hiscan_library')),
+        '</details>',
+        '<details><summary>Synthetic validation duplex and source discrepancy</summary>',
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '</details></main>',
     ))
 
@@ -325,6 +375,15 @@ def selftest():
     c('Source PhiX is a physical loading control, not a covalent genomic extension',g.steps['phix_pool'].kind,S.POOL)
     c('Original historical source scope remains uncovered','pending' in g.source_coverage,False)
     c('unassembledhistoricalgeometrypreventspromotion',bool(g.publication_problems()),True)
+    selected = g.materials['library_input'].state.strands['fragment'].segs
+    c('Library input retains the original thiol-linker marker',
+      [part.top for part in selected if 'thiol-linker' in part.name], ['C'])
+    amp = g.materials['pcr_product'].state.strands['top'].segs
+    mate = g.materials['hiscan_library'].state.strands['selected insert and arm'].segs
+    c('Selected cluster interval preserves the amplicon sequence and conditional adapter arm',
+      (tuple(mate) == tuple(amp), [part.top for part in amp if part.name == 'Copied genomic cytosine'],
+       [part.name for part in amp if 'thiol-linker' in part.name]),
+      (True, ['C'], []))
     vendor = Source(sources_root() / Path(__file__).resolve().parents[1].name / 'illumina_OligoSeqsgDNA.htm.txt',
                     'Illumina Genomic DNA oligos, document 1000000002694 v22')
     if have(c, vendor):

@@ -93,6 +93,21 @@
       "deferred": [
         "Native patch or primer contact sequence could not be established for the represented samples. Preserved the sequence hold."
       ]
+    },
+    {
+      "round": "15600",
+      "reviewer": "checkpoint_15600_human_dna",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Selected human colon tumor and paired normal analytical libraries.",
+      "locations": "Published Genome Research issue PDF pp. 1845 and 1848–1849, Figures 1C–D and 2, sample-specific universal PCR and sequencing data analysis; original US20120289414A1 Example 2 and Table C, SEQ IDs 377–382.",
+      "findings": "The patent-supported inferred handles accept the B-tailed first copy and the reciprocal A-tailed copy. The inferred tumor barcode intervals and unresolved normal barcode intervals persist to the pooled 454 library. Figure 2 and the sequencing analysis put the sample barcode at the first six bases from either end. The patent Table C normal rows omit a separate six-base block. Four visible molecular steps start at the primer-cleaved tumor target after the structured readout.",
+      "deferred": [
+        "The publisher supplement route did not yield Supplemental Material 1 in this pass. Locus-specific primer and patch stocks and native occupancy remain unassigned.",
+        "The normal barcode discrepancy, native 454 loading geometry and exact instrument acquisition remain open. No reads were sampled."
+      ],
+      "verification": "Six native checks and the private build pass. Structured readout precedes four open reactions, the fixed-sequence gate passes and pairing lint reports zero. The supplement and discrepancy plus six locus-specific inputs keep the graph closed to publication.",
+      "oligo_scraper": "202 candidates in two cached originals after patent registration. Positive orders were verified in original patent Table C."
     }
   ],
   "linked_information": {

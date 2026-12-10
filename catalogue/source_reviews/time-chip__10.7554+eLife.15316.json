@@ -5,12 +5,12 @@
     {
       "id": "bowman_additional_file_2",
       "role": "supplement",
-      "locator": "https://static-content.springer.com/esm/art%3A10.1186%2F1471-2164-14-466/MediaObjects/12864_2012_5182_MOESM2_ESM.pdf",
+      "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC3711846.1/1471-2164-14-466-S2.pdf",
       "source_version": "Bowman 2013 Additional file 2, library workup",
-      "availability": "unavailable",
+      "availability": "unread",
       "relevance": "relevant",
       "pass_2": null,
-      "reason": "Springer and PMC both identify this as the detailed library protocol. Their exact links and the PMC Cloud path did not provide the PDF. The Harvard DASH copy is the typeset article and its PDF is distinct from this attachment."
+      "reason": "PMC Cloud lists the exact Additional file 2 object. The detailed workup was deferred within the source cap. The Harvard DASH typeset article is a distinct original."
     },
     {
       "id": "supplement_6_rt_qpcr",
@@ -72,17 +72,34 @@
     {
       "id": "bowman_additional_file_1",
       "role": "supplement",
-      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/3711846/bin/1471-2164-14-466-S1.pdf",
-      "availability": "unavailable",
+      "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC3711846.1/1471-2164-14-466-S1.pdf",
+      "availability": "read",
       "relevance": "relevant",
       "source_version": "Bowman et al. BMC Genomics 14:466, exact Additional file 1 oligonucleotide PDF",
-      "inspection_scope": "Bowman full article supplementary file inventory and exact publisher/PMC download links for Additional files 1–2. Identify distinct authored artifacts for oligo sequences and the detailed workup, both required for the open inherited library scope. The tested Springer, PMC and cloud routes did not yield Additional file 1 and the PMC route did not yield Additional file 2. No comparator oligo is promoted to the study.",
-      "pass_1": null,
-      "pass_2": null,
-      "reason": "Exact Additional file 1 could not be opened through the original publisher, PMC attachment or cloud routes."
+      "pass_1": {
+        "reviewer": "checkpoint_15600_mod",
+        "date": "2026-12-10",
+        "locations": "Additional file 1 page 1, all A.U1/A.U2 and PCR.U/PCR.1–6 orders; parent article Figure 2.",
+        "finding": "The original specifies the adapter stem, terminal A.U1 phosphorothioate and A.U2 5′ phosphate, and the common regions of the indexed primer family. The six-base sample index choice for time-ChIP remains unresolved."
+      },
+      "pass_2": null
     }
   ],
   "bounded_checks": [
+    {
+      "round": "15600",
+      "reviewer": "checkpoint_15600_mod",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected 0 h H3.3 ESC chromatin DNA, delegated Bowman adapters and PCR.",
+      "locations": "Published eLife v2 Method lines 349–355, 385 and sequencing analysis; Bowman 2013 Figure 2 and original Additional file 1 from PMC Cloud; matched public metadata GSM2080325/SRX1613233/SRR3203856.",
+      "oligo_scraper": "Cached scraper reviewed and original Bowman Supplement 1 orders checked for shared regions, six index members and terminal modifications.",
+      "findings": "Recovers the exact delegated adapter and PCR-family orders. A conditional 12-base stem and junction nucleotide support two local founding contacts in the retained pre-PCR duplex. The copied library keeps a six-base sample index with member unspecified. Structured readout reports the matched two fixed 50-base reads. S5 normalization oligos are in a separate reference disclosure.",
+      "deferred": [
+        "Bowman Additional file 2 detailed workup is listed at the exact PMC Cloud path and remains unread. Selected index, timing and physical ends of the spike-ins, native occupancy and the printed 500 M NaCl wash concentration remain open. No raw reads analyzed."
+      ],
+      "verification": "11 native checks, direct private build, structured readout before four open reactions, visible fixed sequence, two graph findings and zero pairing findings."
+    },
     {
       "round": "7880",
       "reviewer": "bounded-source-review-7880",
@@ -197,7 +214,7 @@
     "result": "enumerated",
     "pass_1": null,
     "pass_2": null,
-    "notes": "The original Bowman et al. article and time-ChIP Supplementary File 6 were reviewed in the sections identified by their checklist entries. Bowman Additional Files 1 and 2 remain inaccessible, so exact inherited oligos and the detailed workup remain open."
+    "notes": "The Bowman et al. article and its original Additional file 1 were reviewed in the identified sections. Additional file 2 is listed at the exact PMC Cloud path and remains unread. Spike-in timing and the sample-selected index remain open."
   },
   "missing_claims": [],
   "conclusion": "Source-positive partialprivate0hrgraph. Twoavailableoriginals;ordinaryunassembledlibraryboundary, no sourceabsence/accessblockinvented.",

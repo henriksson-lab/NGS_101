@@ -74,6 +74,20 @@
       "reviewer": "checkpoint-9080-root",
       "date": "2026-12-06",
       "documents": 1
+    },
+    {
+      "round": "15600",
+      "reviewer": "checkpoint_15600_human_dna",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Published 2012 plasma DNA analytical method, selected EGFR exon 19 member and FLD0001 barcode example.",
+      "locations": "Final article barcoding-stage description and final Supplementary Methods pp. 2–3, Fig. S1 drawing and caption p. 5, rendered Table S1 EGFR_Exon19 row (p. 9), and Table S2 primer construction/index example.",
+      "findings": "Table S1 primer-derived EGFR intervals survive preamplification, singleplex selection and both Table S2 indexing orientations. Exact contacts on the selected tagged precursor verify the second amplification. The readout separates GAIIx SE100 from the 10-base index read and records the PE1/PE2, 5′/3′ and 10/15-cycle discrepancies. Four visible molecular steps follow the selected plasma target into the recovered stock.",
+      "deferred": [
+        "Native sample DNA and complete target-pool geometry, pretreatment/reference methods, historical kit documentation, and the experiment-specific resolution of the PE1/PE2 placement, tail direction and PCR cycle discrepancies remain open. No reads were sampled."
+      ],
+      "verification": "Fifteen native checks and the private build pass. Structured readout precedes four open reactions, the fixed-sequence gate passes and pairing lint reports zero. One authoritative source item remains open.",
+      "oligo_scraper": "18 candidates in one cached article-plus-supplement PDF representation; EGFR_Exon19 row verified in the table layout and each tag assembly checked against the original component statements."
     }
   ],
   "linked_information": {

@@ -9276,7 +9276,7 @@ contains separate fixed 101-base and 60-base runs. The MapR and Halo-seq
 routes still lack qualifying native sequence in a visible reaction.
 All ten entries retain publication holds.
 
-### Next batch verify which identifiers survive selection
+### Checkpoint 15600 verify which identifiers survive selection
 
 Review Nested Patch PCR, Photoselective sequencing, TOP-seq, time-ChIP,
 TAm-Seq, TAmC-Seq, PRIM-seq, HybriSeq, MAESTRO and LABS. For each selected
@@ -9285,3 +9285,35 @@ check which adapters or identifiers survive selection. Separate original
 target features from copied tags and sample indexes. Retain a named
 source hold when a historical kit or cited method is needed to assign
 the native sequence.
+
+LABS demonstrates why the initial template must stay attached to the
+represented product through conversion and copying. The whole printed
+T7 primer pairs on the selected converted strand, so the extension can
+check an actual template and product. For the later RNA-library PCR,
+the vendor guide gives compatible end classes and strand selection;
+the study-specific terminal footprints and index sequences remain open.
+
+The [round ledger](../catalogue/curation_rounds/2026-12-10-first-reading-15600.tsv)
+records ten private repairs. The original Bowman supplement supplies the
+time-ChIP adapter and index-primer family. HybriSeq retains a UMI and three
+cell barcodes in a computed primer copy, and its matched archive stores
+fixed 81-base and 69-base mates. For TOP-seq and the selected mouse-brain
+Photoselective sequencing sample, archive statistics support variable
+stored lengths. All ten entries retain publication holds.
+
+### Next batch preserve selected molecules across capture and copying
+
+Review SPIDR, Volumetric DNA microscopy, FLASH RNA-protein interactions,
+META-CS, Spatial-ATAC-Hi-C, DAF-seq, fixed-cell ClickTags, rG4-seq,
+epiGBS and Xdrop. Trace each selected analytical library from its retained
+target through capture or copying. Put the sequenced fragment and acquired
+identifiers first when the supporting evidence ties them to a retained
+molecule. Check tagged companions and independent routes in separate views.
+For rG4-seq, compare the selected K⁺ replicate GSM2047247 with the per-read
+statistics in SRX1549460. The four NextSeq 500 runs report variable stored
+read lengths, leaving the relationship to the reported 150-cycle setting open.
+For Spatial-ATAC-Hi-C, the full XML for mouse brain R6 and R8 (SRX30428684
+and SRX30428685) lists original R1 and R2 FASTQs and two variable read
+lengths per run despite a SINGLE experiment layout field. Follow the
+published splitter and the exact file records before describing the
+retained barcode and genomic reads.

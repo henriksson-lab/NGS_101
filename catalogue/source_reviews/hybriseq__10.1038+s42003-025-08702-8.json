@@ -48,6 +48,24 @@
         "locations": "Published Foyt et al. PMC12365068 single-cell library preparation, lines 174–176; Agilent original D1000 for 4200 G2991-90030 p. 1 specifications and sample assay purpose.",
         "finding": "Modeled the analytical aliquot and its measured band profile separately from the retained pool, with the profile informing conditional gel selection. The manufacturer comparator verifies size-measurement scope independently; its instrument and suggested loading are not attributed to the study."
       }
+    },
+    {
+      "id": "geo_single_cell_15600",
+      "role": "linked_material",
+      "locator": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE292nnn/GSE292322/soft/GSE292322_family.soft.gz",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "source1",
+      "inspection_scope": "GSM8856298 extract protocol specifies the selected single-cell barcoding branch, and the sample instrument field records MiSeq. The archive sample is distinct from the representative workbook probe and barcode orders."
+    },
+    {
+      "id": "sra_single_cell_15600",
+      "role": "linked_material",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX28048512&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "geo_single_cell_15600",
+      "inspection_scope": "Original mixed HEK293/Do-11-10 replicate and MiSeq archive record with fixed 81-base and 69-base mates for SRR32763745."
     }
   ],
   "bounded_checks": [
@@ -122,6 +140,21 @@
         "Actual TapeStation model/reagent edition and complete adapter PCR order and binding."
       ],
       "verification": "16 local checks passed; source review schema validated."
+    },
+    {
+      "round": "15600",
+      "reviewer": "round15600_spatial",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Standard 96-well single-cell probe-reporter route with previously verified KIF23 probe and conditional A1 well-order fixtures.",
+      "locations": "Published PMC12365068 Methods lines 140–176, 190 and 202–206; official GSE292322 family sample GSM8856298 extract and instrument fields; original SRX28048512 XML SRR32763745 per-mate statistics. The previously audited MOESM3 Supplementary Data 1/6–9 sequence orders were reused and exercised by the native suite.",
+      "oligo_scraper": "Defining bundle searched. Native suite rechecked source orderings in the earlier inspected workbook.",
+      "findings": "Both source-supported splinted ligation transitions keep the earlier reporter interval. The checked round 3 reverse primer computes a copied strand that retains all three barcodes and the probe UMI in order through final adapter PCR and recovery. The matched MiSeq mixed-species replicate stores fixed 81/69 versus the reported 75/75.",
+      "deferred": [
+        "Complete production adapter PCR primers and native contacts, full specimen-specific probe and well assignments and the reason for the archive length discrepancy.",
+        "Remaining cited-method dependencies before raw-read analysis. The mixed sample is a branch match only; no KIF23 or A1 assignment is made to it."
+      ],
+      "verification": "21 native checks, direct private build, structured readout ahead of five open reactions, visible known sequence, 1 graph finding and 0 pairing findings."
     }
   ],
   "linked_information": {
@@ -135,7 +168,7 @@
     "date": "2026-10-30",
     "documents": 2,
     "scope": "Narrowselectedpublishedsource/modelcriticalreviewonly;combinedsourcecap2unchanged,notcompleteallsource,linked-information,chemistryorabsenceaudit.",
-    "finding": "Coordinator read same publishedmain125\u2013177/Illumina paragraph plus actualMOESM3KIF23row5/Data6whole3P linkers/quenchers/representativebarcodes. Literalcommonhandle, inferredRNApair/5Prightprobe, source randomUMI8, opaqueplatepools and .5ng/QC/pellet/adapterPCRsourceconsistent. BulkRNAseqcomparators notmerged; fullproductionprimers/wholeproducts remainunassembled.",
+    "finding": "Coordinator read same publishedmain125–177/Illumina paragraph plus actualMOESM3KIF23row5/Data6whole3P linkers/quenchers/representativebarcodes. Literalcommonhandle, inferredRNApair/5Prightprobe, source randomUMI8, opaqueplatepools and .5ng/QC/pellet/adapterPCRsourceconsistent. BulkRNAseqcomparators notmerged; fullproductionprimers/wholeproducts remainunassembled.",
     "verification": "32focusedchecks(Hybri16/TaDRIM16)pass;two-graphsourceguard8exact0failed0exceptions1unassembledinput;scopedchemistry9established1conditional65unresolved0contradictory.Narrowrelationsonly,notcomplete reactionvalidation."
   },
   "checkpoint_6180": {

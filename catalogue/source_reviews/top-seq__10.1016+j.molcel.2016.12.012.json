@@ -115,6 +115,20 @@
   "conclusion": "Incomplete graph and source notes; molecular/read geometry limits remain explicit. No public promotion or accepted absence conclusion.",
   "bounded_checks": [
     {
+      "round": "15600",
+      "reviewer": "checkpoint_15600_mod",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Human genomic tethered copy, founding PCR and retained Ion Proton library.",
+      "locations": "Associated PMC5291818 Results/Figure 1, STAR Methods Steps 2–5 and Key Resources; GEO GSM2419868 and official SRA SRX2404555/SRR5087290 run statistics.",
+      "oligo_scraper": "Cached bundle scraper and original wrapped key-resources orders checked, including both printed 63-base fusion oligos.",
+      "findings": "Keeps a selected EP-primed genomic interval and copied A2 arm. The checked founding trP1–A2 contact is on the physical PCR aliquot. The subsequent EP-side extension carries the minimum variable sample-barcode window into the selected duplex. Readout distinguishes one variable archive read from the 165-base analysis limit.",
+      "deferred": [
+        "Actual TO 5′ order, historical linked chemistry supplement, LNA and phosphorothioate positions, native junctions and priming register, study barcode identity and full sequencer mask. No raw reads analyzed."
+      ],
+      "verification": "17 native checks, direct private build, structured readout before five open reactions, visible fixed sequence, one graph finding and zero pairing findings."
+    },
+    {
       "round": "2026-10-29-ngs-expansion-14",
       "reviewer": "dna_round14",
       "date": "2026-10-29",

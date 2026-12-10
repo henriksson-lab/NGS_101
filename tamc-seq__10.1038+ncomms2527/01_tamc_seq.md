@@ -77,3 +77,11 @@ refer to other experiments. This pass did not identify a matching native
 TAmC run and sampled no reads.
 [Defining article](https://pmc.ncbi.nlm.nih.gov/articles/PMC3679896/)
 [Invitrogen C1 Rev. 007 insert](https://www.veritastk.co.jp/products/pdf/dynabeads_myone_sa_c1_65001_65002..pdf)
+
+The selected mouse ESC route tracks the original 5mC-derived cytosine
+through the azide, disulfide-linked biotin and released thiol-linker
+states. During final library amplification the selected genomic interval
+is copied into new DNA, while the remnant stays on the original template.
+The Read 1 arm shown in the copied library comes from a conditional
+legacy Illumina adapter assignment. The native stock and occupied PCR
+sites remain open. [Associated manuscript and genomic library Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC3679896/)

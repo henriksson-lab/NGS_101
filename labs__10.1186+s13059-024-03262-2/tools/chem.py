@@ -2,8 +2,10 @@
 TITLE='LABS selected extracted-cfDNA route'
 AUTHORITY='Published PMC11177480 main129/211–237,SI FigS1caption and TableS1cfDNAcomparison rows;published source and follow-up June 2023 Roche KK8541 guide.'
 INITIAL='Source extracted cfDNA; plasma extraction/cfDNA nativefragment lengths not equated with150–400bp fragmentedgDNA comparison'
-CELL_INPUT=False
-READOUT='PublishedTableS1cfDNAcomparison rows specify SE75. No NextSeq500 SR80 assumption inherited from separately described MethylC/EpiGnome comparators. DNA uracil chemistry afterbisulfite is distinct from RNA U and sequencedDNA T; complete kit/index/primer landing geometry remains unassembled.'
+READOUT = ('The human cfDNA comparison reports one 75-base read. The separate H01 clinical '
+           'cfDNA record lists NextSeq 500. Its acquired cycles and the study-specific '
+           'index and read-primer positions remain open.')
+H01_GEO = 'https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM7426135'
 DEFERRED='Historical guides for KAPA HyperPrep KK8504, MethylCode MECOV50, EpiMark M0490S and HiScribe E2040S remain to review. Exact LABS RNA-library adapter/index, PCR primers and cycle count remain open.'
 T7_RAW='/5Phos/iMe-dC/iMe-dC/iMe-dC/TATAGTGAGT/iMe-dC/GTATTAATTT/iMe-dC/G/iMe-dC/GGGG/iMe-dC/T'
 T7='CCCTATAGTGAGTCGTATTAATTTCGCGGGGCT'
@@ -15,13 +17,14 @@ OLIGOS={
  'Source T7 extension primer':{'segments':lambda:[Segment('source T7 primer',T7_PRIMER)],'chemistry':{'polymer':'DNA'}}}
 
 from pathlib import Path
+from dataclasses import replace
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
-from chemdraw import Construct, Scene, Segment
+from chemdraw import Construct, Scene, Segment, complement_segments
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PrimerExtension
 from protocol_model import molecule, role
 
 def scene(label):
@@ -33,14 +36,14 @@ def chemistry(label):return OLIGOS.get(label,{}).get('chemistry')
 RNA_KIT = "Roche KAPA RNA HyperPrep Technical Data Sheet, June 2023, KK8541, steps 2–9"
 
 
-def rna_library_duplex(*, prior=None, tailed=False, adapters=False):
+def rna_library_duplex(prior, *, tailed=False, adapters=False):
     """Retain the two cDNA strands and the compatible local end classes."""
-    if prior is None:
-        first = Segment("representative first-strand cDNA", "X" * 36, placeholder=True)
-        marked = Segment("representative dUTP-marked second strand", "x" * 36, placeholder=True)
-    else:
-        first = prior.strands["first strand"].segs[0]
+    first = prior.strands["first strand"].segs[0]
+    if "second strand" in prior.strands:
         marked = prior.strands["second strand"].segs[0]
+    else:
+        marked = replace(complement_segments((first,))[0],
+                         name="representative dUTP-marked second strand")
     top = [first]
     bottom = [marked]
     if tailed:
@@ -79,34 +82,25 @@ def rna_library_duplex(*, prior=None, tailed=False, adapters=False):
 
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=AUTHORITY,representation='published_instance')
-    x=g.input('input',INITIAL,K.BIOLOGICAL if CELL_INPUT else K.MOLECULAR,primary=True)
+    prep_source = "Published LABS Fig. 1A and PMC11177480 Methods line 235"
+    x=g.input('input',INITIAL,K.MOLECULAR,primary=True)
     def stock(key,label):return g.input(key,label,K.OLIGO,state=scene(label),chemical_state=chemistry(label))
-    def op(key,label,kind,reagent,product,oligos=(),*,state=None,source=""):
+    def op(key,label,kind,reagent,product,*,state,chemical_state=None,source):
         nonlocal x
-        enzyme=kind in {S.REVERSE_TRANSCRIPTION,S.DIGESTION,S.END_REPAIR,S.EXTENSION,S.TAILING,S.PCR,S.DEPROTEINIZATION,S.TAGMENTATION,S.TRANSCRIPTION}
-        c=g.input(key+'_stock',reagent,K.CATALYST if enzyme else K.CONDITION)
-        ins=[(x,R.TEMPLATE),(c,R.CATALYST if enzyme else R.CONDITION)]
-        for i,o in enumerate(oligos):ins.append((stock(key+'_oligo_'+str(i),o),R.STRUCTURAL))
-        kw={}
-        if kind==S.MAGIC:kw['reason']='Source-specific compound transition or molecular geometry remains unassembled in this selected model.'
-        if kind==S.GENERIC:kw['changes_molecule']=False
-        y=g.product(key+'_product',product,K.MOLECULAR,state=state,source=source);g.react(key,label,kind,ins,(y,),source=source,**kw);x=y
-    def clean(key,label):
+        enzyme = kind in {S.DIGESTION, S.END_REPAIR, S.DEPROTEINIZATION, S.TRANSCRIPTION}
+        stock_kind = K.CATALYST if enzyme else K.CONDITION
+        stock_role = R.CATALYST if enzyme else R.CONDITION
+        reagent_stock = g.input(key + '_stock', reagent, stock_kind)
+        output = g.product(key + '_product', product, K.MOLECULAR, state=state,
+                           chemical_state=chemical_state, source=source)
+        g.react(key, label, kind, ((x, R.TEMPLATE), (reagent_stock, stock_role)),
+                (output,), source=source)
+        x = output
+    def clean(key,label,*,state=None):
         nonlocal x
-        c=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Physically recovered source preparation; exact recovery/carryover unassigned',K.MOLECULAR,state=x.state);w=g.product(key+'_waste','Physically separated source workup fractions',K.WASTE)
+        retained = x.state if state is None else state
+        c=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Physically recovered source preparation; exact recovery/carryover unassigned',K.MOLECULAR,state=retained);w=g.product(key+'_waste','Physically separated source workup fractions',K.WASTE)
         g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(c,R.CONDITION)),(y,w));g.discard(w,'Source physical workup, not perfect molecular exclusion.');x=y
-    def split(key,label,rest_label,disposition=Disposition.UNRESOLVED):
-        nonlocal x
-        y=g.product(key+'_used',label,K.MOLECULAR);r=g.product(key+'_rest',rest_label,K.QC if disposition==Disposition.QC else K.MOLECULAR);g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(y,r));g.mark_terminal(Terminal(r.id,disposition,rest_label));x=y
-    def external_anneal(key,primer,label,enzyme,programme,product,rt=False):
-        nonlocal x
-        p=stock(key+'_primer',primer);c=g.input(key+'_anneal_condition',label,K.CONDITION)
-        t=g.product(key+'_template','Same-tube template component after annealing; external primer tracked separately, not an isolated fraction',K.MOLECULAR)
-        retained=g.product(key+'_retained_primer','Same-tube co-retained external primer component, not a second stock addition or intramolecular geometry',K.OLIGO,state=scene(primer),chemical_state=chemistry(primer))
-        g.react(key+'_anneal',label,S.THERMAL_TREATMENT,((x,R.TEMPLATE),(p,R.STRUCTURAL),(c,R.CONDITION)),(t,retained))
-        e=g.input(key+'_enzyme',enzyme,K.CATALYST);y=g.product(key+'_product',product,K.MOLECULAR)
-        g.react(key,programme,S.REVERSE_TRANSCRIPTION if rt else S.EXTENSION,((t,R.TEMPLATE),(retained,R.STRUCTURAL),(e,R.CATALYST)),(y,));x=y
-
     long=stock('t7_long','Source methylatedT7 long strand');short=stock('t7_helper','Source3P short helper');cond=g.input('adapter_anneal_condition','Source10mMTrispH8/0.1mMEDTA/50mMNaCl;95C5min -0.25Cmin to4C;50uMequimolarthen15uM/-20C',K.CONDITION)
     adapter_view = Scene()
     adapter_view.strand('methylated T7 strand',
@@ -123,11 +117,11 @@ def protocol_graph():
     g.react('adapter_anneal', 'Anneal the long T7 strand and short helper',
             S.HYBRIDIZATION, ((long, R.TEMPLATE), (short, R.STRUCTURAL), (cond, R.CONDITION)), (adapter,))
     insert = Construct([Segment('Unassigned cfDNA duplex interval', 'XXXXXXXX', placeholder=True)])
-    substrate_view = dA_tailed_scene(EndPreparedDuplex(insert, five_prime_phosphate=False),
+    substrate_view = dA_tailed_scene(EndPreparedDuplex(insert, five_prime_phosphate=None),
                                     label='Selected A-tailed cfDNA')
     op('endprep', 'Repair and A-tail cfDNA in one HyperPrep reaction', S.END_REPAIR,
        'KAPA HyperPrep enzyme mix and buffer, 20 °C for 30 min then 65 °C for 30 min',
-       'Selected end-prepared cfDNA and other reaction material', state=substrate_view)
+       'Selected end-prepared cfDNA and other reaction material', state=substrate_view, source=prep_source)
     ligase = g.input('ligase', 'Source KAPA ligase, buffer and water', K.CATALYST)
     joined = Scene()
     tail = substrate_view.strands['top'].segs[-1]
@@ -158,12 +152,62 @@ def protocol_graph():
             ((x, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST)), (lig,), geometry=geometry)
     x = lig
     clean('ligate_clean','Source1.4xAMPure postligationcleanup')
-    op('bisulfite','Source MethylCodeMECOV50 conversion;9–20uleluate',S.CHEMICAL_CONVERSION,'Source MethylCodekit formulation/thermal programme unreviewed','Source converted DNA with unmodifiedC→U and protected5mC; damaged/nicked fragments and incompleteconversion remain possible')
-    op('extend','Source EpiMarkHotStartTaq/T7primer extension; thermal programme notassigned',S.EXTENSION,'Source EpiMarkHotStartTaqM0490S','Source T7promoter-duplex-bearing DNA templates; source-specific extent/end geometry unassembled',('Source T7 extension primer',))
-    op('protease','SourceQiagenprotease50C2h75C30min',S.DEPROTEINIZATION,'Source Qiagenprotease19155','Source protease-treated extendedDNA/reagents; no unreported intermediate cleanup')
-    op('ivt','SourceHiScribeT7HighYield+SUPERaseIn37C12–16h',S.TRANSCRIPTION,'Source HiScribeT7RNApolymerase/nucleotidekit andRNaseinhibitor','Source linear RNA copies and templateDNA/proteolysis products; no exact amplification yield')
-    op('dnase','SourceDNaseI/buffer37C10min',S.DIGESTION,'Source NEBDNaseIM0303S','Source RNA and DNA digestion products; digestion is notphysicalDNAremoval')
-    clean('rna_clean','SourceRNACleanandConcentratorR1013')
+    converted_insert = replace(insert.segments[0], name='Bisulfite-converted cfDNA',
+                               note='Unmodified C can become dU. The original 5mC can remain C.')
+    conversion_view = Scene()
+    conversion_view.strand('T7-tagged DNA', (converted_insert, tail, *long_arm),
+                           label='Selected converted DNA strand with intact methylated T7 adapter')
+    template = Construct(conversion_view.strands['T7-tagged DNA'].segs,
+                         name='Selected converted LABS strand')
+    op('bisulfite', 'Convert unmodified cytosines in the T7-tagged DNA', S.CHEMICAL_CONVERSION,
+       'MethylCode kit MECOV50', 'Converted DNA with protected 5mC and possible damaged or unconverted DNA',
+       state=conversion_view, chemical_state=template, source=prep_source)
+    primer = g.input('extend_oligo_0', 'Source T7 extension primer', K.OLIGO,
+                     state=scene('Source T7 extension primer'),
+                     chemical_state=Construct((Segment('T7 primer', T7_PRIMER),)))
+    polymerase = g.input('extend_stock', 'EpiMark Hot Start Taq M0490S', K.CATALYST)
+    extension = PrimerExtension(template, primer.chemical_state, len(T7_PRIMER),
+                                'The whole printed primer pairs to the intact source T7 adapter. '
+                                'The selected extension represents a copy across the available converted DNA.')
+    extended = extension.product('Conditional extended T7 primer')
+    extended_view = Scene()
+    extended_view.strand('T7-tagged DNA', template.segments, label=template.name)
+    extended_view.anneal('Extended T7 primer', extended.segments, to='T7-tagged DNA',
+                         pair=(extended.segments[-1].name, converted_insert.name),
+                         label='INFERRED — extended T7 primer and duplex promoter')
+    promoter_duplex = g.product('extend_product', 'Selected duplex promoter on converted DNA',
+                               K.MOLECULAR, state=extended_view, chemical_state=extended, inferred=True)
+    g.react('extend', 'Extend the complementary T7 primer into the converted insert', S.EXTENSION,
+            ((x, R.TEMPLATE), (primer, R.STRUCTURAL), (polymerase, R.CATALYST)),
+            (promoter_duplex,), geometry=extension, source=prep_source)
+    x = promoter_duplex
+    op('protease','SourceQiagenprotease50C2h75C30min',S.DEPROTEINIZATION,'Source Qiagenprotease19155',
+       'Protease-treated extended DNA and reagents', state=x.state, source=prep_source)
+    copied_tail, copied_insert = extended.segments[-2:]
+    rna_insert = replace(copied_insert, name='RNA copy of the converted genomic interval')
+    rna_parts = (replace(copied_tail, name='Copied RNA at the adapter junction',
+                         top=copied_tail.top.replace('T', 'U'), inferred=True), rna_insert)
+    transcription_view = Scene()
+    transcription_view.strand('RNA copy', rna_parts,
+                              label='INFERRED — junction and genomic region within a T7 transcript')
+    transcription_view.note('RNA copy', 'The transcription start and full transcript length remain open.')
+    transcription_view.strand('Retained treated DNA template', x.state.strands['T7-tagged DNA'].segs,
+                              label='Independent original DNA template')
+    transcription_view.anneal('Retained complementary DNA', x.state.strands['Extended T7 primer'].segs,
+                              to='Retained treated DNA template',
+                              pair=(copied_insert.name, converted_insert.name))
+    op('ivt', 'Transcribe RNA copies from the duplex-promoter DNA', S.TRANSCRIPTION,
+       'HiScribe T7 High Yield and SUPERaseIn', 'RNA copies and retained DNA templates',
+       state=transcription_view, source=prep_source)
+    digestion_view = Scene()
+    digestion_view.strand('RNA copy', x.state.strands['RNA copy'].segs,
+                           label='Retained transcribed RNA copy')
+    digestion_view.strand('DNA fragments', (role('DNA digestion fragments; extent unassigned'),))
+    op('dnase', 'Digest the original DNA after transcription', S.DIGESTION,
+       'NEB DNase I M0303S and digestion buffer', 'RNA and DNA digestion products',
+       state=digestion_view, source=prep_source)
+    recovered_rna = molecule("Retained RNA copy", rna_parts)
+    clean('rna_clean','SourceRNACleanandConcentratorR1013', state=recovered_rna)
     quant_source = "Published LABS Methods, PMC11177480, line 237"
     quant_sample = g.product('rna_quant_rest', 'Separate purified-RNA concentration sample', K.QC)
     production = g.product('rna_quant_used', 'Purified RNA retained for library construction',
@@ -188,9 +232,10 @@ def protocol_graph():
     g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED, 'Residual RNA amount and fate unassigned.'))
     g.declare_reviewed_scope(('rna_quant', 'rna_qubit_kit', 'measure_rna_yield', 'rna_aliquot'), quant_source)
     x = selected
+    transcript_interval = x.state.strands['molecule'].segs[-1]
     op('rna_fragmentation','Prepare RNA fragments for random priming',S.FRAGMENTATION,
        'KAPA fragmentation, priming and elution buffer','IVT RNA fragments',
-       state=molecule("IVT RNA", (role("transcribed bisulfite-derived RNA fragment"),)),source=RNA_KIT)
+       state=molecule("Selected internal IVT RNA fragment", (transcript_interval,)),source=RNA_KIT)
     random=g.product('rna_random_primers','random primers carried in the vendor priming mix',
                      K.OLIGO,source=RNA_KIT)
     primed=g.product('rna_primed_template','fragmented RNA and co-present priming mixture',
@@ -198,9 +243,15 @@ def protocol_graph():
     g.react('rna_priming_inventory','Track RNA and random-primer components of the same preparation',
             S.GENERIC,((x,R.TEMPLATE),),(primed,random),changes_molecule=False,source=RNA_KIT)
     script=g.input('rna_library_stock','KAPA Script first-strand master mix',K.CATALYST,source=RNA_KIT)
+    copied_rna, = primed.state.strands['molecule'].segs
+    first_cdna = replace(complement_segments((copied_rna,))[0],
+                         name='First-strand cDNA copied from the retained RNA region')
+    first_view = Scene()
+    first_view.strand('RNA template', (copied_rna,), label='Selected RNA fragment')
+    first_view.anneal('first strand', (first_cdna,), to='RNA template',
+                      pair=(first_cdna.name, copied_rna.name), label='First-strand cDNA')
     cDNA=g.product('rna_library_product','First-strand cDNA/RNA hybrid',K.MOLECULAR,
-                   state=molecule("first-strand cDNA", (role("antisense cDNA copying IVT RNA"),)),
-                   source=RNA_KIT)
+                   state=first_view, source=RNA_KIT)
     g.react('rna_library','Random-prime first-strand cDNA from the IVT RNA',S.REVERSE_TRANSCRIPTION,
             ((primed,R.TEMPLATE),(random,R.STRUCTURAL),(script,R.CATALYST)),(cDNA,),source=RNA_KIT)
     x=cDNA
@@ -208,7 +259,7 @@ def protocol_graph():
                          'Single KAPA Second Strand Synthesis & A-Tailing master mix',
                          K.CATALYST, source=RNA_KIT)
     duplex = g.product('rna_second_strand_product', 'Selected duplex with a dUTP-marked second strand',
-                       K.MOLECULAR, state=rna_library_duplex(), source=RNA_KIT)
+                       K.MOLECULAR, state=rna_library_duplex(cDNA.state), source=RNA_KIT)
     g.react('rna_second_strand', 'Copy the first cDNA strand in the shared second-strand and A-tailing mixture',
             S.EXTENSION, ((x,R.TEMPLATE),(finish_mix,R.CATALYST)), (duplex,), source=RNA_KIT)
     x = g.product('rna_second_and_atail_product', 'dA-tailed duplex with a dUTP-marked second strand',
@@ -246,9 +297,10 @@ def protocol_graph():
     g.react('rna_pcr_mix_inventory', 'Identify the co-present PCR ReadyMix components',
             S.GENERIC, ((ready_mix, R.TEMPLATE),), (polymerase, dntps, buffer),
             source=RNA_KIT, changes_molecule=False)
+    retained_cdna = x.state.strands['first strand'].segs[2]
     amplified_view = Scene.duplex([
         Segment("Adapter-derived arm A", "X" * 10, placeholder=True),
-        Segment("DNA copied from first-strand cDNA", "X" * 36, placeholder=True),
+        retained_cdna,
         Segment("Adapter-derived arm B", "X" * 10, placeholder=True),
     ], label="Representative unmarked PCR duplex")
     amplified_view.strand("reaction companions", [
@@ -282,46 +334,83 @@ def protocol_graph():
         read_uses={'Read 1': 'Trim adapters and low-quality bases with Trim Galore. Align to '
                                'hg19 and call CpG methylation after deduplication with Bismark.'},
         limitation=READOUT))
+    g.declare_reviewed_scope((
+        'input', 'endprep', 'endprep_stock', 'ligase', 'ligate', 'ligate_clean', 'ligate_clean_condition',
+        'bisulfite', 'bisulfite_stock', 'extend', primer.id, 'extend_stock', 'protease', 'protease_stock',
+        'ivt', 'ivt_stock', 'dnase', 'dnase_stock', 'rna_clean', 'rna_clean_condition',
+    ), prep_source)
+    g.declare_reviewed_scope((long.id, short.id, cond.id, 'adapter_anneal'),
+                             'Published LABS Methods line 219, source adapter design and orderings')
+    g.declare_reviewed_scope((
+        'rna_fragmentation', 'rna_fragmentation_stock', 'rna_priming_inventory', script.id,
+        'rna_library', finish_mix.id, 'rna_second_strand', 'rna_second_and_atail',
+        adapter.id, 'rna_adapter_ligase', 'rna_adapter_ligation', 'rna_adapter_clean1',
+        'rna_adapter_clean1_condition', 'rna_adapter_clean2', 'rna_adapter_clean2_condition',
+        'rna_pcr_cleanup', 'rna_pcr_cleanup_condition',
+    ), RNA_KIT + '; assigned kit steps and local A:T contact only')
     g.add_source_item(SourceItem('pending',DEFERRED,'Selected source scope only; incomplete linked-source/whole molecular review, no accepted absence claim.'))
     return g
 
 PAGE_FILE = 'labs.html'
 
 
+def retained_route(graph):
+    from chemdraw import MolecularState, Workflow, workflow_panel
+
+    start = graph.materials['endprep_product']
+    workflow = Workflow(MolecularState('End-repaired and dA-tailed human cfDNA', tuple(start.state.rows())),
+                        track_graph=False)
+    for key, title, caption in (
+        ('ligate_product', 'Attach the methylated T7 adapter to the DNA',
+         'The methylated long strand seals to the cfDNA. The blocked helper provides the dT contact.'),
+        ('bisulfite_product', 'Convert unmodified cytosines in the insert',
+         'Bisulfite changes susceptible C to dU. The methylated adapter remains available for priming.'),
+        ('extend_product', 'Restore a duplex T7 promoter',
+         'The printed T7 primer binds the intact adapter. Its extension copies the converted strand.'),
+        ('ivt_product', 'Make RNA copies of the converted genomic interval',
+         'The promoter-bearing DNA serves as the transcription template and remains in the reaction.'),
+        ('rna_clean_kept', 'Recover the transcribed RNA',
+         'DNase digests the DNA templates. Physical cleanup recovers the RNA used for library construction.'),
+        ('rna_second_and_atail_product', 'Copy RNA into cDNA and prepare the ends',
+         'Random priming copies the selected RNA interval. The second DNA strand carries dUTP, '
+         'and the duplex gains two dA ends.'),
+        ('rna_adapter_product', 'Add the sequencing adapter ends',
+         'The KAPA guide specifies a dT contact to each dA-tailed cDNA end. The LABS adapter orders '
+         'remain open.'),
+        ('library', 'Recover the amplified first-strand-derived library',
+         'The selected library retains the cDNA interval. The kit polymerase suppresses '
+         'amplification from the marked second strand.'),
+    ):
+        output = graph.materials[key]
+        workflow.react(title, output.state.rows(), name=title, note=caption)
+    return workflow_panel(workflow)
+
+
 def render_page():
-    import html
     from chemdraw import workflow_from_protocol_graph, workflow_panel
-    from page import head, info
-    from protocol_graph import AnnotationSlot
-    from protocol_views import assemble_page
-    from seqprimers import unresolved_read_content_table
+    from page import head
+    from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
-    title = 'LABS extracted human cfDNA'
-    parts = [
-        head(title),
-        '<main class="wrap"><h1>' + html.escape(title) + '</h1>',
-        info('Private preview. Source review and molecular verification are still open.'),
-        info('This view follows the human cfDNA library. The source reports single-end 75 for that library. The historical adapter geometry and the study-specific primer placement remain open.'),
-        AnnotationSlot.INTRO,
-        AnnotationSlot.BEFORE_WORKFLOW,
-    ]
-    for endpoint, plan in graph.sequencing.items():
-        parts.extend((
-            '<h2>' + html.escape(graph.materials[endpoint].label) + '</h2>',
-            workflow_panel(workflow_from_protocol_graph(graph, endpoint)),
-            unresolved_read_content_table(
-                plan.library, plan.limitation, plan.read_lengths, plan.acquired_roles,
-                declared_only=True, read_uses=plan.read_uses,
-                read_length_basis=plan.read_length_basis,
-            ),
-        ))
-    parts.extend((
-        AnnotationSlot.AFTER_WORKFLOW,
-        AnnotationSlot.SEQUENCING,
-        '<p><a href="01_labs.html">Research notes and remaining sources</a></p></main>',
+    plan = graph.sequencing['library']
+    return '\n'.join((
+        head('LABS'), '<main class="wrap"><h1>LABS</h1>',
+        '<p><a href="01_labs.html">Research notes</a></p>',
+        '<p>LABS reads methylation in human cell-free DNA after bisulfite conversion '
+        'and linear RNA amplification.</p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        read_spec_table((read_spec('Read 1', plan.read_lengths['Read 1'],
+                                   'Converted genomic interval for alignment and CpG methylation calls',
+                                   'include'),), plan.limitation),
+        '<h2>From the converted cfDNA to the sequencing library</h2>', retained_route(graph),
+        '<details><summary>Full cfDNA and RNA library preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'library')), '</details>',
+        '<details><summary>T7 adapter preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 't7_adapter')), '</details>',
+        '<details><summary>Clinical cfDNA archive example</summary>',
+        f'<p><a href="{H01_GEO}">GEO GSM7426135 (H01)</a> links to SRA SRX20503525.</p>',
+        '</details></main>',
     ))
-    return assemble_page(graph, parts)
 
 
 def selftest():
@@ -341,6 +430,16 @@ def selftest():
     c("Library PCR uses the cleaned adapter-ligated duplex",
       g.steps["rna_pcr"].geometry.template is g.materials["rna_adapter_clean2_kept"].state, True)
     c('Untransferred RNA explicit',g.terminals['rna_aliquot_rest'].disposition,Disposition.UNRESOLVED)
+    geometry = g.steps['extend'].geometry
+    c('Whole T7 primer binds the actual bisulfite-converted template',
+      (geometry.template is g.materials['bisulfite_product'].chemical_state, geometry.anneal_nt),
+      (True, len(T7_PRIMER)))
+    c('The same RNA copy survives DNA digestion and RNA recovery',
+      g.materials['rna_clean_kept'].state.strands['molecule'].segs,
+      g.materials['ivt_product'].state.strands['RNA copy'].segs)
+    c('Sequencing duplex retains the first-strand cDNA interval',
+      g.materials['library'].state.strands['top'].segs[1],
+      g.materials['rna_library_product'].state.strands['first strand'].segs[0])
     src=Source(sources_root()/Path(__file__).resolve().parents[1].name/'s13059-024-03262-2_PMC11177480.xml.txt','Publishedmain219 originalT7ordering doi10.1186/s13059-024-03262-2')
     if have(c,src,label='source whole modified T7 ordering'):
         import re

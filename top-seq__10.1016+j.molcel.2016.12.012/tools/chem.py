@@ -3,11 +3,12 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene,Segment,revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, feature, revcomp,
+                      workflow_from_protocol_graph, workflow_panel)
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,DetailView,AnnotationSlot
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry
+from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 
 def op(g,key,x,label,kind=S.MAGIC,*,reagent='source reagents; geometry unassembled',product=None,state=None,catalyst=False,extra_inputs=()):
     stock=g.input(key+'_stock',reagent,K.CATALYST if catalyst else K.CONDITION)
@@ -29,6 +30,7 @@ TO_METHODS='T(alkyneU)TTATATATTTATTGGAGACTGACTACCAGATGTAACA'
 TO_TABLE='(alkyneU)TTATATATTTATTGGAGACTGACTACCAGATGTAACA'
 EP = 'TGTTACATCTGGTAGTCAGTCTCCAATAAATATAT'
 FUSION_A1 = 'CCATCTCATCCCTGCGTGTCTCCGACTCAGCTAAGGTAACTGTTACATCTGGTAGTCAGTCTC'
+FUSION_A6 = 'CCATCTCATCCCTGCGTGTCTCCGACTCAGTAAGGAGAACTGTTACATCTGGTAGTCAGTCTC'
 FUSION_A2 = 'CCTCTCTATGGGCAGTCGGTGATCACTCTTTCCCTACATGACACT'
 SOURCE_OLIGO_EXCEPTIONS = {
     'fusion_r': 'The Key Resources trP1–A2 order spans JATS extraction lines 357–359, with an '
@@ -54,22 +56,16 @@ def tether_primer_contact():
     return view
 
 
-def top_pcr_contacts(*, side=None):
-    """Regional sequence compatibility from the key resources oligo table."""
-    sc = Scene()
-    for name, primer, donor in [('A2-side', FUSION_A2, A2), ('EP-side', FUSION_A1, EP)]:
-        if side is not None and side != name:
-            continue
-        footprint = next(primer[i:] for i in range(len(primer)) if primer[i:] in donor)
-        copied = Segment('local template', revcomp(footprint), inferred=True)
-        sc.strand(name, [copied], label=f'INFERRED {name} copied interval')
-        if side is not None:
-            sc.anneal(name + ' primer', [
-                Segment('upstream primer sequence', primer[:-len(footprint)]),
-                Segment('3′ terminal match', footprint),
-            ], to=name, pair=('3′ terminal match', 'local template'),
-               unpaired=('upstream primer sequence',), label=f'{name} fusion primer')
-    return sc
+def regional_barcode_primer():
+    varying = [i for i, (a, b) in enumerate(zip(FUSION_A1, FUSION_A6, strict=True)) if a != b]
+    start, end = varying[0], varying[-1] + 1
+    return Construct((
+        Segment('Fixed 5′ fusion arm', FUSION_A1[:start]),
+        Segment('Minimum variable barcode window', 'N' * (end - start), placeholder=True,
+                feature=feature('top_barcode_interval', 'sample_index', 'unknown',
+                                note='Variable interval across two printed orders. Full barcode boundaries and selected member remain open.')),
+        Segment('Fixed barcode-primer and EP-side tail', FUSION_A1[end:]),
+    ), name='A–EP barcode primer family')
 
 @dataclass(frozen=True)
 class SelectedTether:
@@ -112,33 +108,56 @@ PAGE_FILE = 'top-seq.html'
 
 
 def render_page():
-    from page import head, info
+    from page import head
     from protocol_views import render_annotations
     from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
     plan = graph.sequencing['proton_library']
-    title = 'TOP-seq — private library schematic'
+    title = 'TOP-seq'
+    start = graph.materials['atail_clean_kept']
+    route = Workflow(MolecularState('Recovered dA-tailed human genomic fragment', tuple(start.state.rows())),
+                     track_graph=False)
+    for key, title_text, caption in (
+        ('ligated', 'Add the A1/A2 adapter stock',
+         'The inferred A2 3′ dT pairs with a genomic 3′ dA during ligation. '
+         'One conditional A2-bearing route is shown.'),
+        ('tether_mix', 'Attach the tethered oligo at a tagged CpG',
+         'A covalent side chain joins the tether to the original DNA. The two printed '
+         'tether orders differ by a 5′ T and share the region recognized by EP.'),
+        ('top_extension', 'Prime a copy near the tether',
+         'EP starts a selected copy that reaches the A2-derived interval. The local '
+         'genomic start and the native priming register remain open.'),
+        ('amp', 'Amplify the selected genomic copy',
+         'An inferred founding copy provides the EP-side contact for the barcoded '
+         'fusion primer. Its fixed A arm and variable index interval now flank the insert.'),
+        ('size_kept', 'Select library fragments for sequencing',
+         'The retained pool contains copied genomic inserts of the selected size. '
+         'Read 1 starts from the A arm in the published design.'),
+    ):
+        output = graph.materials[key]
+        route.react(title_text, output.state.rows(), name=title_text, note=caption)
     return '\n'.join((
         head(title), f'<main class="wrap"><h1>{title}</h1>',
         '<p><a href="01_top_seq.html">Research notes</a></p>',
-        info('Associated author manuscript. The A1/A2 placement is inferred from the printed '
-             'sequences. The sealed junction, competing TO sequences, exact modifications '
-             'and full PCR and sequencing geometry remain open.'),
-        '<h2>Sequencing readout</h2>',
+        '<p>The human genomic library reports where copies began near unmodified CpGs.</p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
         read_spec_table((
             read_spec('Read 1', None, plan.read_uses['Read 1'], 'include'),
         ), plan.limitation),
-        '<h2>Human genomic library preparation</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'proton_library')),
-        *(render_annotations(graph, slot, collapse_detail_views=True) for slot in AnnotationSlot),
+        '<h2>From the tethered human DNA to the indexed library</h2>',
+        workflow_panel(route),
+        '<details><summary>Full human genomic library preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'proton_library')), '</details>',
+        '<details><summary>Tether and conditional fusion-primer contacts</summary>',
+        *(render_annotations(graph, slot) for slot in AnnotationSlot), '</details>',
         '</main>',
     ))
 
 
 def protocol_graph():
     g=ProtocolGraph('TOP-seq',authority=SOURCE,representation='published_instance')
-    x=g.input('genomic','Source human or S.aureus genomicDNA; methylation state/site positions unassigned',K.MOLECULAR,primary=True)
+    x=g.input('genomic','Selected source human genomic DNA; methylation state and site positions unassigned',K.MOLECULAR,primary=True)
     x=op(g,'sonicate',x,'Source Bioruptor peak150–200bp',S.FRAGMENTATION,reagent='source sonication/EB')
     methylase=g.input('mtag_enzyme','Engineered M.SssI (Q142A/N370A in the cited mTAG original)',K.CATALYST)
     donor=g.input('mtag_donor','Actual source Ado6azide200uM contribution; cofactor chemical form from selected source, no nucleotide replacement',K.MOLECULAR)
@@ -166,8 +185,12 @@ def protocol_graph():
     g.react('anneal_adapters', 'INFERRED — pair A1 and A2 in the reported adapter stock',
             S.BINDING, ((a, R.TEMPLATE), (b, R.STRUCTURAL)), (paired,),
             source='Associated manuscript PMC5291818, Methods Step 2 and Key Resources')
-    regional_product = Scene.duplex(list(insert), label='Selected DNA interval in the adapter-bearing class')
-    regional_product.note('top', 'A1/A2-associated product; occupied ends and sealed junction remain open.')
+    regional_product = Scene()
+    regional_product.strand('adapter-bearing original',
+                            [Segment('Source A2 interval', A2, inferred=True), *insert],
+                            label='INFERRED — one A2-bearing genomic strand')
+    regional_product.note('adapter-bearing original', 'Only the strand followed in the selected '
+                          'copying path is drawn. Native seals and other adapter ends remain open.')
     y = g.product('ligated', 'A1/A2-adapter-ligated DNA and retained reaction companions',
                   K.MOLECULAR, state=regional_product, inferred=True)
     g.react('ligate', 'Ligate the annealed A1/A2 stock to dA-tailed genomic fragments',
@@ -182,9 +205,16 @@ def protocol_graph():
                  product='Adapter-bearing DNA and inactivated ligation mixture')
     x=cleanup(g,'lig_clean',stopped,'Source ZymoDNAcleanConcentrator5',state=stopped.state)
     to=g.input('to','Source alkyneU-bearingTO; Methods165 leadingT versus KeyResources333 unresolved; neither body silently selected',K.OLIGO)
-    catalyst=g.input('cu','Source CuBr:TBTA3.3mM/60–65%DMSO',K.CATALYST);y=g.product('tether_mix','Covalently tethered genomicDNA/TO classes plus freeTO/adapters/reagent remnants',K.MOLECULAR)
+    tethered_view = Scene()
+    tethered_view.strand('tethered original', regional_product.strands['adapter-bearing original'].segs,
+                        label='INFERRED — A2-bearing strand with a covalently tethered oligo')
+    tethered_view.note('tethered original', 'The selected azide site acquires a tether. '
+                       'Its location within the genomic segment is unassigned.')
+    catalyst=g.input('cu','Source CuBr:TBTA3.3mM/60–65%DMSO',K.CATALYST)
+    y=g.product('tether_mix','Covalently tethered genomicDNA/TO classes plus freeTO/adapters/reagent remnants',
+                K.MOLECULAR,state=tethered_view,inferred=True)
     g.react('tether','Source CuAAC45°C2.5or6h',S.CHEMICAL_CONVERSION,((x,R.TEMPLATE),(to,R.STRUCTURAL),(catalyst,R.CATALYST)),(y,))
-    x=cleanup(g,'tether_clean',y,'Source diluteDMSO<1% thenZymoDNAcleanConcentrator25')
+    x=cleanup(g,'tether_clean',y,'Source diluteDMSO<1% thenZymoDNAcleanConcentrator25',state=y.state)
     g.annotate(DetailView(
         x.id, 'TO–EP contact common to both printed TO orders',
         'The shared 3′ TO interval pairs to the printed EP base order. '
@@ -193,38 +223,55 @@ def protocol_graph():
         state=tether_primer_contact()))
 
     nt=g.input('top_nt','Actual source dNTP0.2mM contribution to50ul TOP reaction',K.MOLECULAR)
-    ep=g.input('ep','SourceEP bodyTGTTACATCTGGTAGTCAGTCTCCAATAAATATAT with customLNA positions unassembled',K.OLIGO);pfu=g.input('pfu','SourcePfu5U',K.CATALYST);y=g.product('top_extension','Conditional EP-primed genomic DNA copies with original covalently tagged templates and reaction companions',K.MOLECULAR,state=top_pcr_contacts())
+    ep=g.input('ep','Source EP body with custom LNA positions unassembled',K.OLIGO,
+               state=adapter(EP,'EP'))
+    pfu=g.input('pfu','SourcePfu5U',K.CATALYST)
+    copied_insert = Segment('Selected copied genomic interval', 'N'*24, placeholder=True)
+    a2_arm = regional_product.strands['adapter-bearing original'].segs[0]
+    top_copy = Construct((Segment('Retained EP body', EP), copied_insert,
+                          Segment('Copied A2 interval', revcomp(a2_arm.top), inferred=True)),
+                         name='Conditional selected EP-primed strand')
+    copy_scene = Scene()
+    copy_scene.strand('TOP copy', list(top_copy), label='INFERRED — selected EP copy reaching A2')
+    y=g.product('top_extension','Conditional EP-primed genomic DNA copies with original covalently tagged templates and reaction companions',K.MOLECULAR,state=copy_scene,inferred=True)
     g.react('top','SourcePfu/nonhomologous proximitypriming95°C1min65°C1min72°C1min',S.EXTENSION,((x,R.TEMPLATE),(ep,R.STRUCTURAL),(pfu,R.CATALYST),(nt,R.STRUCTURAL)),(y,))
     aliquot=g.product('pcr_aliquot','Source5µl TOPmix allocatedtoPCR',K.MOLECULAR,state=y.state);rest=g.product('top_remainder','Remaining TOPmixture; laterfate unassigned',K.MOLECULAR);g.react('allocate','Source5µl of50µlTOPreaction',S.SPLIT,((y,R.TEMPLATE),),(aliquot,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Unallocated source mixture retained.'))
-    f = g.input('fusion_f', '63-nt EP-side barcode fusion primer; exact PS positions unassigned',
-                K.OLIGO, source=SOURCE)
+    barcode = regional_barcode_primer()
+    f = g.input('fusion_f', '63-nt EP-side barcode-primer family; exact member and PS positions unassigned',
+                K.OLIGO, chemical_state=barcode, source=SOURCE)
     reverse_primer = Scene()
     reverse_primer.strand('trP1–A2', [Segment('trP1–A2 fixed base order', FUSION_A2)])
     reverse_primer.note('trP1–A2', 'The source reports phosphorothioate modification; bond positions remain open.')
+    a2_primer = Construct((Segment('trP1–A2 fixed base order', FUSION_A2),), name='trP1–A2')
     r = g.input('fusion_r', '45-nt trP1–A2 primer from Key Resources',
-                K.OLIGO, state=reverse_primer, source=SOURCE)
+                K.OLIGO, state=reverse_primer, chemical_state=a2_primer, source=SOURCE)
     master = g.input('maxima', 'Source 2× Maxima Hot Start PCR Master Mix', K.MOLECULAR)
     poly=g.product('maxima_polymerase','Polymerase component from actual Maxima master allocation',K.CATALYST)
     nts=g.product('maxima_nt','Nucleotide component from same actual Maxima master allocation; formulation unassigned',K.MOLECULAR)
     buffer=g.product('maxima_buffer','Buffer component from same actual Maxima master allocation; formulation unassigned',K.CONDITION)
     g.react('maxima_components','Expose same-stock master components, not a physical separation or fresh additions',S.GENERIC,((master,R.TEMPLATE),),(poly,nts,buffer),changes_molecule=False)
-    reverse_copy = Scene.duplex(
-        [Segment('trP1–A2-derived product end', FUSION_A2, inferred=True)],
-        label='INFERRED — fixed primer-derived end of one copied DNA product',
-    )
-    reverse_copy.note('top', 'The native connected insert, phosphorothioate positions and opposite primer end remain open.')
+    a2_anneal = next(len(FUSION_A2) - i for i in range(len(FUSION_A2)) if FUSION_A2[i:] in A2)
+    ep_anneal = next(len(FUSION_A1) - i for i in range(len(FUSION_A1)) if FUSION_A1[i:] in EP)
+    footprint = StrandPCRGeometry(
+        aliquot.state, (PCRStrandContact('TOP copy', r.id, a2_primer, a2_anneal),),
+        'INFERRED — local trP1–A2 contact on the selected first TOP copy. '
+        'The opposite EP primer can bind after a complementary copy has formed.')
+    founding = footprint.bindings()[0].product('Inferred first PCR copy')
+    finished = PrimerExtension(founding, barcode, ep_anneal,
+                              'INFERRED — barcode-family primer contact on the first PCR copy')
+    reverse_copy = Scene.duplex(list(finished.product()),
+                                label='INFERRED — selected copied DNA and sample-barcode interval')
+    reverse_copy.note('top', 'The sample-barcode window is the minimum '
+                      'interval that differs between the two printed fusion oligos. '
+                      'The study-selected barcode and exact native junctions remain open.')
     y = g.product('amp', 'Indexed PCR copies and accompanying original templates and primers',
                   K.MOLECULAR, state=reverse_copy, inferred=True)
     program=g.input('library_pcr_program','Published program: 94 °C for 4 min, then 15 cycles at 95/60/72 °C for 1 min each',K.CONDITION)
-    g.react('pcr','Amplify the selected TOP aliquot with barcoded fusion primers',S.PCR,((aliquot,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(poly,R.CATALYST),(nts,R.STRUCTURAL),(buffer,R.CONDITION),(program,R.CONDITION)),(y,),geometry=PCRGeometry.unavailable(
-        aliquot.state, reason='The printed fusion primer ends are compatible with inferred copies of A2 and EP. '
-                             'The connected template and exact modified oligo geometry remain open.'))
-    for side in ('A2-side', 'EP-side'):
-        g.annotate(DetailView(
-            'pcr', f'INFERRED — {side} local primer contact',
-            'This fragment shows one conditional contact. Both occupied sites on one connected '
-            'native PCR precursor remain unresolved.',
-            state=top_pcr_contacts(side=side)))
+    g.react('pcr','Amplify the selected TOP aliquot with barcoded fusion primers',S.PCR,((aliquot,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(poly,R.CATALYST),(nts,R.NUCLEOTIDES),(buffer,R.CONDITION),(program,R.CONDITION)),(y,),geometry=footprint)
+    g.annotate(DetailView('pcr', 'INFERRED — EP-side contact after the first PCR copy',
+                          'The conditional first copy supplies the terminal EP-side footprint. '
+                          'Native occupancy, modifications and sample barcode remain open.',
+                          state=finished.rows()))
     column_recovered = cleanup(g, 'post_pcr_column', y, 'Purify PCR products through Zymo columns', state=y.state)
     magjet = g.input('magjet', 'MagJet NGS Cleanup and Size-selection kit', K.SELECTION)
     x = g.product('size_kept', 'Library fragments selected around 250 bp', K.LIBRARY, state=column_recovered.state)
@@ -243,28 +290,45 @@ def protocol_graph():
             S.GENERIC, ((x, R.TEMPLATE), (chip, R.CONDITION)), (submitted,),
             changes_molecule=False, source=run_source)
     g.declare_reviewed_scope((chip.id, 'submit_proton', submitted.id), run_source)
+    g.declare_reviewed_scope((
+        'genomic', 'sonicate', 'sonicate_stock', 'mtag', 'mtag_enzyme', 'mtag_donor',
+        'mtag_stock', 'tnb', 'tnb_components', 'pk', 'pk_stock', 'tag_clean',
+        'tag_clean_condition',
+    ), 'Associated PMC5291818, genomic DNA input and Methods Step 1, named reagent roles.')
+    g.declare_reviewed_scope((
+        'end_repair', 'end_repair_stock', 'end_clean', 'end_clean_condition', 'atail',
+        'atail_stock', 'atail_datp', 'atail_clean', 'atail_clean_condition', a.id,
+        b.id, enzyme.id, 'anneal_adapters', 'ligate', 'inactivate_ligase',
+        'inactivate_ligase_stock', 'lig_clean', 'lig_clean_condition',
+    ), 'Associated PMC5291818 Methods Step 2 and Key Resources, adapter bodies and preparation.')
+    g.declare_reviewed_scope((
+        catalyst.id, to.id, 'tether', 'tether_clean', 'tether_clean_condition', ep.id,
+        pfu.id, nt.id, 'top', 'allocate', f.id, r.id, master.id, 'maxima_components',
+        program.id, 'pcr', 'post_pcr_column', 'post_pcr_column_condition', magjet.id, 'size',
+    ), 'Associated PMC5291818 Figure 1, Methods Steps 3–4 and Key Resources. '
+       'The source establishes the named roles and body sequences. The TO discrepancy, '
+       'full occupied geometry and study oligo modifications remain open.')
     g.sequence(submitted, SequencingPlan(
         acquired_roles=('Read 1',),
-        read_uses={'Read 1': 'Align the trimmed human reads to hg19 and compare their '
-                            'starts to the nearest CG.'},
-        limitation='The human library uses single-end Ion Proton sequencing. Human '
-                   'IMR90-4 R3 (GSM2419868, SRX2404555) corroborates the platform and processing. '
-                   'Analysis '
-                   'filters short reads and caps retained human reads at 165 nt after '
-                   'trimming. The physical run mask and primer geometry remain open.',
+        read_uses={'Read 1': 'The A arm leads into the selective genomic copy. Align the '
+                            'trimmed insert to hg19 and compare its start with the nearest CG.'},
+        limitation='The matched human IMR90-4 R3 run SRR5087290 contains one variable-length '
+                   'Ion Proton read. The human analysis trims retained reads to at most 165 '
+                   'bases. The instrument mask, precise sequencing primer contact and '
+                   'sample-barcode read assignment remain open.',
     ))
     g.add_source_item(SourceItem(
         'pending', 'Chemical supplement and native TOP oligo and acquisition records',
         'The associated Methods and Key Resources table differ in the 5′ TO order. '
-        'The publisher supplement route and the linked SRX2404555 experiment did not '
-        'return an inspectable original. GSM2419868 is readable and corroborates the '
-        'human processing, while exact LNA/PS positions, occupied geometry and acquired '
-        'length remain open.'))
+        'The publisher chemistry supplement and exact LNA/PS positions remain open. '
+        'The linked SRX2404555 archive establishes one variable-length read, while '
+        'native occupancy, instrument mask and actual sample-barcode read assignment remain open.'))
     return g
 
 def selftest():
     from checks import Check,Source,have
     from storage import sources_root
+    import xml.etree.ElementTree as ET
     c=Check();native=SelectedTether('AACGTT',2);tag=native.tag().tether()
     c('covalent tethering preserves actual genomic nucleotide inventory',tag.dna,native.dna)
     c('explicit selected template path produces complementary copied region only',tag.selected_copied_region((5,4,3)), 'AAC')
@@ -281,6 +345,11 @@ def selftest():
         primer_row = text.split('Ad(trP1)-A2-primer (45 nt): 5’-', 1)[1].split('-3’', 1)[0]
         c('whole wrapped trP1–A2 order matches the Key Resources row',
           ''.join(primer_row.split()), FUSION_A2)
+        primer_a1 = text.split('Ad(A1)-TO-barcode-primer (63 nt): 5’-', 1)[1].split('3’', 1)[0]
+        primer_a6 = text.split('Ad(A6)-TO-barcode-primer (63 nt) 5’-', 1)[1].split('-3’', 1)[0]
+        c('Both source barcode-primer variants match the complete printed oligo body',
+          (''.join(primer_a1.split()).rstrip('-'), ''.join(primer_a6.split())),
+          (FUSION_A1, FUSION_A6))
     g=protocol_graph()
     c('BSA derives from actual TNB stock, not an invented fresh BSA dose',g.steps['tnb_components'].inputs[0].material,'tnb')
     c('PK is a source catalyst rather than only a condition',g.materials['pk_stock'].kind,K.CATALYST)
@@ -288,5 +357,18 @@ def selftest():
     c('Master components originate from one actual physical stock',g.steps['maxima_components'].inputs[0].material,'maxima')
     c('Original source/modification/read obligation stays uncovered','pending' in g.source_coverage,False)
     c('unallocated TOPreaction remains independent',g.terminals['top_remainder'].disposition,Disposition.UNRESOLVED)
+    c('Founding PCR contact belongs to the actual retained TOP copy',
+      (g.steps['pcr'].geometry.template is g.materials['pcr_aliquot'].state,
+       g.steps['pcr'].geometry.contacts[0].anneal_nt), (True, 22))
+    c('Sequenced copy retains its source-scoped variable barcode interval',
+      [len(part.top) for part in g.materials['proton_library'].state.strands['top'].segs if part.feature],
+      [7])
+    archive = Source(src.path.parent / 'sra-SRX2404555-full.xml', 'Official SRA Archive XML for SRX2404555')
+    if have(c,archive,label='Matched human Ion Proton archive'):
+        record = ET.parse(archive.path)
+        reads = record.findall(".//RUN[@accession='SRR5087290']/Statistics/Read")
+        c('Matched archive describes one variable-length read',
+          (len(reads), float(reads[0].get('stdev', '0')) > 0) if reads else (0, False),
+          (1, True))
     c('source-limited graph cannot publish',bool(g.publication_problems()),True);c.report()
 if __name__=='__main__':selftest()

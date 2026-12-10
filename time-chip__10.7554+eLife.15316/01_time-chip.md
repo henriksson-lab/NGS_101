@@ -58,3 +58,12 @@ Bowman et al. Figure 1 places an SPRI cleanup after the indexed amplification
 and before library QC and acquisition. The private library route now follows
 that physical recovery. The point at which time-ChIP adds its spike-ins
 remains unassigned. [Cited Bowman original](https://dash.harvard.edu/bitstreams/7312037c-f2f5-6bd4-e053-0100007fdf3b/download)
+
+Bowman's original Additional file 1 is accessible from PMC Cloud. It
+lists the universal adapter strands and the fixed regions of PCR.U and
+six indexed primer orders. The delegated Figure 2 supports conditional
+ligation and PCR contacts from these strands. The resulting library model
+carries a six-base sample index whose selected member and acquired cycles
+remain open. The matched 0 h ESC H3.3 run stores two fixed 50-base reads
+on HiSeq 2500. The spike-in addition stage and detailed Bowman workup
+remain open. [Bowman oligonucleotide orders](https://pmc-oa-opendata.s3.amazonaws.com/PMC3711846.1/1471-2164-14-466-S1.pdf) · [Matched archive run](https://www.ncbi.nlm.nih.gov/sra/SRR3203856)

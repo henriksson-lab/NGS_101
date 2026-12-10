@@ -3,12 +3,13 @@ from pathlib import Path
 import sys
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE.parents[1]/'lib'))
-from chemdraw import Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import (MolecularState, Scene, Segment, Workflow, complement_segments, feature, revcomp,
+                      workflow_from_protocol_graph, workflow_panel)
 from adapter_ligation import AdapterLigationGeometry
 from illumina import P5, P7, TRUSEQ_READ1, TRUSEQ_READ2
 from page import head, info
 from pcr import PCRGeometry
-from protocol_model import molecule, role
+from protocol_model import molecule
 from protocol_views import deposited_read_layouts, render_annotations
 from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan,DepositedReadLayout
 BOTTOM_AS_PRINTED_3_TO_5='GGTTACCGCGGCCCGGAAAGAAATACAAAAACCGCAGAACCAGT'
@@ -22,6 +23,8 @@ PLATFORM_NOTE = (
     'Its instrument field and the matched SRR29432925 archive report HiSeq 4000; '
     'the archive has 101 bases per mate. The reason for the discrepancy is unresolved.'
 )
+ARCHIVE = DepositedReadLayout('SRR29432925', (('Read 1', 101), ('Read 2', 101)),
+                              'https://www.ncbi.nlm.nih.gov/sra/SRR29432925')
 
 
 def bottom_scene(activated=True):
@@ -62,20 +65,24 @@ def protocol_graph():
     partial=g.product('annealed_partial','SourceFig9e partialRNA-linkedDNAduplexmixture includingcopresentAMP/unreactedclasses; wholePRIMreporterunassembled',K.MOLECULAR,state=duplex_scene(True))
     g.react('anneal','SourceFig9d+e→RNA-linkedduplexannealing',S.HYBRIDIZATION,((joined,R.TEMPLATE),(top,R.STRUCTURAL)),(partial,))
     g.mark_terminal(Terminal(partial.id,Disposition.UNRESOLVED,'Component-onlypartialmixture. FullSMART-display/REILISandactualNGSlibrarypreparationnotread; no fabricatedsequencingendpoint.'))
+    g.declare_reviewed_scope(('bottom_dna', 'top_dna', 'adenylate', 'rna_ligate', 'anneal'),
+                             'Published Supplementary Figure 9, linked oligo orders and component sequence only.')
     g.add_source_item(SourceItem('source_orientation','PublishedSI1Fig9printedbottom3→5; AppatRIGHT5end, captionexplicit5DNAadenylation; top5Phos.', 'Scraper3Apporientationlabelisnotauthority. Reverseprintedbottombodyto5→3; activationAMPnotDNAbackbone.41bpduplexderived; wholeRNA/productinferred/unassembled.'))
     add_library_handoff(g)
     return g
 
 
 def add_library_handoff(graph):
+    captured_insert = Segment('HEK-1 chimeric DNA insert', 'N' * 24, placeholder=True)
+    ligated = Scene.duplex([captured_insert], label='Selected portion of adapter-ligated HEK-1 DNA')
     library_prep = graph.input(
         'hek_adapter_mix', 'HEK-1 adapter-ligated DNA preparation', K.MOLECULAR,
-        state=molecule('Ligation mixture', (role('adapter-bearing biotin-linked chimeric DNA'),)),
+        state=ligated,
         primary=True,
     )
     beads = graph.input('hek_capture_beads', 'Streptavidin T1 beads', K.SELECTION)
     retained = graph.product('hek_bound', 'Retained bead-bound fragment preparation', K.MOLECULAR,
-                             state=molecule('Bead-retained DNA', (role('captured adapter-bearing DNA'),)))
+                             state=library_prep.state)
     flowthrough = graph.product('hek_unbound', 'Non-retained capture fraction', K.MOLECULAR)
     graph.react('hek_capture', 'Select adapter-ligated DNA on streptavidin beads', S.AFFINITY_CAPTURE,
                 ((library_prep, R.TEMPLATE), (beads, R.SELECTION)), (retained, flowthrough))
@@ -115,15 +122,18 @@ def add_library_handoff(graph):
     for primer, title in ((universal, 'Universal PCR Primer'), (indexed, 'Index 1 Primer')):
         graph.annotate(DetailView(primer.id, 'INFERRED — E7335 ' + title,
                                   vendor_source))
-    selected_class = Scene()
-    selected_class.strand("HEK-1 indexed library class", (
-        role("Universal primer-derived region; native sequence unassigned"),
-        role("Captured HEK-1 DNA insert; copied interval unassigned"),
-        role("Index 1 primer-derived region; placement and exact order unassigned",
-             molecular_feature=index.feature),
-    ), label="Selected HEK-1 amplicon class")
+    selected_class = Scene.duplex([
+        *universal_view.strands['molecule'].segs,
+        Segment('Unknown adapter and insert junction', 'X' * 8, placeholder=True),
+        captured_insert,
+        Segment('Unknown insert and adapter junction', 'X' * 8, placeholder=True),
+        *complement_segments(indexed_view.strands['molecule'].segs),
+    ], label='INFERRED — conditional HEK-1 duplex with the vendor primer-derived arms')
+    selected_class.note('top', 'The primer-derived arms apply to a product of the named primer pair '
+                              'with the documented E7335 revision. The captured insert boundaries '
+                              'and the primer contacts on the starting template remain open.')
     amplified = graph.product('hek_amplified', 'HEK-1 library indexing PCR product',
-                              K.MOLECULAR, state=selected_class)
+                              K.MOLECULAR, state=selected_class, inferred=True)
     graph.react('hek_index_pcr', 'INFERRED — amplify the washed bead preparation with index 1 (15 cycles)', S.PCR,
                 ((washed, R.TEMPLATE), (universal, R.STRUCTURAL), (indexed, R.STRUCTURAL),
                  (mastermix, R.CATALYST), (premix_other, R.STRUCTURAL)), (amplified,),
@@ -148,8 +158,7 @@ def add_library_handoff(graph):
     graph.declare_reviewed_scope((sequencer.id, 'hek_load_library', library.id), archive_source)
     graph.sequence(library, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
-        deposited_reads=(DepositedReadLayout('SRR29432925', (('Read 1', 101), ('Read 2', 101)),
-                                             'https://www.ncbi.nlm.nih.gov/sra/SRR29432925'),),
+        deposited_reads=(ARCHIVE,),
         limitation='The matched SRR29432925 archive reports 101 bases in each mate. '
         'The sample narrative reports 150 cycles each. HEK-1 processing trims adapters with '
         'Cutadapt, maps against hg38, and produces chimeric read pairs for RNA–protein '
@@ -168,18 +177,46 @@ def add_library_handoff(graph):
 
 
 def render_page():
+    from seqprimers import read_spec, read_spec_table
+
     graph = protocol_graph()
+    plan = graph.sequencing['hek_library']
+    start = graph.materials['hek_adapter_mix']
+    retained = Workflow(MolecularState('Adapter-ligated HEK-1 DNA', tuple(start.state.rows())),
+                        track_graph=False)
+    for key, title, caption in (
+        ('hek_bound', 'Select biotin-linked adapter-ligated DNA',
+         'Streptavidin beads retain a subset of the adapter-ligated fragments. The full capture population remains open.'),
+        ('hek_amplified', 'Add the sample index to the retained fragments',
+         'The washed bead preparation goes directly into indexing PCR. The inferred product displays '
+         'the arms of the vendor primer pair named in the deposit.'),
+        ('hek_library', 'Recover the indexed HEK-1 library',
+         'The selected chimeric insert and primer-derived index stay with the recovered product.'),
+    ):
+        output = graph.materials[key]
+        retained.react(title, output.state.rows(), name=title, note=caption)
     return '\n'.join([
         head('PRIM-seq'), '<main class="wrap"><h1>PRIM-seq</h1>',
         '<p><a href="01_prim-seq.html">Research notes</a></p>',
-        info('Private preview of the HEK-1 library handoff. The source RNA-linker component remains separately modelled.'),
-        info(GEO_SOURCE),
-        info('INFERRED — E7335 manual v8.0 supplies the displayed reference primer orders. '
-             'The sample record does not identify a kit lot or establish primer placement.'),
+        '<p>The HEK-1 library uses chimeric DNA read pairs to report associations between RNA and proteins.</p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        read_spec_table(tuple(read_spec(read, length, 'One chimeric reporter mate after adapter trimming', 'include')
+                              for read, length in ARCHIVE.reads),
+                        'Lengths are fixed in the matched HEK-1 archive. The native sequencing primer placements remain open.'),
+        '<p>' + PLATFORM_NOTE + '</p>',
+        '<p>The selected vendor reference places a six-base sample index in the PCR primer. '
+        'Its acquisition and the exact study kit lot remain open.</p>',
+        '<h2>From the selected HEK-1 fragments to the indexed library</h2>',
+        workflow_panel(retained),
+        '<details><summary>Full retained HEK-1 library handoff</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'hek_library')),
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
-        deposited_read_layouts(graph.sequencing['hek_library']),
-        info(PLATFORM_NOTE), '</main>',
+        '</details>',
+        '<details><summary>Conditional vendor primer orders and matched archive</summary>',
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW), deposited_read_layouts(plan), '</details>',
+        '<details><summary>Published RNA-linker component from Supplementary Figure 9</summary>',
+        info('The original article Methods are needed to connect this illustrated linker to the HEK-1 handoff.'),
+        workflow_panel(workflow_from_protocol_graph(graph, 'annealed_partial'), reference=True), '</details>',
+        '</main>',
     ])
 
 
@@ -204,5 +241,17 @@ def selftest():
       g.steps['hek_wash'].inputs[0].material,'hek_bound')
     c('HEK-1 archived read lengths', g.sequencing['hek_library'].deposited_reads[0].reads,
       (('Read 1', 101), ('Read 2', 101)))
+    lib = g.materials['hek_library'].state.strands['top'].segs
+    c('Library carries the modeled reverse complement of the Index 1 primer end',
+      tuple(part.top for part in lib[-3:]),
+      tuple(part.top for part in complement_segments(g.materials['hek_index1'].state.strands['molecule'].segs)))
+    archive = Source(p.parent / 'sra-SRX24945765-full.xml', 'Official SRA XML for the matched HEK-1 library')
+    if have(c, archive):
+        import xml.etree.ElementTree as ET
+        record = ET.parse(archive.path)
+        reads = record.findall(f".//RUN[@accession='{ARCHIVE.accession}']/Statistics/Read")
+        c('Matched archive records the stored mate lengths',
+          [(read.get('average'), read.get('stdev')) for read in reads],
+          [(str(length), '0') for _, length in ARCHIVE.reads])
     c('Componentisnotcompleteprotocol',bool(g.publication_problems()),True);c.report()
 if __name__=='__main__':selftest()
