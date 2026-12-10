@@ -29,7 +29,7 @@
       "availability": "read",
       "relevance": "relevant",
       "source_version": "QIAGEN RNeasy Plus Mini Quick-Start Protocol HB-0574-002, March 2016, kit 74136",
-      "inspection_scope": "Steps 1\u20138, cultured cell lysis, gDNA Eliminator flow-through, ethanol, membrane binding, wash and elution. The study substitutes RWT for RW1 and requires extracted RNA integrity assessment before streptavidin enrichment."
+      "inspection_scope": "Steps 1–8, cultured cell lysis, gDNA Eliminator flow-through, ethanol, membrane binding, wash and elution. The study substitutes RWT for RW1 and requires extracted RNA integrity assessment before streptavidin enrichment."
     },
     {
       "id": "zymo_rna_cleanup_reference",
@@ -37,8 +37,8 @@
       "locator": "https://digitalassets.avantorsciences.com/adaptivemedia/rendition?clid=SAPDAM&id=0db09cef8e53e53ad7e8cdc55e42c2fcbfe2eee8&prid=original&vid=8372d42d2fb275d282dd041873d5366a76ad4340",
       "availability": "read",
       "relevance": "relevant",
-      "source_version": "Zymo RNA Clean & Concentrator-5 v2.2.1, R1013\u2013R1016",
-      "inspection_scope": "Page 3 steps 1\u20137 cover conditioning, column retention, three washes and elution. Page 4 identifies optional DNase routes. The article identifies the kit family but does not assign one SKU, revision or optional branch."
+      "source_version": "Zymo RNA Clean & Concentrator-5 v2.2.1, R1013–R1016",
+      "inspection_scope": "Page 3 steps 1–7 cover conditioning, column retention, three washes and elution. Page 4 identifies optional DNase routes. The article identifies the kit family but does not assign one SKU, revision or optional branch."
     },
     {
       "id": "source_1",
@@ -215,7 +215,7 @@
       "pass_1": {
         "reviewer": "rna_round10_reader",
         "date": "2026-10-29",
-        "locations": "Provenance71; Results93\u201399; Methods223/229/245/249",
+        "locations": "Provenance71; Results93–99; Methods223/229/245/249",
         "finding": "Direct RNA labeling and source-known RNA extraction/capture/proteinase/cleanup/TruSeq/PE75 route; not APEX-RIP protein-label capture. Actual chemical adduct and full final-VOR/supplement/kit geometry unassembled."
       },
       "pass_2": null,
@@ -227,7 +227,7 @@
       "locator": "https://static1.squarespace.com/static/5cb63ceb0b77bd52bea84443/t/6228e7185945fa24ab28fe46/1646847779526/Atlas%2Bof%2BSubcellular%2BRNA%2BLocalization%2BRevealed%2Bby%2BAPEX-seq.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Author-lab mirror of printed Cell final article. STAR Methods, Enrichment of biotinylated RNA and APEX-seq library preparation, e4\u2013e5; Critical Commercial Assays row of Key Resources Table."
+      "inspection_scope": "Author-lab mirror of printed Cell final article. STAR Methods, Enrichment of biotinylated RNA and APEX-seq library preparation, e4–e5; Critical Commercial Assays row of Key Resources Table."
     },
     {
       "id": "truseq_stranded_e",
@@ -260,7 +260,7 @@
       "locator": "https://crtp.ccr.cancer.gov/wp-content/uploads/fsgc-protocols/truseq-stranded-mrna-sample-prep-guide-15031047-e.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Manufacturer 15031047 Rev. E pp. 19\u201327: final elution, fragment/prime, FSA/SuperScript II first-strand cDNA, dUTP-marked second strand and AMPure recovery. Conditional support for Methods-named route. Published kit-family discrepancy remains open."
+      "inspection_scope": "Manufacturer 15031047 Rev. E pp. 19–27: final elution, fragment/prime, FSA/SuperScript II first-strand cDNA, dUTP-marked second strand and AMPure recovery. Conditional support for Methods-named route. Published kit-family discrepancy remains open."
     },
     {
       "id": "srx4240233",
@@ -269,7 +269,15 @@
       "availability": "read",
       "relevance": "relevant",
       "discovered_from": "nes_cytosol_target_geo_metadata",
-      "inspection_scope": "GSM3206960 NES cytosol Target 1 on HiSeq 4000, SRR7367284. Two fixed 76-base stored mates. The study statement of 2 \u00d7 75 remains separately scoped."
+      "inspection_scope": "GSM3206960 NES cytosol Target 1 on HiSeq 4000, SRR7367284. Two fixed 76-base stored mates. The study statement of 2 × 75 remains separately scoped."
+    },
+    {
+      "id": "srx4240234",
+      "role": "other",
+      "locator": "https://www.ncbi.nlm.nih.gov/sra/SRX4240234",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Original official full SRA XML for independently archived cytosol Target 2, SRR7367285, HiSeq 4000, 76/76 fixed stored mate fields. Comparator only."
     }
   ],
   "linked_information": {
@@ -312,7 +320,7 @@
       "date": "2026-10-29",
       "documents": 1,
       "scope": "Defining and chemistry originals first; no recursive predecessor chase",
-      "locations": "Provenance71; Results93\u201399; Methods223/229/245/249",
+      "locations": "Provenance71; Results93–99; Methods223/229/245/249",
       "findings": "Direct RNA labeling and source-known RNA extraction/capture/proteinase/cleanup/TruSeq/PE75 route; not APEX-RIP protein-label capture. Actual chemical adduct and full final-VOR/supplement/kit geometry unassembled.",
       "deferred": [
         "https://doi.org/10.1016/j.cell.2019.05.027",
@@ -344,7 +352,7 @@
       "date": "2026-12-03",
       "documents": 3,
       "scope": "Existing non-pathogenic mammalian poly(A)-selected library only, no assay engineering changes.",
-      "locations": "Final Cell printed e4\u2013e5 and Critical Commercial Assays; Illumina manuals 15031047 E and 15026495 A, kit IDs and oligo(dT) selection.",
+      "locations": "Final Cell printed e4–e5 and Critical Commercial Assays; Illumina manuals 15031047 E and 15026495 A, kit IDs and oligo(dT) selection.",
       "findings": "Identified conflict between the published Stranded mRNA narrative and RS-122-2001 RNA v2 resource-table designation. Showing only the shared vendor-supported oligo(dT) capture and recovery, representative poly(A) sequence and verified run outcome.",
       "deferred": [
         "Exact study kit, historical RNA purification/extraction details, library strands and study adapter/index members. No public sequencing reads analyzed."
@@ -371,7 +379,7 @@
       "reviewer": "checkpoint_11740_source_a",
       "date": "2026-12-07",
       "scope": "Original and linked-document identity, chemistry source scope, and model handoff",
-      "locations": "Published Cell STAR Methods e4\u2013e5 and Critical Commercial Assays row; existing Illumina 15031047 Rev. E reference",
+      "locations": "Published Cell STAR Methods e4–e5 and Critical Commercial Assays row; existing Illumina 15031047 Rev. E reference",
       "findings": "The final author-hosted publisher equivalent and vendor guide support the conditional selected library finishing. The original source conflict with RNA v2 endures. Continued the depicted junction and library aliquot without assigning a kit or stock.",
       "verification": "Private graph self-test and build, chemistry validator and pairing lint passed.",
       "documents": 2,
@@ -385,23 +393,37 @@
       "date": "2026-12-10",
       "documents": 3,
       "scope": "First reading and retained poly(A)+ cytosol library",
-      "locations": "Published APEX-seq STAR Methods, Library preparation and RNA-seq processing, corroborated by the PMC6786773 text at lines 249 and 329 and Key Resources line 1525. TruSeq Stranded mRNA guide 15031047 Rev E introduction, second-strand marking, and ligation/enrichment pp. 19\u201340. SRX4240233 Run Statistics for cytosol Target 1.",
+      "locations": "Published APEX-seq STAR Methods, Library preparation and RNA-seq processing, corroborated by the PMC6786773 text at lines 249 and 329 and Key Resources line 1525. TruSeq Stranded mRNA guide 15031047 Rev E introduction, second-strand marking, and ligation/enrichment pp. 19–40. SRX4240233 Run Statistics for cytosol Target 1.",
       "oligo_scraper": "Defining bundle searched, including the guide and existing text conversions. The guide supports the local poly(A)/oligo(dT) and dA/dT contacts. Complete study adapter and primer orders were not assigned.",
-      "findings": "Readout precedes six connected reactions from selected poly(A) RNA to the loaded duplex. The first-strand primer and copied regions persist through second-strand marking, adenylation, adapter ligation and amplification; the modeled library retains the local adapter\u2013cDNA boundary. Paper 75 \u00d7 2 and archived fixed 76/76 are both shown. The conflicting kit label remains visible, and the MiSeq QC aliquot stays separate.",
+      "findings": "Readout precedes six connected reactions from selected poly(A) RNA to the loaded duplex. The first-strand primer and copied regions persist through second-strand marking, adenylation, adapter ligation and amplification; the modeled library retains the local adapter–cDNA boundary. Paper 75 × 2 and archived fixed 76/76 are both shown. The conflicting kit label remains visible, and the MiSeq QC aliquot stays separate.",
       "deferred": [
         "Exact TruSeq revision, adapter and index orders, occupied PCR and sequencing contacts, and relation of sequenced index cycles to barcode and primer trimming. Relevant gated supplements and cited processing details still need scope review.",
         "No archive reads sampled."
       ],
       "verification": "7 native checks, direct private build, structured readout ahead of 6 open reactions, visible sequence, 1 graph finding and 0 pairing findings."
+    },
+    {
+      "round": "16740",
+      "reviewer": "round16740_rna",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected downstream ordinary mammalian NES cytosol poly(A) RNA-derived library only.",
+      "locations": "Illumina TruSeq Stranded mRNA guide 15031047 Rev E introduction and second-strand/recovery sections, including uracil marking. Exact SRX4240233 and SRX4240234 package platforms and Read Statistics. Previously checked published APEX-seq STAR Methods and conflicting Key Resources Table retained.",
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows checked originals.",
+      "findings": "Declares the second-strand dUTP stock as nucleotide supply and distinguishes uracil-bearing precursor DNA from the supplied nucleotides and amplified daughter. The copied adapter boundary stays linked to the insert; both independent cytosol archive records corroborate 76/76 stored mates.",
+      "deferred": [
+        "Actual historical kit revision, complete adapter and index orders, occupied PCR and sequencing contacts, and reason for source 75-cycle versus archive 76-base read lengths remain open. No reads sampled."
+      ],
+      "verification": "11 native checks, direct private build and notes render, structured readout before 6 open reactions, known initial poly(A)/oligo(dT) sequence and 0 pairing findings. One authoritative hold."
     }
   ],
   "conditional_stranded_finishing_review": {
-    "locations": "Fazal Cell STAR Methods, APEX-seq library preparation, and Key Resources Table (cached associated manuscript PMC6786773 plus prior published comparison; bundle scraped). Illumina TruSeq Stranded mRNA 15031047 Rev. E, printed pp. 28\u201340.",
+    "locations": "Fazal Cell STAR Methods, APEX-seq library preparation, and Key Resources Table (cached associated manuscript PMC6786773 plus prior published comparison; bundle scraped). Illumina TruSeq Stranded mRNA 15031047 Rev. E, printed pp. 28–40.",
     "finding": "The Methods-named guide provides a conditional local dA/dT ligation, fresh AMPure workup, two primer roles in one cocktail, and PCR/AMPure recovery that feed separate sequencing QC and production aliquots.",
     "gate": "Uncovered pending_kit remains. Shared or conditional guide support does not reconcile the two named study kits, exact adapter arms, index and occupied primer sites."
   },
   "checkpoint_3580": {
-    "source": "Cell STAR Methods \u201cAPEX-seq library preparation,\u201d PMC6786773 JATS text line 249; final publisher full-text route attempted.",
+    "source": "Cell STAR Methods “APEX-seq library preparation,” PMC6786773 JATS text line 249; final publisher full-text route attempted.",
     "finding": "Replaced opaque QC boundary and unsupported loading split with source-linked analytical acquisition and stock acceptance. Discrepant named TruSeq protocols still block publication.",
     "scope": "Private selected analytical workflow. No sequencing reads sampled."
   }

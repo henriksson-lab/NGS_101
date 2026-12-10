@@ -6,7 +6,8 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from copy import deepcopy
 from protocol_graph import DepositedReadLayout, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,DetailView,AnnotationSlot
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import MolecularState, Construct, Scene, Segment, panel, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, panel, revcomp,
+                      workflow_from_protocol_graph, workflow_panel)
 from pcr import PCRGeometry, PrimerExtension
 from illumina import NEBNEXT_UNIVERSAL_PRIMER, TRUSEQ_READ2
 from protocol_views import render_annotations
@@ -177,10 +178,11 @@ def graph_for_control(control='reduced', *, spike_reference=False):
     hybrid = g.product('hybrid', 'First-strand cDNA and original RNA in the TGIRT reaction',
                        K.MOLECULAR, state=copying_products, inferred=True,
                        chemical_state={'site': copied, 'RNA_retained': True})
-    g.react('rt','Source TGIRT copying; selected mismatch/nonmutation class only',S.REVERSE_TRANSCRIPTION,((tagged,R.TEMPLATE),(primer,R.STRUCTURAL),(rt,R.CATALYST),(nts,R.STRUCTURAL),(buffer,R.CONDITION)),(hybrid,));scope+=['tgirt','rt']
+    g.react('rt','Source TGIRT copying; selected mismatch/nonmutation class only',S.REVERSE_TRANSCRIPTION,((tagged,R.TEMPLATE),(primer,R.STRUCTURAL),(rt,R.CATALYST),(nts,R.NUCLEOTIDES),(buffer,R.CONDITION)),(hybrid,));scope+=['tgirt','rt']
     separated = Scene()
     copied_ends = ((cDNA_parts[0],) if spike_reference else
-                   (*cDNA_parts, Segment('Unassigned 3′ cDNA interval', 'XXXX', placeholder=True)))
+                   (Segment('Unassigned RT-side cDNA interval', 'XXXX', placeholder=True),
+                    *cDNA_parts, Segment('Unassigned 3′ cDNA interval', 'XXXX', placeholder=True)))
     separated.strand('cDNA', copied_ends, mod3='OH',
                      label='Selected single-stranded cDNA ligation acceptor')
     separated.ligation_end('cDNA', copied_ends[-1].name, kind='single-strand',
@@ -250,10 +252,14 @@ def graph_for_control(control='reduced', *, spike_reference=False):
     forward = g.input('pcr_forward', 'Source PCR forward primer, identity open', K.OLIGO)
     reverse = g.input('pcr_reverse', 'Source PCR reverse primer, identity open', K.OLIGO)
     polymerase = g.input('pcr_enzyme', 'Source PCR polymerase, identity open', K.CATALYST)
+    copied_adapter = Segment('Unassigned sequence at the second adapter end',
+                             'XXXX', placeholder=True, inferred=True)
     product_view = Scene.duplex(
-        cDNA_parts,
-        label='Amplified duplex insert; primer-derived ends unresolved',
+        (*copied_ends, copied_adapter),
+        label='INFERRED — amplified interval with the second adapter end unresolved',
     )
+    product_view.junction('top', copied_ends[-1].name, copied_adapter.name,
+                          'Second-adapter boundary, exact bases open')
     amplification_mix = MolecularState(
         'Amplified duplex interval and possible original ligated cDNA',
         tuple(product_view.rows()) + tuple(recovered.state.rows()),
@@ -437,11 +443,31 @@ def render_page():
     graph = protocol_graph()
     acquisition = graph.sequencing['submission']
     ready, _ = later_adapter_reference()
+    start = graph.materials['rna']
+    route = Workflow(MolecularState(start.label, tuple(start.state.rows())), track_graph=False)
+    for key, title, caption in (
+        ('treated', 'Reduce ac4C at the selected RNA site',
+         'The modified RNA base is still a cytidine-derived residue.'),
+        ('tagged', 'Attach the RNA end adapter before copying',
+         'The source reports 3′ attachment. Exact reagent and adapter bases remain open.'),
+        ('hybrid', 'Copy the reduced site into first-strand DNA',
+         'The selected mismatch places A opposite the reduced C1842 site.'),
+        ('ss_cdna', 'Recover a selected single-stranded cDNA',
+         'The inferred RNA-degradation route supplies the 3′ cDNA acceptor.'),
+        ('cleaned_cdna', 'Carry the second adapter on the cDNA end',
+         'The manuscript reports attachment at the 3′ end of the first-strand cDNA.'),
+        ('submission', 'Recover the sequenced cDNA duplex interval',
+         'The precursor boundary remains visible symbolically. Sequencing reports '
+         'the selected A:T pair as T in RNA-reference orientation.'),
+    ):
+        output = graph.materials[key]
+        rows = output.state.rows if isinstance(output.state, MolecularState) else output.state.rows()
+        route.react(title, rows, name=output.label, note=caption)
     return '\n'.join((
         head('ac4C-seq — selection and library preparation'),
         '<main class="wrap"><h1>ac4C-seq — selection and library preparation</h1>',
         '<p><a href="01_ac4c_seq.html">Research notes</a></p>',
-        '<h2>Sequencing readout</h2>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
         '<p>Paired reads map the RNA fragment. After chemical reduction, a selected '
         'ac4C copying outcome gives a C-to-T call in RNA-reference orientation. '
         f'The diagrams follow one internal window around 18S C1842 ({HELIX_45_SOURCE}).</p>',
@@ -453,8 +479,12 @@ def render_page():
         info('Private preview of the reduced-RNA route. The RNA degradation step is inferred '
              'from the cited RNAtag-Seq library method and the downstream single-stranded cDNA '
              'substrate. Exact oligo orders, study cleanup and sequencing primer sites are open.'),
+        '<h2>From the reduced RNA site to the paired library</h2>',
+        workflow_panel(route),
+        '<details><summary>Full endogenous library preparation and source comparisons</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'submission')),
-        *(render_annotations(graph, slot) for slot in AnnotationSlot),
+        *(render_annotations(graph, slot, collapse_detail_views=True) for slot in AnnotationSlot),
+        '</details>',
         '<details><summary>Published ac4C-seq spike-in control</summary>',
         info('Supplementary Table 1a prints the template for ac4C_spike1. Figure 1e reports '
              'sequencing of these controls. The sequence-bearing reaction below depicts that control. The original endogenous library adapters and priming sites remain unresolved. The view tracks the selected chemical conversion '
@@ -475,7 +505,9 @@ def render_page():
     ))
 
 def selftest():
-    from checks import Check
+    import xml.etree.ElementTree as ET
+    from checks import Check, Source, have
+    from storage import sources_root
     c=Check();p=Site().reduce_selected().copy_selected('A')
     c('reduced RNA, complementary DNA and reported base remain distinct',(p.residue,p.first_dna,p.reported),('N4-acetyltetrahydrocytidine','A','T'))
     q=Site().deacetylate().reduce_selected().copy_selected('G')
@@ -486,9 +518,22 @@ def selftest():
     c('Reduction uses molecular reagent without invented NGS dose',g.materials['reduction_reagent'].kind,K.MOLECULAR)
     c('RT nucleotide class derives from actual supplies',g.producer_of('rt_nts').id,'rt_inventory')
     local_copy = g.materials['hybrid'].state.strands['First strand'].segs
-    c('Reduced C1842 copy stays in the retained library',
-      (local_copy, g.materials['submission'].state.strands['top'].segs),
-      (list(helix_45_copy('A')), list(helix_45_copy('A'))))
+    library = g.materials['submission'].state.strands['top'].segs
+    c('Reduced C1842 and the second adapter end persist in the retained library',
+      (local_copy, library[1:1 + len(local_copy)], library[-1].name, library[-1].placeholder),
+      (list(helix_45_copy('A')), list(helix_45_copy('A')),
+       'Unassigned sequence at the second adapter end', True))
+    archive = Source(sources_root() / Path(__file__).resolve().parents[1].name / 'SRR9966659.xml',
+                     'https://www.ebi.ac.uk/ena/browser/view/SRR9966659')
+    if have(c, archive):
+        root = ET.parse(archive.path)
+        run = root.find(".//RUN[@accession='SRR9966659']")
+        library_descriptor = run.find('.//SPOT_DECODE_SPEC')
+        coordinates = [int(read.findtext('BASE_COORD'))
+                       for read in library_descriptor.findall('READ_SPEC')]
+        bounds = [*coordinates, int(library_descriptor.findtext('SPOT_LENGTH')) + 1]
+        c('The selected HeLa archive descriptor has two 37-base application reads',
+          [end - start for start, end in zip(bounds, bounds[1:])], [37, 37])
     c('Original broad source obligation stays uncovered','unreviewed_chemistry_library' in g.source_coverage,False)
     c.report(exit_on_fail=True)
 if __name__=='__main__':selftest()

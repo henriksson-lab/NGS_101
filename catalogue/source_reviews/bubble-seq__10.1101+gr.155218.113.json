@@ -172,6 +172,20 @@
       ],
       "verification": "Six native checks and the private build pass. Structured readout precedes five visible reactions. Visible sequence passes and pairing lint reports zero. The supporting_methods source hold remains open.",
       "oligo_scraper": "Zero hits in the local defining bundle. The verified local EcoRI geometry already has supporting source provenance. The genomic adapter question remains open."
+    },
+    {
+      "round": "16740",
+      "reviewer": "checkpoint_16740_readout",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Human-reference B1 genomic analytical readout and physical endpoint.",
+      "locations": "Published PMC3814878 Methods lines 229–239; exact publisher Supplemental Material online, Figure S2 legend pp. 6–7. Reused previously verified exact B1 lane records and local junction reference.",
+      "findings": "Distinct 63- and 43-base stored single reads from the technical lanes are visible before the route. Figure S2 supports the lane relationship. End the view at pooled DNA and leave the unanalyzed finishing boundary visible. Inferred local EcoRI junction has paired unknown-length flanks.",
+      "deferred": [
+        "Exact 2013 genomic NGS manufacturer instructions, actual adapter attachment, primer/Cycle/index settings. Other source dependencies remain under review. Publisher PDF browser view succeeded while automated host retrieval remains throttled. No reads sampled."
+      ],
+      "oligo_scraper": "Ran the required source-bundle oligo scraper and reread the cited originals. No absence conclusion from scraper output.",
+      "verification": "6 native checks, direct private build, structured readout before 4 visible reactions, visible sequence, 1 graph finding and zero pairing, oligo or schema failures."
     }
   ],
   "checkpoint_3620": {

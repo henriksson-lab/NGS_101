@@ -92,6 +92,24 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "Overall design and Platforms name paired 125-base sequencing and GPL11154 HiSeq 2000. Exact instrument and mode for each of the paper’s combined run components remain unknown. Metadata only. The series distinguishes untreated AP-seq replicate 3 input GSM3428222 and enrichment GSM3428234. The enrichment record links SRX4894896 and repeats the paired 125-base library and run descriptions. No read contents inspected."
+    },
+    {
+      "id": "kapahyperprep_kr0961_v516_original",
+      "role": "vendor",
+      "locator": "https://n-genetics.com/files/co/Documents/manual/kapa_13975.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Distributor-hosted original KAPA Hyper Prep KR0961 v5.16, KK8504, combined with Japanese translation.",
+      "inspection_scope": "Kit identification page and English pp. 11–12, steps 1–3 and optional amplification versus double-sided size-selection routing. Reference geometry only."
+    },
+    {
+      "id": "srx4894884_untreated_input",
+      "role": "other",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX4894884&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Official SRX4894884 SRA XML for GSM3428222 untreated HepG2 replicate 3 input.",
+      "inspection_scope": "Original SAMPLE/TITLE, INSTRUMENT_MODEL and SRR8066541 Statistics: HiSeq 2000, two variable fields averaging 100.32/100.33. Separate published PE125 setting is not overwritten."
     }
   ],
   "linked_information": {
@@ -206,6 +224,20 @@
       ],
       "verification": "Seven native checks and the private build pass. Structured readout precedes six visible reactions. Pairing lint reports zero, and no qualifying fixed sequence appears in the native route. One authoritative graph hold remains open.",
       "oligo_scraper": "Six candidates from cached originals. Synthetic-control oligos were kept outside the production workflow."
+    },
+    {
+      "round": "16740",
+      "reviewer": "checkpoint_16740_dna",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected untreated HepG2 DirectAP enrichment and tagged input analytical libraries.",
+      "locations": "Published PMC6284305 Methods ll. 171–183 and Fig. 1 / authoritative Supplementary Fig. S1 carried from prior review. Verified KAPA KR0961 v5.16 original distributor PDF pp. 1, 11–12 and exact SRX4894884 input XML matched to existing SRX4894896 enrichment.",
+      "findings": "Shows explicitly unpaired AP sugar opposite the native strand base and preserves representative genomic flanks through soluble PreCR recovery, recombination and the locally sealed KAPA duplex. Reports the variable archived mates for the exact untreated input separately from the enrichment and study’s nominal 125-base acquisition.",
+      "deferred": [
+        "Native PreCR lesion and tag fate, KAPA adapter and primer orders, library finishing and acquisition settings remain open. The primary route still lacks a visible native sequence of three consecutive known bases. No reads were sampled."
+      ],
+      "verification": "Nine native checks and private build pass. Structured readout precedes six visible reactions with zero pairing. One authority hold and the visible-sequence gate remain.",
+      "oligo_scraper": "Six cache candidates and zero in exact KAPA comparator. The synthetic-control oligos remain separate and do not supply native sequence."
     }
   ],
   "checkpoint_3520": {

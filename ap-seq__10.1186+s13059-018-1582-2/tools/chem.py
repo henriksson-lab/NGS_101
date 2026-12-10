@@ -13,6 +13,12 @@ from pcr import PCRGeometry
 from endprep import dA_tailed_scene, ligation_product_scene, repair_and_dA_tail
 from page import head, info
 
+GENOMIC_UPSTREAM = Segment("Genomic flank upstream of the lesion", "XXXX", placeholder=True)
+GENOMIC_DOWNSTREAM = Segment("Genomic flank downstream of the lesion", "XXXX", placeholder=True)
+UNASSIGNED_REPAIRED_SITE = Segment("Former lesion interval with chemistry unassigned",
+                                   "X", placeholder=True, inferred=True)
+REPAIR_REGION = (GENOMIC_UPSTREAM, UNASSIGNED_REPAIRED_SITE, GENOMIC_DOWNSTREAM)
+
 def mixture(*species):
     sc = Scene()
     for n, (label, parts) in enumerate(species):
@@ -61,7 +67,9 @@ def render_page():
              '<h2 id="sequencing-readout">Sequencing readout</h2>', reads,
              '<p>The matched untreated enrichment run '
              '<a href="https://www.ncbi.nlm.nih.gov/sra/SRR8066553">SRR8066553</a> lists HiSeq 2000 '
-             'and variable submitted read lengths averaging about 100 bases per mate. '
+             'and variable submitted reads averaging 100.28 and 100.23 bases. The matched tagged input '
+             '<a href="https://www.ncbi.nlm.nih.gov/sra/SRR8066541">SRR8066541</a> is also a HiSeq 2000 '
+             'deposit, with variable mates averaging 100.32 and 100.33 bases. '
              'The deposited lengths differ from the reported 125-base acquisition.</p>',
              info(
         'The paper also names high-output kit FC-401-4002, which Illumina lists for HiSeq 2500 SBS v4. '
@@ -90,7 +98,7 @@ def selftest():
 PAGE_FILE='ap-seq.html'
 KAPA_GUIDE = ('KAPA Hyper Prep Kit Technical Data Sheet KR0961 v5.16 (June 2016), '
               'pp. 1–2 and Library Construction Protocol §§1–2')
-KAPA_CLEANUP_GUIDE = 'KAPA Hyper Prep KR0961 v5.16, pp. 5 and 10–11, Step 3'
+KAPA_CLEANUP_GUIDE = 'KAPA Hyper Prep KR0961 v5.16, pp. 11–12, Step 3'
 TITLE='AP-seq — ARP tagging before shearing and recombined PreCR fractions'
 NOTES='01_ap-seq.html'
 PREVIEWS=(
@@ -113,17 +121,18 @@ class DamageHistory:
             sc.strand('library',[role('source unassembled KAPA end'),role('genomic sequence from selected/input preparation'),role('opposite original kit end')],label='source library roles')
             sc.strand('carryover',[role('possible background/template-derived material; exact preparation purity unassigned')],label='other possible physical classes')
         elif self.stage=='precr_unknown':
-            sc.strand('repaired',[role('source PreCR-treated genomic DNA; adducts, ends and tag-retention states unassembled')],label='repair-treated DNA population')
+            sc = Scene.duplex(REPAIR_REGION, label='Representative retained PreCR-treated duplex')
+            sc.note('top', 'The genomic flanks remain. Base replacement, the residual tag and '
+                           'end chemistry at the original lesion interval are unassigned.')
             sc.strand('other',[role('possible repair/ARP-associated products; exact chemistry and fractionation unassigned')],label='physical reaction products, not assumed destroyed')
         else:
             tagged=self.stage in {'tagged','fragmented','captured'}
-            before = Segment('Genomic flank upstream of the lesion', 'XXXX', placeholder=True)
             site = Segment('Intact abasic sugar', 'X', placeholder=True)
-            after = Segment('Genomic flank downstream of the lesion', 'XXXX', placeholder=True)
-            parts = (before, site, after)
+            parts = (GENOMIC_UPSTREAM, site, GENOMIC_DOWNSTREAM)
             sc.strand('ap', parts, label='Representative intact AP-site duplex')
             opposite = complement_segments(parts)
-            sc.anneal('ap_opposite', opposite, to='ap', pair=(opposite[1].name, site.name),
+            sc.anneal('ap_opposite', opposite, to='ap',
+                      pair=(opposite[-1].name, GENOMIC_UPSTREAM.name), unpaired=(opposite[1].name,),
                       label='Opposite genomic strand; base identity unassigned')
             mark = 'ARP–biotin oxime' if tagged else 'Reactive AP aldehyde'
             if self.stage == 'captured':
@@ -132,7 +141,7 @@ class DamageHistory:
             sc.strand('be',[role('AP beta-elimination intermediate DNA'+(';covalent ARP-biotin conjugate' if tagged else ';reactive carbonyl class'))],label='AP beta-elimination class')
             sc.strand('other',[role('other genomic DNA; complete lesion/selection distribution unassigned')],label='other DNA remains a physical population')
             if self.stage=='ogg1_products':sc.strand('products',[role('independent OGG1 reaction products; retained until source purification')],label='glycosylase reaction products')
-        if self.ogg1_exposed:sc.note('library' if self.stage=='library' else 'repaired' if self.stage=='precr_unknown' else 'ap','OGG1 pretreatment recorded; residual8-oxoG/AP/other end-product fractions unassigned. NativeAP is not subtracted away.')
+        if self.ogg1_exposed:sc.note('library' if self.stage=='library' else 'top' if self.stage=='precr_unknown' else 'ap','OGG1 pretreatment recorded; residual8-oxoG/AP/other end-product fractions unassigned. NativeAP is not subtracted away.')
         return sc.rows()
 
 def protocol_graph():
@@ -263,10 +272,9 @@ def protocol_graph():
 
         repaired = repair_precr(prefix, selected, 'Treat the complete pulldown suspension with PreCR')
         history = ' after OGG1 pretreatment' if exposed else ' from the direct AP route'
-        soluble_state = mixture((
-            'PreCR pulldown supernatant' + history,
-            (role('Soluble repair-treated pulldown DNA; residual adducts unassigned'),),
-        ))
+        soluble_state = Scene.duplex(REPAIR_REGION, label='Retained soluble PreCR duplex' + history)
+        soluble_state.note('top', 'Representative contiguous genomic interval. The study '
+                                  'does not establish the residual AP tag or base at its site.')
         bound_state = mixture((
             'PreCR pulldown bead fraction' + history,
             (role('Bead-associated material with possible retained DNA; occupancy unassigned'),),
@@ -285,8 +293,7 @@ def protocol_graph():
         clean_input=cleanup(g,prefix+'_input_clean','AMPure purification of PreCR-treated input',repaired_input,repaired_input.state)
         for suffix,x in [('',recombined),('_input',clean_input)]:
             branch = prefix + suffix
-            insert = Construct([Segment('Genomic duplex; sequence and length unassigned', 'N' * 12,
-                                        placeholder=True, inferred=True, note='Schematic width')])
+            insert = Construct(REPAIR_REGION)
             tail_state = dA_tailed_scene(repair_and_dA_tail(insert, inferred=True),
                                          label='Representative KK8504 end-prepared duplex')
             prepared = g.product(branch + '_end_prepared', 'End-repaired, 5′-phosphorylated and 3′-dA-tailed DNA',
@@ -309,13 +316,13 @@ def protocol_graph():
             geometry = replace(geometry,
                                contact_pairs=tuple((donor, end) for end in prepared.state.overhangs))
             d_t = adapter.state.strands[donor.strand].segs[-1]
-            insert_region, d_a = prepared.state.strands['top'].segs
-            local_product = Construct((adapter_left, d_t, insert_region, d_a, adapter_right))
+            *insert_parts, d_a = prepared.state.strands['top'].segs
+            local_product = Construct((adapter_left, d_t, *insert_parts, d_a, adapter_right))
             adapted_state = ligation_product_scene(
-                local_product, insert_region.name, d_a.name,
+                local_product, insert_parts[0].name, d_a.name,
                 label='INFERRED — guide-compatible sealed dA/dT contacts',
             )
-            adapted_state.junction('bottom', d_a.name + "'", insert_region.name + "'",
+            adapted_state.junction('bottom', d_a.name + "'", insert_parts[-1].name + "'",
                                    'Conditional opposite seal at the right end')
             adapted_state.junction('bottom', d_t.name + "'", adapter_left.name + "'",
                                    'Conditional opposite seal at the left end')
@@ -370,7 +377,9 @@ def protocol_graph():
             control_metadata = ''
             if prefix == 'direct':
                 control_metadata = (
-                    ' GSE121005 assigns untreated AP-seq replicate 3 input to GSM3428222.'
+                    ' GSE121005 assigns untreated AP-seq replicate 3 input to GSM3428222, '
+                    'linked to SRA experiment SRX4894884 and HiSeq 2000 run SRR8066541 '
+                    'with variable archive reads averaging 100.32 and 100.33 bases.'
                     if suffix else
                     ' GSE121005 assigns untreated AP-seq replicate 3 enrichment to '
                     'GSM3428234, linked to SRA experiment SRX4894896 and HiSeq 2000 run '
@@ -433,4 +442,18 @@ def selftest():
           (experiment.findtext('.//INSTRUMENT_MODEL'),
            [(r.get('average'), r.get('stdev')) for r in run.findall('Statistics/Read')]),
           ('Illumina HiSeq 2000', [('100.28', '3.91'), ('100.23', '3.85')]))
+    matched_input = Source(source.path.with_name('sra-SRX4894884-full.xml'),
+                           'Original matched untreated input archive')
+    if have(c, matched_input, label='Matched AP-seq input archive'):
+        experiment = ET.parse(matched_input.path)
+        run = experiment.find(".//RUN[@accession='SRR8066541']")
+        c('The separately deposited input is the same untreated replicate with variable mates',
+          (experiment.findtext('.//SAMPLE/TITLE'), experiment.findtext('.//INSTRUMENT_MODEL'),
+           [(r.get('average'), r.get('stdev')) for r in run.findall('Statistics/Read')]),
+          ('03_APseq_control_rep3_input', 'Illumina HiSeq 2000',
+           [('100.32', '2.91'), ('100.33', '2.77')]))
+    c('PreCR-soluble DNA and both ligated flanks use the same local repair interval',
+      (tuple(g.materials['direct_repair_soluble'].state.strands['top'].segs),
+       tuple(g.materials['direct_post_ligation_library'].state.strands['top'].segs[2:5])),
+      (REPAIR_REGION, REPAIR_REGION))
     c.report()

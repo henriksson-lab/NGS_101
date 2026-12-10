@@ -170,3 +170,5 @@ orders, or the boundaries of reads in the archive.
 [Founding Figure 1c/d](https://pmc.ncbi.nlm.nih.gov/articles/PMC8130014/) ·
 [Helix 45 C1842, Figure 1A](https://pmc.ncbi.nlm.nih.gov/articles/PMC4276842/) ·
 [Human 18S reference NR_003286.4](https://www.ncbi.nlm.nih.gov/nuccore/NR_003286.4)
+
+The compact route follows the selected RNA C1842 site through reduction, first-strand A, and the final A:T pair that yields T in RNA-reference orientation. It retains a symbolic second-adapter region at the cDNA end, with exact sequences and occupied primer sites open. The selected archive descriptor gives a 74-base spot with applications starting at positions 1 and 38. [Associated manuscript library Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC8130014/) [Matched SRR9966659](https://www.ebi.ac.uk/ena/browser/view/SRR9966659)

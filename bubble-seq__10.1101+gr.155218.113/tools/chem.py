@@ -41,20 +41,22 @@ def render_page():
          'The cited pGem7 preparation supplies a local EcoRI insert–vector junction.'),
         ('pooled', 'The origin library pools DNA from the recovered clones',
          'Propagated genomic inserts carry the origin-associated sequence into the pooled B1 DNA.'),
-        ('b1_lane_library', 'Two technical acquisitions sequence the B1 preparation',
-         'The genomic reads derive from the same origin library. The adapter attachment and first copying remain open.'),
     ):
         route.react(title, graph.materials[key].state.rows(), name=title, note=caption)
     return '\n'.join((
         head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
         f'<p><a href="{NOTES}">Research notes</a></p>', info(SOURCE),
-        info('Private preview of the genomic B1 library. ' + CAVEAT),
-        '<h2>Sequencing readout</h2>',
-        sp.read_spec_table((sp.read_spec('Read 1', 'Unassigned',
-                                       'Cloned genomic DNA used to estimate coverage across EcoRI fragments.',
-                                       'include'),), B1_READOUT),
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        sp.read_spec_table((
+            sp.read_spec('Read 1', 'Unassigned', 'Read into cloned human genomic DNA', 'include'),
+        ), B1_READOUT),
+        '<p>The analysis combines the technical lanes after sequencing and measures '
+        'mapped read depth across human-reference EcoRI fragments. The lengths describe '
+        'stored reads. Index acquisition, cycles and primer positions remain open.</p>',
         '<h2>From the recovered replication intermediates to the B1 library</h2>',
         workflow_panel(route),
+        '<p class="caveat">The displayed route ends at pooled B1 DNA. The kit version, adapter '
+        'attachment and first copying in the genomic sequencing preparation remain open.</p>',
         '<details><summary>Full selected B1 preparation and library handoff</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'b1_lane_library')), '</details>',
         '<details><summary>Technical lane records and processing</summary>',
@@ -98,13 +100,8 @@ SOURCE='<a href="https://doi.org/10.1101/gr.155218.113">Defining article</a>; Pu
 CLONING_SOURCE = 'Mesner et al. 2011, Methods, Bubble trapping and origin library preparation, p. 388'
 ACQUISITION_SOURCE = 'https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM949926'
 B1_READOUT = ('The paper describes Genome Analyzer II sequencing. The two B1 records identify '
-              'single-end Genome Analyzer IIx and store '
-              'fixed 63-base reads for SRR504313 and fixed 43-base reads for SRR504314. Reads are mapped '
-              'to hg18 and the lanes are combined during analysis. Native primer placement, acquisition '
-              'cycles and index reads remain open.')
-CAVEAT = ('Selected genomic replication-bubble route. INFERRED — the EcoRI cloning junction '
-          'is a local reference from the cited pGem7 preparation. Study-specific cloning details '
-          'and genomic sequencing-library chemistry remain open.')
+              'single-end Genome Analyzer IIx runs: B1A (SRR504313) stores 63 bases per read, '
+              'and B1B (SRR504314) stores 43 bases per read.')
 
 @dataclass(frozen=True)
 class BubblePopulation:
@@ -128,9 +125,9 @@ class BubblePopulation:
                 sc.overhang('native cut-end reference', end.name, polarity='5-prime', owner='substrate')
         elif self.stage in {'cloned', 'pooled'}:
             sc = Scene.duplex([
-                Segment('pGem7-reference flank', 'N', placeholder=True),
+                Segment('pGem7-reference flank', 'XXX...XXX', placeholder=True),
                 Segment('Rejoined EcoRI site', ECORI.site, inferred=True),
-                Segment('Captured genomic insert', 'N', placeholder=True),
+                Segment('Captured genomic insert', 'XXX...XXX', placeholder=True),
             ], on='Rejoined EcoRI site', label='Inferred local EcoRI cloning junction')
             if self.stage == 'pooled':
                 sc.strand('other origin clones', [role('independent pooled clone DNA')],

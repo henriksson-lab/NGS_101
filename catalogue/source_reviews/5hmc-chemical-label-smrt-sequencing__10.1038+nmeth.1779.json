@@ -58,6 +58,15 @@
         "finding": "The guide separates primer annealing and polymerase binding before acquisition. The study names the historical small-insert loading procedure and does not establish exact primer/polymerase assignments."
       },
       "pass_2": null
+    },
+    {
+      "id": "travers_random_fragment_smrtbell",
+      "role": "predecessor",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC2926623/",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Travers et al. Nucleic Acids Research 2010, DOI 10.1093/nar/gkq543.",
+      "inspection_scope": "Figure 2A right-side random-fragment branch and following text. Polished, phosphorylated ends, single A addition and compatible hairpins close the genomic backbone. Other branches provide no native hairpin or post-ligation workup authority."
     }
   ],
   "linked_information": {
@@ -130,6 +139,20 @@
       ],
       "verification": "Twelve native checks and the private build pass. Structured readout precedes seven visible reactions. Visible sequence passes and pairing lint reports zero. Fourteen graph findings remain, reduced from twenty.",
       "oligo_scraper": "Thirteen candidates arise from the published supplement. Synthetic and validation oligos remain outside the selected genomic route."
+    },
+    {
+      "round": "16740",
+      "reviewer": "checkpoint_16740_dna",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected native mESC C5 hydroxymethylcytosine and strand-specific PacBio timing.",
+      "locations": "Associated Song PMC3646335 Methods line 84 and Results/Fig. 3, published Supplementary Table 2, and directly cited Travers PMC2926623 random-fragment branch, Fig. 2A and text line 74.",
+      "findings": "Carries both added dA ends and two inferred hairpin dT bases into one continuous selected SMRTbell. Separates the recorded polymerase trace from strand-grouped subreads and explains the source’s hemi-hydroxymethylated example.",
+      "deferred": [
+        "Exact historical genomic hairpin orders, post-ligation cleanup, occupied run primer and historical small-insert RS guide and linked dataset remain open. No reads were sampled."
+      ],
+      "verification": "Thirteen native checks and the private build pass. Structured readout precedes seven visible reactions. Visible sequence and pairing pass. Three graph findings remain, reduced from fourteen.",
+      "oligo_scraper": "Defining cache scan gave 13 candidates. Synthetic and validation oligos remain outside the selected genomic pathway."
     }
   ]
 }

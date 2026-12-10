@@ -16,6 +16,10 @@ PAGE_FILE = "cefra-seq.html"
 TITLE = "CeFra-seq — ENCODE K562 cytosolic preparation"
 SOURCE = "Lécuyer lab ENCODE3 preparation document, 1 December 2018, pp. 5–7, steps 7–10, 18–21 and 29."
 DOCUMENT = "https://www.encodeproject.org/documents/542c53d0-819d-4197-a2c4-07dd68e3e542/"
+RECOVERY_GUIDE = "https://tools.thermofisher.com/content/sfs/manuals/trizol_ls_reagent.pdf"
+RECOVERY_SOURCE = ("ENCODE preparation step 29 and the same catalog number in Invitrogen "
+                   "TRIzol LS guide MAN0000806 Rev. A.0, pp. 1–2. The ENCODE document "
+                   "does not identify the revision used.")
 CYTOSOL_DATA = "https://www.encodeproject.org/experiments/ENCSR384ZXD/"
 READ1_FILE = "https://www.encodeproject.org/files/ENCFF966SGR/"
 ARCHIVE = "https://www.ncbi.nlm.nih.gov/sra/SRR4421722"
@@ -67,23 +71,45 @@ def protocol_graph():
     graph.react("prepare_extract", "Mix with TRIzol LS, hold 10 minutes at room temperature and freeze at −80 °C",
                 StepKind.GENERIC, ((aliquot, InputRole.TEMPLATE), (trizol, InputRole.CONDITION)), (stored,),
                 changes_molecule=False, source=SOURCE)
-    rna = graph.product("cytosolic_rna", "Extracted cytosolic RNA stock", MaterialKind.MOLECULAR,
-                        state=molecule("Selected cytosolic preparation", (role("Mixed cytosolic RNA"),)))
-    other = graph.product("other_extract_components", "Protein and remaining extraction material",
+    recovery = graph.input("manufacturer_recovery", "Delegated TRIzol LS RNA phase recovery",
+                           MaterialKind.CONDITION, source=RECOVERY_SOURCE)
+    aqueous = graph.product("cytosolic_aqueous", "RNA-bearing aqueous phase",
+                            MaterialKind.MOLECULAR,
+                            state=molecule("Aqueous phase", (role("Cytosolic RNA in solution"),)))
+    other = graph.product("other_extract_components", "Interphase and lower organic phase",
                           MaterialKind.MOLECULAR)
-    recovery = graph.input("manufacturer_recovery", "Delegated TRIzol LS RNA extraction conditions",
-                           MaterialKind.CONDITION, source=SOURCE)
-    graph.react("extract_rna", "Recover RNA from the selected cytosolic TRIzol LS preparation",
-                StepKind.EXTRACTION, ((stored, InputRole.TEMPLATE), (recovery, InputRole.CONDITION)), (rna, other),
-                changes_molecule=False, source=SOURCE)
+    graph.react("recover_aqueous", "Cytosolic RNA partitions into the aqueous phase",
+                StepKind.EXTRACTION, ((stored, InputRole.TEMPLATE), (recovery, InputRole.CONDITION)),
+                (aqueous, other), changes_molecule=False, source=RECOVERY_SOURCE)
     graph.mark_terminal(Terminal(other.id, Disposition.UNRESOLVED,
                                  "Other material includes the separately analyzed protein fraction."))
+    precipitation = graph.input("rna_precipitation", "RNA precipitation and pellet recovery",
+                                MaterialKind.CONDITION, source=RECOVERY_SOURCE)
+    pellet = graph.product("cytosolic_rna_pellet", "Cytosolic RNA pellet", MaterialKind.MOLECULAR,
+                           state=molecule("RNA pellet", (role("Precipitated cytosolic RNA"),)))
+    decant = graph.product("rna_precipitation_supernatant", "Liquid remaining above the RNA pellet",
+                           MaterialKind.WASTE)
+    graph.react("precipitate_rna", "RNA is recovered in the precipitated fraction", StepKind.CLEANUP,
+                ((aqueous, InputRole.TEMPLATE), (precipitation, InputRole.CONDITION)),
+                (pellet, decant), changes_molecule=False, source=RECOVERY_SOURCE)
+    graph.discard(decant, "The guide retains the RNA pellet.")
+    recovery_workup = graph.input("rna_recovery_workup", "RNA-pellet wash and solubilization",
+                                  MaterialKind.CONDITION, source=RECOVERY_SOURCE)
+    rna = graph.product("cytosolic_rna", "Extracted cytosolic RNA stock", MaterialKind.MOLECULAR,
+                        state=molecule("Selected cytosolic preparation", (role("Mixed cytosolic RNA"),)))
+    graph.react("extract_rna", "The recovered cytosolic RNA is resuspended",
+                StepKind.EXTRACTION, ((pellet, InputRole.TEMPLATE), (recovery_workup, InputRole.CONDITION)),
+                (rna,), changes_molecule=False, source=RECOVERY_SOURCE)
     graph.mark_terminal(Terminal(rna.id, Disposition.UNRESOLVED,
                                  "Recovered RNA before the specific library route has been assigned."))
     graph.declare_reviewed_scope((
         "homogenate", clarification.id, "clarify_1", "clarify_2", centrifuge.id, "fractionate",
-        "allocate", trizol.id, "prepare_extract", recovery.id, "extract_rna",
+        "allocate", trizol.id, "prepare_extract",
     ), SOURCE)
+    graph.declare_reviewed_scope((
+        recovery.id, "recover_aqueous", precipitation.id, "precipitate_rna",
+        recovery_workup.id, "extract_rna",
+    ), RECOVERY_SOURCE)
     graph.add_source_item(SourceItem(
         "defining_library", "Defining 2017 library construction and published sample assignment",
         "The 2018 ENCODE supplement describes the cytosolic physical preparation and two possible "
@@ -109,7 +135,11 @@ def render_page():
     route.react('Retain the cytosolic supernatant', graph.materials['cytosol'].state.rows(),
                 name='Recovered cytosolic supernatant',
                 note='The cytosolic RNA is carried in the supernatant. The pellet supplies separate fractions.')
-    route.react('Recover RNA from the selected cytosolic aliquot',
+    route.react('Retain the RNA-bearing aqueous phase',
+                graph.materials['cytosolic_aqueous'].state.rows(), name='Separated aqueous phase')
+    route.react('Recover the cytosolic RNA in a pellet',
+                graph.materials['cytosolic_rna_pellet'].state.rows(), name='Cytosolic RNA pellet')
+    route.react('Resuspend the recovered cytosolic RNA',
                 graph.materials['cytosolic_rna'].state.rows(), name='Extracted cytosolic RNA',
                 note='The retained product is a mixed cytosolic RNA stock. The preparation document '
                      'describes poly(A) selection and ribosomal depletion as separate downstream routes.')
@@ -119,13 +149,17 @@ def render_page():
         '<p><a href="01_cefra_seq.html">Research notes</a></p>',
         '<h2 id="sequencing-readout">Sequencing readout in the separate ENCODE comparison</h2>',
         read_spec_table((
-            read_spec('Read 1', 50, 'First transcript-fragment mate in the reverse-stranded library', 'include'),
-            read_spec('Read 2', 50, 'Opposite transcript-fragment mate in the same library', 'include'),
-        ), 'Fixed stored lengths in SRR4421722, the K562 cytosol poly(A)+ comparison on HiSeq 2000.'),
+            read_spec('Read 1', 'Unassigned', 'First transcript-fragment mate in the reverse-stranded library', 'include'),
+            read_spec('Read 2', 'Unassigned', 'Opposite transcript-fragment mate in the same library', 'include'),
+        ), 'Each mate has a fixed stored length of 50 bases in SRR4421722, '
+           'the K562 cytosol poly(A)+ comparison on HiSeq 2000.'),
         f'<p>The lengths are scoped to the <a href="{READ1_FILE}">replicate 2 FASTQ pair</a> '
         f'in <a href="{CYTOSOL_DATA}">ENCSR384ZXD</a>. The 2017 library construction, index '
         'acquisition and exact handoff from the extracted RNA shown below remain open.</p>',
         '<h2>From the clarified homogenate to recovered cytosolic RNA</h2>',
+        '<p>The ENCODE document delegates recovery to the TRIzol LS instructions. '
+        f'The drawing uses the RNA phase and pellet from <a href="{RECOVERY_GUIDE}">guide Rev. A.0</a>. '
+        'The exact revision used by the lab remains open.</p>',
         workflow_panel(route),
         '<details><summary>ENCODE fractionation and RNA extraction</summary>',
         info(f'<a href="{DOCUMENT}">ENCODE sample-preparation document</a>'),
@@ -143,8 +177,11 @@ def selftest():
     checks = Check()
     checks("The cytosolic fraction receives the second clarified supernatant",
            graph.steps["fractionate"].inputs[0].material, "cleared_2")
-    checks("The selected cytosolic TRIzol preparation supplies extraction",
-           graph.steps["extract_rna"].inputs[0].material, "stored_extract")
+    checks("The selected cytosolic TRIzol preparation supplies the parent aqueous fraction",
+           graph.steps["recover_aqueous"].inputs[0].material, "stored_extract")
+    checks("Recovered RNA traces through the aqueous fraction to the pellet",
+           (graph.steps["precipitate_rna"].inputs[0].material, graph.steps["extract_rna"].inputs[0].material),
+           ("cytosolic_aqueous", "cytosolic_rna_pellet"))
     checks("The aliquot preserves the selected cytosolic material",
            graph.materials["stored_extract"].state, graph.materials["cytosol"].state)
     checks.report()

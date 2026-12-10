@@ -6,7 +6,7 @@ import re,sys
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE.parents[1]/'lib'))
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Scene, Segment, feature, panel, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Scene, Segment, feature, workflow_from_protocol_graph, workflow_panel
 from protocol_model import molecule, role
 from protocol_graph import DetailView,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceCoverage,SourceItem
 
@@ -114,6 +114,7 @@ def _rna004_rta_views():
 
 
 def render_page():
+    from chemdraw import MolecularState, Workflow
     from page import head, info
     from protocol_graph import AnnotationSlot
     from protocol_views import render_annotations, sequencing_limitation
@@ -121,40 +122,42 @@ def render_page():
 
     graph = protocol_graph()
     plan = graph.sequencing['library']
-    workflow = workflow_from_protocol_graph(graph, 'chemical_capture_product',
-                                            stop_steps={'chemical_input'})
-    for material, title in (
-        ('rnl2_capture_product', 'Follow the deacylated class as it acquires its 3′ adapter'),
-        ('rta_ligate_product', 'INFERRED — attach RTA at the capture-adapter tail'),
-        ('library', 'Recover the RLA-ligated RNA for direct sequencing'),
+    start = graph.materials['chemical_capture_product']
+    workflow = Workflow(MolecularState(start.label, tuple(start.state.rows())), track_graph=False)
+    for key, title, caption in (
+        ('rnl2_capture_product', 'Attach the capture adapter to the deacylated end',
+         'The displayed deacylated class gains its own 3′ adapter. It shares the A10 tail '
+         'design with the charged capture adapter.'),
+        ('rta_ligate_product', 'INFERRED — attach RTA at the capture-adapter tail',
+         'The reference RTA dT10 region pairs with the dA10 tail of the RNA-bound capture adapter.'),
+        ('library', 'Recover the RLA-ligated RNA for direct sequencing',
+         'The commercial motor connection remains open.'),
     ):
-        workflow.react(title, graph.materials[material].state.rows())
+        output = graph.materials[key]
+        workflow.react(title, output.state.rows(), name=output.label, note=caption)
     return "\n".join((
         head(graph.name), '<main class="wrap"><h1>aa-tRNA-seq</h1>',
         '<p><a href="01_aa-trna-seq.html">Research notes</a></p>',
-        info("Endogenous S288C yeast tRNA. The final drawing follows the uncharged capture class "
-             "using the published capture adapter and an inferred RNA004 RTA attachment."),
-        '<h2>Sequencing readout</h2>',
-        info(plan.read_uses['Nanopore strand']),
-        info('The native RNA read identifies the tRNA and the 3′ capture-adapter class. '
-             'That class distinguishes the charged chemical product from the deacylated '
-             'enzymatic product. Current and dwell-time measurements provide a separate '
-             'look at the retained aminoacyl bridge in the charged class.'),
-        panel(graph.materials['library'].state.rows(),
-              caption='INFERRED — selected tRNA library region and its RTA junction'),
-        sequencing_limitation(plan),
-        '<h2>From recovered yeast tRNA to the direct RNA library</h2>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        read_spec_table((read_spec('Sequencing output', 'variable',
+                                   'Native RNA passes through the pore 3′ to 5′. '
+                                   'The basecalled sequence is displayed 5′ to 3′.', 'include'),),
+                        'The capture adapter identifies the charged or deacylated class. '
+                        'Current and dwell-time measurements are separate signal analysis '
+                        'for the retained aminoacyl bridge in the charged class.'),
+        '<p>Untreated S288C yeast replicates ERR15278681–83 were deposited as native '
+        'single-strand PromethION signal files. The open diagram follows the deacylated class. '
+        'The full RLA–motor junction and exact read entry register remain open.</p>',
+        '<h2>From the recovered tRNA population to a native RNA library</h2>',
         workflow_panel(workflow),
         '<details><summary>Full yeast RNA and adapter preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
         '</details>',
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
-        '<details><summary>Native RNA read and archived samples</summary>',
-        read_spec_table((read_spec('Sequencing output', 'variable',
-                                   plan.read_uses['Nanopore strand'], 'include'),),
-                        'One native RNA strand is measured per read.'),
-        info('ENA PRJEB90828 lists the untreated S288C replicates ERR15278681–83 as '
-             'single-strand PromethION acquisitions deposited as native signal files.'),
+        '<details><summary>Pore acquisition and matched yeast archive</summary>',
+        sequencing_limitation(plan),
+        info('ENA <a href="https://www.ebi.ac.uk/ena/browser/view/PRJEB90828">PRJEB90828</a> '
+             'lists each of the three untreated S288C replicates.'),
         '</details></main>',
     ))
 
@@ -379,6 +382,7 @@ def protocol_graph():
     return g
 
 def selftest():
+    import csv
     from checks import Check,Source,have
     from storage import sources_root
     c=Check();g=protocol_graph();p=sources_root()/HERE.parent.name/'s41467-025-62545-9_supp_41467_2025_62545_MOESM1_ESM.pdf.txt'
@@ -415,5 +419,17 @@ def selftest():
     c("RLA stock retains the unresolved terminal boundary",
       all(part.is_role_token() for strand in g.materials["rla"].state.strands.values()
           for part in strand.segs), True)
+    native_runs = Source(sources_root() / HERE.parent.name / 'filereport.tsv',
+                         'https://www.ebi.ac.uk/ena/browser/view/PRJEB90828')
+    if have(c, native_runs):
+        with native_runs.path.open() as stream:
+            observed = {row['run_accession']: (row['sample_title'], row['library_layout'],
+                                                row['instrument_model'], row['submitted_format'])
+                        for row in csv.DictReader(stream, delimiter='\t')
+                        if row['run_accession'] in {'ERR15278681', 'ERR15278682', 'ERR15278683'}}
+        c('The selected untreated yeast replicates are native single-strand PromethION records',
+          observed, {f'ERR1527868{number}': (f'Untreated S288C yeast tRNA replicate {number}',
+                                           'SINGLE', 'PromethION', 'OXFORDNANOPORE_NATIVE')
+                     for number in (1, 2, 3)})
     c('Privatepartial',bool(g.publication_problems()),True);c.report()
 if __name__=='__main__':selftest()

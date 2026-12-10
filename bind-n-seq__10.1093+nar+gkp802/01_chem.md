@@ -105,3 +105,19 @@ The private schematic shows the same AA leader, published example
 condition barcode and randomized interval before and after extension.
 The paired interval remains visible through the physical workup.
 The Primer A and B orders and their individual lengths remain open.
+
+## Reading the selected ATG example
+
+The published Figure 1 and Results place the AA quality-check leader
+before the three-base assigned condition barcode and the 21 randomized
+motif positions. The read checks also use downstream primer-binding
+region B. The figure on the preview shows the verified order and leaves the
+B bases and read endpoint open. The 35-base region described in the
+Discussion does not establish run-specific cycle masks or occupied
+sequencing-primer sites.
+
+The selected template strand is copied into the duplex that enters the
+assay. The first-copy graph also retains possible unextended starting
+strands as an independent unresolved outcome. The paper's legacy
+Korf Lab data and pipeline URL was undeliverable through the checked browser
+route. [Published article](https://pmc.ncbi.nlm.nih.gov/articles/PMC2794170/)

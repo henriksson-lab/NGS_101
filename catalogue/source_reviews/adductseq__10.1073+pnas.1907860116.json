@@ -20,7 +20,7 @@
       "locator": "https://news.yale.edu/sites/default/files/files/1907860116_full.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Published PNAS paper, Figure 1 and Methods AdductSeq; journal pagination and DOI identify the original."
+      "inspection_scope": "PNAS typeset Latest Articles paper, Figure 1 and Methods AdductSeq; matching title and DOI. The issue pagination is not printed in this mirror."
     },
     {
       "id": "supplementary_methods",
@@ -37,7 +37,7 @@
       "locator": "https://news.yale.edu/sites/default/files/files/1907860116_full.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "source_version": "Published PNAS final PDF, Yale-hosted mirror",
+      "source_version": "Published PNAS Latest Articles PDF, Yale-hosted mirror",
       "pass_1": {
         "reviewer": "post_1600_reader",
         "date": "2026-12-04",
@@ -53,7 +53,7 @@
     "pass_2": null
   },
   "pending_linked_targets": [
-    "Published full article needed before any chemistry-supplement locator is asserted."
+    "Exact Supplementary Methods title and filename are identified. Publisher, PMC and BioStudies routes have not supplied a valid PDF."
   ],
   "missing_claims": [],
   "conclusion": "Published Figure 1 and Methods support the selected lesion-tagging workflow. The exact linker, sealed junction and downstream preparation remain blocked by the inaccessible Supplementary Methods.",
@@ -113,6 +113,20 @@
       ],
       "verification": "7 native checks, direct preview build, visible sequence and zero pairing findings. One source hold remains.",
       "oligo_scraper": "Ran the original source bundle scraper. Verified reported evidence in the displayed original and its accompanying source context."
+    },
+    {
+      "round": "16740",
+      "reviewer": "checkpoint_16740_dna",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected primary human fibroblast analytical lesion-boundary library.",
+      "locations": "Published PNAS Latest Articles PDF Yale mirror, Figure 1B–E and Methods AdductSeq; final issue PDF text indexed as PNAS 116(48):24196; carried exact SRR10096344 and SRR10096362 metadata and the study’s findLinkers behavior.",
+      "findings": "Pairs the selected library’s copied linker-junction and retained pyrimidine interval with its reciprocal strand, while the possible original tagged template remains separate. Places exact two-mate stored lengths and end assignments above the connected route.",
+      "deferred": [
+        "Exact pnas.1907860116.sapp.pdf still inaccessible by verified routes. Native linker orders and seals, persistence of the complete NotI motif, PCR and sequencing contacts and acquired mate identity remain open. No reads were sampled."
+      ],
+      "verification": "Eight native checks and private build pass. Structured readout precedes four visible reactions. Visible sequence and pairing pass. One graph source hold remains.",
+      "oligo_scraper": "No source-like candidates in defining cache scan. Original Figure 1 and existing archive metadata establish the scoped points."
     }
   ],
   "checkpoint_6020": {

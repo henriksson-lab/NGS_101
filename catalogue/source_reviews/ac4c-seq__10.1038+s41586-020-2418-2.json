@@ -547,6 +547,20 @@
       "locations": "Associated PMC8130014 Figure 1c/d and human total-RNA library Methods; Ito et al. PMC4276842 Figure 1A; NR_003286.4 positions 1837–1846.",
       "date": "2026-12-10",
       "oligo_scraper": "Ran bundle scraper; reviewed each displayed sequence in the named original."
+    },
+    {
+      "round": "16740",
+      "reviewer": "round16740_rna",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Selected endogenous HeLa 18S helix 45 C1842 region and retained analytical DNA sequence.",
+      "locations": "Associated PMC8130014 library Methods line 228 and Figure 1c/d; official ENA SRR9966659 spot descriptor. Nature article page checked for VOR access and OSTI purl 1802684 Methods headers identify associated author manuscript scope.",
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows checked originals.",
+      "findings": "Keeps the forwarded 3′ cDNA-adapter boundary symbolic through the amplified duplex and follows C1842, the selected first-copy A and the eventual RNA-reference T call in one open route. Native archive check verifies the 74-base spot and two application read starts.",
+      "deferred": [
+        "Exact final VOR Methods unavailable on the routes tested. Native oligo orders, template release/workup, occupied PCR/read contacts and instrument cycle mask remain open. No raw reads sampled."
+      ],
+      "verification": "9 native checks, direct private build and notes render, structured readout before 6 open reactions, visible sequence and 0 pairing findings. One authoritative hold."
     }
   ],
   "unlinked_page_adjudication": {

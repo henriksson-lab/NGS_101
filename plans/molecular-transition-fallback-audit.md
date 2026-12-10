@@ -10039,3 +10039,27 @@ the recent publication-follow-up series. Start each review from the
 named source or modeled intermediate already in its record. Recheck
 whether that evidence fixes the actual precursor, library contact or
 read assignment that blocks publication.
+
+### Checkpoint 16740 copied anchors and read coordinates
+
+The [round ledger](../catalogue/curation_rounds/2026-12-10-publication-followup-16740.tsv)
+records the ten repairs. The 3′T-fill model now carries the actual
+IUPAC complement of the VN anchor into the duplex and marks where
+the polymerase starts Read 1 after the unlabeled fill. APEX-seq
+tracks the strand that physically carries uracil. Bubble-seq keeps
+technical-lane prefixes and archived read lengths distinct.
+
+When a sequence class governs a reaction boundary, compute its IUPAC
+complement explicitly and verify that the modeled class supports the
+stated reaction. The plain complement helper preserves unsupported
+letters for schematic placeholders, which let the 3′T-fill anchor
+appear unchanged on its complementary strand.
+
+### Next batch trace selected strands and delegated library preparation
+
+Review CAP-seq (RNA proximity), CATCH-IT (NGS preparation), CeU-Seq,
+CHART-seq, ChIP-exo, circTAIL-seq, CLAPS-seq, CLASH, Click-code-seq
+and cP-RNA-seq. Prioritize each named original or demonstrated
+junction that can resolve a remaining publication hold. Follow
+ligated, released and copied material through the selected endpoint,
+keeping inferred support separate from study-specific reagent identity.

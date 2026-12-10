@@ -430,6 +430,20 @@
         "Historical Genomic DNA Sequencing primer V2 stock and occupied register. Instrument program and exact native contacts remain open. No reads were sampled."
       ],
       "verification": "12 native checks, direct build and graph/visible-sequence/pairing audit."
+    },
+    {
+      "round": "16740",
+      "reviewer": "checkpoint_16740",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected yeast YPGal replicate GSM985061, P7 ligation and unlabeled fill/read boundary.",
+      "locations": "Published PMC3597643 Figure 1 and Library preparation and 3′T-fill reaction; original Supplementary Table 3 first page, BioP5 and P7 Mpx 06; official SRR539265 Statistics/Read.",
+      "findings": "The complementary copy of VN is NB in 5-prime order. Corrected the plain-complement fallback that left V unchanged at the fill boundary. Both retained complementary ligation partners remain drawn; the selected dA/dT contact is validated. The read assignments now precede the compact two-reaction fill workflow.",
+      "deferred": [
+        "Exact historical genomic DNA sequencing primer V2 and occupied register; full native PCR template and programmed library acquisition cycle mask. No new raw reads sampled."
+      ],
+      "oligo_scraper": "Reran the source bundle scraper and checked the modified BioP5 and P7 orders directly on the original Table 3.",
+      "verification": "15 native checks, direct private build, structured readout ahead of two retained molecular reactions, visible sequence, one graph hold and zero pairing findings."
     }
   ],
   "implementation_review": {

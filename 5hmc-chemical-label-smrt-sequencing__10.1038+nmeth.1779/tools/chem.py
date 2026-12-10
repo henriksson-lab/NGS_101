@@ -4,7 +4,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, MolecularState, Workflow, complement_segments, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, Scene, Segment, MolecularState, Workflow, workflow_from_protocol_graph, workflow_panel
 from circular import ClosedCircle
 from endprep import dA_tailed_scene, repair_and_dA_tail
 from page import head, info
@@ -140,12 +140,12 @@ def protocol_graph():
     adapters = g.input('hairpin_adapters', 'Historical genomic SMRTbell hairpin adapters',
                        K.ADAPTER, state=adapter_tip, inferred=True, source=ligation_source)
     ligase = g.input('smrtbell_ligase', 'Historical ligation enzyme preparation', K.CATALYST)
-    path = Construct((
-        *GENOMIC_PARTS,
-        role('first hairpin adapter'),
-        *complement_segments(GENOMIC_PARTS, suffix=' / opposite strand'),
-        role('second hairpin adapter'),
-    ), name='Representative genomic SMRTbell template')
+    backbone = []
+    for arm, strand in enumerate(('top', 'bottom'), start=1):
+        backbone.extend(x.state.strands[strand].segs)
+        backbone.extend((role(f'Hairpin {arm} body, historical order unassigned'),
+                         replace(d_t, name=f'Hairpin {arm} terminal dT')))
+    path = Construct(backbone, name='Representative genomic SMRTbell template')
     closed = ClosedCircle(path, path.segments[-1].name, path.segments[0].name)
     library = g.product('smrtbell_product', 'Covalently closed genomic SMRTbell class '
                         'with two hairpins and the retained insert label', K.LIBRARY,
@@ -153,7 +153,10 @@ def protocol_graph():
     g.react('smrtbell', 'Ligate hairpins to both ends of a tailed fragment', S.LIGATION,
             ((x, R.TEMPLATE), (adapters, R.STRUCTURAL), (ligase, R.CATALYST)),
             (library,), geometry=geometry, source=ligation_source)
-    g.declare_reviewed_scope(('polish', 'tail', 'smrtbell'), ligation_source)
+    g.declare_reviewed_scope((
+        'polish', 'end_polishing_enzyme', 'polish_stock', 'tail', 'tailing_enzyme',
+        'tailing_datp', 'tail_stock', 'smrtbell', adapters.id, ligase.id,
+    ), ligation_source + '; operation and reagent roles only, exact historical stocks remain open.')
     purified = cleanup(g, 'smrtbell_purification', library,
                        'Purify the ligated library by the cited genomic route')
     loading_reference = 'PacBio Template Preparation and Sequencing guide, p. 4, later loading comparator'
@@ -170,6 +173,8 @@ def protocol_graph():
                        K.LIBRARY,state=closed,inferred=True)
     g.react('bind_run_polymerase', 'INFERRED — bind polymerase to the primed template',
             S.BINDING, ((primed,R.TEMPLATE),(enzyme,R.STRUCTURAL)), (loaded,),source=loading_reference)
+    g.declare_reviewed_scope((primer.id, 'anneal_run_primer', enzyme.id, 'bind_run_polymerase'),
+                             loading_reference)
     run_source = 'Associated PMC3646335 Methods line 84, genomic SMRTbell small-insert acquisition'
     device = g.input('pacbio_rs', 'PacBio RS, small-insert acquisition',
                      K.CONDITION, source=run_source)
@@ -211,7 +216,7 @@ def render_page():
         ('tail_product', 'INFERRED — the duplex gains 3′ dA at both ends',
          'Opposite dA overhangs prepare the two ends for the historical hairpins.'),
         ('smrtbell_product', 'INFERRED — both hairpins close the genomic SMRTbell',
-         'The circular template presents the two native insert strands on successive passes.'),
+         'The closed backbone carries both dA/dT contacts and the two native insert strands.'),
     ):
         route.react(title, graph.materials[key].state.rows(), name=title, note=caption)
     title = '5hmC chemical-label SMRT sequencing'
@@ -219,14 +224,18 @@ def render_page():
         head(title), '<main class="wrap"><h1>' + title + '</h1>',
         '<p><a href="01_hmc_smrt.html">Research notes</a></p>',
         '<h2>Sequencing readout</h2>',
-        sp.read_spec_table((sp.read_spec('Sequencing output', 'Variable',
-                                         'A polymerase read provides insert sequence and interpulse times. '
-                                         'Strand-separated subreads support the 5hmC call.', 'include'),),
-                           'The PacBio RS records repeated insert passes on the closed molecule.'),
-        info('PacBio RS records the sequence and the timing between incorporations in one polymerase '
-             'read. Repeated passes give forward and reverse insert subreads. Interval timing '
-             'on the strand carrying the chemical label supports the 5hmC call. Supplementary '
-             'Table 2 reports AAAACGCCC around the selected mm9 chr1 call at 13,194,033 (−).'),
+        sp.read_spec_table((
+            sp.ReadContent('Polymerase read', 'Variable',
+                           'Base calls and interval times during repeated passes around the SMRTbell',
+                           'Used to compute sequence and timing summaries'),
+            sp.ReadContent('Strand-grouped subreads', 'Insert length',
+                           'Separate forward and reverse insert passes to compare timing at equivalent positions',
+                           'Supports strand-specific 5hmC calls'),
+        ), 'The PacBio RS records one polymerase trace. Sequence and timing are analyzed separately.'),
+        info('Figure 3 reports consistent pausing on reverse-strand passes at the selected site. '
+             'The corresponding forward-strand passes lack that pause. The study calls this '
+             'site hemi-hydroxymethylated. Supplementary Table 2 reports AAAACGCCC '
+             'around the mm9 chr1 call at 13,194,033 (−).'),
         '<h2>Prepare the enriched native insert and close the SMRTbell</h2>',
         info('The exemplar uses the reported native insert context. The inferred dA/dT contact '
              'comes from the cited genomic A-tailing workflow. Full hairpins and primer docking '
@@ -261,5 +270,9 @@ def selftest():
     c('DTT release consumes physical reducing reagent before magnetic separation',g.steps['dtt'].inputs[2].material,'dtt_reductant')
     c('Genomic historical SMRTbell scope remains uncovered','pending' in g.source_coverage,False)
     c('beads are physically removed after chemicalreduction',g.steps['magnet_collect'].inputs[0].material,'dtt_product')
+    circle = g.materials['smrtbell_product'].state.linear.segments
+    c('Each genomic strand retains its dA and each historical hairpin retains a compatible dT',
+      tuple(part.top for part in circle if part.name.endswith(('dA', 'dT'))),
+      ('A', 'T', 'A', 'T'))
     c.report()
 if __name__=='__main__':selftest()

@@ -191,6 +191,20 @@
       ],
       "verification": "22 checks; 1 graph finding for the exact Benchling preparation; visible sequence; 0 pairing findings.",
       "oligo_scraper": "Reran source-bundle oligo locator; source statements verified separately."
+    },
+    {
+      "round": "16740",
+      "reviewer": "round16740_rna",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Ordinary untreated S288C biological tRNA, selected deacylated end library and native strand readout.",
+      "locations": "Published PMC12368100 Methods, endogenous yeast library lines 236–248, signal analysis lines 262–264 and archive disclosure line 314; exact PRJEB90828 run report rows ERR15278681–83.",
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows checked originals.",
+      "findings": "Makes one structured readout explicit about native pore direction and basecalled orientation. Separates capture-adapter classification from ionic current and dwell measurements. The three open states follow the deacylated sample through capture, inferred RTA attachment and recovery; native metadata checks verify the three untreated acquisitions.",
+      "deferred": [
+        "The cited January 2025 Benchling preparation returned sign-in again. Native RLA and motor interface and exact leading pore register remain open. No reads or signal files sampled."
+      ],
+      "verification": "23 native checks, direct private build and notes render, structured readout before 3 open reactions, visible sequence and 0 pairing findings. One authoritative hold."
     }
   ],
   "linked_information": {

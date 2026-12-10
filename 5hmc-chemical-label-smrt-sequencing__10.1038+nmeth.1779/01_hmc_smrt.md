@@ -81,3 +81,7 @@ during this pass. The genomic hairpins and sequencing primer remain
 unassigned. No reads were sampled.
 [Defining article and Supplementary Table 2](https://www.nature.com/articles/nmeth.1779)
 [Cited historical dataset](http://pacificbiosciences.com/devnet/files/datasets/publications/dna-modification-hmc/1.0/index.html)
+
+### Retained circle and strand-specific timing
+
+The cited Travers genomic workflow prepares two 3′ dA ends and joins compatible hairpins. The closed template now retains both inferred insert dA bases and both compatible hairpin dT bases in one continuous backbone. The complete historical hairpin bodies and the post-ligation purification remain open. Figure 3 separates the raw polymerase trace from forward- and reverse-strand passes. Repeated pausing on the reverse passes at the selected locus supports the hemi-hydroxymethylated call. Supplementary Table 2 supplies the nine-base mm9 context. [Song et al., Figure 3](https://pmc.ncbi.nlm.nih.gov/articles/PMC3646335/) · [Travers et al., Figure 2A](https://pmc.ncbi.nlm.nih.gov/articles/PMC2926623/)

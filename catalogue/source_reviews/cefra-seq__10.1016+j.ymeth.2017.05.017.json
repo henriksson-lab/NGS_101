@@ -78,6 +78,22 @@
       "relevance": "relevant",
       "discovered_from": "encode_cytosol_encff966sgr",
       "inspection_scope": "SRX2244023/GSM2343644, K562 cytosol, ENCLB758HRD. HiSeq 2000; two fixed stored 50-base reads."
+    },
+    {
+      "id": "trizol_ls_man0000806_a0",
+      "role": "vendor",
+      "locator": "https://tools.thermofisher.com/content/sfs/manuals/trizol_ls_reagent.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "encode_lecuyer_sample_protocol_2018",
+      "source_version": "Invitrogen TRIzol LS MAN0000806 Rev. A.0, Cat. 10296010",
+      "pass_1": {
+        "reviewer": "checkpoint_16740_readout",
+        "date": "2026-12-10",
+        "locations": "Official printed PDF browser copy cover, pp. 1–2, Lyse samples and separate phases, Isolate RNA",
+        "finding": "Same catalogue number. Supplies the aqueous/interphase/organic outcome classes, recovery of precipitated RNA and resuspension. The ENCODE source does not identify a revision and exact settings remain open."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -218,6 +234,20 @@
         "No archive reads sampled."
       ],
       "verification": "3 native checks, direct private build, structured readout ahead of 2 open reactions, visible sequence absent, 2 graph findings and 0 pairing findings."
+    },
+    {
+      "round": "16740",
+      "reviewer": "checkpoint_16740_readout",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "2018 ENCODE K562 cytosolic recovery and distinct archive readout.",
+      "locations": "2018 ENCODE CeFra preparation pp. 4–7, catalog 10296-010 and steps 19–20 and 29. Printed Invitrogen TRIzol LS MAN0000806 Rev. A.0 pp. 1–2, phase separation and Isolate RNA. Reused earlier SRR4421722 original archive metadata.",
+      "findings": "Model cytosolic RNA passing through aqueous phase, pellet and resuspended stock, with independent interphase/organic material. Guide applicability is limited to these physical states. Distinguish the two 50-base stored mates in the separate ENCODE comparison from acquisition cycles.",
+      "deferred": [
+        "Defining 2017 native CeFra full Methods and relevant delegates, exact 2018 guide revision, link from recovered sample to its native library and oligo/acquisition geometry. Original Rev. A.0 official PDF read in browser; automated publisher retrieval failed with HTTP 403. No reads sampled."
+      ],
+      "oligo_scraper": "Ran the required source-bundle oligo scraper and reread the cited originals. No absence conclusion from scraper output.",
+      "verification": "4 native checks, direct private build, structured readout before 4 visible reactions, visible sequence absent, 2 graph findings, zero pairing, oligo or schema failures."
     }
   ],
   "checkpoint_6020_publication_check": {

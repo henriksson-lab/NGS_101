@@ -108,3 +108,17 @@ paper combines the two read sets during analysis. Original instrument
 cycles and index acquisition remain open. No reads were sampled.
 
 [NCBI experiment record](https://www.ncbi.nlm.nih.gov/sra/SRX151595)
+
+## Human-reference coverage from the two B1 technical lanes
+
+The assembled private page now ends its main molecular view at the pooled
+B1 clone DNA. That is the last supported physical endpoint before the
+undocumented genomic NGS finishing step. The inferred local EcoRI
+junction depicts unknown-length flanks on either side. The two exact
+Genome Analyzer IIx archive records report a stored 63-base read for B1A
+and a stored 43-base read for B1B. Figure S2 compares the lanes as technical
+replicates. The defining Methods describe coverage on human-reference
+EcoRI fragments after mapping and combination in software. The applicable
+manufacturer instructions, actual adapter setup and native acquisition
+cycles remain open.
+[Published Supplementary Material](https://genome.cshlp.org/content/suppl/2013/08/20/gr.155218.113.DC1/Supplemental_Material.pdf) · [B1A archive](https://www.ncbi.nlm.nih.gov/sra/SRR504313) · [B1B archive](https://www.ncbi.nlm.nih.gov/sra/SRR504314)

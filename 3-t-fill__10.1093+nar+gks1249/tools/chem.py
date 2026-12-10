@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
 import illumina as il
-from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, iupac_complement, revcomp, workflow_from_protocol_graph, workflow_panel
 from protocol_graph import (AnnotationSlot, DepositedReadLayout, DetailView, ProtocolGraph, MaterialKind as K, InputRole as R,
                             StepKind as S, SourceCoverage, SourceItem, SequencingPlan, Terminal, Disposition)
 from pcr import PCRStrandContact, StrandPCRGeometry
@@ -57,12 +57,20 @@ def p7_ligation(substrate, adapter):
     sealed.anneal("P7 top", adapter_top, to="joined",
                   pair=(adapter_top[-1].name, tail.name), label="P7 adapter top strand")
     sealed.junction("joined", tail.name, adapter_bottom[0].name)
+    opposite = substrate.strands["opposite cDNA"].segs
+    sealed.anneal("opposite cDNA", opposite, to="joined",
+                  pair=(opposite[-2].name, insert[0].name),
+                  label="Retained complementary cDNA")
+    sealed.mark("P7 top", adapter_top[-1].name, "Opposite seal remains open")
+    adapter_end, = adapter.overhangs
+    cDNA_end = next(end for end in substrate.overhangs if end.strand == "cDNA")
     geometry = AdapterLigationGeometry.known(
         "cohesive", substrate, adapter,
         statement="Published Main Methods and Supplementary Table 3 establish "
                   "the dA preparation and P7_T1_Mpx 3′ dT adapter end. "
                   "The tracked sealed strand uses the adapter 5′ phosphate; "
                   "the opposite native seal remains unresolved.",
+        contact_pairs=((adapter_end, cDNA_end),),
     )
     return geometry, sealed
 
@@ -84,18 +92,20 @@ def pe1_contact(rt_primer):
 
 def conditional_fill_template(amplified):
     """Represent the copied P5 end before the compatible primer is added."""
-    arm, poly_t, anchor = amplified.strands["top"].segs[:3]
+    arm, poly_t, anchor, transcript = amplified.strands["top"].segs[:4]
     target = Segment('Copied P5-side primer site', revcomp(arm.top[-len(il.TRUSEQ_READ1):]),
                      inferred=True)
     added_tail = Segment('Representative copied poly(A) tract', revcomp(poly_t.top), inferred=True)
-    downstream = Segment('Second anchor base and poly(A)-proximal cDNA', 'X' * 16,
-                         placeholder=True)
+    downstream = Segment('Poly(A)-proximal cDNA', transcript.bottom_text()[::-1],
+                         placeholder=True, inferred=True)
+    n_anchor = Segment('Complement of the N anchor', iupac_complement(anchor.top[1]),
+                       placeholder=True, inferred=True)
     v_anchor = anchor.top[0]
-    stop = Segment('Complement of the V anchor', revcomp(v_anchor), bottom=v_anchor,
+    stop = Segment('Complement of the V anchor', iupac_complement(v_anchor), bottom=v_anchor,
                    placeholder=True, inferred=True,
                    note='This complement excludes A, so the dT-only extension has no next complementary substrate.')
     view = Scene()
-    view.strand('cluster template', [downstream, stop, added_tail, target],
+    view.strand('cluster template', [downstream, n_anchor, stop, added_tail, target],
                 label='INFERRED — representative strand on the flow cell')
     return view
 
@@ -123,6 +133,7 @@ def extend_fill_contact(primed):
                   label='INFERRED — compatible legacy primer after fill')
     result.mark('cluster template', 'Complement of the V anchor',
                 'First non-A base in this conditional template')
+    result.arrow('priming strand', 'Read 1 synthesis starts at the fill boundary')
     result.note('priming strand', 'The same strand carries the original primer and the new '
                 'unlabelled dT. Figure 1B starts sequencing after this fill. Native V2 order, '
                 'precise register and any residual fill products remain open.')
@@ -134,7 +145,8 @@ def anchored_rt_contact(rt_primer, *, copied=False):
     primer = list(rt_primer.strands["BioP5_dT16VN"].segs)
     arm, poly_t, _ = primer
     transcript = Segment("RNA insert", "XXXXXX", placeholder=True)
-    boundary = Segment("RNA bases before poly(A)", "NN", placeholder=True)
+    boundary = Segment("RNA bases before poly(A)", primer[-1].bottom_text()[::-1],
+                       placeholder=True)
     poly_a = Segment("RNA poly(A) binding window", "A" * len(poly_t.top), inferred=True)
     if copied:
         primer.append(Segment("Copied transcript", "xxxxxx", placeholder=True))
@@ -222,7 +234,8 @@ def protocol_graph():
     rt_state = Scene()
     rt_state.strand("BioP5_dT16VN", [Segment("P5 PE arm", il.TRUSEQ_P5_FULL),
                                     Segment("literal Table 3 poly(dT)", RT_TAIL[:-2]),
-                                    Segment("VN anchor", RT_TAIL[-2:], placeholder=True)],
+                                    Segment("VN anchor", RT_TAIL[-2:], placeholder=True,
+                                            bottom=iupac_complement(RT_TAIL[-2:]))],
                     label="BioP5_dT16VN", mod5="5′ biotin")
     primer = g.input("rt_primer", "5′-biotinylated BioP5_dT16VN",
                      K.OLIGO, state=rt_state)
@@ -233,7 +246,7 @@ def protocol_graph():
                       K.MOLECULAR, state=anchored_rt_contact(rt_state), inferred=True)
     g.react("rt_preanneal", "INFERRED — anneal the anchored BioP5 primer at the RNA poly(A) boundary",
             S.HYBRIDIZATION, ((rtin, R.TEMPLATE), (primer, R.STRUCTURAL),
-                              (rt_nt, R.STRUCTURAL), (rt_condition, R.CONDITION)),
+                              (rt_nt, R.NUCLEOTIDES), (rt_condition, R.CONDITION)),
             (primed,), source=rt_source)
     enzyme = g.input("rt_reagent", "SuperScript II reverse transcriptase", K.CATALYST)
     rt_buffer = g.input("rt_conditions", "First-strand buffer, DTT, actinomycin D and RNasin",
@@ -469,7 +482,7 @@ def render_page():
              'The fill drawing uses the compatible legacy Genomic DNA primer from Illumina’s '
              'sequence guide. The study names V2, and its exact reagent identity, native '
              'template occupancy and cycle coordinates remain open.'),
-        '<h2>Sequencing readout</h2>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
         '<p>Unlabeled dT fill carries the primer through the poly(A) tract. Read 1 starts '
         'at the transcript’s 3′ boundary after that fill. Read 2 identifies the inline '
         'Mpx 06 sample barcode from the opposite end. The matched HiSeq 2000 deposit '
@@ -478,10 +491,11 @@ def render_page():
               caption='INFERRED — representative amplified library before cluster fill. '
                       'The GEO sample reports GCCTAA(T). The six-base barcode and '
                       'adjacent adapter dT are distinct segments.'),
-        '<h2>From clustered library to sequencing</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'library', stop_steps={'cluster'})),
-        '<details><summary>Mate assignments and archive statistics</summary>',
         read_spec_table(READS, plan.limitation),
+        '<h2>From clustered library to sequencing</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'filled_clusters',
+                       stop_steps={'cluster'}, omit_unchanged={'exchange_fill_buffer'})),
+        '<details><summary>Deposited read lengths and sample record</summary>',
         deposited_read_layouts(plan),
         '</details>',
         '<details><summary>Full library preparation and on-cluster fill</summary>',
@@ -494,6 +508,7 @@ def render_page():
     ))
 
 def selftest():
+    import xml.etree.ElementTree as ET
     from checks import Check,Source,have
     from storage import sources_root
     c=Check();g=protocol_graph()
@@ -511,6 +526,15 @@ def selftest():
        g.steps['fill_anneal'].inputs[0].material), ('cluster_product', 'fill_template'))
     c('T-fill extends the primed cluster preparation',
       g.steps['t_fill'].inputs[0].material, 'fill_primed')
+    fill = g.materials['filled_clusters'].state
+    c('The copied anchor excludes A immediately beyond the unlabeled dT fill',
+      (fill.strands['cluster template'].segs[2].top,
+       fill.strands['priming strand'].segs[-1].top),
+      ('B', RT_TAIL[:-2]))
+    ligated = g.materials['ligate_product'].state
+    c('The ligated parent retains separate complementary cDNA and P7 strands',
+      (ligated.strands['opposite cDNA'].partner, ligated.strands['P7 top'].partner),
+      ('joined', 'joined'))
     c('Actualcaptureunboundseparated',g.terminals['unbound'].disposition,Disposition.DISCARD)
     c('Incompleteendpointnotpublishable',bool(g.publication_problems()),True)
     src=Source(sources_root()/'3-t-fill__10.1093+nar+gks1249'/'PMC3695521_PMC3695521.xml.txt','get_sources --slugs 3-t-fill__10.1093+nar+gks1249')
@@ -526,5 +550,16 @@ def selftest():
           "[Phos]" + revcomp(il.PE_PCR_PRIMER_2 + MPX_06) in rows, True)
         c("Full RT oligo and 5′ biotin match Table 3",
           "[Btn]" + il.TRUSEQ_P5_FULL + RT_TAIL in rows, True)
+    archive = Source(src.path.parent / f"sra-{RUN}-full.xml", RUN_SOURCE)
+    if have(c, archive, label="Matched YPGal replicate archive"):
+        root = ET.parse(archive.path)
+        run = root.find(f".//RUN[@accession='{RUN}']")
+        stats = run.find("Statistics")
+        observed = tuple((int(read.get("average")), read.get("stdev"),
+                          read.get("count") == stats.get("nspots"))
+                         for read in stats.findall("Read"))
+        declared, = g.sequencing['library'].deposited_reads
+        c("Both declared stored mate lengths match the fixed per-spot archive statistics",
+          observed, tuple((bases, "0", True) for _, bases in declared.reads))
     c.report()
 if __name__=='__main__':selftest()

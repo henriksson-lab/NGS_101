@@ -72,3 +72,7 @@ The complete run records for SRR10096344 and SRR10096362 establish two
 fixed 76-base reads per deposited spot. The parser names the linker-bearing
 mate Read 1 after clipping and calls the distal mate Read 2. Those processed
 names leave the acquisition order of the lesion-side mate open. [SRR10096344](https://www.ncbi.nlm.nih.gov/sra/SRR10096344) · [SRR10096362](https://www.ncbi.nlm.nih.gov/sra/SRR10096362)
+
+### Amplified lesion-boundary duplex
+
+The selected amplified library shows a paired copy of the linker T and the adjoining surviving pyrimidine class. A possible original tagged molecule remains a separate physical class. Both fibroblast downloads store fixed 76-base paired reads on HiSeq 2500. The parser identifies the linker-bearing mate and names it the first processed read, leaving its acquired mate number unassigned. The exact Supplementary Methods PDF, historical linker order and native sequencing-primer contacts remain open. [Published Figure 1](https://www.pnas.org/content/pnas/116/48/24196.full.pdf) · [SRR10096344](https://www.ncbi.nlm.nih.gov/sra/SRR10096344) · [SRR10096362](https://www.ncbi.nlm.nih.gov/sra/SRR10096362)

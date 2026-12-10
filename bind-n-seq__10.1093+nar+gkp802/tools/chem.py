@@ -2,7 +2,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, feature,
-                      workflow_from_protocol_graph, workflow_panel)
+                      panel, workflow_from_protocol_graph, workflow_panel)
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan
 from page import head
 import seqprimers as sp
@@ -25,7 +25,6 @@ def operations(g):
         g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(z,R.SELECTION)),(y,w));g.discard(w,'Source physical workup only; no perfect specificity or purity assertion.');return y
     return op,clean
 
-def end(g,x,label):g.sequence(x,SequencingPlan(acquisition='unspecified',limitation=label))
 def incomplete(g,branch):
     g.declare_reviewed_scope(COMMON_SCOPE+(RESIN_SCOPE if branch=='resin' else GEL_SCOPE),SOURCE)
     g.add_source_item(SourceItem('unassembled','Unreviewed linked originals and full molecular geometry',LIMIT));return g
@@ -46,6 +45,10 @@ def split(g,key,x,labels):
 def render_page():
     graph = protocol_graph()
     start = graph.materials['ss_template']
+    read_region = Scene()
+    template = start.state.strands['template']
+    read_region.strand('read interval', template.segs[1:],
+                       label='Reported AA, condition barcode and binding-target order')
     retained = Workflow(MolecularState(start.label, tuple(start.state.rows())), track_graph=False)
     for key, action, note in (
         ('second_strand_product', 'Copy the synthetic binding substrate',
@@ -64,12 +67,13 @@ def render_page():
     return '\n'.join((
         head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
         '<p><a href="01_chem.html">Research notes</a></p>',
-        '<h2>Sequencing readout</h2>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
         sp.read_spec_table(
             (sp.read_spec('Sequencing output', None,
-                          'AA and flank B verify usable reads. Extract the three-base condition barcode '
-                          'to recover the 21-base binding target for each condition.',
+                          'AA and flank B check the read. The three-base barcode assigns the '
+                          'condition, and the 21-base region supplies the binding motif.',
                           'extract_then_include'),), READOUT),
+        panel(read_region.rows(), caption='ATG-tagged example from Table S1A. Flank B is unassigned.'),
         '<h2>From the barcoded binding substrate to the pool</h2>',
         workflow_panel(retained),
         '<details><summary>Full resin preparation</summary>',
@@ -123,10 +127,14 @@ def branch_graph(branch='resin'):
     supply = g.input('extension_supplies', 'Source TaqPro Complete extension mix',
                      K.CATALYST)
     view = Scene.duplex(region, label='Selected paired leader, condition barcode and binding region')
-    x = g.product('second_strand_product', 'Duplex library and unextended reaction companions',
+    x = g.product('second_strand_product', 'Duplex library from the selected template pool',
                   K.MOLECULAR, state=view)
+    remaining = g.product('possible_unextended_templates', 'Possible remaining single-stranded 93-mers',
+                          K.MOLECULAR, state=dna.state)
     g.react('second_strand', 'Copy the synthetic single-stranded binding library',
-            S.EXTENSION, ((dna,R.TEMPLATE),(rp,R.STRUCTURAL),(supply,R.CATALYST)),(x,))
+            S.EXTENSION, ((dna,R.TEMPLATE),(rp,R.STRUCTURAL),(supply,R.CATALYST)),(x,remaining))
+    g.mark_terminal(Terminal(remaining.id, Disposition.UNRESOLVED,
+                             'The fraction remaining unextended and its subsequent fate are unassigned.'))
     protein=g.input('binding_protein','Source purified MBP-tagged Zif268 binding domain',K.MOLECULAR)
     x=join(g,'binding',(x,protein),'Source50µL protein/DNA equilibrium incubation23°C2h;herringDNA/Zn/DTT/BSA/KClconditions')
     if branch=='resin':
@@ -213,7 +221,7 @@ def branch_graph(branch='resin'):
     g.react('pool', 'Pool DNA from different barcoded experiments', S.POOL,
             ((normalized, R.TEMPLATE), (others, R.TEMPLATE)), (x,), changes_molecule=False,
             source=sequencing_source)
-    end(g, x, READOUT)
+    g.sequence(x, SequencingPlan(acquisition='unspecified', limitation=READOUT))
     return incomplete(g,branch)
 
 # Independently curated source inventory: main Methods25-59, with actual opaque
@@ -239,6 +247,10 @@ def selftest():
     c=Check();g=protocol_graph();gel=branch_graph('gel')
     c('DNA binding is not unspecified generic chemistry',g.steps['binding'].kind,S.BINDING)
     c('TaqPro source stock participates in primer extension',g.steps['second_strand'].inputs[-1].material,'extension_supplies')
+    companion = g.materials['possible_unextended_templates']
+    c('Possible unextended templates preserve the original single strand as a separate outcome',
+      (companion.state is g.materials['ss_template'].state, g.terminals[companion.id].disposition),
+      (True, Disposition.UNRESOLVED))
     c('Physical elution/pooling preserve molecular identity',(g.steps['maltose'].changes_molecule,g.steps['pool'].changes_molecule),(False,False))
     c('Analytical PCR receives actual assay supplies',g.steps['qpcr'].inputs[-1].material,'qpcr_supplies')
     c('Source reaction barcode is structuredsampleidentity',SourceTarget().encoded_region().segments[1].feature.role,'sample_index')

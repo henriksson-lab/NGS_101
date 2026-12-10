@@ -145,3 +145,19 @@ arm and its 5′ biotin. End repair and A-tailing keep the same paired
 copy in the diagram. The PE2 contact view uses the P7-ligated strand
 from the actual pre-PCR aliquot. The full native PCR template and
 opposite ligation remain open.
+
+
+### Fill boundary and complementary strands
+
+The display previously kept the symbol `V` on both DNA strands at the
+anchor. The source RT order is `VN`, so the corresponding bases in
+opposite 5′→3′ order are `NB`. The `B` is immediately beyond the poly(A)
+tract, excludes A, and provides the first base where the compatible dT-only
+fill stops. The drawing marks the start of Read 1 at that boundary. The
+actual historical V2 primer order remains unresolved.
+
+The P7-ligated state now carries the complementary cDNA alongside the
+annealed adapter strand. The selected dA/dT contact and tracked covalent
+junction remain visible. The seal on the other strand remains open in
+the model. The exact SRR539265 record confirms both stored mate lengths
+independently of the programmed HiSeq cycle mask.

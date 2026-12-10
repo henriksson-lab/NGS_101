@@ -215,12 +215,12 @@ def protocol_graph():
             changes_molecule=False, source=stranded_copies)
     first_strand_regions = hybrid.state.strands['cDNA'].segs
     second_view = Scene.duplex(first_strand_regions, label='INFERRED — blunt cDNA duplex')
-    second_view.note('bottom', 'The second-strand guide substitutes dUTP for dTTP.')
+    second_view.note('bottom', 'Second-strand DNA carries dU at its unassigned A-complement positions.')
     copied_duplex = g.product('stranded_second_cdna', 'Blunt cDNA duplex with a dUTP-marked second strand',
                               K.MOLECULAR, state=second_view, inferred=True)
     g.react('cdna_preparation', 'INFERRED — replace the RNA strand with marked second-strand DNA',
             S.EXTENSION, ((hybrid, R.TEMPLATE), (second_enzyme, R.CATALYST),
-                          (second_nucleotides, R.STRUCTURAL)),
+                          (second_nucleotides, R.NUCLEOTIDES)),
             (copied_duplex,), source=stranded_copies)
     duplex = clean(g, 'stranded_second_cleanup', copied_duplex,
                    'INFERRED — AMPure recovery of blunt cDNA before adenylation', state=second_view)
@@ -232,7 +232,7 @@ def protocol_graph():
     tailing = g.input('adenylation_mix', 'Candidate-kit adenylation enzyme mix', K.CATALYST)
     tailed_view = dA_tailed_scene(EndPreparedDuplex(
         Construct(first_strand_regions), five_prime_phosphate=False, overhang_inferred=True))
-    tailed_view.note('bottom', 'The second cDNA strand carries the guide’s dUTP marking.')
+    tailed_view.note('bottom', 'The same uracil-marked DNA strand remains before amplification.')
     tailed = g.product('tailed_cdna', 'Representative cDNA with opposing 3′ dA overhangs',
                        K.MOLECULAR, state=tailed_view)
     g.react('adenylate', 'INFERRED — add one dA to each cDNA 3′ end', S.TAILING,
@@ -258,7 +258,7 @@ def protocol_graph():
                   to='top', pair=(opposing_strand[-2].name, retained_cDNA[0].name))
     joined.junction('top', overhang.name, retained_cDNA[0].name, 'Local adapter-to-cDNA seal')
     joined.note('top', 'The adapter body and the opposite end remain unassigned.')
-    joined.note('bottom', 'The same dUTP-marked second cDNA strand is present in this local interval.')
+    joined.note('bottom', 'The same uracil-marked second strand remains in this local interval.')
     ligated = g.product('truseq_ligated', 'Representative adapter-ligated cDNA', K.MOLECULAR,
                         state=joined, inferred=True, source=finishing)
     g.react('library_prep', 'INFERRED — ligate adapters to the dA-tailed cDNA',
@@ -294,15 +294,15 @@ def protocol_graph():
             source=finishing)
     pcr_mix = g.input('truseq_pcr_mix', 'Reference TruSeq PCR Master Mix catalytic contribution',
                       K.CATALYST, inferred=True, source=finishing)
-    _, ligated_dt, *recovered_regions = recovered.state.strands['top'].segs
+    ligated_body, ligated_dt, *recovered_regions = recovered.state.strands['top'].segs
     amplified_view = Scene.duplex(
-        [ligated_dt, *recovered_regions],
+        [ligated_body, ligated_dt, *recovered_regions],
         label='INFERRED — representative daughter with the retained ligation boundary',
     )
     amplified_view.junction('top', ligated_dt.name, recovered_regions[0].name,
                             text='Copied adapter-to-insert boundary')
     amplified_view.note('top', 'The known terminal T from the conditional donor is retained '
-                               'next to the copied cDNA. Full adapter arms and occupied PCR '
+                               'next to the copied cDNA. The neighboring adapter span is symbolic. Full adapter arms and occupied PCR '
                                'sites remain open.')
     amplified = g.product('truseq_amplified', 'Reference amplified adapter-bearing cDNA',
                           K.MOLECULAR, state=amplified_view, inferred=True)
@@ -444,8 +444,11 @@ def render_page():
                                                     stop_steps={'truseq_pcr_cleanup'}),
                        reference=True),
         '</details>',
-        '<details><summary>Stored mate lengths for cytosol Target 1</summary>',
-        deposited_read_layouts(plan), '</details>',
+        '<details><summary>Stored mate lengths for the cytosol samples</summary>',
+        deposited_read_layouts(plan, label='Target 1'),
+        '<p>The separately submitted Target 2 comparator also stores fixed 76-base mates on '
+        'HiSeq 4000. <a href="https://www.ncbi.nlm.nih.gov/sra/SRR7367285">SRR7367285</a></p>',
+        '</details>',
         '<details><summary>Historical kit guides</summary>',
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
         f'<p><a href="{STRANDED_GUIDE}">TruSeq Stranded mRNA guide</a> · '
@@ -455,7 +458,9 @@ def render_page():
 
 
 def selftest():
-    from checks import Check
+    import xml.etree.ElementTree as ET
+    from checks import Check, Source, have
+    from storage import sources_root
     c=Check();x=SelectedDirectRNA('ACGGU').label_selected({2})
     c('direct selected RNA adduct preserves nucleotide positions',x.sequence,'ACGGU')
     c('direct RNA-bound label survives protein-only proteolysis relation',x.after_proteinase().guanine_adducts,frozenset({2}))
@@ -471,6 +476,22 @@ def selftest():
       graph.terminals['miseq_result'].disposition, Disposition.QC)
     first_strand = graph.materials['stranded_first_cdna'].state.strands['cDNA'].segs
     c('The amplified library carries forward the priming and copied intervals',
-      graph.materials['loaded_library'].state.strands['top'].segs[1:], first_strand)
+      graph.materials['loaded_library'].state.strands['top'].segs[2:], first_strand)
+    c('The copied library interval preserves the local adapter region',
+      graph.materials['loaded_library'].state.strands['top'].segs[:2],
+      graph.materials['truseq_ligated'].state.strands['top'].segs[:2])
+    c('The reference mix contributes dUTP through the nucleotide supply port',
+      tuple(port.material for port in graph.steps['cdna_preparation'].inputs
+            if port.role is R.NUCLEOTIDES), ('stranded_second_nucleotides',))
+    sources = sources_root() / Path(__file__).resolve().parents[1].name
+    for experiment, run in (('SRX4240233', 'SRR7367284'), ('SRX4240234', 'SRR7367285')):
+        archive = Source(sources / f'sra-{experiment}-full.xml', f'https://www.ncbi.nlm.nih.gov/sra/{run}')
+        if have(c, archive):
+            record = ET.parse(archive.path)
+            fields = record.findall(f".//RUN[@accession='{run}']/Statistics/Read")
+            c(f'{run} stores fixed 76-base HiSeq 4000 mates',
+              (record.findtext('.//INSTRUMENT_MODEL'),
+               [(int(field.get('average')), float(field.get('stdev'))) for field in fields]),
+              ('Illumina HiSeq 4000', [(76, 0), (76, 0)]))
     c.report()
 if __name__=='__main__':selftest()

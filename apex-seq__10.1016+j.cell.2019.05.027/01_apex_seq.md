@@ -83,3 +83,5 @@ Zymo’s manual v2.2.1 gives the binding-buffer and ethanol conditioning,
 column retention, separate prep and wash buffer passes, and water elution.
 The study names the kit family. The exact SKU, manual revision and use of
 optional DNase treatment remain unassigned. [Zymo manual, p. 3](https://digitalassets.avantorsciences.com/adaptivemedia/rendition?clid=SAPDAM&id=0db09cef8e53e53ad7e8cdc55e42c2fcbfe2eee8&prid=original&vid=8372d42d2fb275d282dd041873d5366a76ad4340)
+
+The guide-based model separates the dUTP nucleotide supply from the enzyme. Uracil in the second DNA strand stays with the ligated precursor; the amplified daughter depicts the same local adapter–cDNA boundary. Both independently archived NES cytosol targets store fixed 76-base mates on HiSeq 4000, compared with the paper’s reported 75 cycles per end. [Published APEX-seq](https://doi.org/10.1016/j.cell.2019.05.027) [Target 1](https://www.ncbi.nlm.nih.gov/sra/SRR7367284) [Target 2](https://www.ncbi.nlm.nih.gov/sra/SRR7367285)

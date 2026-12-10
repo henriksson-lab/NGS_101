@@ -28,7 +28,7 @@ def material_state(label):
 def copied_end(*, tailed=False):
     paired_region = Segment("lesion-adjacent duplex", "XXXX", placeholder=True)
     opposite_region = Segment("native genomic continuation", "xxxx", placeholder=True)
-    pyrimidine = Segment(LESION_BASE, "Y", placeholder=True, inferred=True,
+    pyrimidine = Segment(LESION_BASE, "Y", placeholder=True, inferred=True, bottom="R",
                          note="Pyrimidine class from Figure 1B")
     copied_base = Segment("Copied complement of the pyrimidine", "R", placeholder=True, inferred=True)
     extension = Segment("terminal A extension", "A")
@@ -80,7 +80,11 @@ def retained_lesion_boundary(tagged, *, amplified=False, capture_site=False):
         daughter = [role("Copied linker-derived interval"),
                     Segment("Copy of the linker junction T", tip.top, inferred=True),
                     *strands[tip_pos + 1:]]
-        view.strand("PCR daughter", daughter, label="INFERRED — sequence copied from the original tag boundary")
+        view.strand("PCR daughter", daughter, label="INFERRED — duplex carrying the copied tag boundary")
+        reciprocal = complement_segments(daughter)
+        view.anneal("PCR reciprocal copy", reciprocal, to="PCR daughter",
+                    pair=(reciprocal[1].name, LESION_BASE), unpaired=(reciprocal[-1].name,),
+                    label="Reciprocal copy of the resolved library interval")
         view.junction("PCR daughter", daughter[1].name, LESION_BASE, "Copied lesion boundary")
     view.strand("tagged native strand", retained,
                 label="Possible original tagged template carryover" if amplified
@@ -288,8 +292,11 @@ def render_page():
                     '<p>Private preview of the human fibroblast genomic DNA lesion readout.</p>',
                     '<h2 id="sequencing-readout">Sequencing readout</h2>',
                     '<p>Both mates provide sequence for alignment. The mate carrying the linker '
-                    'identifies the lesion boundary. The two fibroblast deposits contain '
-                    '76 bases per mate.</p>',
+                    'identifies the lesion boundary.</p>',
+                    read_spec_table((
+                        read_spec("Read 1", "76 deposited", "One end of the selected genomic fragment", "include"),
+                        read_spec("Read 2", "76 deposited", "Opposite end of the same fragment", "include"),
+                    ), "Both matched fibroblast runs store fixed 76-base mates on HiSeq 2500."),
                     panel(states["library"].state.rows(), cls="long",
                           caption="Regional native DNA and linker boundary in the selected library."),
                     '<p>The processed lesion-end mate begins at the restored 3′ pyrimidine. '
@@ -298,9 +305,7 @@ def render_page():
                     '<h2>Retained molecular route</h2>',
                     workflow_panel(route, cls="long"),
                     '<details><summary>Mate assignments and archive evidence</summary>',
-                    read_spec_table((read_spec("Read 1", None, "First acquired genomic mate", "include"),
-                                     read_spec("Read 2", None, "Second acquired genomic mate", "include")),
-                                    plan.limitation),
+                    info(plan.limitation),
                     deposited_read_layouts(plan),
                     '</details>',
                     '<details><summary>Full lesion detection and library preparation</summary>',
@@ -335,4 +340,8 @@ def selftest():
            daughter[0].name, original[0].name),
           (["T", "Y", "xxxx"], ["T", "Y", "xxxx"],
            "Copied linker-derived interval", "Biotinylated linker arm, complete order unassigned"))
+    check("The amplified library duplex pairs the linker junction and retained lesion base",
+          ([part.top for part in final.strands["PCR reciprocal copy"].segs[1:3]],
+           final.strands["tagged native strand"].partner),
+          (["R", "A"], None))
     check.report()

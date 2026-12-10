@@ -105,3 +105,9 @@ DNA. Other aliquots or remaining stock stay separate. The 10 µL statement
 does not establish the resuspended volume entering either depicted branch.
 The historical adapter bodies remain open and are shown without a numerical
 width. [Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6284305/) · [Matched DirectAP GEO sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3428234)
+
+### DirectAP repair handoff and matched deposits
+
+The intact AP site leaves an unpaired base opposite the abasic sugar. The private model follows the same regional genomic flanks from the PreCR-treated soluble duplex back into the preparation recombined with the retained bead fraction, then into KAPA end repair and adapter ligation. The exact base, residual tag and molecule-level outcome at the repaired lesion remain open. The recovered KR0961 v5.16 guide, steps 1–3, supports combined repair and dA tailing followed by ligation and bead recovery as a kit reference. Its standard workup does not identify the study’s adapters or its native choice of amplification versus size selection.
+
+The matched untreated enrichment and tagged input are separately deposited HiSeq 2000 runs. SRR8066553 averages 100.28 and 100.23 bases per mate. SRR8066541 averages 100.32 and 100.33. Both have variable deposited lengths, while the article reports 125-base paired acquisition for the combined data. [Published AP-seq Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6284305/) · [Enrichment run](https://www.ncbi.nlm.nih.gov/sra/SRR8066553) · [Input run](https://www.ncbi.nlm.nih.gov/sra/SRR8066541)

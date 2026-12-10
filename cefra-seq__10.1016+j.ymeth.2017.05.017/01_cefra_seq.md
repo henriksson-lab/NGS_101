@@ -73,3 +73,19 @@ remain open. No reads were sampled.
 [ENCODE experiment](https://www.encodeproject.org/experiments/ENCSR384ZXD/)
 [ENCODE replicate 2 Read 1 metadata](https://www.encodeproject.org/files/ENCFF966SGR/)
 [NCBI run](https://www.ncbi.nlm.nih.gov/sra/SRR4421722)
+
+## Cytosolic RNA recovery
+
+The K562 ENCODE document names TRIzol LS Cat. 10296-010 and delegates
+RNA recovery in step 29 to the standard manufacturer procedure. The
+printed Invitrogen manual MAN0000806 Rev. A.0 for that catalogue number
+describes separating the RNA-bearing aqueous phase, recovering precipitated
+RNA and washing and resuspending the pellet. The private graph shows those
+physical states and retains the other phases separately. The ENCODE source
+leaves the manual revision and exact run conditions unassigned.
+
+The separate cytosolic poly(A)+ archive SRR4421722 has two fixed 50-base
+mates. The preview keeps that comparison distinct from the RNA extraction
+shown. The exact link from this extraction to library construction and the
+defining 2017 native reagent and read geometry remain open.
+[ENCODE preparation](https://www.encodeproject.org/documents/542c53d0-819d-4197-a2c4-07dd68e3e542/) · [TRIzol LS manual](https://tools.thermofisher.com/content/sfs/manuals/trizol_ls_reagent.pdf) · [SRR4421722](https://www.ncbi.nlm.nih.gov/sra/SRR4421722)

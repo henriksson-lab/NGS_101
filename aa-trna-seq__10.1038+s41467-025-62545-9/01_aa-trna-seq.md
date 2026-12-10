@@ -64,3 +64,5 @@ The open workflow follows native yeast RNA through the adapter branches and leav
 ## Native yeast archive
 
 ENA project PRJEB90828 identifies the untreated S288C yeast tRNA replicates ERR15278681, ERR15278682 and ERR15278683 as single-strand PromethION acquisitions. The deposit contains native nanopore signal files. Adapter classes distinguish charged and uncharged tRNA in basecalled reads. The exact RLA–motor junction and first observed nucleotide remain open. The cited January 2025 Benchling method remains behind sign-in. No raw signal or reads were sampled. [Native yeast ENA archive](https://www.ebi.ac.uk/ena/browser/view/PRJEB90828)
+
+The open readout states the physical 3′-to-5′ pore direction and the 5′-to-3′ basecall display. The adapter class is read from the sequence, while current and dwell time concern signal from the retained aminoacyl conjugate. The open diagram follows the deacylated template through capture, the inferred RTA contact and recovery for sequencing. [Published Methods, sequencing and signal analysis](https://pmc.ncbi.nlm.nih.gov/articles/PMC12368100/) [Native yeast ENA archive](https://www.ebi.ac.uk/ena/browser/view/PRJEB90828)
