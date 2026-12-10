@@ -104,6 +104,21 @@
         "PMC NIHMS185279 equivalence and native primer occupancy remain open"
       ],
       "verification": "14 checks, private build and pairing"
+    },
+    {
+      "round": "15720",
+      "reviewer": "checkpoint_15720_dna",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Selected generic DNA-library view of the lake-sediment Ad1 analytical preparation. All specimen DNA sequences remain symbolic.",
+      "locations": "Published Supplementary Table 4 and Protocol 2 Steps 8–16; associated PMC2848820 Online Methods, Illumina sequencing and SRA010316 accession statement.",
+      "findings": "The open path follows the tagged duplex stock through concatemerization, new breakpoint formation, breakpoint-adapter joining, local primer-initiated copying and size selection. A local daughter is derived from the verified reverse-primer contact and retained through pooling and submission. The reported Ad1 branch reads the 20-base native tag for grouping and 76 breakpoint bases for local assembly. The independent tag-pairing assay has its own disclosure.",
+      "deferred": [
+        "Legacy SRA010316 RunInfo returned an empty body. The exact selected Ad1 acquisition remains unassigned. Native sequence, tag-side attachment geometry, final duplex and loaded sequencing-primer register remain open.",
+        "Historical End-It and other kit documents, complete reaction allocations and the published-to-manuscript supplement equivalence remain open. No reads were sampled."
+      ],
+      "verification": "Fourteen native checks and the private build pass. Structured readout precedes five visible reactions. Visible sequence passes and pairing lint reports zero. One authoritative source item remains open.",
+      "oligo_scraper": "Six candidates from the selected published chemistry supplement. Table 4 verified the endpoint-specific and common reverse oligos and the breakpoint phosphorothioate."
     }
   ],
   "linked_information": {

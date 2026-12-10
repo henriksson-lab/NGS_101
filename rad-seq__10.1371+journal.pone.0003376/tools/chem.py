@@ -5,7 +5,7 @@ import sys
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
 import illumina as il
-from chemdraw import Scene, Segment, Construct, revcomp, feature, panel, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Scene, Segment, Construct, MolecularState, Workflow, revcomp, feature, panel, workflow_from_protocol_graph, workflow_panel
 from protocol_graph import AnnotationSlot, ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SequencingPlan, SourceItem, Terminal, Disposition
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
@@ -245,7 +245,8 @@ def protocol_graph():
              (tail_temperature,R.CONDITION)),(tailed,))
     dna=cleanup('tail_cleanup',tailed,'Source purification after adenylation; cartridge unassigned',
                 drawing=tailed.state)
-    p2=g.input('p2','Source divergent P2 ordering strands;complete Y geometry not assembled',K.ADAPTER,state=p2_binding_reference())
+    p2=g.input('p2','Source divergent P2 strands with an inferred 24-base paired stem',
+               K.ADAPTER,state=p2_binding_reference())
     dna=ligate('p2_ligate',dna,p2,'Source P2 ligation after random shearing/end polishing/A-tailing')
     dna=cleanup('p2_cleanup',dna,'Source purification and50µl elution',drawing=dna.state)
     aliquot=g.product('pcr_input','Source5µl aliquot for preparative PCR',K.MOLECULAR,state=dna.state)
@@ -315,7 +316,7 @@ def protocol_graph():
                    'Identical retained sequences are grouped by inline barcode and counted. '
                    'The Discussion proposes paired-end sequencing as a future application. '
                    'The defining Methods cite SRA submission ' + RUN_ARCHIVE + '.'))
-    g.declare_reviewed_scope(('dna','digest_reagent','digest','digest_inactivation_reagent','digest_inactivation','p1','p1_atp','p1_supplement','p1_ligate_ligase','p1_ligate','ligation_inactivation_reagent','ligation_inactivation','other_samples','sample_pool','shear_reagent','shear','first_gel_procedure','first_gel_step','blunt_reagent','blunt','blunt_cleanup_procedure','blunt_cleanup_step','adenine_supply','a_tail_reagent','a_tail_temperature','a_tail','tail_cleanup_procedure','tail_cleanup_step','p2','p2_ligate','p2_cleanup_procedure','p2_cleanup_step','pcr_split','pcr_primer_mix','primer_components','pcr_mastermix','pcr_components','pcr_water','pcr_program','amplify','final_gel_procedure','final_gel_step','final_dilution','dilute','library'),SOURCE+' Literal main141 operational scope; whole Y-product/kit/readout obligations unfulfilled.')
+    g.declare_reviewed_scope(('dna','digest_reagent','digest','digest_inactivation_reagent','digest_inactivation','p1','p1_atp','p1_supplement','p1_ligate_ligase','p1_ligate','ligation_inactivation_reagent','ligation_inactivation','other_samples','sample_pool','shear_reagent','shear','first_gel_procedure','first_gel_step','blunt_reagent','blunt','blunt_cleanup_procedure','blunt_cleanup_step','adenine_supply','a_tail_reagent','a_tail_temperature','a_tail','tail_cleanup_procedure','tail_cleanup_step','p2','p2_ligate','p2_cleanup_procedure','p2_cleanup_step','pcr_split','pcr_primer_mix','primer_components','pcr_mastermix','pcr_components','pcr_water','pcr_program','amplify','final_gel_procedure','final_gel_step','final_dilution','dilute','library'),SOURCE+' Methods line 141 supports the preparations and printed strands. Historical kit and run assignments remain open.')
     g.declare_reviewed_scope(('p2_ligate_ligase',),SOURCE+' Inferred functional ligase requirement for reported P2 joining; no historical enzyme identity/dose asserted.')
     g.add_source_item(SourceItem(
         'historical_readout', 'Native Solexa read configuration for the selected stickleback library',
@@ -344,6 +345,27 @@ def render_page():
             or len(barcode_spans) != 1 or barcode_spans[0].cycle_start != 1):
         raise ValueError('The period genomic sequencing primer must read the barcode and SbfI remnant')
     plan = graph.sequencing['solexa_submitted']
+    start = graph.materials['digest_mixture']
+    route = Workflow(MolecularState('SbfI-cut stickleback DNA', tuple(start.state.rows())),
+                     track_graph=False)
+    for key, title, caption in (
+        ('p1_ligate_mixture', 'P1 joins the SbfI end',
+         'This restriction-end adapter carries the four-base sample barcode and the inferred Read 1 entry.'),
+        ('shear_mixture', 'Random shearing creates the other end',
+         'Samples are pooled after tagging. The retained fragment class keeps P1 at one end.'),
+        ('blunt_mixture', 'The distal end is polished',
+         'The selected end class is blunt following Quick Blunting.'),
+        ('a_tail_mixture', 'The distal end gains a 3′ dA',
+         'This creates the end that joins the complementary arm of P2.'),
+        ('p2_ligate_mixture', 'P2 joins the distal end',
+         'The divergent P2 oligos supply the distal adapter. The local joint is inferred.'),
+        ('pcr', 'Copying establishes both library primer sites',
+         'A P1-initiated daughter supplies the complementary P2-reverse primer site.'),
+        ('solexa_submitted', 'Size selection retains the submitted library',
+         'The recovered 300–700 bp library carries the barcode at the P1 end.'),
+    ):
+        state = graph.materials[key].state
+        route.react(title, state.rows(), name=title, note=caption)
     return '\n'.join([
         head('RAD-seq'), '<main class="wrap"><h1>RAD-seq</h1>',
         '<p><a href="01_rad_seq.html">Research notes</a></p>', info(SOURCE),
@@ -358,12 +380,8 @@ def render_page():
             'The December 2008 Illumina primer supports this inferred register. The study '
             'cites SRA submission ' + RUN_ARCHIVE + '. The loaded primer and acquired cycles are open.'),
         info(plan.read_uses['Read 1']),
-        '<h2>Attach the sample barcode at the SbfI end</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'p1_ligate_mixture',
-                                                    stop_steps={'digest_inactivation'})),
-        '<h2>Add the P2 adapter to the sheared end and copy the library</h2>',
-        info('Pool the P1-tagged material, shear it and polish the distal ends before tailing.'),
-        workflow_panel(workflow_from_protocol_graph(graph, 'pcr', stop_steps={'blunt_cleanup_step'})),
+        '<h2>From the SbfI cut to the Solexa library</h2>',
+        workflow_panel(route),
         '<details><summary>Full selected SbfI preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'solexa_submitted')), '</details>',
         '<details><summary>Ordering oligos and adapter reference</summary>',

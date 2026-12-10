@@ -9344,7 +9344,7 @@ the modeled read entry, and MSR-seq follows the capture barcode through
 copying while retaining a separate sample-index region. SAMOSA,
 D-NAscent, and AP-seq still lack qualifying sequence in a visible reaction.
 
-### Next batch trace read landmarks through cleanup and library handoff
+### Checkpoint 15720 trace read landmarks through cleanup and library handoff
 
 Review MAD-DASH, PhoTag, Hiatt subassembly, PORE-cupine, RAD-seq, PAT-seq,
 SiMSen-Seq, NAIL-seq, MASD-seq and ROCK and ROI. Inspect the selected
@@ -9352,3 +9352,20 @@ analytical library, especially where a cleanup or selection might remove
 the material that originally supplied a read landmark. Use a matched
 archive to scope acquired reads. A retained sequence or biochemical
 preparation alone leaves the acquisition role open.
+
+The [round ledger](../catalogue/curation_rounds/2026-12-10-first-reading-15720.tsv)
+records ten private repairs. PORE-cupine shows the inferred ligation contact
+supported by the cited Tetrahymena reference terminus. SiMSen-Seq checks both
+target primer footprints against the selected hg19 interval. The matched PAT-seq
+archive distinguishes the study's 100-base setting from its 101 stored bases.
+All ten show sequence in a visible reaction and retain their publication holds.
+
+### Next batch trace read landmarks through capture and first copying
+
+Review Rend-seq, CRAC, APEX-seq, and CircTail-seq first. Their models
+already identify a PCR geometry fallback. Compare the selected retained
+precursor with the first copying event before assigning a sequencing
+primer site. Then review FAIRE-seq, CeFra-seq, Bubble-seq, ini-seq,
+SNS-seq, and ChART-seq for equivalent handoffs between an enrichment
+product and the library. Keep an enrichment target or capture oligo
+separate from a sequence actually represented in an acquired read.

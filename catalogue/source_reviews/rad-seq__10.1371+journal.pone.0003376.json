@@ -147,6 +147,21 @@
         "Historical run layout and loaded primer, full precursor/adapter occupancy"
       ],
       "verification": "13 checks, build and pairing; visible-sequence gate passes"
+    },
+    {
+      "round": "15720",
+      "reviewer": "checkpoint_15720_dna",
+      "date": "2026-12-10",
+      "documents": 1,
+      "scope": "Original Baird et al. stickleback SbfI genotyping route only.",
+      "locations": "Published PMC2557064 Fig. 1 and accompanying Results; Methods isolation of RAD markers line 141 and Sequence Analysis line 145. The previously reviewed December 2008 Illumina primer reference supports the conditional landing.",
+      "findings": "Shows one connected route from the restriction cut through P1 tagging, shearing, distal-end processing, P2 ligation, the P1-initiated PCR daughter and the 300–700 bp recovered library. The published P2 pair supports a 24-base stem and unpaired fork arms. Read 1 starts with the four-base sample barcode and the inferred SbfI remnant. The published trim keeps the barcode plus 26 subsequent bases.",
+      "deferred": [
+        "Legacy SRA001825.1 RunInfo returned an empty body. The selected SbfI run, native loading primer and acquired cycles remain open.",
+        "The exact historical Solexa and Phusion documents, P2 ligase details and historical blunting-kit revision remain open. No reads were sampled."
+      ],
+      "verification": "Thirteen native checks and the private build pass. Structured readout precedes seven visible reactions. Visible sequence passes and pairing lint reports zero. The historical_readout graph hold remains open.",
+      "oligo_scraper": "Twenty candidates in two representations of the same article. Checked the printed SbfI P1 and P2 orders in Methods. The two P1 strands retain the prior lowercase-x exemption from strict text matching."
     }
   ],
   "implementation_review": {

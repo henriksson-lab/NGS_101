@@ -60,6 +60,24 @@
       "relevance": "relevant",
       "source_version": "BD 23-21711-00, July 2019",
       "inspection_scope": "Random Priming and Extension, steps 6–20, plus purification, indexed first-party PDF view. Study v2 steps 67.2–67.4 change ROI priming and library PCR primer use. The registered archive request returned HTTP 403."
+    },
+    {
+      "id": "gsm8241647_colon",
+      "role": "linked_material",
+      "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM8241647&targ=self&form=text&view=full",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "source1",
+      "inspection_scope": "Colon RoCK/ROI multimodal sample GSM8241647, Pdgfra-positive fibroblasts and epithelium, BD Rhapsody Express, linked experiment and WTA/TSO mapping and cell-barcode filtering."
+    },
+    {
+      "id": "srx24401318",
+      "role": "linked_material",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX24401318&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "gsm8241647_colon",
+      "inspection_scope": "Selected GSM8241647 colon multimodal library, SRR28839350. Fixed 60/62 stored mates on NovaSeq 6000."
     }
   ],
   "bounded_checks": [
@@ -134,6 +152,21 @@
         "Exact archived PDF recovery for the two guides; physical native cDNA and random primer orders; exact selected library and occupied read geometry."
       ],
       "verification": "21 focused checks, private build and source review validation."
+    },
+    {
+      "round": "15720",
+      "reviewer": "round15720_spatial",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "First reading and downstream colon Pdgfra WTA/RoCK library",
+      "locations": "Published PMC12695968 Library Generation and Sequencing Methods lines 344–352; official GSM8241647 Colon multimodal sample processing and relation; original SRX24401318 XML. Previously reviewed protocols.io v2 step 67 and Supplementary Table 11 support the retained source oligos.",
+      "oligo_scraper": "Defining bundle searched, and native checks retain source Supplementary Table 11 whole T and indexing primers and custom Read 1.",
+      "findings": "The compact route shows a T-primer-derived tract in the primary library followed by separate WTA and RoCK indexing and pooling. The selected RoCK copy supplies the modeled custom Read 1 contact. Both library fractions carry the same eight-base index, with its native placement open. The 60/62 published mates are confirmed as stored lengths in the matched NovaSeq 6000 run.",
+      "deferred": [
+        "Complete native cDNA and indexed amplicon geometry, study-specific index sequence and acquisition cycles, and full read/identifier positions on each native fraction. The schematic is scoped to the downstream colon library.",
+        "No archive reads sampled."
+      ],
+      "verification": "23 native checks, direct private build, structured readout ahead of 2 open reactions, visible sequence, 5 graph findings and 0 pairing findings."
     }
   ],
   "linked_information": {

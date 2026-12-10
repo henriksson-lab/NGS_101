@@ -252,9 +252,19 @@ def protocol_graph():
             S.GENERIC, ((x, R.TEMPLATE), (instrument, R.CONDITION)), (library,),
             changes_molecule=False, source=run_source)
     g.declare_reviewed_scope((instrument.id, 'loading', library.id), run_source)
+    g.declare_reviewed_scope(
+        ('hairpin', 'y_top', 'y_bottom', 'ligate', 'capture', 'streptavidin',
+         'capture_condition', 'deam', 'apobec', 'uvrd', 'deam_condition',
+         'first_p7_extension', 'first_p5_extension', 'pcr_oligo_0', 'pcr_oligo_1',
+         'pcr_stock', 'pcr', 'pcr_clean', 'pcr_clean_condition'),
+        'Published MASD-seq Methods lines 298–300, Appendix Part I §§ 3–6 and Table EV1 '
+        'adapter orders. Native junctions and local initiating-copy occupancy remain open.',
+    )
     g.sequence(library,SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
         read_lengths={'Read 1': 150, 'Read 2': 150},
+        read_uses={'Read 1': 'Sequence one end of the indexed cfDNA library copy.',
+                   'Read 2': 'Sequence the opposite end. The pipeline aligns both reads to resolve the hairpin.'},
         limitation=READOUT,
     ))
     g.add_source_item(SourceItem('pending',DEFERRED,'Selected source scope only; incomplete linked-source/whole molecular review, no accepted absence claim.'))
@@ -264,32 +274,53 @@ PAGE_FILE = 'masd-seq.html'
 
 
 def render_page():
-    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from chemdraw import MolecularState, Workflow, workflow_from_protocol_graph, workflow_panel
     from page import head, info
-    from protocol_views import assemble_page
-    from seqprimers import unresolved_read_content_table
+    from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
     plan = graph.sequencing['library']
-    title = 'MASD-seq — selected Appendix cfDNA library preview'
-    return assemble_page(graph, [
+    title = 'MASD-seq — hairpin-linked cfDNA library'
+    start = graph.materials['deam_product']
+    route = Workflow(MolecularState('Deaminated cfDNA arms connected by the biotin hairpin',
+                                    tuple(start.state.rows())), track_graph=False)
+    for key, label, caption in (
+        ('pcr_first_copy', 'Copy both linked cfDNA arms from the first indexing primer',
+         'An inferred first daughter retains the joined original-strand intervals. '
+         'The daughter places A opposite each template U. The final duplex has T at these positions '
+         'on the strand in the original orientation.'),
+        ('pcr_second_copy', 'Copy the first daughter and add the other indexed end',
+         'The inferred copy carries both P5 and P7 ends. Both arms still belong to one molecular record.'),
+        ('library', 'Recover the indexed duplex library',
+         'Paired-end sequencing samples opposite ends of the recovered copies.'),
+    ):
+        output = graph.materials[key]
+        route.react(label, output.state.rows(), name=label, note=caption)
+    return '\n'.join((
         head(title),
         '<main class="wrap"><h1>' + title + '</h1>',
-        info('Private preview of the Appendix cfDNA route. The diagrams show inferred '
-             'local contact and product geometry where labeled. Native run primer occupancy '
-             'and index acquisition remain open.'),
+        '<p><a href="01_masd-seq.html">Research notes</a></p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        read_spec_table(tuple(
+            read_spec(role, plan.read_lengths[role], plan.read_uses[role], 'include')
+            for role in plan.acquired_roles
+        ), 'NovaSeq X Plus. Read-pair alignment reconstructs the linked original cfDNA arms '
+           'for comparison. The molecule carries two 8-base sample indexes; their actual '
+           'acquisition cycles remain open. The reported 4-base molecular identifier is also '
+           'unassigned within the hairpin’s two random intervals.'),
+        '<h2>From the hairpin-linked template to the indexed library</h2>',
+        '<p>This view follows the Appendix, where digestion and methylation precede adapter ligation. '
+        'Figure 1 places methylation after ligation. Selection retains library carrying the biotin '
+        'hairpin, which keeps the original arms connected during strand separation and deamination. '
+        'Native ligation registers and sequencing-primer occupancy remain open.</p>',
+        workflow_panel(route),
+        '<details><summary>Full cfDNA preparation and source discrepancies</summary>',
         info('The detailed Appendix specifies 4,000 U ligase for 30 minutes, a 20 µL '
              'formamide elution and 5 mM MgCl₂ for deamination. Main Methods report '
-             '2,000 U for 1 hour, 10 µL and 5 µM respectively. The Appendix and main '
-             'Methods describe concurrent digestion and methylation. Figure 1 places '
-             'methylation after ligation. This preview follows the Appendix.'),
+             '2,000 U for 1 hour, 10 µL and 5 µM respectively.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
-        unresolved_read_content_table(
-            plan.library, plan.limitation, plan.read_lengths, plan.acquired_roles,
-            declared_only=True, read_uses=plan.read_uses, read_length_basis=plan.read_length_basis,
-        ),
-        '<p><a href="01_masd-seq.html">Research notes and source discrepancies</a></p></main>',
-    ])
+        '</details></main>',
+    ))
 
 
 # Whole source ordering is independently tested without collapsing D(A/G/T) into N.

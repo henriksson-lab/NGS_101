@@ -2,16 +2,25 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from copy import deepcopy
-from chemdraw import (Scene, Segment,
+from chemdraw import (MolecularState, Scene, Segment, Workflow,
                       workflow_from_protocol_graph, workflow_panel)
 from adapter_ligation import AdapterLigationGeometry
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SourceCoverage,SequencingPlan,Terminal,Disposition
 PAGE_FILE = 'pore-cupine.html'
 OLIGO_A = 'GGCTTCTTCTTGCTCTTAGGTAGTAGGTTC'
 TETRA_OLIGO_B = 'GAGGCGAGCGGTCAATTTTCCTAAGAGCAAGAAGAAGCCCGAGTACTCC'
+TETRA_REFERENCE_TAIL = 'GGAGUACUCG'
+PDB_ID = '1X8W'
+TETRA_ARCHIVE = 'https://www.ncbi.nlm.nih.gov/sra/SRX8237439'
+TETRA_RUNS = (
+    ('SRR11676514', '452.16', '271.54'),
+    ('SRR11676515', '443.13', '178.86'),
+    ('SRR14294994', '166.47', '181.96'),
+    ('SRR14294995', '248.71', '779.85'),
+)
 RTA_SOURCE = 'Published Supplementary Table 3, Oligo A and Oligo B Tetrahymena.'
 MOTOR_SOURCE = 'Tetrahymena NAI-N3 sample GSM4490616 (SRX8237439), Treatment protocol; exposure duration unassigned.'
+DOCKING_SOURCE = RTA_SOURCE + ' Cited Tetrahymena ribozyme structural reference 1X8W, RNA terminus.'
 
 
 def adapter_inventory():
@@ -30,6 +39,24 @@ def adapter_contact():
                        Segment('B 3′ flank', TETRA_OLIGO_B[39:])],
                  to='A', pair=('B bases 20–39', 'A bases 1–20'),
                  unpaired=('B 5′ flank', 'B 3′ flank'))
+    scene.ligation_end('A', 'A bases 1–20', kind='splinted', polarity='5-prime', owner='adapter')
+    return scene
+
+
+def linked_rta(rna, adapter, *, motor=False):
+    a = adapter.strands['A'].segs
+    b = adapter.strands['B'].segs
+    scene = Scene()
+    scene.strand('RNA–A', (*rna.strands['recovered RNA'].segs, *a),
+                 label='INFERRED — RNA joined at its 3′ end to the phosphorylated Oligo A')
+    scene.anneal('B', b, to='RNA–A', pair=('B bases 20–39', 'A bases 1–20'),
+                 unpaired=('B 5′ flank',), label='Oligo B spans the RNA and A contact')
+    scene.junction('RNA–A', 'receiving 3′ terminal interval', 'A bases 1–20',
+                   'Inferred RNA 3′ to A 5′ seal')
+    scene.note('B', 'The ten-base RNA contact matches the terminus of the cited structural reference. '
+               'The native template end and the occupied register in this preparation remain open.')
+    if motor:
+        scene.note('RNA–A', 'Motor-associated library. The motor contact remains unresolved.')
     return scene
 
 
@@ -81,7 +108,7 @@ def protocol_graph():
     selected_rna = Scene()
     selected_rna.strand('selected RNA', [
         Segment('Tetrahymena RNA body', '[Tetrahymena RNA sequence]', placeholder=True),
-        Segment('receiving 3′ terminal interval', '[3′ terminal bases]', placeholder=True),
+        Segment('receiving 3′ terminal interval', TETRA_REFERENCE_TAIL, inferred=True),
     ], label='Selected probed Tetrahymena RNA')
     b.op(
         'probe', 'Chemically modify the selected RNA with NAI-N3',
@@ -105,7 +132,8 @@ def protocol_graph():
             ((qc, R.TEMPLATE), (analyzer, R.CONDITION)), (profiled, assayed), changes_molecule=False)
     g.mark_terminal(Terminal(profiled.id, Disposition.QC, 'Sizing output remains in the analytical branch.'))
     g.mark_terminal(Terminal(assayed.id, Disposition.QC, 'Physical analytical material.'))
-    g.declare_reviewed_scope(('bioanalyzer','bioanalyzer_instrument','bioanalyzer_measure'),
+    g.declare_reviewed_scope(('source', 'probe', 'nai_n3', 'probe_conditions',
+                              'bioanalyzer', 'bioanalyzer_instrument', 'bioanalyzer_measure'),
                              'Published Extended Data Fig. 4f–i caption')
     b.x = production
     column = g.input('rna_column', 'RNA purification column reported for the Tetrahymena NAI-N3 deposit',
@@ -114,8 +142,8 @@ def protocol_graph():
     rna_region.strand('recovered RNA', production.state.strands['selected RNA'].segs,
                       label='Selected column-purified RNA')
     rna_region.ligation_end('recovered RNA', 'receiving 3′ terminal interval',
-                            kind='single-strand', polarity='3-prime', owner='substrate',
-                            text='Source-assigned receiving end; terminal chemistry and bases unassigned')
+                            kind='splinted', polarity='3-prime', owner='substrate',
+                            text='Inferred terminal interval from the cited Tetrahymena reference')
     recovered = g.product('column_rna', 'Column-purified RNA supplied for native adapter ligation',
                           K.MOLECULAR, state=rna_region, inferred=True)
     other = g.product('column_remainder', 'Material outside the recovered RNA fraction', K.MOLECULAR)
@@ -125,23 +153,19 @@ def protocol_graph():
     g.declare_reviewed_scope((column.id, 'column_recovery'), MOTOR_SOURCE)
     b.x = recovered
     rta = assemble_rta(g)
-    retained = deepcopy(rta.state)
-    incoming = recovered.state.strands['recovered RNA']
-    retained.strand('RNA region', incoming.segs, label='Native RNA with unresolved adapter junction')
-    retained.note('RNA region', 'The known donor A–B pairing is internal to the retained adapter. '
-                  'The actual terminal RNA docking register and seal remain open.')
+    retained = linked_rta(recovered.state, rta.state)
     b.op('native_finish', 'INFERRED — ligate the replacement adapter to the RNA 3′ end', S.LIGATION,
          inputs=((rta,R.STRUCTURAL),), product='Native RNA preparation after adapter ligation',
          state=retained,
-         geometry=AdapterLigationGeometry.unavailable(
-             'The construction record places the replacement adapter at the 3′ end '
-             'of the recovered RNA. The verified A–B duplex is internal to the '
-             'donor; RNA terminal bases, their register and the sealed junction remain open.',
-             recovered.state, rta.state),
-         source=RTA_SOURCE + ' ' + MOTOR_SOURCE)
+         geometry=AdapterLigationGeometry.known(
+             'splinted', recovered.state, rta.state,
+             statement='The 3′ flank of Oligo B matches the cited 1X8W RNA terminus '
+                       'and places it next to the 5′ phosphorylated Oligo A in the inferred junction.'),
+         source=DOCKING_SOURCE + ' ' + MOTOR_SOURCE)
     b.op('associate_motor', 'INFERRED — associate the motor with the RNA adapter', S.BINDING,
          inputs=(b.stock('motor','Source motor-protein contribution for nanopore sequencing'),),
-         product='Motor-associated native RNA library preparation', state=b.x.state, changes_molecule=False,
+         product='Motor-associated native RNA library preparation',
+         state=linked_rta(recovered.state, rta.state, motor=True), changes_molecule=False,
          source=MOTOR_SOURCE)
     g.declare_reviewed_scope(('native_finish','motor','associate_motor'), MOTOR_SOURCE)
     lib = g.product('library', 'Motor-associated native RNA at sequencing submission',
@@ -150,13 +174,17 @@ def protocol_graph():
     g.react('loading', 'Submit the motor-associated preparation for native RNA sequencing',
             S.GENERIC, ((b.x, R.TEMPLATE),), (lib,), changes_molecule=False,
             source=acquisition_source)
-    g.declare_reviewed_scope(('loading',), acquisition_source)
+    g.declare_reviewed_scope(('loading', lib.id), acquisition_source)
     g.sequence(lib,SequencingPlan(acquired_roles=('Read 1',),
-                                 read_uses={'Read 1': 'Basecall the variable-length RNA read and map it with GraphMap. Nanopolish aligns current signals for feature extraction.'}, limitation='Published main abstract/ExtendedData4 native long-read RNA sequencing. Source bioinformatic length>50percent annotated transcript and100modified/200unmodified read thresholds are computational filters, not physical RNA size selection. The deposited Tetrahymena NAI-N3 sample GSM4490616 identifies MinION. The exact plotted exposure, flow cell, motor junction and read landing remain open.'))
+                                 read_uses={'Read 1': 'Basecall the RNA and align it to the transcript reference. Interpret dwell and current features on the aligned molecule.'},
+                                 limitation='The published branch reads native RNA. The matched GSM4490616 '
+                                            'archive records four MinION runs with variable-length reads. '
+                                            'The archive exposure duration, physical flow cell and '
+                                            'actual motor contact remain open.'))
     g.add_source_item(SourceItem(
         'tetrahymena_adapter_role', 'Published Supplementary Table 3, Oligo A and Oligo B Tetrahymena',
         'The table identifies the annealed pair as a replacement for the reverse transcription '
-        'adapter (RTA). Its RNA docking register and occupancy in the selected library remain open.',
+        'adapter (RTA). The reference-supported docking example leaves native occupied ends open.',
     ))
     g.add_source_item(SourceItem(
         'basecalling_reference', 'Published Code availability repository, README basecalling section',
@@ -166,26 +194,55 @@ def protocol_graph():
     return g
 
 def render_page():
-    from page import head, info
+    from page import head
+    from seqprimers import read_spec, read_spec_table
 
     title = 'PORE-cupine'
     graph = protocol_graph()
+    plan = graph.sequencing['library']
+    start = graph.materials['probed_rna_stock']
+    workflow = Workflow(MolecularState('Probed Tetrahymena RNA', tuple(start.state.rows())),
+                        track_graph=False)
+    for key, label, caption in (
+        ('column_rna', 'Recover the RNA for library preparation',
+         'The selected RNA fraction supplies the receiving 3′ end.'),
+        ('native_finish_product', 'Join the replacement adapter to the RNA 3′ end',
+         'In the inferred junction, Oligo B pairs to the last ten bases of the reference RNA '
+         'and to the first twenty bases of phosphorylated Oligo A.'),
+        ('library', 'Associate the motor with the retained native library',
+         'The construction record places motor association after adapter ligation. '
+         'The motor contact and instrument setup remain open.'),
+    ):
+        output = graph.materials[key]
+        workflow.react(label, output.state.rows(), name=label, note=caption)
+
     return '\n'.join((
         head(title),
         '<main class="wrap"><h1>PORE-cupine</h1>',
         '<p><a href="01_pore-cupine.html">Research notes</a></p>',
-        info('Private preview of the five-minute Tetrahymena branch. The adapter section '
-             'shows the Supplementary Table 3 oligos and their inferred local contact. '
-             'The Tetrahymena construction record places motor association after 3′ adapter '
-             'ligation. Its exposure duration and the docking and motor geometries are unresolved.'),
+        '<p>The Tetrahymena example uses nanopore current measurements to study the structure '
+        'of chemically probed RNA.</p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        read_spec_table((read_spec('Read 1', 'Variable', plan.read_uses['Read 1'], 'include'),),
+                        plan.limitation),
+        '<h2>From the recovered RNA to the motor-associated library</h2>',
+        workflow_panel(workflow),
+        '<details><summary>Matched Tetrahymena sequencing archive</summary>',
+        f'<p><a href="{TETRA_ARCHIVE}">SRA experiment SRX8237439</a> groups these MinION runs.</p>',
+        '<ul>' + ''.join(f'<li>{run}, mean {mean} bases, standard deviation {stdev}.</li>'
+                         for run, mean, stdev in TETRA_RUNS) + '</ul></details>',
+        '<details><summary>Tetrahymena probing and library preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
-        '<h2>Tetrahymena replacement RTA</h2>',
+        '</details>',
+        '<details><summary>Tetrahymena replacement adapter assembly</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'tetra_rta')),
-        '</main>',
+        '</details></main>',
     ))
 
 
 def selftest():
+    import xml.etree.ElementTree as ET
+
     from checks import Check,Source,have
     from storage import sources_root
     c=Check();g=protocol_graph()
@@ -214,5 +271,25 @@ def selftest():
           oligos['Oligo A'], '/5PHOS/' + OLIGO_A)
         c('Table 3 Tetrahymena Oligo B sequence',
           oligos['Oligo B Tetrahymena'], TETRA_OLIGO_B)
+    selected = g.materials['native_finish_product'].state
+    c('Oligo B reaches the retained reference end in the submitted library',
+      (selected.strands['RNA–A'].segs[1].top,
+       selected.strands['B'].segs == g.materials['library'].state.strands['B'].segs),
+      (TETRA_REFERENCE_TAIL, True))
+    reference = Source(table.parent / f'pdb-{PDB_ID}.fasta', 'Official PDB 1X8W RNA FASTA')
+    if have(c, reference, label='Cited Tetrahymena structural reference'):
+        header, *sequence = reference.path.read_text().splitlines()
+        c('The selected RNA terminus matches the end of the cited reference',
+          (header.startswith('>1X8W_1|'), ''.join(sequence).endswith(TETRA_REFERENCE_TAIL)),
+          (True, True))
+    archive = Source(table.parent / 'sra-SRX8237439-full.xml', 'Official MinION SRA experiment XML')
+    if have(c, archive, label='Matched Tetrahymena NAI-N3 archive'):
+        record = ET.parse(archive.path)
+        runs = [(run.get('accession'), read.get('average'), read.get('stdev'))
+                for run in record.findall('.//RUN') for read in run.findall('./Statistics/Read')
+                if read.get('index') == '0']
+        c('Matched archive links the RNA sample to four variable-length MinION runs',
+          (record.findtext('.//SAMPLE/TITLE'), record.findtext('.//INSTRUMENT_MODEL'), sorted(runs)),
+          ('tetra_NAI_N3', 'MinION', list(TETRA_RUNS)))
     c('Private incomplete chemistry',bool(g.publication_problems()),True);c.report()
 if __name__=='__main__':selftest()

@@ -190,6 +190,15 @@
         "finding": "The independently identifiable 2019 yeast protocol is a later method version. The 2015 Step 6 link addresses a separate gel reagent source and cannot be identified as the later chapter. Exact vendor-dependent acquisition and primer assignment remain scoped to the 2015 route."
       },
       "pass_2": null
+    },
+    {
+      "id": "srx395575",
+      "role": "linked_material",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX395575&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "source_4",
+      "inspection_scope": "GSM1293999 WT log-phase yeast replicate 1. SRR1054315 has fixed single 101-base stored reads on HiSeq 1500. No index fields or instrument-cycle evidence assigned from the record."
     }
   ],
   "linked_information": {
@@ -428,6 +437,21 @@
       "deferred": [
         "Exact legacy 1889 reagents section; selected native ScriptSeq index and run occupancy."
       ]
+    },
+    {
+      "round": "15720",
+      "reviewer": "round15720_spatial",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "First reading and selected endogenous yeast poly(A)-tail library",
+      "locations": "Published PMC4509939 Methods, library preparation and sequencing; original Supplemental Methods steps 1–8 and the 150-base example; archive SRX395575 XML Run Statistics for GSM1293999.",
+      "oligo_scraper": "Defining article and supplements bundle queried. Native fixtures recheck complete printed Bio-EE, Splint B and universal orders plus explicitly marked RNA thymidine.",
+      "findings": "A 100-base single-end study specification leads the page, with the matched HiSeq 1500 archive’s fixed 101 stored bases and the distinct 150-base supplemental example. Five linked reactions follow tail extension, retained RNA end tagging, cDNA, amplification and pooling. The conditional Read 1 footprint uses the retained pool duplex. The one- versus two-minute RNase T1 source discrepancy stays visible.",
+      "deferred": [
+        "Original ProtocolExchange 1889 gel reagent delegate; exact mixed rT reagent chemistry and physical loading of the native Read 1 primer. The ScriptSeq member, occupied native contact and whether an index read was acquired remain open.",
+        "No archive reads sampled."
+      ],
+      "verification": "13 native checks, direct private build, structured readout ahead of 5 open reactions, visible sequence, 3 graph findings and 0 pairing findings."
     }
   ],
   "implementation_review": {

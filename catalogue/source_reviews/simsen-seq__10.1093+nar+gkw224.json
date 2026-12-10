@@ -78,6 +78,21 @@
       ],
       "scope": "Representative TP_2 standard GG branch",
       "verification": "16 local checks, source guard, private build and pairing passed"
+    },
+    {
+      "round": "15720",
+      "reviewer": "checkpoint_15720_dna",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected human endogenous TP_2 analytical amplicon, conditional standard-GG ordering.",
+      "locations": "Published PMC4914102 Methods lines 67–75, PCR, sequencing and analysis; Supplementary Table S1 File008 selected TP_2 and universal oligo rows; original UCSC hg19 sequence response for chr17:7,578,174–7,578,312, plus strand.",
+      "findings": "The 139-base hg19 interval starts at the printed forward footprint and ends at the reverse complement of the printed reverse footprint. The modeled final library uses that interval as an inferred reference and shows the candidate R1 and i7 primer landings. Computed Read 1 positions 1–12 carry the molecular barcode, which groups copies of the original TP_2 molecule by amplicon. The second PCR introduces a distinct six-base sample index and completes the library arms. The open route follows genomic target through barcoding, indexed copying and lane pooling, with sizing and detailed PCR under a separate disclosure.",
+      "deferred": [
+        "The exact native TP_2 target mixture, sample index assignment, loaded R2/i7 acquisition, run archive and actual specimen sequence remain open.",
+        "The historical AMPure XP and cited precursor-method scope warrant a follow-up. No reads were sampled."
+      ],
+      "verification": "Nineteen native checks and the private build pass. Structured readout precedes three visible reactions. Visible sequence passes and pairing lint reports zero. Two authoritative source items remain open.",
+      "oligo_scraper": "Seventy-six candidates in the source bundle. Verified the selected target arms, universal PCR components and printed read/index primers at Table S1."
     }
   ],
   "linked_information": {

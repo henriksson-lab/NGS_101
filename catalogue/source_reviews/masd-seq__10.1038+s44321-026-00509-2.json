@@ -102,6 +102,20 @@
         "Sample-specific loaded primer occupancy and index acquisition remain open. The preview does not qualify for publication."
       ],
       "verification": "23 cached tests and 20 empty-source tests passed with one expected source-dependent group skipped. Preview, visible-sequence gate and pairing lint passed."
+    },
+    {
+      "round": "15720",
+      "reviewer": "checkpoint-15720-first-reading",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected published Appendix plasma cfDNA analytical library, both original strands through the hairpin",
+      "locations": "Published PMC13658776 Methods lines 296–310 and Figure 1 order discrepancy; original Appendix Part I §§ 3–7 (hairpin, biotin selection, conversion, UDI copying and 150-bp paired-end NovaSeq X Plus mode); original Table EV1 hairpin and Y-adapter rows",
+      "findings": "Structured 150-cycle mates and hairpin reconstruction are visible first. The route follows the linked uracil-bearing template through inferred first and second copies to the retained indexed duplex. The eight-base sample indexes are distinguished from the reported four-base molecular identifier. Figure-versus-method order disagreement stays visible, with full settings in a disclosure. Added source inventory for named adapter ligation, capture, conversion and UDI copying.",
+      "deferred": [
+        "Historical EM-seq preparation and linked procedural sources; occupied ligation and initiation registers; sample-index assignments and acquired cycles; correspondence of the recorded tag to the two hairpin windows and exact sequencing contacts. No public reads sampled."
+      ],
+      "oligo_scraper": "Mandatory full cache scan /tmp/masd-seq__10.1038+s44321-026-00509-2-15720-oligos.txt. Relevant hits were checked at original source locations. No absence conclusion.",
+      "verification": "23 native checks; private build; structured readout ahead of 3 retained reactions; 40 graph findings; visible sequence present; 0 pairing findings."
     }
   ],
   "independent_implementation_recheck": {

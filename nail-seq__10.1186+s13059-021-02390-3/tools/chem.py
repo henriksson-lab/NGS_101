@@ -3,7 +3,8 @@ from copy import deepcopy
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct,Scene,Segment,revcomp,feature,complement_segments, workflow_from_protocol_graph, workflow_panel
+from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, complement_segments,
+                      feature, revcomp, workflow_from_protocol_graph, workflow_panel)
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,DetailView,SourceItem,SequencingPlan,Terminal,Disposition,AnnotationSlot
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRStrandContact, StrandPCRGeometry
@@ -108,20 +109,49 @@ PAGE_FILE = 'nail-seq.html'
 
 
 def render_page():
-    from page import head, info
+    from page import head
     from protocol_views import render_annotations
+    from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
-    title = 'NAIL-seq — private BrdU and EdU library schematic'
+    title = 'NAIL-seq — BrdU and EdU sequencing libraries'
+    start = graph.materials['brdu_bound']
+    route = Workflow(MolecularState('Single-stranded BrdU DNA retained on antibody beads',
+                                    tuple(start.state.rows())), track_graph=False)
+    for key, label, caption in (
+        ('brdu_ligate_product', 'Attach bridges to opposite ends of the retained strand',
+         'The inferred attachments show how the DNA acquires both primer-binding regions. '
+         'Terminal bases and the occupied splint members remain open.'),
+        ('brdu_library', 'Copy the bridge-tagged insert into an Illumina library',
+         'The amplified duplex has the P5- and P7-derived ends. The native first-copy '
+         'transition and exact sequencing contacts remain open.'),
+    ):
+        output = graph.materials[key]
+        route.react(label, output.state.rows(), name=label, note=caption)
     return '\n'.join((
         head(title), f'<main class="wrap"><h1>{title}</h1>',
         '<p><a href="01_nail-seq.html">Research notes</a></p>',
-        info('The two bridge attachments show one compatible strand with eligible termini. '
-             'The terminal base sequence, splint occupancy, first-copy geometry and exact '
-             'sequencing primer contacts remain open.'),
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        read_spec_table((
+            read_spec('Read 1', 150, 'Sequences one end of the bridge-tagged genomic library.', 'include'),
+            read_spec('Read 2', 150, 'Sequences the opposite end for stitching with Read 1.', 'include'),
+        ), 'Both fractions were sequenced on HiSeq. The pipeline stitches the reads, trims '
+           'the bridges and uses random molecular barcodes to identify duplicates. Separate '
+           'enrichment identifies the BrdU or EdU fraction. The barcode’s exact drawn position '
+           'and the acquired index cycles remain open.'),
+        '<h2>From BrdU-enriched single-stranded DNA to the final library</h2>',
+        '<p>The EdU preparation starts with the supernatant of the BrdU capture. It uses '
+        'streptavidin selection and the same bridge-to-library chemistry.</p>',
+        workflow_panel(route),
+        '<details><summary>Full anti-BrdU fraction preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'brdu_library')),
+        '</details>',
+        '<details><summary>EdU fraction from the BrdU-capture supernatant</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'edu_library')),
+        '</details>',
+        '<details><summary>Primer contacts on the bridge-tagged copies</summary>',
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        '</details>',
         '</main>',
     ))
 
@@ -239,6 +269,14 @@ def protocol_graph():
                 source=run_source, reason='The library view shows the selected amplicon class. '
                 'No post-PCR separation or parental template recovery is assigned.')
         g.declare_reviewed_scope((platform.id, name + '_load', lib.id), run_source)
+        g.declare_reviewed_scope(
+            (name + '_bridge1', name + '_bridge2', name + '_ligate', name + '_ligase',
+             name + '_ligation_conditions', name + '_wash', name + '_wash_condition',
+             name + '_tag'),
+            'Published PMC8188667 Methods line 183 and Additional File 5 Table S4, '
+            'whole modified bridge orders and P5-I5/P7-I7 rows. The delegated tagging '
+            'recipe and native occupied junctions stay open.',
+        )
         g.sequence(lib, SequencingPlan(
             acquired_roles=('Read 1', 'Read 2'),
             read_lengths={'Read 1': 150, 'Read 2': 150},
@@ -248,6 +286,13 @@ def protocol_graph():
                        'and random-molecular-barcode deduplication. The index cycle mask, primer '
                        'sites and assignment of the positional barcode in the drawn bridge remain open.',
         ))
+    g.declare_reviewed_scope(
+        ('brdu_capture', 'brdu_antibody', 'protein_g', 'brdu_capture_conditions',
+         'supernatant_denature', 'sn_denaturation', 'edu_capture', 'c1_beads',
+         'edu_capture_conditions'),
+        'Published PMC8188667 Methods line 181, BrdU capture followed by EdU recovery '
+        'from the re-denatured BrdU supernatant.',
+    )
     g.add_source_item(SourceItem('unassembled','Native bridge-tagged DNA, first-cycle geometry and study settings','The reference 70 PCR subsection establishes the operation in the delegate. Its exact settings and precursor do not establish the NAIL-specific molecular geometry.'));return g
 
 def selftest():

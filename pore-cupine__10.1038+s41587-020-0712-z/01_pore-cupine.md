@@ -108,3 +108,18 @@ marks its receiving 3′ end. Column chemistry, the exact flow cell and the
 occupied adapter junction remain open. The independently deposited NAI
 comparison is GSM4490615 (SRX8237438, SRR11676513).
 [NAI-N3 sample record](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM4490616) · [NAI comparison experiment](https://www.ncbi.nlm.nih.gov/sra/SRX8237438%5Baccn%5D)
+
+## Reference-supported adapter junction and readout
+
+The 3′ flank of the printed Tetrahymena Oligo B pairs to the last ten
+bases of the cited 1X8W RNA. The neighboring twenty-base interval pairs
+to the phosphorylated Oligo A and positions its 5′ end next to the RNA
+3′ end. The preview shows the inferred splinted junction and carries
+the paired region into the motor-associated library. The actual
+occupied termini and motor interface remain open.
+[Published Supplementary Table 3](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41587-020-0712-z/MediaObjects/41587_2020_712_MOESM5_ESM.xlsx) · [Cited 1X8W structure](https://www.rcsb.org/structure/1X8W)
+
+SRX8237439 identifies one NAI-N3 Tetrahymena sample and four variable-length
+MinION runs. Its construction field records direct RNA sequencing after
+3′ adapter ligation and motor association. The exact exposure time is
+unassigned for these archived runs. [Matched SRA experiment](https://www.ncbi.nlm.nih.gov/sra/SRX8237439)

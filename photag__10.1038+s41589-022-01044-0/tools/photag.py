@@ -4,12 +4,13 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
-from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, complement_segments,
+                      feature, revcomp, workflow_from_protocol_graph, workflow_panel)
 from illumina import P5, P7, TRUSEQ_READ1
 from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from pcr import PCRGeometry
-from protocol_graph import InputRole as R, MaterialKind as K, ProtocolGraph, SequencingPlan, SourceItem, StepKind as S
+from protocol_graph import DepositedReadLayout, InputRole as R, MaterialKind as K, ProtocolGraph, SequencingPlan, SourceItem, StepKind as S
 from protocol_model import role
 
 PAGE_FILE = "photag.html"
@@ -19,6 +20,10 @@ READ1_PARTIAL = "CTACACGACGCTCTTCCGATCT"
 TSO_COPY = "TTTCTTATATGGG"
 RT_HANDLE = "AAGCAGTGGTATCAACGCAGAGTAC"
 READ2_ARM = "AGATCGGAAGAGCACACGTCTGAACTCCAGTCAC"
+TRANSCRIPT_MASK = {'Read 1': 26, 'Index 1 (i7)': 10, 'Index 2 (i5)': 10, 'Read 2': 90}
+TRANSCRIPT_ARCHIVE = DepositedReadLayout(
+    'SRR19660914', tuple(zip(('Stored field 1', 'Stored field 2', 'Stored field 3', 'Stored field 4'),
+                            (10, 10, 26, 90))), 'https://www.ncbi.nlm.nih.gov/sra/SRR19660914')
 
 
 def identifier_regions():
@@ -116,8 +121,12 @@ def protocol_graph():
                           K.CATALYST)
     fragment = Segment("Representative cDNA fragment interior", "X" * 24, placeholder=True,
                        inferred=True)
-    tail_view = dA_tailed_scene(EndPreparedDuplex((fragment,), five_prime_phosphates=(None, None),
+    retained_prefix = tuple(recovered.state.strands['cDNA daughter'].segs[:4])
+    conditional_core = (*retained_prefix, fragment)
+    tail_view = dA_tailed_scene(EndPreparedDuplex(conditional_core, five_prime_phosphates=(None, None),
                                                   overhang_inferred=True))
+    tail_view.note('top', 'The selected cDNA fragment retains the existing cell barcode and UMI. '
+                          'The actual fragmentation and native endpoints remain open.')
     processed = graph.product("gex_processed", "Fragmented and end-prepared cDNA reference",
                               K.MOLECULAR, state=tail_view, inferred=True)
     graph.react("gex_end_prep", "INFERRED — fragment and prepare cDNA ends in one reaction",
@@ -147,7 +156,7 @@ def protocol_graph():
                          K.CATALYST, source=ligation_source)
     ligation_buffer = graph.input("gex_ligation_buffer", "Guide Ligation Buffer PN-2000092",
                                   K.CONDITION, source=ligation_source)
-    ligated_view = Scene.duplex((fragment,), label="Reference retained cDNA core")
+    ligated_view = Scene.duplex(conditional_core, label="INFERRED — adapter-ligated transcript DNA core")
     ligated_view.note("top", "The guide identifies the adapter stock. Occupied junctions remain open.")
     ligated = graph.product("gex_adapted", "Guide reference for adapter-ligated transcript DNA",
                             K.MOLECULAR, state=ligated_view, inferred=True)
@@ -182,9 +191,8 @@ def protocol_graph():
                                 Segment("P5", P5),
                                 Segment("i5", "N" * 10, placeholder=True,
                                         feature=feature("photag.i5", "sample_index", "unknown")),
-                                Segment("Read 1 site", TRUSEQ_READ1), *identifier_regions(),
-                                Segment("Template-switch-derived arm", TSO_COPY),
-                                role("Retained transcript fragment"),
+                                Segment("Read 1 site", TRUSEQ_READ1), *retained_prefix[1:],
+                                fragment,
                                 Segment("Read 2-side adapter", READ2_ARM),
                                 Segment("i7", "N" * 10, placeholder=True,
                                         feature=feature("photag.i7", "sample_index", "unknown")),
@@ -198,6 +206,7 @@ def protocol_graph():
                     "The actual PhoTag precursor and index members remain unassigned."))
     graph.sequence(library, SequencingPlan(
         acquired_roles=("Read 1", "Index 1", "Index 2", "Read 2"),
+        deposited_reads=(TRANSCRIPT_ARCHIVE,),
         limitation="GSM6244176 names NovaSeq 6000 and gives the RNA processing mask "
                    "26/10/10/90. Exact instrument settings and index members remain open."))
     graph.add_source_item(SourceItem(
@@ -208,16 +217,55 @@ def protocol_graph():
 
 
 def render_page():
-    from page import head, info
+    from page import head
+    from protocol_views import deposited_read_layouts
+    from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
     title = "PhoTag transcript library"
+    start = graph.materials['first_cdna']
+    retained = Workflow(MolecularState('Template-switched 5′ v2 cDNA', tuple(start.state.rows())),
+                        track_graph=False)
+    for key, action, caption in (
+        ('amplified_cdna', 'Amplify the recovered barcoded cDNA',
+         'The guide reference keeps the 16-base cell barcode and 10-base UMI together on the cDNA.'),
+        ('gex_processed', 'Prepare the ends of the selected transcript fragment',
+         'This inferred fragment keeps its original barcode and UMI after fragmentation and end preparation.'),
+        ('gex_adapted', 'Ligate the gene-expression adapters',
+         'The selected DNA core retains both identifiers. Exact adapter orders and occupied contacts remain open.'),
+        ('library', 'Add the two library indexes',
+         'The guide reference places separate i7 and i5 sample indexes on the selected transcript product. '
+         'The actual historical index members remain unassigned.'),
+    ):
+        state = graph.materials[key].state
+        if isinstance(state, Construct):
+            state = Scene.duplex(list(state), label='Conditional 5′ gene-expression library')
+        retained.react(action, state.rows(), name=action, note=caption)
     return "\n".join((
         head(title), '<main class="wrap"><h1>' + title + '</h1>',
         '<p><a href="01_chem.html">Research notes</a></p>',
-        info("Private 5′ v2 kit-family reference for the deposited transcript sample. "
-             "The matched protein sample uses a distinct library preparation."),
-        workflow_panel(workflow_from_protocol_graph(graph, "library")), "</main>",
+        '<p>The donor 1 isotype transcript library ties RNA-derived sequence to single cells. '
+        'This preparation starts with the 5′ v2 guide-reference cDNA.</p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        read_spec_table((
+            read_spec('Read 1', TRANSCRIPT_MASK['Read 1'], '16-base cell barcode and 10-base molecular UMI', 'extract'),
+            read_spec('Read 2', TRANSCRIPT_MASK['Read 2'], 'Transcript-derived gene-expression sequence', 'include'),
+            read_spec('Index 1 (i7)', TRANSCRIPT_MASK['Index 1 (i7)'], 'Sample index', 'demultiplex'),
+            read_spec('Index 2 (i5)', TRANSCRIPT_MASK['Index 2 (i5)'], 'Second sample index', 'demultiplex'),
+        ), 'Reported processing mask for transcript sample GSM6244176. Instrument cycles and study-specific index orders remain open.'),
+        '<p>The matched protein library has its own antibody-oligo readout and a reported '
+        '25-base Read 2 processing field. Its preparation remains separate from the transcript cDNA shown here.</p>',
+        '<h2>From the barcoded cDNA to the transcript library</h2>',
+        workflow_panel(retained),
+        '<details><summary>Full retained 5′ v2 transcript-library reference</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, "library")), '</details>',
+        '<details><summary>Matched donor 1 archive layouts</summary>',
+        deposited_read_layouts(graph.sequencing['library']),
+        '<p>The transcript runs SRR19660914 and SRR19660915 store the same four fixed fields. '
+        'The matched protein runs SRR19660884 and SRR19660885 store fields of 10, 10, 26 and 25 bases. '
+        'Both experiments name NovaSeq 6000. The archive orders these fields without assigning their '
+        'roles. The read and index labels in the open table come from the GEO processing record.</p>',
+        '</details>', '</main>',
     ))
 
 
@@ -232,5 +280,9 @@ def selftest():
                 if part.feature]
     check("Selected transcript library retains the cell barcode and UMI",
           features, [("sample_index", 10), ("cell_barcode", 16), ("umi", 10), ("sample_index", 10)])
+    selected_features = [part.feature.id for part in graph.materials['gex_adapted'].state.strands['top'].segs
+                         if part.feature]
+    check('The selected adapter-ligated cDNA keeps both capture identifiers',
+          selected_features, ['photag.cell_barcode', 'photag.umi'])
     check("Transcript model remains private", graph.publishable, False)
     check.report()

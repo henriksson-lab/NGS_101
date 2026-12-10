@@ -4,10 +4,12 @@ from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
 from protocol_model import role
-from chemdraw import Construct, Scene, Segment, feature, revcomp
+from chemdraw import Construct, MolecularState, Scene, Segment, Workflow, feature, revcomp
 import seqprimers as sp
 from illumina import P7, TRUSEQ_READ2
-from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan, Terminal, Disposition, DetailView, AnnotationSlot
+from protocol_graph import (AnnotationSlot, DepositedReadLayout, DetailView, Disposition,
+                            InputRole as R, MaterialKind as K, ProtocolGraph, SequencingPlan,
+                            SourceItem, StepKind as S, Terminal)
 from protocol_views import render_annotations
 from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from adapter_ligation import AdapterLigationGeometry
@@ -47,6 +49,8 @@ SPLINT_A_DNA = 'CCCTACACGACGCTCTTCCG'
 SPLINT_A_RNA_AS_WRITTEN = 'ATCT'
 SPLINT_B = 'NNNNAGATCGGAAGAGCGTCGTGTAGGG'
 UNIVERSAL = 'AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGACGCTCTTCCG'
+ARCHIVE = DepositedReadLayout('SRR1054315', (('Read 1', 101),),
+                              'https://www.ncbi.nlm.nih.gov/sra/SRR1054315')
 
 def scriptseq_index_primer():
     """Common order from Epicentre Lit. 312 (8/2012), §3.B."""
@@ -59,17 +63,6 @@ def scriptseq_index_primer():
         Segment('common ScriptSeq PCR arm', TRUSEQ_READ2),
     ])
     return sc
-
-
-def conditional_read1_reference():
-    """Represent the selected PCR outcome if RT copied through the whole splint."""
-    return Construct([
-        Segment('Universal PCR oligo', UNIVERSAL),
-        Segment('DNA equivalent of the printed mixed-sugar tract', SPLINT_A_RNA_AS_WRITTEN,
-                inferred=True),
-        Segment('RNA-sense insert', 'X' * 24, placeholder=True),
-    ], name='Conditional PAT-seq Read 1 region')
-
 
 
 def conditional_index_extension(founder):
@@ -461,11 +454,11 @@ def protocol_graph():
     g.declare_reviewed_scope((instrument.id, 'submit_pool', loaded.id), sequencing_source)
     g.sequence(loaded, SequencingPlan(
         acquired_roles=('Read 1',), read_lengths={'Read 1': 100},
+        deposited_reads=(ARCHIVE,),
         read_uses={'Read 1': 'Read in RNA-sense orientation from the fragment 5′ end toward the native poly(A) tail. '
                              'Estimate the tail from observed non-templated A bases, then align the clipped insert.'},
         limitation='The main Methods report HiSeq 1500 single-end 100-base acquisition. '
-                   'All 13 GSE53461 runs report single-end HiSeq 1500 with 101 mean '
-                   'deposited bases per spot. The supplemental '
+                   'The matched wild-type yeast SRR1054315 archive stores a fixed 101-base read. The supplemental '
                    'workflow also describes a 150-base example. Exact primer and '
                    'index geometry remain open.'))
     g.declare_reviewed_scope((
@@ -512,32 +505,49 @@ PAGE_FILE = 'pat-seq.html'
 
 def render_page():
     from chemdraw import panel, workflow_from_protocol_graph, workflow_panel
-    from page import head, info, table
-    from protocol_views import sequencing_limitation
+    from page import head
+    from protocol_views import deposited_read_layouts
 
     graph = protocol_graph()
     endpoint = 'sequencing_input'
     plan = graph.sequencing[endpoint]
+    actual = Construct(graph.materials[endpoint].state.strands['top'].segs,
+                       name='Conditional retained PAT-seq amplicon')
+    start = graph.materials['bio_ee_annealed']
+    retained = Workflow(MolecularState('Eligible native RNA tail with the Bio-EE template',
+                                       tuple(start.state.rows())), track_graph=False)
+    for key, title, caption in (
+        ('extend_product', 'Extend the native poly(A) RNA end',
+         'Klenow copies the handle from the separate Bio-EE template. The selected RNA gains '
+         'a DNA tag, while biotin stays on the separate oligo.'),
+        ('ligate_product', 'Tag the 5′ end of the recovered RNA fragment',
+         'After limited digestion and bead capture, phosphorylation and splint ligation '
+         'add the Splint A region at the retained fragment’s 5′ end.'),
+        ('rt_product', 'Copy the RNA from the retained Bio-EE primer',
+         'The bead-associated oligo now serves as the DNA primer. The copy extent at the opposite end remains open.'),
+        ('pcr_product', 'Amplify the selected cDNA and add a sample index',
+         'The conditional full-length copy supports the universal and ScriptSeq primer contacts. '
+         'The indexed duplex preserves the opposite transcript and tail-side regions.'),
+        ('sequencing_input', 'Recover and pool the PAT-seq libraries',
+         'The selected library interval survives cleanup and pooling. The same duplex supplies the reference Read 1 contact below.'),
+    ):
+        output = graph.materials[key]
+        retained.react(title, output.state.rows(), name=title, note=caption)
     return ''.join((
-        head('PAT-seq — yeast library preparation'),
-        '<main class="wrap"><h1>PAT-seq — yeast library preparation</h1>',
+        head('PAT-seq'), '<main class="wrap"><h1>PAT-seq</h1>',
         '<p><a href="01_chem.html">Research notes</a></p>',
-        '<h2>Sequencing readout</h2>',
-        table(('Read', 'Reported cycles', 'Read direction and use'), (
-            ('Read 1', str(plan.read_lengths['Read 1']), plan.read_uses['Read 1']),
-        )),
-        info('Use the end of the aligned insert to locate the adenylation site. The tail estimate depends on how much of the tail the read reaches.'),
-        sequencing_limitation(plan),
-        info('Private schematic of the detailed yeast route. The PCR contacts shown below follow '
-             'from the printed oligos if the indicated copy reaches the contact. The actual '
-             'first-strand endpoint, mixed rT chemistry and selected ScriptSeq index remain open.'),
-        info('The main Methods report one minute of RNase T1 digestion on ice. The detailed '
-             'supplement reports two minutes. The full workflow uses the supplement’s timing.'),
-        '<h2>Tag the native poly(A) end</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'extend_product')),
-        '<h2>Copy the retained RNA into the sequencing library</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'rt_product', stop_steps={'capture_wash'})),
-        workflow_panel(workflow_from_protocol_graph(graph, 'pcr_product', stop_steps={'page_precipitation'})),
+        '<p>PAT-seq uses the RNA-sense insert and its adjacent poly(A) tract to locate '
+        'adenylation sites and estimate the part of the tail covered by sequencing.</p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        sp.read_spec_table((sp.read_spec('Read 1', plan.read_lengths['Read 1'],
+                                       plan.read_uses['Read 1'], 'include'),),
+                           'The published Methods specify a 100-base single-end HiSeq 1500 run.'),
+        '<p>The matched wild-type yeast archive stores a fixed 101-base read. The source '
+        'workflow also describes a 150-base example. Exact primer and index acquisition remain open.</p>',
+        '<p>The main Methods give one minute of RNase T1 digestion, while the detailed '
+        'preparation uses two minutes as shown here.</p>',
+        '<h2>From the native RNA tail to the sequencing library</h2>',
+        workflow_panel(retained),
         '<details><summary>Full yeast library preparation and pooling</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, endpoint)), '</details>',
         '<details><summary>Independent agarose and facility quantification</summary>',
@@ -546,14 +556,14 @@ def render_page():
         workflow_panel(workflow_from_protocol_graph(
             graph, 'facility_quantification_sample', stop_steps={'quantify'}), reference=True),
         '</details>',
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '<details><summary>Conditional endpoint and sequencing-primer references</summary>',
-        panel(graph.materials['pcr_product'].state.rows(), caption=(
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        panel(graph.materials[endpoint].state.rows(), caption=(
             'INFERRED — a representative fully copied amplicon with both primer-derived ends. '
             'The product is conditional on the two contacts shown above. The selected index '
             'and native product population remain unresolved.')),
         sp.section(
-            conditional_read1_reference(), (sp.TRUSEQ['R1'],),
+            actual, (sp.TRUSEQ['R1'],),
             heading='INFERRED — standard TruSeq Read 1 footprint',
             intro='The standard footprint ends four bases beyond the printed universal PCR oligo. '
                   'A product that copies the mixed-sugar splint tract with the printed base letters '
@@ -563,7 +573,7 @@ def render_page():
             required_roles=('Read 1',), show_read_content=False,
         ),
         sp.section(
-            Construct(graph.materials['pcr_product'].state.strands['top'].segs), (sp.TRUSEQ['I1'],),
+            actual, (sp.TRUSEQ['I1'],),
             heading='INFERRED — ScriptSeq index-primer footprint',
             intro='Epicentre Lit. 312 §3.C identifies the Illumina Multiplexing Index Sequencing '
                   'Primer as compatible with ScriptSeq indexed libraries. On the conditional PAT-seq '
@@ -571,7 +581,8 @@ def render_page():
                   'member, primer loaded for this study, and acquired index cycles remain open.',
             required_roles=('Index 1 (i7)',), show_read_content=False,
         ),
-        '</details></main>',
+        '</details><details><summary>Matched wild-type yeast archive</summary>',
+        deposited_read_layouts(plan), '</details></main>',
     ))
 
 
@@ -591,6 +602,10 @@ def selftest():
       tuple(item.material for item in g.steps['allocate_pool_contribution'].inputs),
       ('agarose_kept', 'agarose_intensity'))
     c('Facilitycleanup followsphysicalpool',g.steps['facility_cleanup'].inputs[0].material,'pooled')
+    terminal = Construct(g.materials['sequencing_input'].state.strands['top'].segs)
+    contact = sp.locate(terminal, sp.TRUSEQ['R1'])
+    c('Conditional Read 1 starts within the same recovered insert',
+      'variable copied region' in contact.reads_from and contact.free5 == 0, True)
     c('Partialmodelcannotpublish',bool(g.publication_problems()),True)
     src=Source(sources_root()/'pat-seq__10.1261+rna.048355.114'/'rna.048355.114_supp_supp_048355.114_SuppMethods.docx.txt','get_sources --slugs pat-seq__10.1261+rna.048355.114')
     if have(c,src,label='publishedworkflow'):

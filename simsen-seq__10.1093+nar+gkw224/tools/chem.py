@@ -2,7 +2,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from dataclasses import dataclass,replace
-from chemdraw import Scene,Segment,Construct,feature,workflow_from_protocol_graph,workflow_panel
+from chemdraw import Scene,Segment,Construct,MolecularState,Workflow,duplex_rows,feature,workflow_from_protocol_graph,workflow_panel
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from pcr import PCRGeometry, PCRPrimer
 from page import head,info
@@ -74,20 +74,48 @@ def render_page():
 
     graph = protocol_graph()
     plan = graph.sequencing[ENDPOINT]
+    source = "https://doi.org/10.1093/nar/gkw224 (Supplementary Table S1)"
+    primers = (
+        sp.custom("Read 1", "Table S1 sequencing primer", il.TRUSEQ_READ1, source),
+        sp.custom("Index 1 (i7)", "Table S1 index primer", il.INDEX1_PRIMER, source),
+    )
+    final = graph.materials[ENDPOINT].state
+    umi, = (span for span in sp.feature_spans(final, primers, plan.read_lengths)
+            if span.read == 'Read 1' and span.feature == UMI)
+    start = graph.materials['dna'].state
+    route = Workflow(MolecularState('INFERRED — human TP_2 target on hg19', tuple(duplex_rows(start))),
+                     track_graph=False)
+    for key, title, caption in (
+        ('barcode_pcr_out', 'Target-specific copying adds the molecular barcode',
+         'The forward hairpin primer contributes the 12-base barcode and its adjacent stem. '
+         'The forward and reverse primers supply the PCR2 contacts.'),
+        ('library_pcr_out', 'A second PCR completes the library arms',
+         'The PCR2 reverse primer adds the sample index and P7 arm. The modeled index member is unassigned.'),
+        (ENDPOINT, 'Purified copies enter the multiplexed lane pool',
+         'AMPure recovery retains an amplicon-size-dependent fraction. Size checking uses a separate aliquot.'),
+    ):
+        route.react(title, duplex_rows(graph.materials[key].state), name=title, note=caption)
     return "\n".join((
         head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
         '<p><a href="01_chem.html">Research notes</a></p>',
         info(LIMIT), markup(graph),
         '<h2>Sequencing readout</h2>',
+        sp.diagram(final, primers,
+                   caption='INFERRED — standard-GG TP_2 library with a candidate i7 contact'),
+        info(f'The insert uses the <a href="{TP2_REFERENCE_URL}">hg19 reference interval</a> '
+             'specified in Table S1. The sample genotype and index member remain open.'),
         sp.read_spec_table((
             sp.read_spec('Read 1', plan.read_lengths['Read 1'],
-                         'Read the 12-base molecular barcode and target-derived sequence.',
+                         f'Bases {umi.cycles} identify the original molecule. The following primer-derived '
+                         'sequence orients the read so the target can be grouped into a consensus.',
                          'extract_then_include'),
         ), plan.limitation),
-        '<h2>Library preparation</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, ENDPOINT)),
+        '<h2>From the human TP_2 target to the indexed amplicon</h2>',
+        workflow_panel(route),
+        '<details><summary>Full selected TP_2 preparation and sizing aliquot</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, ENDPOINT)), '</details>',
         '<details><summary>Conditional TP_2 primer contacts</summary>',
-        tp2_readout(),
+        tp2_readout(final, primers),
         '</details></main>',
     ))
 
@@ -127,16 +155,24 @@ def sample_primer():
 TP2_FORWARD = "GACCTCAGGCGGCTCATAG"
 TP2_REVERSE = "GATTCCTCACTGATTGCTCTTAGGT"
 TP2_LENGTH = 139
+# UCSC hg19 chr17:7,578,174–7,578,312, plus strand. The two terminal
+# primer footprints match the Table S1 TP_2 orders in the expected orientation.
+TP2_REFERENCE_URL = (
+    "https://api.genome.ucsc.edu/getData/sequence?genome=hg19;chrom=chr17;start=7578173;end=7578312"
+)
+TP2_REFERENCE_INTERIOR = (
+    "GGCACCACCACACTATGTCGAAAAGTGTTTCTGTCATCCAAATACTCCACACGCAAATTTCCTTCC"
+    "ACTCGGATAAGATGCTGAGGAGGGGCCAG"
+)
 REVERSE_ARM = "GTGACTGGAGTTCAGACGTGTGCTCTTCCGATCT"
 
 
 def tp2_geometry():
     target = Construct([
         Segment('TP_2 forward site', TP2_FORWARD),
-        Segment('TP_2 internal target', 'N' * (TP2_LENGTH - len(TP2_FORWARD) - len(TP2_REVERSE)),
-                placeholder=True),
+        Segment('Inferred hg19 TP_2 interior', TP2_REFERENCE_INTERIOR, inferred=True),
         Segment('TP_2 reverse site', revcomp(TP2_REVERSE)),
-    ], name='Table S1 TP_2 target')
+    ], name='Table S1 TP_2 target on hg19')
     barcoding = PCRGeometry.exact(
         target, PCRPrimer('TP_2 protected forward', StandardProtectedPrimer(TP2_FORWARD).sequence,
                           len(TP2_FORWARD)),
@@ -167,13 +203,7 @@ def tp2_final_library(barcoded):
     ), name="Representative indexed TP_2 duplex")
 
 
-def tp2_readout():
-    final = tp2_final_library(tp2_geometry()[1].template)
-    source = "https://doi.org/10.1093/nar/gkw224 (Supplementary Table S1)"
-    primers = (
-        sp.custom("Read 1", "Table S1 sequencing primer", il.TRUSEQ_READ1, source),
-        sp.custom("Index 1 (i7)", "Table S1 index primer", il.INDEX1_PRIMER, source),
-    )
+def tp2_readout(final, primers):
     return sp.section(final, primers, heading="Reference read and index contacts on TP_2",
                       required_roles=(), show_read_content=False,
                       intro="The printed primers pair to the derived TP_2 product. "
@@ -186,7 +216,8 @@ def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE);o=Operations(g)
     barcoding, library = tp2_geometry()
     x=g.input('dna','Source 5–100 ng genomic DNA or cfDNA; selected TP_2 interval shown',
-              K.MOLECULAR, state=barcoding.template, primary=True)
+              K.MOLECULAR, state=barcoding.template, primary=True, inferred=True,
+              source=SOURCE + '; TP_2 interior from the plus-strand hg19 reference: ' + TP2_REFERENCE_URL)
     f=g.input('forward','Sourcehairpin-protectedforwardprimerpool;shownstandardGGcomponentexampleonly,SMAnoGG/GGGvariantsandactualpanelallocationunassembled',K.OLIGO,state=primer_inventory())
     r=g.input('reverse', 'Reverse target primer inventory, inferred complete TP_2 component shown',
               K.OLIGO, state=Construct((
@@ -242,6 +273,8 @@ def selftest():
     c('Q5 nucleotides derive from actual same stock',g.steps['q5_components'].outputs,('q5_enzyme','q5_nucleotides','q5_buffer'))
     c('Library stock handoff preserves library class',g.materials['fragment_analyzer_production'].kind,K.LIBRARY)
     c('Source declares PCR2 products sequencer-ready',g.materials['pool_out'].kind,K.LIBRARY)
+    target = g.materials['dna'].state
+    c('TP_2 reference has the published amplicon length', len(target), TP2_LENGTH)
     c('Native target and run obligations remain open', g.publication_problems(), [
         "authoritative source item 'native_target_assignments' is not accounted for",
         "authoritative source item 'native_read_register' is not accounted for",

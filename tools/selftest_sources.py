@@ -512,6 +512,11 @@ check("RCSB reference FASTA filenames retain distinct structure identifiers",
       [vendor.url_filename(f"https://www.rcsb.org/fasta/entry/{identifier}/display")
        for identifier in ("1GID", "4r4p")],
       ["pdb-1GID.fasta", "pdb-4R4P.fasta"])
+check("UCSC sequence downloads retain the exact assembly and interval",
+      [vendor.url_filename("https://api.genome.ucsc.edu/getData/sequence?" + query)
+       for query in ("genome=hg19;chrom=chr17;start=7578173;end=7578312",
+                     "genome=hg38&chrom=chr17&start=7668401&end=7668540")],
+      ["ucsc-hg19-chr17-7578173-7578312.json", "ucsc-hg38-chr17-7668401-7668540.json"])
 check("original experiment XML export keeps its type",
       vendor.url_filename("https://www.ebi.ac.uk/ena/browser/api/xml/SRX2134246?format=xml"),
       "SRX2134246.xml")

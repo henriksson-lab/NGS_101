@@ -4,11 +4,12 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 import illumina as il
-from chemdraw import Scene,Construct,Segment,feature,revcomp,panel,workflow_from_protocol_graph,workflow_panel
+from chemdraw import Scene,Construct,Segment,MolecularState,Workflow,feature,revcomp,panel,workflow_from_protocol_graph,workflow_panel
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
 from pcr import PCRGeometry, PCRStrandContact, StrandPCRGeometry
 from adapter_ligation import AdapterLigationGeometry
-from page import head,info,table
+from page import head,info
+import seqprimers as sp
 PAGE_FILE='chem.html'
 TITLE='Subassembly — published metagenomic preparation'
 SOURCE='Published NatureMethods DOI10.1038/nmeth.1416 SI MOESM439,Table4 printedp11 and Protocols1–3;final published Online Methods checked for the generic library and sequencing overview'
@@ -94,7 +95,7 @@ def protocol_graph():
     def clean(key,x,label,*,kind=K.MOLECULAR):
         sel=reagent(key+'_selection',label,K.SELECTION);y=g.product(key+'_kept','Retained DNA after '+label,kind,state=x.state);w=g.product(key+'_waste','Removed physical workup fractions',K.WASTE)
         g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(sel,R.SELECTION)),(y,w));g.discard(w,'Physical column/gel workup;no quantitative purity/recovery assumed');return y
-    def pcr(key, x, f, r, label, *, mix=None, contact=None):
+    def pcr(key, x, f, r, label, *, mix=None, contact=None, state=None):
         if mix is None:
             prefix = 'iproof' if key == 'merging_pcr' else key
             if key == 'merging_pcr':
@@ -122,7 +123,14 @@ def protocol_graph():
                 x.state if x.state is not None else Scene(),
                 reason='Source primers known; heterogeneous product and primer landing geometry unresolved.')
         )
-        return op(key, x, label, S.PCR, ((f, R.STRUCTURAL), (r, R.STRUCTURAL), *mix), geometry)
+        if contact is not None:
+            extension, = geometry.bindings()
+            local_copy = extension.product('Primer-initiated breakpoint-side copy')
+            state = Scene()
+            state.strand('local daughter', local_copy.segments, mod3='…',
+                         label='INFERRED — daughter strand copied from the breakpoint-side contact')
+        return op(key, x, label, S.PCR, ((f, R.STRUCTURAL), (r, R.STRUCTURAL), *mix),
+                  geometry, state=state)
     def split(key,x,labels):
         ys=tuple(g.product(key+'_'+str(i),label,K.MOLECULAR,state=x.state) for i,label in enumerate(labels))
         g.react(key,'Take independent physical aliquots',S.SPLIT,((x,R.TEMPLATE),),ys);return ys
@@ -137,7 +145,8 @@ def protocol_graph():
         )
         reactions = tuple(pcr(f'{key}_{i}', x, f, r, label, mix=mix, contact=contact)
                           for i, x in enumerate(aliquots))
-        pooled = g.product(key + '_pooled', 'Actual pool of separate PCR reaction products', K.MOLECULAR)
+        pooled = g.product(key + '_pooled', 'Actual pool of separate PCR reaction products',
+                           K.MOLECULAR, state=reactions[0].state)
         pool_label = ('Pool the separate Step 8c PCR products' if count == 8 else
                       'INFERRED — group the four same-primer products for the branch workup')
         g.react(key + '_pool', pool_label, S.POOL,
@@ -273,7 +282,9 @@ def protocol_graph():
                         contact=breakpoint_contact)
         y=clean(key+'_pcr_cleanup',y,'QIAquick purification')
         y=clean(key+'_readout_size',y,'Step15 metagenomic300–450bp size selection')
-        y=pcr(key+'_final_pcr',y,fp,rbp,'Step15 finalPCR for adequate sequencing material');y=clean(key+'_final_cleanup',y,'QIAquick purification',kind=K.LIBRARY)
+        y = pcr(key+'_final_pcr', y, fp, rbp, 'Step15 finalPCR for adequate sequencing material',
+                state=y.state)
+        y = clean(key+'_final_cleanup', y, 'QIAquick purification', kind=K.LIBRARY)
         acquisition_source = 'Published Supplementary Protocol 2 step 16 and Supplementary Table 4'
         tag_primer = g.input(key+'_tag_read_primer', 'Ad1_seq' if key=='ad1' else 'Ad2_seq',
                              K.OLIGO, state=SEQ1 if key=='ad1' else SEQ2, source=acquisition_source)
@@ -340,30 +351,48 @@ def render_page():
     graph = protocol_graph()
     ad1 = 'ad1_paired_acquisition'
     ad2 = 'ad2_paired_acquisition'
+    plan = graph.sequencing[ad1]
     pairing = graph.sequencing['merging_library']
+    start = workflow_from_protocol_graph(graph, 'readout_split_0',
+                                         stop_steps={'readout_split'}).initial
+    route = Workflow(MolecularState('Amplified tagged fragments from the lake-sediment library',
+                                     start.rows), track_graph=False)
+    for key, title, caption in (
+        ('concatemerize_product', 'Tagged duplexes join end to end',
+         'Blunt ligation puts amplified fragments into concatemers. Only the local join is drawn.'),
+        ('atail2_product', 'Reshearing creates new breakpoints with a 3′ dA',
+         'The new ends are end-repaired and A-tailed. The selected breakpoint is shown.'),
+        ('breakpoint_ligation_product', 'The breakpoint adapter joins the new end',
+         'The ligated strand supplies the local contact for the common reverse PCR primer.'),
+        ('ad1_readout_pcr_pooled', 'The endpoint-specific PCR copies the breakpoint region',
+         'The Ad1-specific reaction selects the native tag end. The isolated view shows one breakpoint-side daughter.'),
+        (ad1, 'The recovered size fraction enters paired-end sequencing',
+         'The library derives from the 300–450 bp fraction. Ad1_seq reads the tag end and Illum_seq_r '
+         'reads the breakpoint end. The complete duplex and both sequencing-primer landings remain open.'),
+    ):
+        route.react(title, graph.materials[key].state.rows(), name=title, note=caption)
     return '\n'.join((
         head(TITLE), '<main class="wrap"><h1>'+TITLE+'</h1>',
         '<p><a href="01_subassembly.html">Research notes</a></p>',
         '<h2>Sequencing readout</h2>',
-        table(('Library', 'Read', 'Bases', 'Reported use'), (
-            ('Subassembly', 'Read 1', str(graph.sequencing[ad1].read_lengths['Read 1']),
-             'Native fragment-end sequence groups reads derived from the same long fragment.'),
-            ('Subassembly', 'Read 2', str(graph.sequencing[ad1].read_lengths['Read 2']),
-             'Breakpoint sequence contributes to local assembly within each tag group.'),
-            *(('Tag pairing', role, str(pairing.read_lengths[role]), pairing.read_uses[role])
-              for role in pairing.acquired_roles),
-        )),
-        sequencing_limitation(graph.sequencing[ad1], 'subassembly'),
-        sequencing_limitation(pairing, 'tag pairing'),
+        sp.read_spec_table((
+            sp.read_spec('Read 1', plan.read_lengths['Read 1'],
+                         'Ad1_seq reads the native fragment-end identifier used to group reads.', 'extract'),
+            sp.read_spec('Read 2', plan.read_lengths['Read 2'],
+                         'Illum_seq_r reads from the new breakpoint for assembly within each group.', 'include'),
+        ), 'Published Supplementary Protocol 2, Step 16, Ad1 branch for the lake-sediment preparation. '
+           'Both read roles come from the published schedule.'),
+        info('A separate tag-pairing library reads a native end sequence on each mate so the two '
+             'ends of the original long molecule can be associated.'),
         info(LIMIT),
-        '<h2>Subassembly library from breakpoint-adapted DNA</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, ad1, stop_steps={'breakpoint_ligation'}),
-                       caption='Ad1 tag-end branch'),
+        '<h2>From the tagged stock to the Ad1 subassembly library</h2>',
+        workflow_panel(route),
         '<details><summary>Full Ad1 preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, ad1)), '</details>',
         '<details><summary>Ad2 tag-end branch</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, ad2)), '</details>',
         '<details><summary>Independent tag-pairing library</summary>',
+        sequencing_limitation(pairing, 'tag pairing'),
         workflow_panel(workflow_from_protocol_graph(graph, 'merging_library')), '</details>',
         '<details><summary>Native tag placement</summary>',
         panel(native_tag_scene().rows(), caption='Native fragment-end identifier'), '</details></main>',

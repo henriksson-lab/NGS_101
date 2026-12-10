@@ -19,13 +19,19 @@ from . import register
 def url_filename(url: str) -> str:
     parsed = urllib.parse.urlparse(url)
     path = parsed.path
-    # Addgene has many distinct /<plasmid>/sequences/ pages. Preserve the ID so
-    # two linked plasmids do not silently share one cached sequences.html file.
     parts = path.strip("/").split("/")
     if (parsed.netloc.lower() in {"rcsb.org", "www.rcsb.org"}
             and len(parts) == 4 and parts[:2] == ["fasta", "entry"]
             and re.fullmatch(r"[0-9][A-Za-z0-9]{3}", parts[2]) and parts[3] == "display"):
         return f"pdb-{parts[2].upper()}.fasta"
+    if parsed.netloc.lower() == "api.genome.ucsc.edu" and path == "/getData/sequence":
+        pairs = urllib.parse.parse_qsl(parsed.query.replace(";", "&"))
+        sequence = dict(pairs)
+        if (len(pairs) == 4 and set(sequence) == {"genome", "chrom", "start", "end"}
+                and all(re.fullmatch(r"[A-Za-z0-9_.-]+", sequence[key]) for key in ("genome", "chrom"))
+                and all(re.fullmatch(r"[0-9]+", sequence[key]) for key in ("start", "end"))):
+            return "ucsc-{genome}-{chrom}-{start}-{end}.json".format(**sequence)
+    # Addgene shares the sequences path across distinct plasmid IDs.
     if parsed.netloc.lower() in {"addgene.org", "www.addgene.org"} and len(parts) == 2 and parts[0].isdigit() and parts[1] == "sequences":
         return f"addgene-{parts[0]}-sequences.html"
     # GEO identifies the original in its query, not the shared acc.cgi path.

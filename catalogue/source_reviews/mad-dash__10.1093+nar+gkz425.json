@@ -145,6 +145,20 @@
       ],
       "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
       "verification": "14 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
+    },
+    {
+      "round": "15720",
+      "reviewer": "checkpoint-15720-first-reading",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Bead-cleaned endogenous human-brain small-RNA library from first cDNA to retained HiSeq pool",
+      "locations": "Published PMC6698666 Methods lines 56–66; published Supplemental Materials v3 general end-polarity discussion lines 1130–1147 and Reverse Transcription/First and Second PCR/double-sided bead cleanup lines 1349–1468; published Supplemental Tables v2 Table S1 RT and Index 01 primer rows",
+      "findings": "Read 1 now precedes three retained cDNA/library reactions. The 50-cycle brain HiSeq read, source custom sample-index role and six-base RNA-adapter diversity interval are explicit. The seven-base index drawn is a table example. Native adapter-end polarity discrepancy remains visible; selected retained DNA is tracked without equating failed amplification with physical disappearance. Added source inventory for the documented copying, bead selection and pooling.",
+      "deferred": [
+        "Historical native adapter ordering and polarity, full occupied contacts, sample-index mapping and cycles, and remaining original predecessor scope. No public reads sampled."
+      ],
+      "oligo_scraper": "Mandatory full cache scan /tmp/mad-dash__10.1093+nar+gkz425-15720-oligos.txt. Relevant hits were checked at original source locations. No absence conclusion.",
+      "verification": "14 native checks; private build; structured readout ahead of 3 retained reactions; 29 graph findings; visible sequence present; 0 pairing findings."
     }
   ],
   "independent_implementation_recheck": {

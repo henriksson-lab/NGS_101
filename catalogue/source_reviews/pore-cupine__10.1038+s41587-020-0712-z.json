@@ -174,6 +174,20 @@
       ],
       "verification": "all 12 checks passed; visible sequence gate passes; publication marker absent",
       "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
+    },
+    {
+      "round": "15720",
+      "reviewer": "first-reading-15720",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected in-vitro Tetrahymena native RNA route and matched sequencing record.",
+      "locations": "Published Supplementary Table 3 Tetrahymena Oligos A and B; cited RCSB PDB 1X8W sequence FASTA, final ten residues; original SRA SRX8237439 library construction and run statistics linked to GSM4490616.",
+      "findings": "The published phosphorylated Oligo A and Oligo B pair over twenty bases. The terminal ten bases of Oligo B pair with the cited reference RNA end. The retained ligation junction is presented as an inferred contact. The archive identifies three-prime adapter then motor preparation and four variable-length MinION runs for tetra_NAI_N3. The submitted record does not resolve the exposure duration.",
+      "deferred": [
+        "Historical direct RNA kit revision, actual native junction occupancy and exact motor contact remain open. No public reads sampled while cited procedural review remains incomplete."
+      ],
+      "verification": "16 native checks, direct private build, structured readout ahead of three open reactions, visible sequence, four graph findings and zero pairing findings.",
+      "oligo_scraper": "Ran on the cached source bundle and verified the Tetrahymena oligos in the published table. The results workbook was not used for a missing-information claim."
     }
   ],
   "linked_information": {

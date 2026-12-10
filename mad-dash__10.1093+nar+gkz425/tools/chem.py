@@ -5,7 +5,8 @@ import sys
 HERE=Path(__file__).resolve().parent
 sys.path[:0]=[str(HERE),str(HERE.parents[1]/'lib')]
 import illumina as il
-from chemdraw import Construct,Segment,Scene,feature,revcomp,workflow_from_protocol_graph,workflow_panel
+from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, feature, revcomp,
+                      workflow_from_protocol_graph, workflow_panel)
 from protocol_graph import (ProtocolGraph,MaterialKind as K,InputRole as R,
     StepKind as S,SequencingPlan,SourceItem,Terminal,Disposition,DetailView,AnnotationSlot)
 from protocol_views import render_annotations
@@ -287,7 +288,24 @@ def protocol_graph():
     pooled=g.product('sequencing_pool','Source production library pool; exact full strand/read geometry unresolved',
                      K.LIBRARY, state=load_stock.state, inferred=load_stock.inferred)
     g.react('pool','Source5nMpool:2ul adapter-dimer-depleted versus1ul undepleted library inputs where included; exact batch membership unassigned',S.POOL,((load_stock,R.TEMPLATE),(peers,R.TEMPLATE)),(pooled,))
-    g.sequence(pooled,SequencingPlan(acquired_roles=('Read 1',), read_lengths={'Read 1':50},limitation='Actualbrain/bead-cleanup studyHiSeq2500SE50; plasma/bead-cleanup studyNextSeqSE75 separate branch. Seven-base Index01 PCRsampleindex is distinct from six-base RNAadapterdiversity. Exactindex/readprimer/fullend geometry unassembled. Cleaved fragments persist physically; computational filtering is not a molecular discard.'))
+    g.declare_reviewed_scope(
+        ('rt', 'rt_reagent', 'pcr1', 'pcr1_phusion', 'pcr1_f', 'pcr1_r',
+         'pcr2', 'pcr2_phusion', 'pcr2_f', 'pcr2_r',
+         'first_size', 'first_size_selection', 'second_size', 'second_size_selection',
+         'other_libraries', 'pool', 'sequencing_pool'),
+        'Published MAD-DASH Methods, PMC6698666 lines 56–66; Supplemental Materials v3 '
+        'Reverse Transcription, First PCR, Second PCR and double-sided bead cleanup; Table S1 primers. '
+        'This scope covers the named steps and primer inventory. Native contacts, sample assignment '
+        'and historical adapter-end geometry remain open.',
+    )
+    g.sequence(pooled, SequencingPlan(
+        acquired_roles=('Read 1',), read_lengths={'Read 1': 50},
+        read_uses={'Read 1': 'Sequence the small-RNA insert for alignment after adapter trimming.'},
+        limitation='Selected bead-cleaned brain library, HiSeq 2500 single-end 50 cycles. '
+                   'The separate bead-cleaned plasma library used NextSeq single-end 75 cycles. '
+                   'The 7-base PCR sample index and 6-base RNA-adapter diversity interval '
+                   'have separate roles. The exact index acquisition and native read contacts remain open.',
+    ))
     g.add_source_item(SourceItem('pending','Alon2011 and predecessor supplements; historical adapter-order/ligation-end originals','PublishedSI andmain differ in end-polarity wording, reaction formulations/input/normalization and nominal PCR2cleanupvolume; both retained innotes. No full-ready adapter invention, target-efficiency prediction or sourceabsence claim.'))
     return g
 
@@ -295,18 +313,42 @@ PAGE_FILE = 'mad-dash.html'
 
 
 def render_page():
-    from page import head, info
+    from page import head
+    from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
     title = 'MAD-DASH — human brain RNA library'
+    starting = graph.materials['rt_product']
+    route = Workflow(MolecularState('First-copy cDNA from adapter-ligated small RNA',
+                                    tuple(starting.state.rows())), track_graph=False)
+    for key, label, caption in (
+        ('pcr1_product', 'Copy the small-RNA insert and add indexed sequencing handles',
+         'Limited PCR creates indexed duplex copies that enter the depletion step.'),
+        ('pcr2_product', 'Amplify intact templates after depletion',
+         'The same primers copy the surviving full-length templates. Cleaved molecules can remain in the reaction.'),
+        ('production', 'Retain the bead-size-selected library',
+         'The selected fraction supplies the small-RNA library for sequencing.'),
+    ):
+        output = graph.materials[key]
+        route.react(label, output.state.rows(), name=label, note=caption)
     return '\n'.join((
         head(title), f'<main class="wrap"><h1>{title}</h1>',
         '<p><a href="01_mad_dash.html">Research notes</a></p>',
-        info('Private schematic. Inferred primer contacts show selected library copies and '
-             'compatible quantification targets. Native adapter-end geometry and the study '
-             'quantification kit revision remain open.'),
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        read_spec_table((
+            read_spec('Read 1', 50, graph.sequencing['sequencing_pool'].read_uses['Read 1'], 'include'),
+        ), 'The bead-cleaned brain library was run on HiSeq 2500. Sample demultiplexing used '
+           'custom indexes. The shown 7-base PCR index is a table example with no sample '
+           'assignment. The 6-base interval belongs to the RNA adapter. Index cycles remain open. '
+           'The supplement’s adapter-end wording differs from the ligation-compatible polarity.'),
+        '<h2>From the first cDNA copy to the retained library</h2>',
+        workflow_panel(route),
+        '<details><summary>Full small-RNA library preparation and pooling</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'sequencing_pool')),
+        '</details>',
+        '<details><summary>Primer contacts in the production and quantification reactions</summary>',
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        '</details>',
         '</main>',
     ))
 

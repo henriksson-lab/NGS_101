@@ -60,6 +60,20 @@
         "Actual occupied six-base variants, exact precursor distribution and whole native PCR geometry."
       ],
       "verification": "Scoped self-test, preview and pairing."
+    },
+    {
+      "round": "15720",
+      "reviewer": "checkpoint-15720-first-reading",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Selected sequential BrdU and EdU mammalian genomic DNA fractions and their sequencing libraries",
+      "locations": "Published PMC8188667 Methods lines 177–183 and data-processing line 217; original Additional File 5 Table S4 bridge adapter and P5-I5/P7-I7 rows 75–83",
+      "findings": "Both 150-cycle HiSeq reads are described before the retained BrdU route. The read pair is stitched, bridge sequence is trimmed and a random molecular barcode identifies duplicates. Two visible reactions join the source bridges and copy the tagged genomic strand. The separate EdU capture from the BrdU supernatant remains in its own disclosure. Added source inventory for the named captures, bridge stocks and library steps.",
+      "deferred": [
+        "Reference 70 extraction and exact historical variant of tagging preparation; native bridge junctions and first-copy transition; molecular barcode placement, index cycles and precise read contacts. No public reads sampled."
+      ],
+      "oligo_scraper": "Mandatory full cache scan /tmp/nail-seq__10.1186+s13059-021-02390-3-15720-oligos.txt. Relevant hits were checked at original source locations. No absence conclusion.",
+      "verification": "18 native checks; private build; structured readout ahead of 2 retained reactions; 22 graph findings; visible sequence present; 0 pairing findings."
     }
   ],
   "linked_information": {

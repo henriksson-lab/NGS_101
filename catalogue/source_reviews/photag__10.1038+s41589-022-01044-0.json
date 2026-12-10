@@ -35,6 +35,24 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "10x CG000331 Rev E, Step 1 GEM generation and barcoding. Kit family matches depositor description; exact study revision not assigned."
+    },
+    {
+      "id": "srx15710583",
+      "role": "linked_material",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX15710583&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "geo_series",
+      "inspection_scope": "GSM6244176 donor 1 isotype transcript runs SRR19660914\u2013SRR19660915, NovaSeq 6000. Four fixed stored fields of 10, 10, 26 and 90 bases. Roles not assigned in this XML."
+    },
+    {
+      "id": "srx15710598",
+      "role": "linked_material",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX15710598&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "geo_series",
+      "inspection_scope": "Independent GSM6244191 donor 1 isotype protein runs SRR19660884\u2013SRR19660885, NovaSeq 6000. Four fixed stored fields of 10, 10, 26 and 25 bases. Roles not assigned in this XML."
     }
   ],
   "bounded_checks": [
@@ -51,6 +69,21 @@
       ],
       "oligo_scraper": "Mandatorysourcebundle scraper run;RASL4candidates/1main;PhoTag1candidate/1SI,sourceoligorolesnotinferredfromhitabsence.",
       "verification": "29focusedchecks(SPACE14/RASL15)pass;4localwhole-orderingchecksagainstselectedoriginaltextincluded. Standardinput-onlysourceguard0exact/0failed/0exceptions/2unassembledover2graphs(bulkprimercomponentsareproducedmaterials). Chemistry0established/48unresolved/0contradictory;notcompletevalidation."
+    },
+    {
+      "round": "15720",
+      "reviewer": "round15720_spatial",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "First reading and downstream donor 1 isotype transcript library",
+      "locations": "Original GSE206140 family SOFT, matched GSM6244176 and GSM6244191 extraction and processing fields; original SRX15710583 and SRX15710598 read statistics and platform fields. The earlier CG000331 Rev E selected guide-reference sequence assignments were retained.",
+      "oligo_scraper": "Cached defining bundle searched. The source-qualified Rev E reference is historical evidence; the masked processing metadata contains no new oligo ordering.",
+      "findings": "Four retained reactions preserve the cell barcode and UMI from recovered cDNA through fragmentation, dA tailing, adapter ligation and indexing. A structured transcript processing readout separates barcode/UMI, both sample indexes and the transcript mate. Matched stored fields are reported in archive order. The independent antibody-oligo library and its different processing length remain separate.",
+      "deferred": [
+        "Published central Methods, historical kit revision and study exceptions; native adapter registers, index assignments and instrument cycles; separate antibody-oligo chemistry. The archive has no field roles; use the independently named GEO processing mask.",
+        "No archive reads sampled."
+      ],
+      "verification": "4 native checks, direct private build, structured readout ahead of 4 open reactions, visible sequence, 14 graph findings and 0 pairing findings."
     }
   ],
   "linked_information": {
