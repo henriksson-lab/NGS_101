@@ -244,6 +244,21 @@
       ],
       "verification": "13 native checks passed, direct private build, structured readout ahead of 3 open reactions, visible sequence, 1 graph finding and 0 pairing findings. Research note markup expanded.",
       "oligo_scraper": "Defining bundle queried. Native fixtures verify source U-select and random-primer orders and track the illustrative copied tag into the retained library."
+    },
+    {
+      "round": "16600",
+      "reviewer": "checkpoint-16600-library-reader",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Selected ordinary analytical library and its readout.",
+      "locations": "Associated manuscript PMC4707952 Methods, High-throughput sequencing, FASTQ file manipulations and alignments, and Definition of Tagged RNAs, text lines 179–198; deposited SRX1175942 XML paired read lengths.",
+      "findings": "Aligned both visible read purposes with the sequencing plan, distinguished processed non-genomic A–U tag from raw Read 2, and clarified primer-supplied versus RNA-copied bases.",
+      "deferred": [
+        "Final published Methods access, matched historical kit delegates and actual instrument/index reconciliation remain open. Held upstream work outside the selected recovered yeast RNA route.",
+        "No raw reads sampled."
+      ],
+      "oligo_scraper": "Mandatory source-cache scraper rerun at /tmp/round16600-rna-tagging__10.1038+nmeth.3651-scraper.txt. Relevant hits checked in originals where applicable. No absence claim.",
+      "verification": "13 native checks, private build, structured readout ahead of 3 visible reactions, visible sequence present, 1 source graph hold and 0 pairing findings. Source oligo guard and research note rendering passed."
     }
   ]
 }

@@ -2,7 +2,8 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, complement_segments, revcomp, feature
+from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow,
+                      complement_segments, revcomp, feature)
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from protocol_model import role
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,DetailView,DepositedReadLayout,SourceItem,SequencingPlan,Terminal,Disposition
@@ -184,9 +185,9 @@ def protocol_graph():
     b=B('scComplete-seq selectedPBMC totalRNA/ADT/HTO preparation',AUTHORITY,'Actual preparedPBMCconditionpool aftersourceFcblock/0.5ugpermillionhashtag/0.125ugpermillionADTcoc ktail and0.02%FBSwashes; wholeconjugatesunassembled',K.BIOLOGICAL);g=b.g
     b.aliquot('cells_input','Actualsource21.5ulcellpoolselectedfor75ulGEMmix','Actual21.5ulpreparedPBMCmixture','UntransferredpreparedPBMCpool, fateunassigned')
     tso=g.input('lna_tso','Source3ul100uMLNA-TSO',K.OLIGO,state=tso_scene(),chemical_state={'source_ordering':LNA_ORDER,'five_prime':'biotin','literal_U_retained':True,'body_sugar_partition':'unassigned from literal U spelling alone','terminal_LNA':True})
-    b.op('gem','Source75ulv3.1mixtureencapsulationonChipG',inputs=((tso,R.STRUCTURAL),b.stock('rt_reagent','Actual18.8ulRTReagentB molecularstock, internalNT/wholecaptureformulationunassembled'),b.cat('rt_enzyme','Source8.7ulRTEnzymeC'),b.cat('pap','Source3ul50UulPAP'),b.stock('atp','Source18ul10mMATP covalentsubstrate'),b.stock('capture_beads','Actualhistoricalv3.1gelbead/capturearmstock, wholeoligosunassembled',chemical_state={'cell_barcode':feature('sccomplete.cell','cell_barcode','unknown'),'umi':feature('sccomplete.umi','umi','unknown'),'lengths':'unassembled'}),b.cond('reducing','Source2ulReducingAgentB')))
+    b.op('gem','Source75ulv3.1mixtureencapsulationonChipG',inputs=((tso,R.STRUCTURAL),b.stock('rt_reagent','Actual18.8ulRTReagentB molecularstock, internalNT/wholecaptureformulationunassembled'),b.cat('rt_enzyme','Source8.7ulRTEnzymeC'),b.cat('pap','Source3ul50UulPAP'),b.stock('atp', 'ATP supplied as the PAP substrate', role=R.NUCLEOTIDES),b.stock('capture_beads','Actualhistoricalv3.1gelbead/capturearmstock, wholeoligosunassembled',chemical_state={'cell_barcode':feature('sccomplete.cell','cell_barcode','unknown'),'umi':feature('sccomplete.umi','umi','unknown'),'lengths':'unassembled'}),b.cond('reducing','Source2ulReducingAgentB')))
     b.op('pap37','Source37C25min permitsRNApolyadenylation, allGEMstocksretained',S.TAILING,inputs=((g.materials['pap'],R.CATALYST),
-         (g.materials['atp'],R.STRUCTURAL),b.cond('pap_program','Source37C25min')),product='SourceRNA/capture/protein-tagmixture withPAPtailingclasses; occupiedends/lengths/recoveryunassembled')
+         (g.materials['atp'],R.NUCLEOTIDES),b.cond('pap_program','Source37C25min')),product='SourceRNA/capture/protein-tagmixture withPAPtailingclasses; occupiedends/lengths/recoveryunassembled')
     b.op('rt53','Copy RNA and the template-switch oligo in the modified GEM',
          S.REVERSE_TRANSCRIPTION,
          inputs=((g.materials['rt_enzyme'],R.CATALYST),(g.materials['capture_beads'],R.STRUCTURAL),
@@ -239,7 +240,7 @@ def protocol_graph():
     preamp_copies.strand('other products', [role('parallel ADT, HTO and incomplete copies')])
     b.op('preamp','INFERRED — checked reverse-primer contact in the source 12-cycle preamplification',
          S.PCR, ((f,R.STRUCTURAL),(r,R.STRUCTURAL),(h,R.STRUCTURAL),(e,R.CATALYST),
-                 (nt,R.STRUCTURAL),(buf,R.CONDITION),(program,R.CONDITION)),
+                 (nt,R.NUCLEOTIDES),(buf,R.CONDITION),(program,R.CONDITION)),
          product='Amplified RNA cDNA, ADT and HTO libraries carried together before the four-way allocation',
          geometry=selected_contact, state=preamp_copies, source=preamp_source)
     g.declare_reviewed_scope(
@@ -421,6 +422,22 @@ def render_page():
     from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
+    start = graph.materials['rt53_product']
+    retained = Workflow(MolecularState('RNA-derived cDNA after template switching',
+                                       tuple(start.state.rows())), track_graph=False)
+    for key, action, note in (
+        ('preamp_product', 'Preamplify the copied switch region',
+         'A checked reverse-primer contact lies on the copied template-switch region. '
+         'The preparation retains parallel reporter molecules.'),
+        ('small_select_kept', 'Select the small-cDNA aliquot',
+         'The other allocations feed the separate large RNA and protein reporters or are stored.'),
+        ('small_pcr_product', 'Amplify and index the small-cDNA library',
+         'The selected preamplified class carries a checked local contact in the index PCR.'),
+        ('small_depleted_stock', 'Recover the transcript library after ribosomal cDNA depletion',
+         'The second capture supernatant feeds its own post-depletion amplification and cleanup.'),
+    ):
+        output = graph.materials[key]
+        retained.react(action, output.state.rows(), name=output.label, note=note)
     reads = (
         read_spec('Read 1', 150, 'Cell barcode and molecular UMI in either RNA library', 'extract'),
         read_spec('Read 2', 150, 'Transcript-derived sequence in either RNA library', 'include'),
@@ -444,23 +461,11 @@ def render_page():
               caption='INFERRED — representative short-RNA library after '
                       'ribosomal cDNA depletion. The inner read boundaries '
                       'remain unresolved.'),
-        '<h2>From the recovered small cDNA to the short-RNA library</h2>',
-        '<p>Reverse transcription and template switching make cDNA using the '
-        'barcoded bead primer. The copied switch region supplies a checked preamplification '
-        'contact after recovery and free-oligo treatment. The resulting small '
-        'cDNA fraction feeds index PCR. Two successive ribosomal cDNA captures '
-        'retain the transcript library in the supernatant.</p>',
-        workflow_panel(workflow_from_protocol_graph(
-            graph, 'rt53_product', stop_steps={'pap37'})),
-        workflow_panel(workflow_from_protocol_graph(
-            graph, 'preamp_product', stop_steps={'udg_heat'})),
-        workflow_panel(workflow_from_protocol_graph(
-            graph, 'small_pcr_product', stop_steps={'small_select'})),
-        workflow_panel(workflow_from_protocol_graph(
-            graph, 'small_deplete_round2_supernatant', stop_steps={'small_deplete_parallel'})),
-        '<details><summary>Run metadata and read assignments</summary>',
         read_spec_table(reads, 'Published NovaSeq 6000 paired-end 150 bp. Supplementary '
                         'Figure S1B assigns these read roles to both RNA libraries.'),
+        '<h2>From template-switched cDNA to the short-RNA library</h2>',
+        workflow_panel(retained),
+        '<details><summary>Matched archives for separate library fractions</summary>',
         '<p>NCBI SRA reports fixed lengths of 8, 150 and 150 for each spot in the '
         'long-RNA and HTO deposits. <a href="https://www.ncbi.nlm.nih.gov/sra/SRX23907415">'
         'Long RNA</a> · <a href="https://www.ncbi.nlm.nih.gov/sra/SRX23907416">HTO</a></p>',

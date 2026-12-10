@@ -176,6 +176,20 @@
         "Study RPIx member, exact native T7/PCR occupancy, historical EdUClick and PNK formulations and physical sequencing mask remain open. No reads sampled."
       ],
       "verification": "22 native checks, direct build, 4 visible linked reactions after the readout, visible sequence and zero pairing findings. Audit retains one source hold."
+    },
+    {
+      "round": "16600",
+      "reviewer": "round16600_spatial",
+      "date": "2026-12-10",
+      "scope": "molecular state and first reading",
+      "locations": "Published PMC11239516 Methods, Library amplification by in-vitro transcription and PCR, and Table 2 adapter family. Original SRR21016688 RPE-1 metadata with variable 150.58-base stored mate means.",
+      "findings": "Separate T7 RNA copies and the parental duplex. Use the actual parental duplex as the DNase substrate while RNA remains co-present. Show transcription and selected fragment recovery as distinct open steps and keep genomic mate interpretation and unknown index role visible.",
+      "documents": 3,
+      "deferred": [
+        "Printed PNK tube ambiguity, exact native ligation/first-copy and read geometry, selected sample index, and Methods versus stored-read discrepancy remain open. No reads sampled."
+      ],
+      "verification": "23 native checks passed, readout before 5 open steps, private build, audit with 1 graph finding(s) and sequence present, no pairing findings, notes render.",
+      "oligo_scraper": "Mandatory cache-bundle check ran and source positions were checked in originals."
     }
   ],
   "pending_linked_targets": [

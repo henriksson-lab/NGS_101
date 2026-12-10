@@ -272,12 +272,16 @@ def graph_for_reaction_count(reaction_count=9):
     g.sequence(amp, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1':50, 'Read 2':50},
         deposited_reads=ARCHIVES,
-        read_uses={'Read 1':'Gene identification', 'Read 2':'Terminal U-tag analysis'},
+        read_uses={
+            'Read 1': 'Identify the yeast transcript after removal of U-select and poly(A) tracts.',
+            'Read 2': 'Use the processed 3′ end to distinguish non-genomic A–U tails.',
+        },
         limitation='Associated author manuscript, HiSeq 2500 paired-end 50 bp. PUF3-PUP2 example SRX1175942 '
                    '(SRR2225549 and SRR2225550) has two fixed 51-base reads in each deposited run. '
                    'The analysis uses Read 1 for gene identification. From Read 2 it removes '
-                   'the adapter and terminal second-strand hexamer, then reverse-complements '
-                   'the read for terminal U-tag analysis. Instrument cycles, primer landing '
+                   'the adapter and terminal second-strand hexamer, reverse-complements the read, '
+                   'then removes matching U-select sequence. The study distinguishes terminal '
+                   'A–U sequence from genome-encoded sequence by alignment. Instrument cycles, primer landing '
                    'and index assignments remain open.'))
     g.declare_reviewed_scope(('cells','tagging_inventory','pup2_fusion','intracellular_utp','u_tag','gtp','itp','gi_tail_reagent','gi_tail','gi_tail_second_reagent','gi_tail_second','u_select','ssiii','rt_dntps','rt','rnase_h_reagent','rnase_h','second_primer','klenow','second_dntps','second_strand','second_cleanup_first','second_cleanup','pcr_allocation','pcr_pool','size_first_condition','size_first','size_condition','size'),SOURCE)
     for i in range(1,reaction_count+1):
@@ -345,14 +349,14 @@ def render_page():
         'The open route begins with recovered, tailed RNA.</p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
         read_spec_table((
-            read_spec('Read 1', plan.read_lengths['Read 1'], 'Aligns to identify the yeast transcript', 'include'),
-            read_spec('Read 2', plan.read_lengths['Read 2'],
-                      'Reports the 3′ RNA terminus after adapter and random-primer trimming', 'include'),
+            read_spec(read, plan.read_lengths[read], plan.read_uses[read], 'include')
+            for read in plan.acquired_roles
         ), 'Paired-end setting in the associated manuscript, HiSeq 2500.'),
         '<p>Both matched yeast replicates store 51 bases per mate. The manuscript specifies 50. '
-        'The analysis identifies the terminal RNA tag after reverse-complementing trimmed Read 2. '
-        'The three uridines under the illustrated primer contact contribute primer-derived DNA. '
-        'The example distinguishes those bases from the copied RNA interval.</p>',
+        'After adapter and hexamer removal, the analysis reverse-complements Read 2 and removes '
+        'U-select sequence before testing the terminal A–U tract against the yeast genome. '
+        'In the illustrated contact, the primer itself supplies DNA opposite three terminal uridines. '
+        'The adjacent copied interval is RNA-derived.</p>',
         '<h2>From the recovered tagged RNA to the indexed cDNA library</h2>',
         workflow_panel(retained),
         '<details><summary>Full downstream library preparation</summary>',

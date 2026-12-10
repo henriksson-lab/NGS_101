@@ -227,6 +227,21 @@
         "Native SOLiD adapter mix, historical guide revisions and occupied primer sites remain open. The conflicting taxon and an application read limited to 50 color-space positions prevent meaningful assignment of the physical primer contacts from this deposition. No read sequences were examined."
       ],
       "verification": "5 native tests; direct audit with the intended study-specific kit hold, visible sequence and no pairing findings."
+    },
+    {
+      "round": "16600",
+      "reviewer": "checkpoint-16600-library-reader",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Selected ordinary analytical library and its readout.",
+      "locations": "Final journal article exact Australian National University repository original 01_Squires_Widespread_occurrence_of_2012.pdf pp. 5025–5026, Library preparation and SOLiD sequencing, Sequenced read mapping and analysis, and Figure 1; official SRR088928 XML app read and sample taxonomy.",
+      "findings": "Made the paper’s fixed 50-position color-space read visible before the condensed molecular route and separated instrument colors from the mapped RNA-sense C/T call. Declared RT dNTPs as nucleotides and folded redundant workups.",
+      "deferred": [
+        "Study kit revision, adapter mix, bead preparation revision and exact primer landing remain open. The linked run retains a conflicting archive taxon field.",
+        "No raw reads sampled."
+      ],
+      "oligo_scraper": "Mandatory source-cache scraper rerun at /tmp/round16600-rna-bs-seq-squires2012__10.1093+nar+gks144-scraper.txt. Relevant hits checked in originals where applicable. No absence claim.",
+      "verification": "5 native checks, private build, structured readout ahead of 6 visible reactions, visible sequence present, 1 source graph hold and 0 pairing findings. Source oligo guard and research note rendering passed."
     }
   ],
   "checkpoint_12140_scoped_evidence": {

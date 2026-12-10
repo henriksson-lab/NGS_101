@@ -93,10 +93,10 @@ def render_page():
         'Purified, released random-primer extension products',
         tuple(graph.materials['rpe_purify_kept'].state.rows())), track_graph=False)
     for key, title, caption in (
-        ('rpe_pcr_product', 'Copy the purified DNA into the primary library',
+        ('primary_cleanup_kept', 'Copy and recover the primary library',
          'Amplification with the added T primer supplies the known tract in the selected amplicon. '
-         'The surrounding sequence and other amplicon classes remain open.'),
-        ('paired_library_pool', 'Index separate aliquots and pool the two libraries',
+         'Bead cleanup recovers the amplified DNA for indexing.'),
+        ('paired_library_pool', 'Index and size-select each aliquot before pooling',
          'One aliquot gains the WTA forward handle and the other gains the custom RoCK handle. '
          'The known custom Read 1 footprint is inferred on the selected RoCK copy. Both libraries '
          'carry the same eight-base sample index. Their full structures remain open.'),
@@ -123,10 +123,10 @@ def render_page():
         '<details><summary>Separate WTA and RoCK indexing reactions</summary>',
         '<h3>WTA aliquot</h3>',
         workflow_panel(workflow_from_protocol_graph(
-            graph, 'wta_index_product', stop_steps={'primary_split'})),
+            graph, 'wta_index_recovery_kept', stop_steps={'primary_split'})),
         '<h3>RoCK aliquot</h3>',
         workflow_panel(workflow_from_protocol_graph(
-            graph, 'tso_index_product', stop_steps={'primary_split'})), '</details>',
+            graph, 'tso_index_recovery_kept', stop_steps={'primary_split'})), '</details>',
         '<p><a href="https://doi.org/10.1038/s41467-025-66248-z">Published Methods</a> · '
         f'<a href="{V2}">Detailed protocol v2</a> · '
         '<a href="01_rock-and-roi.html">Research notes and remaining source review</a></p></main>',
@@ -144,7 +144,15 @@ def protocol_graph():
     for i,x in enumerate(tubes):
         p='v'+str(i)+'_'
         x=cleanup(g,p+'wash','Source WaterBuffer thenTE/TW wash',x)
-        x=opaque(g,p+'anneal','Source5min37C300rpm preincubation WITHOUT T4polymerase',x,(add(g,p+'splint','Source5P eGFP splint, representative chosen target; full strand in originalTable11',K.OLIGO,R.STRUCTURAL,state=strand(EGFP_CAPTURE_TEMPLATE+SPLINT_SUFFIX,'splint','P')),add(g,p+'protect','Source5P A18 polyA protective oligo',K.OLIGO,R.STRUCTURAL,state=strand('A'*18,'protect','P')),add(g,p+'nt','Source130ul10mMdNTPs per production vial; final1mM wording retained without per-base inference'),condition(g,p+'buffer','Source260ul5xbuffer/857ulwater/6ul1:1splint:protectmix; stated50uMeach convention unassigned')),S.HYBRIDIZATION,state=splint_scene())
+        x = opaque(g, p+'anneal', 'Anneal the capture splints to the selected beads', x, (
+            add(g, p+'splint', 'Published 5′ phosphorylated eGFP splint', K.OLIGO,
+                state=strand(EGFP_CAPTURE_TEMPLATE+SPLINT_SUFFIX, 'splint', 'P')),
+            add(g, p+'pdgfra_splints', 'Pdgfra exon 7 and exon 17 capture splints', K.OLIGO),
+            add(g, p+'protect', '5′ phosphorylated A18 protective oligo', K.OLIGO,
+                state=strand('A'*18, 'protect', 'P')),
+            add(g, p+'nt', 'Source dNTPs present before polymerase addition'),
+            condition(g, p+'buffer', 'Preincubation buffer and water with 6 µL of splint/protective-oligo mix'),
+        ), S.HYBRIDIZATION, state=splint_scene())
         # Whole bead-bound input/annealed primer is retained; no second splint/primer stock addition.
         x=opaque(g,p+'extend','INFERRED — T4 DNA polymerase extends the selected TSO',x,(add(g,p+'t4','Source 6 µL T4 DNA polymerase, 5 U/µL',K.CATALYST,R.CATALYST),
             condition(g,p+'t4_extension_condition','10 min at room temperature; preincubation stocks retained')),
@@ -164,20 +172,24 @@ def protocol_graph():
             'The article supplies the selected aliquot values.')
         g.declare_reviewed_scope((p + 'storage_wash_condition', p + 'storage_wash'),
                                  'Cited protocols.io v2, steps 44–49.')
+        g.declare_reviewed_scope((p + 'pdgfra_splints',),
+                                 'Published PMC12695968, murine colon experiment and Supplementary Fig. 15c.')
     factory_stock = g.product('factory_pooled_stock', 'Pooled modified beads in TE/TW',
                               K.MOLECULAR)
     g.react('factory_pool', 'Pool the four resuspended bead preparations for storage at 4 °C',
             S.POOL, tuple((stock, R.TEMPLATE) for stock in modified), (factory_stock,),
             changes_molecule=False, source='Cited protocols.io v2, steps 46–49.')
-    chosen = g.product('selected_modified_beads', 'Modified beads selected for the eGFP assay; '
-                       'amount unassigned', K.MOLECULAR)
+    chosen = g.product('selected_modified_beads', 'Modified beads selected for the colon Pdgfra assay',
+                       K.MOLECULAR)
     remaining = g.product('factory_remaining_stock', 'Untransferred pooled bead stock', K.MOLECULAR)
     g.react('factory_allocation', 'Select modified beads from the pooled stock for the assay',
             S.SPLIT, ((factory_stock, R.TEMPLATE),), (chosen, remaining), changes_molecule=False)
     g.mark_terminal(Terminal(remaining.id, Disposition.UNRESOLVED, 'Untransferred bead stock'))
     g.declare_reviewed_scope(('factory_pool', 'factory_allocation'),
                              'Cited protocols.io v2, steps 48–49 and 67.1. The amount selected remains open.')
-    cells=g.input('cells','Source single-cell preparation; selected sample not fixed as a particular mixing cohort',K.BIOLOGICAL,primary=True)
+    cells=g.input('cells','Selected murine colon fibroblast and epithelial cell preparation',
+                  K.BIOLOGICAL,primary=True)
+    g.declare_reviewed_scope(('cells',), 'Published PMC12695968, murine colon preparation and sorting')
     capture_source = ('BD 210966 Rev. 1.0, July 2018, Cell lysis and Performing reverse '
                       'transcription; RoCK and ROI protocols.io v2 step 67.1.')
     x = opaque(g, 'rna_capture', 'Capture lysed cellular RNA on the modified beads',
@@ -202,17 +214,20 @@ def protocol_graph():
         ('rna_capture', 'modified_bead_loading', 'capture_rt_inventory', 'capture_kit', 'capture_rt',
          'capture_exoi_enzyme', 'capture_exoi', 'capture_exoi_recovery_condition', 'capture_exoi_recovery'),
         capture_source + ' Treating the sample with Exonuclease I, p. 6.')
-    roi_source = 'Cited RoCK and ROI protocols.io v2, step 67.2, single-primer random priming.'
-    roi_stock = g.input('roi_stock', 'Selected 1 µL of 100 µM eGFP ROI primer', K.OLIGO,
+    roi_source = ('Published PMC12695968, Pdgfra experiment and Library Generation Methods; '
+                  'RoCK and ROI protocols.io v2 step 67.2, multiple ROI primers.')
+    roi_stock = g.input('roi_stock', 'eGFP ROI primer contribution', K.OLIGO,
                         state=strand(ROI, 'roi'), source=roi_source)
+    other_roi = g.input('pdgfra_roi_stock', 'Seven Pdgfra ROI primer contributions', K.OLIGO,
+                        source=roi_source)
     roi_water = g.input('roi_dilution_water', 'Double-distilled water', K.CONDITION,
                         source=roi_source)
-    diluted_roi = g.product('diluted_roi_stock', '1:10 diluted eGFP ROI primer stock',
-                            K.OLIGO, state=roi_stock.state)
-    g.react('dilute_roi_primer', 'Dilute the ROI primer 1:10 in double-distilled water',
-            S.GENERIC, ((roi_stock, R.TEMPLATE), (roi_water, R.CONDITION)),
+    diluted_roi = g.product('diluted_roi_stock', 'Pooled eGFP and Pdgfra ROI primers',
+                            K.OLIGO)
+    g.react('dilute_roi_primer', 'Pool and dilute the eight ROI primer contributions',
+            S.POOL, ((roi_stock, R.TEMPLATE), (other_roi, R.TEMPLATE), (roi_water, R.CONDITION)),
             (diluted_roi,), changes_molecule=False, source=roi_source)
-    a = g.product('roi_four_ul', '4 µL diluted ROI primer for random priming',
+    a = g.product('roi_four_ul', '4 µL of pooled ROI primers for random priming',
                   K.OLIGO, state=diluted_roi.state)
     r = g.product('roi_six_ul', '6 µL untransferred diluted ROI primer stock',
                   K.OLIGO, state=diluted_roi.state)
@@ -221,7 +236,8 @@ def protocol_graph():
             source=roi_source)
     g.mark_terminal(Terminal(r.id, Disposition.UNRESOLVED,
                              'Later fate of the untransferred diluted primer is unassigned.'))
-    g.declare_reviewed_scope((roi_stock.id, roi_water.id, 'dilute_roi_primer', 'roi_aliquot'),
+    g.declare_reviewed_scope((roi_stock.id, other_roi.id, roi_water.id,
+                              'dilute_roi_primer', 'roi_aliquot'),
                              roi_source)
     rpe_source = ('BD 23-21711-00, July 2019, RPE pp. 10–12 and Purifying RPE product; '
                   'RoCK and ROI protocols.io v2 step 67.2.')
@@ -262,7 +278,9 @@ def protocol_graph():
         rpe_source)
     primary = Scene.duplex((Segment('T-primer-derived tract', T_PRIMER, inferred=True),),
                            label='Inferred local primary-library interval')
-    x=opaque(g,'rpe_pcr','Source RPEPCR with1ul100uM Tprimer added to standardRPEPCRmix/purifiedRPEproduct',x,(add(g,'t_primer','Source Tprimer',K.OLIGO,R.STRUCTURAL,state=strand(T_PRIMER,'Tprimer')),add(g,'rpe_pcr_stock','Source RPEPCR preparation and standard universal primer; full components unassembled')),state=primary)
+    x=opaque(g,'rpe_pcr','Amplify the released RPE DNA with the added T primer',x,(add(g,'t_primer','Source T primer',K.OLIGO,R.STRUCTURAL,state=strand(T_PRIMER,'Tprimer')),add(g,'rpe_pcr_stock','BD RPE PCR mix with the standard WTA Amplification Primer')),state=primary)
+    x = cleanup(g, 'primary_cleanup', 'Recover amplified primary DNA by single-sided bead cleanup',
+                x, state=primary)
     # Two actual aliquots from common primarylibrary, not two complete copies of its mass.
     wta=g.product('wta_primary','Selected primarylibrary aliquot for WTAindexPCR; amount unassigned',K.MOLECULAR,state=primary);tso=g.product('tso_primary','Selected primarylibrary aliquot for TSOindexPCR; amount unassigned',K.MOLECULAR,state=primary);rem=g.product('primary_remaining','Untransferred primarylibrary stock',K.MOLECULAR,state=primary)
     g.react('primary_split','Source separateWTA andTSO indexingPCRs from same primarylibrary; allocation amounts unassembled',S.SPLIT,((x,R.TEMPLATE),),(wta,tso,rem));g.mark_terminal(Terminal(rem.id,Disposition.UNRESOLVED,'Actual allocation unassigned.'))
@@ -283,7 +301,12 @@ def protocol_graph():
                               label='Inferred RoCK Read 1 template interval')
         index_view.strand(label, [Segment('Shared sample index', 'N' * 8, placeholder=True, feature=sample_index)],
                           label=f'{library_name} index interval; position and sequence unassigned')
-        part=opaque(g,label+'_index','Source separate '+label+' indexing PCR',part,ins,state=index_view)
+        part = opaque(g, label+'_index', f'Index the {library_name} aliquot', part, ins,
+                      state=index_view)
+        part = cleanup(g, label+'_index_supernatant', 'Remove large fragments and retain the supernatant',
+                       part, state=index_view)
+        part = cleanup(g, label+'_index_recovery', 'Recover the selected indexed DNA from the second beads',
+                       part, state=index_view)
         selected.append(aliquot(g,label+'_pool_aliquot','Source selected '+label+' library amount for1:1concentrationpool, volume unassigned',part))
     pool_view = Scene()
     for library_part in selected:
@@ -306,6 +329,14 @@ def protocol_graph():
             changes_molecule=False, source=run_source)
     g.declare_reviewed_scope(('t_primer', 'rpe_pcr'), 'Cited protocols.io v2, step 67.3, '
                              'covers the added T primer and its arrival after purified RPE product.')
+    g.declare_reviewed_scope(('rpe_pcr_stock', 'primary_cleanup', 'primary_cleanup_condition'),
+                             'BD 23-21711-00, July 2019, RPE PCR and purification pp. 14–16.')
+    for label in ('wta', 'tso'):
+        g.declare_reviewed_scope((label+'_index_mix', label+'_index_supernatant',
+                                  label+'_index_supernatant_condition', label+'_index_recovery',
+                                  label+'_index_recovery_condition'),
+                                 'BD 23-21711-00, July 2019, WTA Index PCR and purification pp. 17–20; '
+                                 'published RoCK and ROI Methods apply the stated forward primer substitution.')
     g.declare_reviewed_scope(('primary_split', 'wta_forward', 'custom_index_primer',
                               'wta_index', 'tso_index'),
                              'Cited protocols.io v2, step 67.4, and PMC12695968 line 352. '
@@ -342,6 +373,14 @@ def selftest():
           any(port.role is R.STRUCTURAL for port in g.steps['v'+str(i)+'_extend'].inputs),False)
         c('Lambda follows washed T4 branch '+str(i),list(g.steps).index('v'+str(i)+'_post_t4_wash')<list(g.steps).index('v'+str(i)+'_lambda'),True)
     c('ROI actual unused6ul retained','roi_six_ul'in g.terminals,True)
+    c('Colon ROI mix retains eGFP and Pdgfra primer contributions',
+      tuple(port.material for port in g.steps['dilute_roi_primer'].inputs),
+      ('roi_stock', 'pdgfra_roi_stock', 'roi_dilution_water'))
+    c('Both indexing aliquots come from the cleaned primary library',
+      g.steps['primary_split'].inputs[0].material, 'primary_cleanup_kept')
+    c('Each indexed fraction is size-selected before pooling',
+      tuple(g.steps[label+'_pool_aliquot'].inputs[0].material for label in ('wta', 'tso')),
+      ('wta_index_recovery_kept', 'tso_index_recovery_kept'))
     c('Both selected pool stocks retain remainders',all(k+'_pool_aliquot_remainder'in g.terminals for k in ('wta','tso')),True)
     c('PhiX contributes actual molecular stock',any(p.material=='phix'and p.role==R.SPIKE_IN for p in g.steps['loading'].inputs),True)
     c('Local nativeTSO:splint pairing computes',bool(splint_scene().strands),True)

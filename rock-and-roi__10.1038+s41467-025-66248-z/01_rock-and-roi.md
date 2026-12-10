@@ -55,3 +55,20 @@ index to the WTA and RoCK libraries of a given sample before pooling.
 The schematic tracks the shared index role on both contributions.
 Its sequence, strand placement and primer footprint remain unresolved.
 [Published Sequencing Methods](https://doi.org/10.1038/s41467-025-66248-z)
+
+## Colon primary and indexed library recovery
+
+The selected colon Pdgfra sample uses the eGFP capture splint alongside
+two Pdgfra capture splints. Its ROI primer pool combines the eGFP primer
+with seven Pdgfra primers. The local bead diagram follows the eGFP
+contact within that preparation.
+[Published colon experiment and Library Generation Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC12695968/)
+
+The cited July 2019 BD guide specifies recovery of double-stranded
+primary DNA after RPE PCR. That recovered material supplies both
+indexing reactions. Each indexed fraction moves through its own
+two-stage bead selection. The first supernatant continues to the
+second bead fraction, which supplies the library eluate. The study's
+forward primer substitution defines the RoCK indexing branch. The
+complete native adapter contacts and index register remain open.
+[BD 23-21711-00, July 2019, pp. 14–20](https://www.ys-bio.cn/app/wp-content/uploads/2021/07/633801.pdf)

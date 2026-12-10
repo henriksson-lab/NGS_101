@@ -304,6 +304,20 @@
       ],
       "oligo_scraper": "Ran cached defining bundle and inspected Figure S2 hit scope. The illustrative read/insert strings supply no oligo order.",
       "verification": "11 checks, private build, pairing lint and source structural validator passed. 12 visible sequence steps and three graph source findings."
+    },
+    {
+      "round": "16600",
+      "reviewer": "checkpoint_16600_dna",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Ordinary mouse fibroblast MspI RRBS and native 1G single-end acquisition.",
+      "locations": "Meissner final Online Methods pp. 6–7, MspI library and sequence analysis, and December 2008 Illumina Genome Analyzer oligonucleotide letter p. 1. Previously verified SRX000295 archive replicate scope remains.",
+      "findings": "Uses the already verified comparator primer to place the read direction on the same conditional full copy in the open readout. Distinguishes original genomic C/T signal from modified cytosines in the fill-in and adapter material.",
+      "deferred": [
+        "Native adapter revision and seals, preparative PCR sites and actual loaded Genome Analyzer primer remain unresolved. No reads were sampled."
+      ],
+      "verification": "Thirteen native checks and private build pass. Structured readout precedes five visible reactions. Visible sequence passes and pairing reports zero. Three native source holds remain.",
+      "oligo_scraper": "Three cached publisher bundle candidates, all illustrative source/reference strings. No new exact study oligo order assigned."
     }
   ],
   "checkpoint_5960_publication_check": {

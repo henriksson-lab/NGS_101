@@ -2,6 +2,8 @@
 
 ## Sources read
 
+The wt2.1 deposit identifies the captured bead-bound DNA as the substrate for End-It repair before P7 ligation. The kit supports an inferred blunt, 5′-phosphorylated sheared end. The P7 order supports a compatible blunt adapter end. Exact occupied junctions and the native index member remain open. [Author-deposited preparation](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2263206) · [Epicentre catalogue, p. 46](https://www.genetargetsolutions.com.au/wp-content/uploads/2014/06/Epicentre-Enzymes-and-Kits-for-Molecular-Biology.pdf#page=46)
+
 🟢 `science.aak9704_PMC5234563.xml.txt`: Associated accepted manuscriptNIHMS841208, exact title/DOI, Introduction30/Results36–38 and Fig1A440; originalSupplemental_material.pdf gated. No detailed2018method substitution.
 
 Capped source pass: at most10minutes/3originals, defining original and chemistry supplement before linked sources. No full source review, two-reader absence audit or finished-publication claim.

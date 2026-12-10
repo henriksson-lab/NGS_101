@@ -42,8 +42,9 @@ def render_page():
          'The selected end-prepared fragment retains its genomic interior and adenine marks.'),
         ('ligated', 'Close the template with two barcoded hairpins',
          'The two hairpins carry the same sample barcode. The hairpin order at individual bases remains open.'),
-        ('sequel_submission', 'Recover the native library for circular sequencing',
-         'The retained closed path supplies subreads and a consensus sequence. Polymerase timing supports the footprint call.'),
+        ('library', 'Recover closed templates after exonuclease treatment',
+         'The illustrated closed path survives. Free adapters and linear DNA are handled by cleanup, '
+         'with remaining carryover unresolved.'),
     ):
         output = g.materials[key]
         route.react(title, output.state.rows(), name=title, note=caption)
@@ -53,10 +54,10 @@ def render_page():
         '<p>The K562 library measures accessibility across individual soluble oligonucleosomes.</p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
         read_spec_table((
-            read_spec('Sequencing output', 'Variable', 'Sequel II polymerase passes supply subreads, '
-                      'interpulse timing and a circular consensus sequence.', 'include'),
-        ), 'Both hairpins carry the same sample barcode. Subread timing supports adenine '
-           'methylation calls and nucleosome footprint inference.'),
+            read_spec('Sequencing output', 'Variable', 'Each polymerase pass gives native DNA bases '
+                      'and interpulse timing. Repeated passes supply the circular consensus.', 'include'),
+        ), 'Matching barcodes at the two hairpins assign sample identity. Consensus gives the DNA '
+           'sequence. Timing measurements support estimates of methylation and nucleosome footprints.'),
         '<h2>From marked chromatin to the retained SMRTbell</h2>', workflow_panel(route),
         '<details><summary>Matched K562 archive</summary>',
         '<p>The K562 chromatin replicate 1, cell 1 archive records one variable stored '

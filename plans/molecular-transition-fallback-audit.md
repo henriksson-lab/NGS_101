@@ -9882,3 +9882,24 @@ RRBS (Illumina), S1-seq, SAMOSA, sc-rDSeq, scComplete-seq and scEdU-seq.
 Start from the selected sample, trace the material retained during
 selection and recovery, then assign the read or index that reports the
 feature. Keep experimental comparisons scoped to their own libraries.
+
+### Checkpoint 16600 selected fractions and archive fields
+
+The [round ledger](../catalogue/curation_rounds/2026-12-10-publication-followup-16600.tsv)
+records the ten repairs. The recovered BD WTA protocol specifies the
+primary and indexed library cleanups for RoCK and ROI. The selected
+colon model now carries the reported capture and ROI contributions.
+The exact sc-rDSeq PC9 archive separates stored mate lengths and
+instrument identity from the paper's acquisition description.
+scComplete-seq traces the short-RNA branch as one workflow, and
+scEdU-seq accounts for the parental DNA entering DNase treatment.
+The two original CELF1 records identify the input and bound
+RNA Bind-n-Seq libraries separately.
+
+### Next batch resolve locus, molecule and compartment assignments
+
+Review S1-END-seq, ScarTrace, scG2P, scGR-seq, sci-L3-WGS, SCOPE-Seq,
+Seq-Scope-eXpanded, SHAPE-JuMP, SHARC-exo and SEQRS. Check which
+template, identifier or contact survives the production workflow.
+Keep the analytical interpretation and any separate comparison
+or control library scoped to the source that establishes it.

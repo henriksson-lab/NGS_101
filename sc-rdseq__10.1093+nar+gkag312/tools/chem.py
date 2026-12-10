@@ -8,7 +8,8 @@ from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, featu
 from page import head, info
 from illumina import P5,P7,TRUSEQ_READ1,TRUSEQ_READ2,INDEX2_PRIMER_RC
 from protocol_graph import (AnnotationSlot, ProtocolGraph, MaterialKind as K, InputRole as R,
-                            StepKind as S, DetailView, Terminal, Disposition, SequencingPlan, SourceItem)
+                            StepKind as S, DetailView, Terminal, Disposition, DepositedReadLayout,
+                            SequencingPlan, SourceCoverage, SourceItem)
 from protocol_model import role
 from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 AUTHORITY='PublishedPMC13076218main70–76/98–142; SIactualFigS1p2/TableS1p20; nestedrDS_220.xlsxfirstsheetrows1–6. Closed3originals.'
@@ -96,16 +97,30 @@ def protocol_graph():
             ports=[inp(k+'_primer','Source9ul50uMBCprimer; actualwellbarcodeunassigned',K.OLIGO,R.STRUCTURAL,state=bc1_scene()if i==1 else bc2_scene())]
         else:
             ports=[inp('rds_pool','Source220memberrDSprimertemplatepool; fullmembersunassembled',K.OLIGO,R.STRUCTURAL,state=capture_scene()),inp('polyt_template','SourcepolyT5C8Nstar template',K.OLIGO,R.STRUCTURAL,state=capture_scene('polyt'))]
-        op(k+'_load','Source6ulbeadmixture/2.5xbuffer/.85mMdNTP;85C2min60C20min;384wellBCrounds or commonthird4:1pool',ports=tuple(ports)+(inp(k+'_loading_nts','Nucleotidecomponentcopresentin6ulbeadmixture/.85mM, notanadditionalfreshdose',K.MOLECULAR,R.STRUCTURAL),inp(k+'_conditions','Sourcepriming/beadmixtureconditions; exactrouting/stockpackagingunassembled'),))
+        op(k+'_load','Anneal the supplied round-specific template to the retained bead primers',S.HYBRIDIZATION,ports=tuple(ports)+(inp(k+'_loading_nts','Nucleotide component co-present in the 6 µL bead preparation',K.MOLECULAR,R.NUCLEOTIDES),inp(k+'_conditions','Sourcepriming/beadmixtureconditions; exactrouting/stockpackagingunassembled'),))
         ext=prepared(k+'_mix','Actual5ulextensionmix1.8Upolymerase/.3mMdNTP/1xbuffer',[
-            ('enzyme',K.CATALYST,R.CATALYST,'SourceNEBM0537component'),('nts',K.MOLECULAR,R.STRUCTURAL,'Nucleotidecomponentofsamemix'),('buffer',K.CONDITION,R.CONDITION,'Buffercopresentinsame5ulmix')])
-        op(k+'_extension','Source60C60minextension; fullbeadproductsunassembled',ports=ext)
-        op(k+'_stop','Source20ulstop100mMKCl/10mMTris8/50mMEDTA/.1percentTween/RT10min',S.GENERIC,(inp(k+'_stop_buffer','Actualsource20ulstopbuffer'),))
+            ('enzyme',K.CATALYST,R.CATALYST,'SourceNEBM0537component'),('nts',K.MOLECULAR,R.NUCLEOTIDES,'Nucleotide component of the same extension mix'),('buffer',K.CONDITION,R.CONDITION,'Buffercopresentinsame5ulmix')])
+        op(k+'_extension','Extend the retained bead primer using the round template',S.EXTENSION,ports=ext,
+           product='Bead-associated extension products and reaction companions; precise products open')
+        op(k+'_stop','Source20ulstop100mMKCl/10mMTris8/50mMEDTA/.1percentTween/RT10min',S.QUENCHING,(inp(k+'_stop_buffer','Actualsource20ulstopbuffer'),))
         allocate(k+'_qc','Source.5ulbeadsin9.5ulwaterbeforewashing; laterUV10min/2percentagaroseQC',qc=True)
         clean(k+'_wash','Sourcebeadcollection/single-strandwash/split-poolrouting; inheritedwashdetailsunassembled')
-    op('exoi','Sourcepostprimingwash twiceT10E.1T.1/ExoI.25Uul37C60mindark',ports=(inp('exoi_enzyme','SourceExoI',K.CATALYST,R.CATALYST),inp('exoi_conditions','Source1xbuffer/temperature; failedprimerremovalnotperfectspecificityclaim')))
-    op('stop_exoi','Source10mlstop/ice10min',S.GENERIC,(inp('exoi_stop','Actualsourcestopbuffer'),))
+    op('exoi','Treat the final bead preparation with Exonuclease I',S.DIGESTION,ports=(inp('exoi_enzyme','SourceExoI',K.CATALYST,R.CATALYST),inp('exoi_conditions','Source1xbuffer/temperature; failedprimerremovalnotperfectspecificityclaim')))
+    op('stop_exoi','Quench the final Exonuclease I treatment',S.QUENCHING,(inp('exoi_stop','Actualsourcestopbuffer'),))
     clean('factory_final','Sourcewash/two70umstrainers; completeandfailedprimerclassesunquantified')
+    bead_source = 'Published PMC13076218 Methods lines 102–108, Production of sc-rDSeq barcoded hydrogel beads, and Supplementary Table S1.'
+    for number in (1, 2, 3):
+        prefix = f'round{number}'
+        g.declare_reviewed_scope(
+            tuple(f'{prefix}_{part}' for part in ('loading_nts', 'conditions', 'load', 'mix',
+                                                'mix_components', 'extension', 'stop_buffer', 'stop',
+                                                'qc', 'wash_conditions', 'wash')), bead_source,
+        )
+    g.declare_reviewed_scope(
+        ('beads', 'round1_primer', 'round2_primer', 'rds_pool', 'polyt_template',
+         'exoi_enzyme', 'exoi_conditions', 'exoi', 'exoi_stop', 'stop_exoi',
+         'factory_final_conditions', 'factory_final'), bead_source,
+    )
     allocate('bead_feed','Actual100–150ulbeadstockinletallocation;1500rcf2min')
     clean('bead_pellet','Sourceaspirateresidualbufferfrompackedbeads')
     feed=g.input('rt_feed_stock','Actual150ulfirstRTlysisstock:30buffer/15enzyme/10inhibitor/15Tris/10DTT/9IGEPAL/6dNTP/55water',K.MOLECULAR)
@@ -187,7 +202,7 @@ def protocol_graph():
     op('second_rt_input','Carry the fragmented RNA to second RT; source volume differs',
        reason='The source does not reconcile the fragment eluate and RT input volumes.',
        product='Source-specified second RT RNA input with the selected fragment class', state=x.state)
-    op('second_rt','Reverse-transcribe the fragmented aRNA with PE2-N6-v2',S.REVERSE_TRANSCRIPTION,ports=(inp('pe2_random','Source2ul100uMPE2-N6-v2',K.OLIGO,R.STRUCTURAL,state=random_rt_scene()),inp('rt2_enzyme','Source1ulStellarScript200Uul',K.CATALYST,R.CATALYST),inp('rt2_nts','Actual1ul10mMdNTP',K.MOLECULAR,R.STRUCTURAL),inp('rt2_conditions','Second RT buffer, DTT and inhibitor; 25 °C for 10 min followed by 50 °C for 60 min')),
+    op('second_rt','Reverse-transcribe the fragmented aRNA with PE2-N6-v2',S.REVERSE_TRANSCRIPTION,ports=(inp('pe2_random','Source2ul100uMPE2-N6-v2',K.OLIGO,R.STRUCTURAL,state=random_rt_scene()),inp('rt2_enzyme','Source1ulStellarScript200Uul',K.CATALYST,R.CATALYST),inp('rt2_nts','Actual1ul10mMdNTP',K.MOLECULAR,R.NUCLEOTIDES),inp('rt2_conditions','Second RT buffer, DTT and inhibitor; 25 °C for 10 min followed by 50 °C for 60 min')),
        state=second_rt_cdna())
     op('second_rt_stop','Heat-terminate the post-fragmentation reverse transcription at 80 °C for 10 minutes',
        S.THERMAL_TREATMENT,(inp('second_rt_stop_heat','80 °C for 10 minutes'),),
@@ -228,6 +243,11 @@ def protocol_graph():
         'pcr_reaction_vs_cost', 'Published Methods and Supplementary File 1, In house cost calculation',
         'The methods specify 12.5 µL ReadyMix per indexing PCR. The workbook budgets 25 µL '
         'per 3,000-cell sample and does not specify the per-reaction aliquot.'))
+    g.cover_source_item(SourceCoverage(
+        'pcr_reaction_vs_cost', 'excluded',
+        reason='The Supplementary File 1 header itemizes procurement by 3,000-cell sample. '
+               'The per-reaction Methods value supplies the molecular preparation.',
+    ))
     clean('library_clean','Source.7xAMPure/elute20ulwater', state=x.state)
     g.declare_reviewed_scope(('index_primer_mix', 'index_primer_components', 'kapa_mix',
                               'kapa_mix_components', 'pcr', 'library_clean_conditions', 'library_clean'),
@@ -251,16 +271,28 @@ def protocol_graph():
     g.mark_terminal(Terminal(measured.id, Disposition.QC, 'Analytical size profile.'))
     g.mark_terminal(Terminal(assayed.id, Disposition.QC, 'Separate analytical material.'))
 
-    nova = g.input('nova_seq_6000', 'Illumina NovaSeq 6000', K.CONDITION,
-                   source=library_source)
+    archive_source = 'GSE282074 GSM8635331 and original SRX26741467/SRR31367870 XML'
+    instrument = g.input('selected_instrument', 'Illumina NextSeq 2000 (selected PC9 archive)',
+                         K.CONDITION, source=archive_source)
     lib = g.product('library', 'Retained sc-rDSeq library at acquisition', K.LIBRARY,
                     state=production.state, source=library_source)
-    g.react('submit_library', 'Submit the selected sc-rDSeq library to NovaSeq',
-            S.GENERIC, ((production, R.TEMPLATE), (nova, R.CONDITION)), (lib,),
+    g.react('submit_library', 'Submit the selected PC9 sc-rDSeq library',
+            S.GENERIC, ((production, R.TEMPLATE), (instrument, R.CONDITION)), (lib,),
             changes_molecule=False, source=library_source)
     g.declare_reviewed_scope(('library_qc', 'd1000_screentape', 'library_qc_measure',
-                              nova.id, 'submit_library', lib.id), library_source)
-    g.sequence(lib,SequencingPlan(acquired_roles=tuple(RUN_LENGTHS),read_lengths=RUN_LENGTHS,limitation='Sourceactualsinglecell50/70/8/8; kitlabel100cycles retainedwithoutkiterrorclaim. No55/65bulkmerge. Read 1 contains the cell-barcode and UMI intervals per raw data filtering Methods; exact cycle spans and primer landings remain open; rRNAalignmentfilter/dedup/trimmingcomputational.'))
+                              instrument.id, 'submit_library', lib.id),
+                             library_source + '; ' + archive_source)
+    g.sequence(lib, SequencingPlan(
+        acquired_roles=tuple(RUN_LENGTHS), read_lengths=RUN_LENGTHS,
+        deposited_reads=(DepositedReadLayout(
+            'SRR31367870', (('Read 1', 50), ('Read 2', 70)),
+            'https://www.ncbi.nlm.nih.gov/sra/SRR31367870',
+        ),),
+        limitation='The published Methods report 50/70/8/8 on NovaSeq 6000 for sc-rDSeq. '
+                   'The matched PC9 archive GSM8635331 / SRR31367870 lists NextSeq 2000 '
+                   'and fixed stored biological reads of 50 and 70 bases. It does not show '
+                   'stored index reads. Exact in-molecule read boundaries remain open.',
+    ))
     g.declare_reviewed_scope(('fragment_reagent','fragment_arna','fragment_conditions',
                               'stop_arna_fragmentation','pe2_random','rt2_enzyme','rt2_nts',
                               'rt2_conditions','second_rt'),AUTHORITY + ' library preparation Methods')
@@ -281,7 +313,7 @@ def protocol_graph():
     )
     g.declare_reviewed_scope(
         ('arna_clean_conditions', 'arna_clean', 'arna_split', 'fragment_clean_conditions',
-         'fragment_clean', 'second_rt_stop_heat', 'second_rt_stop', 'dilution_water', 'dilute',
+         'fragment_clean', 'second_rt_input', 'second_rt_stop_heat', 'second_rt_stop', 'dilution_water', 'dilute',
          'cdna_split', 'cdna_clean_conditions', 'cdna_clean'),
         'Published sc-rDSeq, PMC13076218 Methods line 118, post-IVT library preparation. '
         'Both storage allocations and the physical fresh-water dilution are explicit. '

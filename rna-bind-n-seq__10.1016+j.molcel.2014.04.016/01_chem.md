@@ -49,7 +49,7 @@ The associated manuscript’s “Design considerations for RNA Bind-n-Seq experi
 
 🟢 The published Supplemental Methods §§1.2–1.3, pp. 3–5 (external text twin lines 989–1036), specify the N40 RNA and its T7 template, RNA recovery, RT, PCR, gel purification and HiSeq 2000 lane pooling. This is the journal-hosted supplement for the defining article. The historical notices above describe the manuscript download paths. [Published Supplemental Methods](https://ars.els-cdn.com/content/image/1-s2.0-S109727651400327X-mmc1.pdf)
 
-🟢 The printed RNA 3′ flank is `UGGAAUUCUCGGGUGUCAAGG` and the RBNS RT primer is `GCCTTGGCACCCGAGAATTCCA`, each written 5′→3′. The selected eluate undergoes phenol/chloroform extraction and ethanol precipitation. Half the recovered RNA is allocated to SuperScript III RT. The separate input comparator uses 0.5 pmol of the input RNA pool. Its RT and PCR route is described in §1.3 but remains an unassembled graph branch.
+🟢 The printed RNA 3′ flank is `UGGAAUUCUCGGGUGUCAAGG` and the RBNS RT primer is `GCCTTGGCACCCGAGAATTCCA`, each written 5′→3′. The selected eluate undergoes phenol/chloroform extraction and ethanol precipitation. Half the recovered RNA is allocated to SuperScript III RT. The separate input comparator uses 0.5 pmol of the input RNA pool. Its RT and PCR route is described in §1.3 and is drawn as a separate graph branch feeding the same lane.
 
 🟡 The private RT view derives the contiguous 15-base contact at the primer 3′ end from the printed sequences. The distal primer sequence differs from the expected complement of the printed RNA flank, and the primer extends one base further. The source RNA flank also agrees with the complement of the printed transcription template. The model preserves both stocks as printed and leaves actual distal pairing, extension extent and full cDNA/PCR geometry open.
 
@@ -116,3 +116,23 @@ an RNA-removal step in their standard workflow. The supplement supplies
 no catalogue number or revision, so RNA removal and exact RT conditions
 remain unassigned for the capture and input comparator preparations.
 [Standalone enzyme instructions](https://www.thermofisher.com/TFS-Assets/LSG/manuals/superscriptIII_man.pdf) · [First-Strand Synthesis System guide](https://documents.thermofisher.com/TFS-Assets/LSG/manuals/superscriptIIIfirststrand_pps.pdf)
+
+### Readout scope
+
+The published supplement identifies the 40-base sequenced interval. This is the
+analyte used to compare sequence composition of recovered CELF1 RNA with the
+separate input library. The zero-protein control goes through recovery to assess
+background. The six-base RPI identifier is a physical library feature. Its
+acquisition and per-library assignment require separate evidence. PubMed’s
+record for PMID 24837674 links study-level accession SRP041098.
+[Defining supplement, §§1.3 and 2.1](https://ars.els-cdn.com/content/image/1-s2.0-S109727651400327X-mmc1.pdf) ·
+[PubMed secondary-source identifiers](https://pubmed.ncbi.nlm.nih.gov/24837674/)
+
+The official SRA experiment packages identify SRX516691 (one selected CELF1
+condition, run SRR1231971) and SRX516695 (CELF1 input pool, run SRR1231975).
+Each lists an Illumina HiSeq 2000, one forward application read, and a fixed
+stored length of 40 bases (standard deviation zero). This corroborates the
+length of the reported analyte interval. Exact run cycles, index acquisition
+and primer landing stay open.
+[Selected CELF1 experiment](https://www.ncbi.nlm.nih.gov/sra/SRX516691) ·
+[CELF1 input pool](https://www.ncbi.nlm.nih.gov/sra/SRX516695)

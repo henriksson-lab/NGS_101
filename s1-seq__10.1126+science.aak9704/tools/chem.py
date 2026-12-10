@@ -41,6 +41,7 @@ class SelectedResectedEnd:
         return self.duplex_part,self.tail
 
 STUDY_SAMPLE = ('Author-deposited S1-seq wt2.1 (GSM2263206), Extraction protocol.')
+END_IT = 'Epicentre End-It DNA End-Repair Kit, Epicentre Enzymes and Kits catalogue, p. 46'
 P5_EXTENSION = P5[:-4]
 P7_CONTACT = TRUSEQ_READ2[:22]
 
@@ -81,7 +82,7 @@ def pcr_substrate():
               label='Genomic duplex portion')
     return sc
 
-def first_tagged_fragment(label='Representative first-adapter-bearing fragment'):
+def first_tagged_fragment(label='Representative first-adapter-bearing fragment', *, repaired_end=False):
     """Regional first-adapter view for the retained DNA before or after shearing."""
     sc = Scene()
     adapter = Segment('first adapter region', TRUSEQ_READ1)
@@ -90,7 +91,11 @@ def first_tagged_fragment(label='Representative first-adapter-bearing fragment')
     sc.strand('tagged fragment', [adapter, genomic], mod5='biotin',
               label=label)
     sc.anneal('genomic complement', [complement], to='tagged fragment',
-              pair=(complement.name, genomic.name), label='Paired genomic interval')
+              pair=(complement.name, genomic.name), label='Paired genomic interval',
+              mod5='P' if repaired_end else '')
+    if repaired_end:
+        sc.ligation_end('genomic complement', complement.name, kind='blunt',
+                        polarity='5-prime', owner='substrate', text='Inferred repaired end')
     sc.note('genomic complement', 'The deposited adapter order identifies the marked strand. The '
             'exact junction and distal sheared end remain unresolved.')
     return sc
@@ -179,9 +184,8 @@ def protocol_graph():
          reagent='Covaris shearing of recovered adapter-bearing DNA',
          product='First-adapter-bearing fragments plus unlabelled DNA and other material',
          state=first_tagged_fragment())
-    reference = 'Mimitou and Keeney 2018, S1-seq, §5.3 (on-bead reference)'
-    selection = g.input('biotin_select_stock', 'Streptavidin magnetic beads in the author reference',
-                        K.SELECTION, inferred=True, source=reference)
+    selection = g.input('biotin_select_stock', 'Streptavidin M-280 beads',
+                        K.SELECTION, source=STUDY_SAMPLE)
     enriched = g.product('biotin_recover_product', 'Biotin-enriched fragments for second-adapter ligation',
                          K.MOLECULAR, state=x.state)
     other = g.product('biotin_nonselected', 'Source nonselected material; exact composition unresolved',
@@ -191,35 +195,43 @@ def protocol_graph():
             source='Associated manuscript PMC5234563, Figure 1A caption, line 440')
     g.mark_terminal(Terminal(other.id, Disposition.UNRESOLVED,
                              'Nonselected fraction; original workup and disposal remain unreviewed.'))
-    # The author companion retains marked DNA on beads through second-end repair.
-    repair_mix = g.input('second_end_repair_mix', 'Reference End-It DNA End-Repair enzyme mix',
-                         K.CATALYST, inferred=True, source=reference)
-    repair_buffer = g.input('second_end_repair_buffer', 'Reference End-It reaction buffer',
-                            K.CONDITION, inferred=True, source=reference)
-    nts = g.input('second_end_repair_nts', 'Reference ATP and dNTP contributions',
-                  K.MOLECULAR, inferred=True, source=reference)
-    repaired = g.product('second_repair_product', 'Reference bead-bound DNA with repaired sheared ends',
-                         K.MOLECULAR, state=enriched.state, inferred=True)
-    g.react('repair_captured_end', 'INFERRED reference — repair the second end while DNA remains captured',
+    repair_mix = g.input('second_end_repair_mix', 'End-It DNA End-Repair enzyme mix',
+                         K.CATALYST, source=STUDY_SAMPLE)
+    repair_buffer = g.input('second_end_repair_buffer', 'End-It reaction buffer',
+                            K.CONDITION, source=END_IT)
+    nts = g.input('second_end_repair_nts', 'End-It ATP and dNTP contributions',
+                  K.MOLECULAR, source=END_IT)
+    repaired_view = first_tagged_fragment('Captured DNA, with an inferred blunt sheared end',
+                                          repaired_end=True)
+    repaired = g.product('second_repair_product', 'Bead-bound DNA with a representative repaired sheared end',
+                         K.MOLECULAR, state=repaired_view, inferred=True)
+    g.react('repair_captured_end', 'Repair the sheared end while DNA remains captured',
             S.END_REPAIR, ((enriched, R.TEMPLATE), (repair_mix, R.CATALYST),
                            (repair_buffer, R.CONDITION), (nts, R.STRUCTURAL)),
-            (repaired,), source=reference)
+            (repaired,), source=STUDY_SAMPLE + '; ' + END_IT)
     x = cleanup(g, 'repair_bead_wash', repaired,
-                'INFERRED reference — wash the retained DNA before second-adapter ligation')
+                'Wash the captured DNA before second-adapter ligation')
     g.declare_reviewed_scope(
         (selection.id, repair_mix.id, repair_buffer.id, nts.id, 'repair_captured_end',
-         'repair_bead_wash_condition', 'repair_bead_wash'), reference)
+         'repair_bead_wash_condition', 'repair_bead_wash'), STUDY_SAMPLE + '; ' + END_IT)
     # P7 has its phosphate and inverted dT on the antisense oligo in this view.
     second_donor = adapter_stock(TRUSEQ_READ2[:-1], biotin=False)
+    second_donor.ligation_end('adapter antisense', 'ordered antisense',
+                              kind='blunt', polarity='5-prime',
+                              text='Phosphorylated blunt adapter end')
     a = g.input('second_adapter', 'Published wt2.1 P7 adapter duplex', K.ADAPTER,
                 state=second_donor, source=STUDY_SAMPLE)
     lig = g.input('second_ligase', 'T4 DNA ligase for the second adapter', K.CATALYST,
                   source=STUDY_SAMPLE)
     y = g.product('second_ligated', 'Two-adapter DNA classes and ligation companions',
                   K.MOLECULAR, state=pcr_substrate())
-    g.react('second_ligation','SourceoppositeendadapterligationAFTERfragmentpurification',S.LIGATION,((x,R.TEMPLATE),(a,R.STRUCTURAL),(lig,R.CATALYST)),(y,),geometry=AdapterLigationGeometry.unavailable(
-                'The deposit provides the ordered donor duplex. The retained fragment junction '
-                'at the sheared end remains unresolved.', x.state, second_donor))
+    g.react('second_ligation', 'Ligate the second adapter at the repaired sheared end', S.LIGATION,
+            ((x, R.TEMPLATE), (a, R.STRUCTURAL), (lig, R.CATALYST)), (y,),
+            geometry=AdapterLigationGeometry.known(
+                'blunt', x.state, second_donor,
+                statement='GEO records End-It repair and fully complementary P7 oligos. The '
+                          'matched end class is inferred; occupied nucleotide junctions remain open.'),
+            source=STUDY_SAMPLE + '; ' + END_IT)
     forward_parts = (Segment('P5 universal 5′ extension', P5_EXTENSION),
                      Segment('P5 universal primer 3′ arm', TRUSEQ_READ1))
     reverse_arm = P7_CONTACT
@@ -341,8 +353,10 @@ def render_page():
          'The first adapter carries biotin at the end used to locate the junction.'),
         ('biotin_recover_product', 'Shear the genomic DNA and capture the labelled fragments',
          'The captured material retains the first adapter near the original processed boundary.'),
-        ('second_ligated', 'Repair the sheared end and attach the opposite adapter',
-         'The second junction lies at the sheared end.'),
+        ('second_repair_product', 'Repair the sheared end while its opposite end stays captured',
+         'The named End-It kit supports a blunt, 5′-phosphorylated candidate end.'),
+        ('second_ligated', 'Attach the second adapter to the repaired end',
+         'The fully paired P7 adapter meets the repaired DNA. Exact occupied junctions remain open.'),
         ('loading_selected', 'Amplify and recover the sequencing library',
          'The primer-derived library endpoints are inferred from the deposited orders.'),
     ):
@@ -355,15 +369,15 @@ def render_page():
              'GSM2263206 supply the route, adapter orders and PCR roles. The original '
              'methods supplement and occupied adapter and primer contacts remain open.'),
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        info('Read 1 maps the processed single-strand to duplex junction in meiotic '
-             'budding yeast after adapter trimming. Both the reported wt2.1 acquisition '
-             'and the matched SRR4005214 deposit have one 50-base genomic read.'),
-        '<h2>From the resected DNA end to the sequencing library</h2>',
-        workflow_panel(route),
-        '<details><summary>Read assignment and occupied-site limits</summary>',
         read_spec_table((
             read_spec('Read 1', plan.read_lengths['Read 1'], plan.read_uses['Read 1'], 'include'),
-        ), plan.limitation), '</details>',
+        ), 'The reported wt2.1 acquisition and the matched SRR4005214 deposit each '
+           'have a single 50-base read. Its genomic start after adapter trimming maps the '
+           'processed single-strand to duplex junction.'),
+        '<h2>From the resected DNA end to the sequencing library</h2>',
+        workflow_panel(route),
+        '<details><summary>Original acquisition and occupied-site limits</summary>',
+        info(plan.limitation), '</details>',
         '<details><summary>Full yeast library preparation and recovery</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'loading_selected')),
         '</details>',

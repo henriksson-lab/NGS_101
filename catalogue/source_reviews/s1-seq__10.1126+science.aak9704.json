@@ -54,6 +54,15 @@
       "relevance": "relevant",
       "source_version": "2016 author deposit for original 2017 Science paper, wild-type wt2.1",
       "inspection_scope": "Extraction protocol supplies both exact adaptor orders, terminal modifications, PCR primer orders (index 1 example), and 50-base single-end Illumina HiSeq 2000 acquisition. Scope is the deposited yeast library. The Science SI remains inaccessible; no raw reads were used."
+    },
+    {
+      "id": "epicentre_end_it_catalogue",
+      "role": "vendor",
+      "locator": "https://www.genetargetsolutions.com.au/wp-content/uploads/2014/06/Epicentre-Enzymes-and-Kits-for-Molecular-Biology.pdf#page=46",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Epicentre manufacturer Enzymes and Kits catalogue, p. 46.",
+      "inspection_scope": "End-It DNA End-Repair Kit product description, blunt end and 5′ phosphorylation; applied to the already captured sheared end explicitly named in GSM2263206. Exact historical kit stock remains open."
     }
   ],
   "linked_information": {
@@ -162,6 +171,20 @@
       ],
       "verification": "13 native checks, private build, structured readout, visible sequence and zero pairing findings. One source obligation remains.",
       "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence was checked against the selected originals."
+    },
+    {
+      "round": "16600",
+      "reviewer": "checkpoint_16600_dna",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Ordinary budding yeast meiotic wt2.1 specimen, single-end processed-junction readout.",
+      "locations": "Author GSM2263206 Extraction protocol sections on bead recovery, End-It and P7 duplex validation, plus Epicentre vendor catalogue p. 46. Exact 2017 supplementary PDF attempt: publisher 403, PMC challenge, BioStudies redirect halted; original remains inaccessible. Earlier exact SRR4005214 record retained.",
+      "findings": "Sources bead retention and repair directly to wt2.1 rather than its later companion. Shows an inferred blunt, 5′-phosphorylated repaired end and its compatible fully paired donor. Moves the 50-base Read 1 endpoint assignment before six consecutive molecular reactions.",
+      "deferred": [
+        "Defining supplement Materials and Methods and Tables S1–2, exact ligation registers and occupied sites, native PCR and index acquisition remain open. No reads were sampled."
+      ],
+      "verification": "Thirteen native checks and private build pass. Structured readout precedes six visible reactions. Visible sequence passes and pairing reports zero. One defining source gate remains.",
+      "oligo_scraper": "Twelve candidates in two cached source-bundle text files. Exact P7 adapter orders retained from the author deposit."
     }
   ]
 }

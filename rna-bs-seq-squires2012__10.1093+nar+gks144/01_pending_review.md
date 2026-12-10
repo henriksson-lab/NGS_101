@@ -51,3 +51,13 @@ and occupied bead/read-primer contacts remain open. No reads were sampled.
 [Published article, pp. 5025–5026](https://doi.org/10.1093/nar/gks144)
 
 [NCBI fixed read layout for SRR088928](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR088928&rettype=full&retmode=xml)
+
+### Instrument output and reported bases
+
+The final journal article distinguishes the SOLiD color-space output from the
+reported RNA-sense C/T call. The SOCS-B alignment accounts for a T opposite a C in
+the transcript reference as the expected conversion signal. Cytosine retention
+nominates a modification candidate. The selected library contains 50–120 nt
+inserts, while each reported read spans 50 color-space positions. The kit-based
+primer and bead drawings are conditional reference structures.
+[Final journal article, pp. 5025–5026](https://doi.org/10.1093/nar/gks144)

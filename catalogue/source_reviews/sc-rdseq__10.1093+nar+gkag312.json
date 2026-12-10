@@ -49,6 +49,15 @@
       "inspection_scope": "Selectedthirdoriginal: firstsheetheader/rows1–6only, rDS1TGCGCANNN andprintedcomplementverified. Archivecontainerslisted/extractedinmemory; nootherXLSorcostworkbookopened.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "srx26741467",
+      "role": "linked_material",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "main",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX26741467&rettype=full&retmode=xml",
+      "inspection_scope": "GSM8635331 native PC9 sc-rDSeq, SRR31367870. NextSeq 2000 and two populated fixed stored fields 50 and 70 bases, with no deposited index cycles established. GSE282074 distinguishes original control from inDrops comparator."
     }
   ],
   "bounded_checks": [
@@ -125,6 +134,20 @@
       "deferred": [
         "The printed aRNA volume transfer discrepancy, full historical inherited bead preparation and exact occupied primer contacts remain open."
       ]
+    },
+    {
+      "round": "16600",
+      "reviewer": "round16600_spatial",
+      "date": "2026-12-10",
+      "scope": "source inventory and read acquisition",
+      "locations": "Published PMC13076218 Methods lines 102–108, 116–118 and 134–140, Supplemental Table S1, Supplementary File 1 In house cost calculation, and exact original SRX26741467 PC9 archive verified from GSE282074.",
+      "findings": "Type the published round-specific load, extension, quenching and ExoI processing and account for the named factory inputs and aliquots. Distinguish sample-level ReadyMix budgeting from the Methods reaction. Display NextSeq 2000 stored 50/70 independently from published NovaSeq 6000 50/70/8/8.",
+      "documents": 3,
+      "deferred": [
+        "Study-specific inherited factory and occupied complete oligo products, 10-to-12 µL post-fragmentation transfer, exact acquired index reads and complete local adapter geometry stay open. No reads sampled."
+      ],
+      "verification": "27 native checks passed, readout before 2 open steps, private build, audit with 2 graph finding(s) and sequence present, no pairing findings, notes render.",
+      "oligo_scraper": "Mandatory cache-bundle check ran and source positions were checked in originals."
     }
   ],
   "linked_information": {

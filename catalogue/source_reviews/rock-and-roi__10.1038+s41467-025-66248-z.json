@@ -55,11 +55,12 @@
     {
       "id": "bd_23_21711_00_2019",
       "role": "vendor",
-      "locator": "https://dev-gl.bdbiosciences.com/content/dam/bdb/marketing-documents/BD_Rhapsody_System_mRNA_Whole_Transcriptome_Analysis_Library_Preparation_Protocol.pdf",
+      "locator": "https://www.ys-bio.cn/app/wp-content/uploads/2021/07/633801.pdf",
       "availability": "read",
       "relevance": "relevant",
       "source_version": "BD 23-21711-00, July 2019",
-      "inspection_scope": "Random Priming and Extension, steps 6–20, plus purification, indexed first-party PDF view. Study v2 steps 67.2–67.4 change ROI priming and library PCR primer use. The registered archive request returned HTTP 403."
+      "inspection_scope": "Recovered original BD 23-21711-00 with printed date and revision table. RPE PCR and primary purification pp. 14–16; WTA indexing and dual-sided purification pp. 17–20. Protocols.io v2 step 67.2–67.4 specifies local changes.",
+      "original": "https://dev-gl.bdbiosciences.com/content/dam/bdb/marketing-documents/BD_Rhapsody_System_mRNA_Whole_Transcriptome_Analysis_Library_Preparation_Protocol.pdf"
     },
     {
       "id": "gsm8241647_colon",
@@ -167,6 +168,20 @@
         "No archive reads sampled."
       ],
       "verification": "23 native checks, direct private build, structured readout ahead of 2 open reactions, visible sequence, 5 graph findings and 0 pairing findings."
+    },
+    {
+      "round": "16600",
+      "reviewer": "checkpoint-16600-roi-and-index-recovery",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected murine colon Pdgfra bead and WTA/RoCK library preparation.",
+      "locations": "Published PMC12695968 colon Results and library Methods; linked protocols.io v2 step 67.2–67.4; recovered BD 23-21711-00 July 2019 pp. 14–20.",
+      "findings": "Colon material uses three capture splints and eight ROI primers. The named historical guide establishes primary RPE PCR product recovery before the split and separate two-stage size selection after indexing. Graph retains the eGFP local view and source-covers the named new transitions.",
+      "deferred": [
+        "Exact native primer and final indexed library geometry, whole additional capture/ROI primer views and complete sequencing/index positions remain open. No reads sampled."
+      ],
+      "oligo_scraper": "Defining bundle scanned. Existing Table 11 orders retained.",
+      "verification": "26 native checks; private build; two open reactions and one authoritative source hold; visible sequence and zero pairing findings."
     }
   ],
   "linked_information": {

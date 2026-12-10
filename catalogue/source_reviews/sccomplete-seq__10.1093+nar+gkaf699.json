@@ -159,6 +159,20 @@
         "Exact study guide revision, native large-RNA indexed contacts and physical stock assignments."
       ],
       "verification": "22 local checks passed; source review schema validated."
+    },
+    {
+      "round": "16600",
+      "reviewer": "round16600_spatial",
+      "date": "2026-12-10",
+      "scope": "molecular handoff and first reading",
+      "locations": "Published PMC12276002 Methods line 76–89, Supplementary Fig. S1B and Table S2. Previously verified Bio-Rad Ver B depletion order and original SRX23907415/16 stored fields.",
+      "findings": "Open the paired RNA read assignments and follow one connected short-RNA route from template-switched cDNA to its postdepletion recovery. Type PAP ATP and preamplification nucleotides and retain independent ADT, HTO and large-RNA routes as disclosures.",
+      "documents": 3,
+      "deferred": [
+        "Exact historical native Chromium large RNA ligation and PCR geometry and 8-base archived field assignment remain open. No reads sampled."
+      ],
+      "verification": "22 native checks passed, readout before 4 open steps, private build, audit with 1 graph finding(s) and sequence present, no pairing findings, notes render.",
+      "oligo_scraper": "Mandatory cache-bundle check ran and source positions were checked in originals."
     }
   ],
   "linked_information": {
@@ -172,8 +186,8 @@
   "independent_implementation_recheck": {
     "reviewer": "independent_dna_reader_round35",
     "date": "2026-10-30",
-    "scope": "SamepublishedPMC12276002Methods62\u201389 andsamepublishedSIactualTableS2p2/FigS1p4independentlyviewedoriginalrender;2combinedoriginals only.",
-    "findings": "Verified literalUbodywithoutassigningRNA/dU-sugarpartition,source5Biosg/rG2/LNA+G andknownPSbonds acrosswholeoligoinventory. Source75ulGEM/37CPAP\u219253CRT/UDG/12cyclepreamp,actualfour25ulaliquots withtwo stored, .6pelletversusactualsupernatant2xproteinbranch, separate5ulADT/HTO,small/largeRNAindexPCRBEFORErRNAdepletion asactualFigS1A, fourlibrarypool preserved. No rRNAdepletionimposedonADT/HTO; no modern10xconstructor. No criticaldefect found.",
+    "scope": "SamepublishedPMC12276002Methods62–89 andsamepublishedSIactualTableS2p2/FigS1p4independentlyviewedoriginalrender;2combinedoriginals only.",
+    "findings": "Verified literalUbodywithoutassigningRNA/dU-sugarpartition,source5Biosg/rG2/LNA+G andknownPSbonds acrosswholeoligoinventory. Source75ulGEM/37CPAP→53CRT/UDG/12cyclepreamp,actualfour25ulaliquots withtwo stored, .6pelletversusactualsupernatant2xproteinbranch, separate5ulADT/HTO,small/largeRNAindexPCRBEFORErRNAdepletion asactualFigS1A, fourlibrarypool preserved. No rRNAdepletionimposedonADT/HTO; no modern10xconstructor. No criticaldefect found.",
     "verification": "18focusedchecks independently rerunPASS; no extraoriginals/fullU-backbone/occupiedPCR/sourceabsenceaudit."
   },
   "checkpoint_6180": {

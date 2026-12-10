@@ -71,6 +71,41 @@
       "relevance": "relevant",
       "source_version": "Invitrogen 18080.pps, 7 December 2004",
       "inspection_scope": "Contents and first-strand synthesis, pp. 1–2. The standalone enzyme guide is a product candidate. The study supplement specifies the RBNS primer and enzyme name, without a catalogue number."
+    },
+    {
+      "id": "pubmed_24837674_srp041098",
+      "role": "linked_material",
+      "locator": "https://pubmed.ncbi.nlm.nih.gov/24837674/",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": [
+        "source1"
+      ],
+      "inspection_scope": "Databank accession field identifies SRP041098 at study scope. See the separate exact experiment records for selected stored layout."
+    },
+    {
+      "id": "srx516691",
+      "role": "linked_material",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": [
+        "pubmed_24837674_srp041098"
+      ],
+      "source_version": "Official NCBI SRA full experiment XML",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX516691&rettype=full&retmode=xml",
+      "inspection_scope": "CELF1 selected condition; SRR1231971; Illumina HiSeq 2000, one forward application READ_SPEC and one fixed 40-base stored read (stdev 0). No instrument cycles or read-primer geometry inferred."
+    },
+    {
+      "id": "srx516695",
+      "role": "linked_material",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": [
+        "pubmed_24837674_srp041098"
+      ],
+      "source_version": "Official NCBI SRA full experiment XML",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX516695&rettype=full&retmode=xml",
+      "inspection_scope": "CELF1 input pool; SRR1231975; Illumina HiSeq 2000, one forward application READ_SPEC and one fixed 40-base stored read (stdev 0). No instrument cycles or read-primer geometry inferred."
     }
   ],
   "bounded_checks": [
@@ -175,6 +210,21 @@
       ],
       "oligo_scraper": "Mandatory full cache scan /tmp/rna-bind-n-seq__10.1016+j.molcel.2014.04.016-16000-oligos.txt. Relevant hits checked in source scope. No sequence-absence conclusion.",
       "verification": "13 native checks; private build; structured readout ahead of 2 retained reactions; 1 graph finding; visible sequence present; 0 pairing findings."
+    },
+    {
+      "round": "16600",
+      "reviewer": "checkpoint-16600-library-reader",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected ordinary analytical library and its readout.",
+      "locations": "Published Supplemental Methods §§1.3 and 2.1, pp. 4–5; exact official XML sra-SRX516691-full.xml and sra-SRX516695-full.xml, Application Read and Statistics. PubMed PMID24837674 links SRP041098 at study scope.",
+      "findings": "Separated the 40-base analyte from its physical six-base index and explained the distinct input and zero-protein controls before the connected RT/PCR route. Matched the selected CELF1 run SRR1231971 and input pool SRR1231975, both with one fixed stored forward read of 40 bases (SD 0).",
+      "deferred": [
+        "Actual instrument and index cycles, sample-index mapping, distal RT geometry and correct historical SuperScript III instructions remain open.",
+        "No raw reads sampled."
+      ],
+      "oligo_scraper": "Mandatory source-cache scraper rerun at /tmp/round16600-rna-bind-n-seq__10.1016+j.molcel.2014.04.016-scraper.txt. Relevant hits checked in originals where applicable. No absence claim.",
+      "verification": "13 native checks, private build, structured readout ahead of 2 visible reactions, visible sequence present, 1 source graph hold and 0 pairing findings. Source oligo guard and research note rendering passed."
     }
   ],
   "linked_information": {

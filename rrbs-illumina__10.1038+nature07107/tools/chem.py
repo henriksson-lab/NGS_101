@@ -49,14 +49,15 @@ def qc_stock(g,ident,stock,label):
 def render_page():
     from protocol_views import assemble_page, deposited_read_layouts
     from page import head,info
-    from chemdraw import MolecularState, Workflow, panel, workflow_from_protocol_graph, workflow_panel
+    from chemdraw import MolecularState, Workflow, workflow_from_protocol_graph, workflow_panel
     import html
     g=protocol_graph()
     # Intentionally private: the original required source item remains unmet.
     assert not g.publishable
     states = g.materials
     submitted = states['submitted_library']
-    library = Scene.duplex(list(submitted.chemical_state), label='Conditional legacy-primer duplex')
+    library = submitted.chemical_state
+    library_view = Scene.duplex(list(library), label='Conditional legacy-primer duplex')
     route = Workflow(MolecularState('Mouse genomic DNA with representative MspI sites',
                                     tuple(states['dna'].state.rows())), track_graph=False)
     route.react('MspI cleavage exposes 5′ CG overhangs on the selected fragments',
@@ -70,14 +71,16 @@ def render_page():
                 note='These are two representative starting-base classes. The filled-site sequence '
                      'in the conditional library follows the methylated nucleotide mix.')
     route.react('Copy uracil as T in the amplified library and recover one selected size class',
-                library.rows(), name='Conditional recovered RRBS library')
+                library_view.rows(), name='Conditional recovered RRBS library')
     return assemble_page(g,(head(TITLE),'<main class="wrap"><h1>'+html.escape(TITLE)+'</h1>',
         '<p><a href="'+NOTES+'">Research notes</a></p>', info(SOURCE),
         '<h2 id="sequencing-readout">Sequencing readout</h2><p>Illumina 1G reads 36 bases from an MspI fragment end. '
-        'The C/T call at a genomic cytosine is the methylation signal. '
+        'The C/T call at an original genomic cytosine supplies the methylation signal. '
+        'The methylated bases supplied by end fill-in or adapters are library features. '
         'Exact occupied strands, study stock revisions and physical run-primer sites remain open.</p>',
         sp.read_spec_table(READ_SPECS, SEQUENCING_ENDING),
-        panel(library.rows(), caption='INFERRED — conditional legacy library with representative MspI end bases'),
+        sp.diagram(library, (GENOME_ANALYZER_REFERENCE_PRIMER,),
+                   caption='INFERRED — historical reference primer and Read 1 direction at the copied MspI boundary'),
         info(CAVEAT), AnnotationSlot.INTRO,
         '<h2>From MspI fragments to the bisulfite library</h2>',
         workflow_panel(route),
@@ -233,6 +236,11 @@ SEQUENCING_ENDING = 'Residual C is replaced by T in the alignment copy, which ma
 READ_SPECS = (sp.read_spec('Read 1', 36,
                          'C-poor bisulfite-derived strand from an MspI fragment end',
                          'include'),)
+GENOME_ANALYZER_REFERENCE_PRIMER = sp.custom(
+    'Read 1', 'Genome Analyzer genomic DNA sequencing primer', il.TRUSEQ_READ1,
+    'Illumina December 2008 Genome Analyzer oligonucleotide letter, p. 1',
+    min_anneal=len(il.TRUSEQ_READ1),
+)
 
 
 def mspi_views():
@@ -527,12 +535,7 @@ def protocol_graph():
         'template. The study stock and native copy extent remain unassigned.',
         forward_copy.rows(),
     ))
-    read1_reference = sp.custom(
-        'Read 1', 'Genome Analyzer genomic DNA sequencing primer', il.TRUSEQ_READ1,
-        'Illumina December 2008 Genome Analyzer oligonucleotide letter, p. 1',
-        min_anneal=len(il.TRUSEQ_READ1),
-    )
-    read1_landing = sp.locate(full_copy, read1_reference)
+    read1_landing = sp.locate(full_copy, GENOME_ANALYZER_REFERENCE_PRIMER)
     if read1_landing is None or 'Converted native 5′ MspI boundary' not in read1_landing.reads_from:
         raise ValueError('The Genome Analyzer reference primer must start at the copied MspI boundary')
     purified = cleanup(g, 'pcr_cleanup', 'QIAquick purification of PCR products', amplified, replace(amplified.state, debris=False))
@@ -575,7 +578,7 @@ def protocol_graph():
     g.annotate(DetailView(
         'final', 'INFERRED — reference duplex carried into the recovered size class',
         'The two successive primer copies establish the depicted adapter-arm order. '
-        f'The Genome Analyzer comparator primer has a full {len(read1_reference.seq)}-base '
+        f'The Genome Analyzer comparator primer has a full {len(GENOME_ANALYZER_REFERENCE_PRIMER.seq)}-base '
         'contact and starts reading the adjacent genomic flank. The library gel selects the '
         'study size class. Actual historical adapter stock and instrument primer remain open.',
         Scene.duplex(list(library.chemical_state),

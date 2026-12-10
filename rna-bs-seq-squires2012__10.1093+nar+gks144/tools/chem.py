@@ -150,7 +150,7 @@ def protocol_graph():
     graph.react("copy", "INFERRED — copy the adapter-ligated RNA to cDNA", StepKind.REVERSE_TRANSCRIPTION,
                 ((rt_template, InputRole.TEMPLATE), (rt_priming, InputRole.STRUCTURAL),
                  (reverse_transcriptase, InputRole.CATALYST), (rt_supplies, InputRole.CONDITION),
-                 (rt_nucleotides, InputRole.STRUCTURAL), (rt_hold, InputRole.CONDITION)),
+                 (rt_nucleotides, InputRole.NUCLEOTIDES), (rt_hold, InputRole.CONDITION)),
                 (cdna,), source=KIT)
     purified = recover(graph, "purified_cdna", "Reference MinElute cleanup of cDNA", cdna)
     selected = recover(graph, "selected_cdna", "PAGE-select cDNA with 50–120 nt inserts",
@@ -262,7 +262,7 @@ def protocol_graph():
     graph.sequence(deposited, SequencingPlan(
         acquired_roles=("SOLiD color-space read",),
         read_lengths={"SOLiD color-space read": 50},
-        read_uses={"SOLiD color-space read": "Align in color space to assess cytosine retention in the converted RNA."},
+        read_uses={"SOLiD color-space read": "Map color transitions to the human transcriptome to assess RNA cytosine retention."},
         deposited_reads=(DepositedReadLayout(
             "SRR088928", (("SOLiD color-space read", 50),), RUN_XML),),
         limitation="The study reports SOLiD v3 templated beads and 50-nt color-space reads. "
@@ -315,21 +315,23 @@ def render_page():
         info("The transcriptome-wide library starts with bisulfite-treated HeLa RNA. "
              "The inferred library and bead products use the vendor reference primer pair. "
              "The study adapter mix, bead protocol revision and read-primer contact remain open."),
-        '<h2>Sequencing readout</h2>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        read_spec_table((ReadContent(read, str(plan.read_lengths[read]), plan.read_uses[read],
+                                     READ_USES["include"]),),
+                        "Squires et al., p. 5026. Each reported color encodes a base transition."),
+        info("On the RNA-sense reference, a converted RNA cytosine is represented as T in "
+             "the mapped DNA sequence. A retained C is a candidate modification signal. "
+             "The raw SOLiD output is a series of colors."),
         info(plan.limitation),
-        info("One color-space read per bead-derived template is aligned to the transcriptome. "
-             "A retained cytosine is a candidate modification signal. The cDNA represents "
-             "converted RNA cytosine as thymidine."),
         render_annotations(graph, AnnotationSlot.INTRO),
         '<h2>From the recovered gel slice to deposited beads</h2>',
         workflow_panel(workflow_from_protocol_graph(
-            graph, "deposited_beads", stop_steps={"allocate_gel_slices"})),
-        '<details><summary>Full preparation from the converted RNA</summary>',
+            graph, "deposited_beads", stop_steps={"allocate_gel_slices"},
+            omit_unchanged={"combine_pcr_products", "library_step", "washed_beads_step"})),
+        '<details><summary>Adapter ligation, cDNA recovery and bead preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, "deposited_beads")),
         '</details>',
-        '<details><summary>Reported read and archived acquisition</summary>',
-        read_spec_table((ReadContent(read, "not fixed", plan.read_uses[read], READ_USES["include"]),),
-                        "The article reports 50 color-space positions."),
+        '<details><summary>Archived acquisition and layout</summary>',
         deposited_read_layouts(plan), '</details>', '</main>',
     ))
 

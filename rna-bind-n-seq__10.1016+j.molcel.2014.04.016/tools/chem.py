@@ -3,13 +3,15 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, MolecularState, Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel
-from protocol_graph import AnnotationSlot, DetailView, Disposition, Terminal, ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan
+from protocol_graph import (AnnotationSlot, DepositedReadLayout, DetailView, Disposition,
+                            Terminal, ProtocolGraph, MaterialKind as K, InputRole as R,
+                            StepKind as S, SourceItem, SequencingPlan)
 from illumina import P5, P7, TRUSEQ_SMALL_RNA_RA5
 from page import head,info
 import seqprimers as sp
 from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_model import molecule, role
-from protocol_views import render_annotations
+from protocol_views import deposited_read_layouts, render_annotations
 PAGE_FILE='chem.html'
 
 def operations(g):
@@ -26,7 +28,6 @@ def operations(g):
         g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(z,R.SELECTION)),(y,w));g.discard(w,'Source physical workup only; no perfect specificity or purity assertion.');return y
     return op,clean
 
-def end(g,x,label):g.sequence(x,SequencingPlan(acquisition='unspecified',limitation=label))
 def incomplete(g,protein_present):
     g.declare_reviewed_scope(COMMON_SCOPE+(('protein','equilibrate')if protein_present else ()),SOURCE)
     g.add_source_item(SourceItem('unassembled','Unreviewed linked originals and full molecular geometry',LIMIT));return g
@@ -37,7 +38,7 @@ from protocol_graph import Terminal,Disposition
 
 def join(g,key,inputs,label,kind=S.BINDING,state=None):
     y=g.product(key+'_product',label+';unremoved companion species remain',K.MOLECULAR,state=state)
-    g.react(key,label,kind,tuple((x,R.TEMPLATE if i==0 else R.STRUCTURAL) for i,x in enumerate(inputs)),(y,),reason='Actual main reports RNA-to-DNA copying/amplification; complete primer, enzyme/nucleotide inventory and molecule geometry remain in unread SI.' if kind is S.MAGIC else '');return y
+    g.react(key,label,kind,tuple((x,R.TEMPLATE if i==0 else R.STRUCTURAL) for i,x in enumerate(inputs)),(y,),reason='The source reports copying or amplification. The full reagent inventory and molecular geometry remain unassigned.' if kind is S.MAGIC else '');return y
 
 def split(g,key,x,labels):
     out=[g.product(key+'_'+str(i+1),label,K.MOLECULAR,state=x.state) for i,label in enumerate(labels)]
@@ -47,6 +48,7 @@ def render_page():
     from chemdraw import Workflow
 
     graph = protocol_graph()
+    plan = graph.sequencing[LANE]
     start = graph.materials['rt_allocation_1']
     route = Workflow(MolecularState('Recovered CELF1 selection RNA prepared for reverse transcription',
                                     tuple(start.state.rows())), track_graph=False)
@@ -67,13 +69,16 @@ def render_page():
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
         sp.read_spec_table(
             (sp.read_spec('Sequencing output', 'unassigned',
-                          'The 40-base randomized RNA interval. The library carries an RPI '
-                          'index to identify its preparation.', 'extract_then_include'),),
-            graph.sequencing[LANE].limitation),
+                          'The randomized 40-base RNA interval in each recovered library.',
+                          'include'),),
+            plan.limitation),
+        '<p>Reads from the CELF1 sample report the composition of recovered RNA. The input '
+        'library measures starting composition, and the zero-protein control estimates '
+        'background from the recovery. The physical six-base RPI index identifies its '
+        'library in the pool. Index acquisition remains unassigned.</p>',
         '<h2>From the recovered RNA to the indexed cDNA</h2>',
-        '<p>The input comparator tracks initial sequence composition. The separate zero-protein '
-        'sample goes through the affinity workup without CELF1.</p>',
         workflow_panel(route),
+        '<details><summary>Matched stored read layouts</summary>', deposited_read_layouts(plan), '</details>',
         '<details><summary>Full CELF1 selection and shared sequencing pool</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, LANE)), '</details>',
         '<details><summary>Separate input-RNA comparator library</summary>',
@@ -101,7 +106,14 @@ LANE='hiseq_lane_loading'
 READOUT=('The input-RNA library and the protein concentration series, including zero protein, were '
          'sequenced together in an Illumina HiSeq 2000 lane. Per-library index assignments, '
          'read cycles and sequencing-primer landing sites remain open. The 40-base randomized RNA '
-         'interval is the target of sequencing.')
+         'interval is the target of sequencing. A selected CELF1 run and its input '
+         'comparator each store one forward application read of 40 bases.')
+ARCHIVES = tuple(
+    DepositedReadLayout(run, (('Read 1', 40),),
+                        'https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?'
+                        f'db=sra&id={experiment}&rettype=full&retmode=xml')
+    for experiment, run in (('SRX516691', 'SRR1231971'), ('SRX516695', 'SRR1231975'))
+)
 RNA_5P_FLANK = 'GAGUUCUACAGUCCGACGAUC'
 RNA_3P_FLANK = 'UGGAAUUCUCGGGUGUCAAGG'
 RT_PRIMER = 'GCCTTGGCACCCGAGAATTCCA'
@@ -350,7 +362,8 @@ def protein_graph(protein_present=True):
     g.react('load_lane', 'Submit the pooled libraries for the reported lane',
             S.GENERIC, ((lane, R.TEMPLATE), (instrument, R.CONDITION)), (loaded,),
             changes_molecule=False, source=input_scope)
-    end(g, loaded, READOUT)
+    g.sequence(loaded, SequencingPlan(acquisition='unspecified', limitation=READOUT,
+                                      deposited_reads=ARCHIVES))
     g.declare_reviewed_scope(('input_rt', 'input_index', 'input_pcr', 'input_gel_selection',
                               'input_gel_cleanup', 'other_concentration_libraries', 'pool_lane', 'hiseq_lane_pool', instrument.id, 'load_lane', LANE),
                              input_scope)

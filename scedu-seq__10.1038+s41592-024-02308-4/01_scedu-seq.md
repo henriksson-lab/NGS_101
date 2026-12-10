@@ -87,3 +87,13 @@ The RPE-1 FUCCI single-pulse replicate GSM6447783 matches paired NextSeq 500 run
 The authors’ pipeline at revision `a569f552` trims both demultiplexed mates with Cutadapt and supplies both trimmed files to BWA. The trimming patterns include small-RNA-library and index-adjacent motifs. These are computational recognition patterns. They do not assign the actual physical body of any selected oligo, the index read or the acquired cycles. The scEdU source reports a 100-plus-100-cycle layout, while the selected single-pulse deposit averages 301 stored bases per paired spot. The archive mean does not resolve that readout discrepancy.
 
 [Published scEdU-seq](https://pmc.ncbi.nlm.nih.gov/articles/PMC11239516/) · [Author trimming script](https://raw.githubusercontent.com/vincentvbatenburg/scEdU-seq/a569f55260f8d71443b5439a0b946f9bc1d399ee/raw_data_processing/2_trim.sh) · [Author mapping script](https://raw.githubusercontent.com/vincentvbatenburg/scEdU-seq/a569f55260f8d71443b5439a0b946f9bc1d399ee/raw_data_processing/3_map.sh)
+
+## RNA copies and retained parental DNA
+
+The T7 step now shows new RNA as a separate output from the original
+adapter-bearing duplex. The reported TURBO DNase treatment takes the
+old DNA before fragmentation of the RNA. The selected RNA fragment and
+its cDNA retain the three-base UMI and the nine-base cell index. A
+separate sample index comes from the sequencing library primer class.
+The printed PNK ambiguity and the difference between Methods cycles and
+stored paired-read lengths remain unresolved.

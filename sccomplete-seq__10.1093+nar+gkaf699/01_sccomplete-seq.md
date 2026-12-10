@@ -101,3 +101,13 @@ additional 8-base read in long RNA and HTO. Table S2 describes an
 archive descriptors leave the physical read assignment open. The
 large-RNA kit and occupied-end source hold remains. No reads were sampled.
 [GEO GSE261371](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE261371) · [Long RNA](https://www.ncbi.nlm.nih.gov/sra/SRX23907415) · [HTO](https://www.ncbi.nlm.nih.gov/sra/SRX23907416)
+
+## Retained short-RNA branch
+
+The default route follows the template-switched cDNA through its checked
+preamplification contact, retained small-cDNA aliquot and index PCR.
+Ribosomal cDNA depletion then retains the second capture supernatant
+for post-depletion amplification and cleanup. The two parallel reagent
+allocations remain in the full route. ADT, HTO and large RNA are separate
+paths. Supplementary Fig. S1B supplies the paired RNA read assignments.
+The unnamed 8-base archived field does not establish a physical index role.

@@ -139,7 +139,10 @@ def render_page():
                 states['reconstitute_product'].state.rows(), name='INFERRED — local Klenow product',
                 note='The printed Table 2 bottom strand supports the primer’s terminal 18-base match. '
                      'Two bases at the primer’s 5′ end are outside this exact match.')
-    route.react('Transcribe and retain the RNA fragment carrying the identifiers',
+    route.react('Transcribe the duplex to copy the identifiers into RNA',
+                states['ivt_product'].state.rows(), name='INFERRED — adapter-bearing RNA copies',
+                note='The original DNA remains in the reaction until the reported DNase treatment.')
+    route.react('Recover the RNA fragment carrying the identifiers',
                 states['rna_fragment_product'].state.rows(), name='INFERRED — selected adapter-bearing RNA fragment',
                 note='The selected RNA interval retains the three-base UMI and nine-base cell index from the Table 2 adapter.')
     route.react('Copy the identifier-bearing RNA into cDNA',
@@ -156,7 +159,7 @@ def render_page():
         read_spec_table((
             read_spec('Read 1', '100 (reported)', 'Nine-base cell index, three-base UMI and genomic information',
                       'extract_then_include'),
-            read_spec('Read 2', '100 (reported)', 'Genomic mate. Methods associate this read with sample index.',
+            read_spec('Read 2', '100 (reported)', 'Genomic mate. The Methods also name a sample index, with placement open.',
                       'include'),
         ), plan.limitation),
         panel(library_rows, cls='long', caption='INFERRED — selected library copies carrying the cell index, UMI and sample-index region.'),
@@ -275,11 +278,22 @@ def protocol_graph():
                   feature=part.feature, inferred=True) for part in id_window),
         role('Transcribed genomic interval'),
     ], label='INFERRED — RNA carrying the Table 2 cell-index and UMI intervals')
-    op('ivt','Source MEGAscriptT7 IVT37C12h',S.TRANSCRIPTION,'Source MEGAscriptT7 kit',
-       'Source amplified RNA plus templateDNA/reagents; no exact yield assumption',
-       state=transcript_view,inferred=True)
-    op('dnase','Source2ulTurboDNase37C15min',S.DIGESTION,'Source TurboDNase',
-       'Source RNA and DNA digestion products; no physical DNA disappearance',state=x.state)
+    ivt_source = 'Published scEdU-seq Methods, Library amplification by in-vitro transcription and PCR'
+    ivt_stock = g.input('ivt_stock', 'MEGAscript T7 enzyme', K.CATALYST, source=ivt_source)
+    amplified = g.product('ivt_product', 'New RNA copies of the adapter-bearing DNA',
+                          K.MOLECULAR, state=transcript_view, inferred=True)
+    parental = g.product('ivt_parental_dna', 'Parental adapter-bearing duplex after IVT',
+                         K.MOLECULAR, state=x.state, inferred=True)
+    g.react('ivt', 'Transcribe the adapter-bearing duplex with T7 RNA polymerase',
+            S.TRANSCRIPTION, ((x, R.TEMPLATE), (ivt_stock, R.CATALYST)),
+            (amplified, parental), source=ivt_source)
+    dnase = g.input('dnase_stock', 'Source TURBO DNase', K.CATALYST, source=ivt_source)
+    digested = g.product('dnase_product', 'Amplified RNA with DNA hydrolysis products',
+                         K.MOLECULAR, state=amplified.state, inferred=True)
+    g.react('dnase', 'Digest the parental DNA in the IVT mixture', S.DIGESTION,
+            ((parental, R.TEMPLATE), (amplified, R.STRUCTURAL), (dnase, R.CATALYST)),
+            (digested,), source=ivt_source)
+    x = digested
     fragment_view = Scene()
     fragment_view.strand('Selected RNA fragment', transcript_view.strands['Selected RNA copy'].segs,
                          label='INFERRED — retained fragment class with the identifier-bearing end')
@@ -469,5 +483,7 @@ def selftest():
       g.materials['library'].state is g.materials['pcr_product'].state, True)
     c('RT full primer pattern transcription',''.join(s.top for s in scene('Source random-hexamer RT primer').strands['oligo'].segs),'GCCTTGGCACCCGAGAATTCCANNNNNN')
     c('Private partial graph remains incomplete',bool(g.publication_problems()),True)
+    c('DNase consumes the parental DNA left after IVT',
+      g.steps['dnase'].inputs[0].material, 'ivt_parental_dna')
     c.report()
 if __name__=='__main__':selftest()

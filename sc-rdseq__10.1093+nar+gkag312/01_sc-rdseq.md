@@ -104,3 +104,18 @@ differ from the defining study. The 12 µL elution is supported
 for that later procedure. The original paper's 10-to-12 µL handoff
 remains unreconciled for its datasets. No reads were sampled.
 [Later companion protocol](https://doi.org/10.1093/biomethods/bpag027)
+
+## Matched PC9 sequencing archive
+
+GSE282074 labels GSM8635331 as the native PC9 sc-rDSeq sample. Its original
+SRX26741467 record identifies SRR31367870 as NextSeq 2000, with fixed
+stored 50- and 70-base biological reads. The Methods report 50/70/8/8 on
+NovaSeq 6000 for sc-rDSeq. The readout shows both scopes and leaves the
+archived sample’s index acquisition open. The inDrops comparison and
+bulk capture samples use independent preparations. [Selected SRA run](https://www.ncbi.nlm.nih.gov/sra/SRR31367870)
+
+The three bead rounds record their hybridization, extension, quenching,
+QC and washing operations. The exact occupied ends and the downstream
+10-to-12 µL transfer remain open. The cost workbook estimates ReadyMix
+consumption per 3,000-cell sample. The molecular reaction uses the
+per-PCR aliquot in Methods.

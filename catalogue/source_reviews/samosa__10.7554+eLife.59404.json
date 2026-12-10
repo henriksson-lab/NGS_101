@@ -149,6 +149,20 @@
       ],
       "oligo_scraper": "Mandatory cache scan reviewed against source text. Output /tmp/round15700-samosa-scrape.txt. No sequence-absence conclusion.",
       "verification": "17 native checks; private build; structured readout ahead of 5 reactions; unreviewed_assembly finding and visible sequence missing; 0 pairing findings."
+    },
+    {
+      "round": "16600",
+      "reviewer": "checkpoint_16600_dna",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Ordinary native K562 soluble oligonucleosome library on Sequel II.",
+      "locations": "Published eLife v2 K562 library preparation and Sequencing data processing, text lines 270 and 286. Author RamaniLab/SAMOSA README, Sequencing read processing and Extracting IPD measurements. Earlier matched native K562 SRR13173524 scope retained.",
+      "findings": "Follows the closed two-hairpin representative directly into the source exonuclease-treated and bead-recovered library. Open readout distinguishes same-barcode sample assignment, consensus base sequence and subread timing for inferred methylation and nucleosome footprints.",
+      "deferred": [
+        "Applicable PacBio preparation revision and hairpin orders, actual sample barcode bases and both seal sites remain open. No qualifying triplet appears in the native visible reaction. No raw read sampling."
+      ],
+      "verification": "Seventeen native checks and private build pass. Structured readout precedes five visible reactions. Pairing has zero findings. One source obligation and the visible-sequence gate remain.",
+      "oligo_scraper": "No candidates in the defining source bundle. No matching study barcode sequence assigned from an unrelated kit or processed files."
     }
   ],
   "work_status_reason": "Next action is ordinary reading/retrieval of identified historical kit/source scopes or independent review. The selected capped pass did not establish a specific access barrier; model geometry remains unresolved. No absence conclusion.",

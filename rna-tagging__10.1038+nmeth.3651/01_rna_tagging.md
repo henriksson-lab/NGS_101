@@ -120,3 +120,14 @@ The later authors’ chapter corroborates the order of those operations.
 The published Methods comparison and exact kit revisions remain open.
 [Associated manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC4707952/) ·
 [Authors’ later procedural chapter](https://wickenslab.biochem.wisc.edu/wp-content/uploads/sites/1534/2020/12/2017_Lapointe_Wickens.pdf)
+
+### How the mapped reads identify the terminus
+
+The associated manuscript’s FASTQ processing first uses Read 1 to identify the
+yeast transcript after trimming primer and poly(A) tracts. For Read 2 it removes
+the adapter and second-strand hexamer, takes the reverse complement, removes
+matching U-select sequence, and compares the remaining terminal A–U sequence
+with the yeast reference. The called tag is the non-genomic tail from this
+analysis. The illustration marks three terminal U positions opposite DNA supplied
+by the RT primer and separately shows the upstream bases copied from RNA.
+[Associated manuscript, FASTQ file manipulations and Definition of Tagged RNAs](https://pmc.ncbi.nlm.nih.gov/articles/PMC4707952/)
