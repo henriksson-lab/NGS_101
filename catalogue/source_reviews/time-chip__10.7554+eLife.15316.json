@@ -6,11 +6,16 @@
       "id": "bowman_additional_file_2",
       "role": "supplement",
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC3711846.1/1471-2164-14-466-S2.pdf",
-      "source_version": "Bowman 2013 Additional file 2, library workup",
-      "availability": "unread",
+      "source_version": "Original Bowman BMC Genomics 14:466 Additional file 2, PMC Cloud PDF.",
+      "availability": "read",
       "relevance": "relevant",
       "pass_2": null,
-      "reason": "PMC Cloud lists the exact Additional file 2 object. The detailed workup was deferred within the source cap. The Harvard DASH typeset article is a distinct original."
+      "pass_1": {
+        "reviewer": "checkpoint_16700_dna",
+        "date": "2026-12-10",
+        "locations": "PDF pages 1–2, End repair, A-tailing, Ligate adapters, qPCR and SPRI cleanup.",
+        "finding": "Establishes the enzyme mix and selection workup of the cited reference protocol. The defining time-ChIP study does not independently assign native spike addition or optional no-insert control."
+      }
     },
     {
       "id": "supplement_6_rt_qpcr",
@@ -208,13 +213,27 @@
       "round": "checkpoint-9060",
       "reviewer": "checkpoint-9060-root",
       "date": "2026-12-06"
+    },
+    {
+      "round": "16700",
+      "reviewer": "checkpoint_16700_dna",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected 0 h mouse ESC H3.3 DNA and the cited Bowman analytical library workup.",
+      "locations": "Defining eLife v2 Method 385 and cited Bowman et al. 2013 Additional file 2 pp. 1–2, library steps 1–4 and SPRI cleanup. Additional file 1 adapter orders and matched SRR3203856 geometry carried from the previous source review.",
+      "findings": "Recovers the exact detailed Bowman workup and assigns the inferred phosphorylated blunt duplex before A-tailing. Models the intervening 1.8×, 1.8×, 1.6× and 1.0× SPRI reference recoveries. Covers the source-known spike contribution while preserving the unresolved physical transfer timing.",
+      "deferred": [
+        "Actual spike-in addition and DNA end chemistry, occupied native contact, selected sample index, acquisition cycles and printed 500 M wash-buffer discrepancy remain open. No raw reads were sampled."
+      ],
+      "verification": "Twelve native checks and private build pass. Structured readout precedes four connected reactions. Visible sequence and pairing pass. One graph source hold remains.",
+      "oligo_scraper": "21 candidates in three defining cache files and zero in exact Bowman S2; oligo orders remain covered by exact S1."
     }
   ],
   "linked_information": {
     "result": "enumerated",
     "pass_1": null,
     "pass_2": null,
-    "notes": "The Bowman et al. article and its original Additional file 1 were reviewed in the identified sections. Additional file 2 is listed at the exact PMC Cloud path and remains unread. Spike-in timing and the sample-selected index remain open."
+    "notes": "The Bowman et al. article and its original Additional file 1 were reviewed in the identified sections. Exact Additional file 2 has since been reviewed, along with the defining eLife preparation. Spike-in timing and the selected index remain open."
   },
   "missing_claims": [],
   "conclusion": "Source-positive partialprivate0hrgraph. Twoavailableoriginals;ordinaryunassembledlibraryboundary, no sourceabsence/accessblockinvented.",

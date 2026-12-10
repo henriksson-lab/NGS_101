@@ -4,7 +4,7 @@ Deaton et al. *Enhancer regions show high histone H3.3 turnover that changes dur
 
 ## Sources and boundary
 
-Read published v2 main Methods343–355/383–385, main reference identity for Bowman2013, and original Supplementary file5, Sheet1 plus empty Sheet2/3. The main PDF p18 was rendered to verify apparent unit problems; PDF/XML are representations of the same main original. Two originals used. Initial main indexing also displayed review correspondence embedded in that JATS original; no correspondence was used as chemistry authority. The mandatory oligo scraper was run and hits reviewed. Other supplement originals and directly cited predecessor recipes remain unread. This is a private partial preparation graph and notes, not a full source or absence audit.
+The source review covers the published v2 preparation and sequencing Methods, Supplementary file 5 and the cited Bowman method with its two original attachments. The published eLife PDF p. 18 establishes the printed wash-buffer units. The source review also distinguishes Supplementary file 6, which supplies a separate expression assay. The private preparation remains incomplete.
 
 A pre-existing cohort of SNAP-tagged histones is covalently labeled, then its associated chromatin DNA is physically captured. It differs from metabolic labeling of newly synthesized proteins. H3.3/H3.1, ESC/NSC and time points remain branches of one method. The modeled representative arm is H3.3 ESC at0hr; the three later harvests remain a physical unresolved cohort, not invented extra protocols. Genetic integration, cell-line establishment and alternative ChIP/RNA-seq/MNase-accessibility assays are outside this selected library arm.
 
@@ -26,19 +26,17 @@ Main353 and the actual published PDFp18 both print wash-buffer **500 M NaCl**, b
 
 🟢 Main385 and actual S5: synthetic150bp DNA controls with source GC labels30–70 are mixed equimolarly. Fixed absolute control mass is added to each time-point library, equal to one ten-thousandth of the0hr recovered DNA mass; do not make the amount proportional to each later time point. The five literal specified strands are local model constants and independently checked against original XLSX cells. Their partner strands and physical end chemistry remain unassigned; a listed strand is not a claimed single-stranded or double-stranded complete molecule. An actual control-stock aliquot and unused remainder are explicit, with `SPIKE_IN` molecular provenance into the library boundary.
 
-🟢 Main385 delegates DNA-library preparation to Bowman et al.2013, *Multiplexed Illumina sequencing libraries from picogram quantities of DNA*, [DOI10.1186/1471-2164-14-466](https://doi.org/10.1186/1471-2164-14-466). That directly cited original was not read within this pass. The graph keeps this boundary opaque, including the stage at which controls join; it does not reconstruct adapters, enzymes, ends, amplification or sequencing primers from the name “Illumina”. Source PE50 on HiSeq2500 and four barcoded samples/lane are retained. Index cycles and exact geometry remain unassembled.
+Main385 delegates DNA-library preparation to Bowman et al. The study reports paired 50-base reads on HiSeq 2500 and four barcoded samples per lane. The inherited reagent and primer evidence is below. The stage at which controls join, the exact study index and its acquired cycles remain open. [Cited Bowman method](https://doi.org/10.1186/1471-2164-14-466)
 
 ## Deferred work
 
-Read the directly cited Bowman2013 main and chemistry supplement in a later depth-one pass; verify adapter geometry, index identities, spike-addition stage and reaction ordering before completing this library. Actual native nuclei-extraction details and other temporal arms also remain unassembled. S6 is titled primer sequences and its scraper hits resemble expression qPCR targets; its original has not been read, so its full scope is deferred. S1–4 are source-identified result tables, not inspected as chemistry originals. No actual failed needed URL arose in this pass, and no oligo/reagent/read-layout absence is asserted. Source-specific shared wet-lab ancestry was not established beyond the delegated library citation; the parent is not currently a separate registered protocol.
+The exact sample index, occupied native sites, synthetic control end chemistry and timing of control addition remain open. The native nuclei extraction and other temporal arms remain outside the selected library view. Supplementary files 1–4 are result tables whose complete contents remain outside this source review.
 
 The cited Bowman Methods specify end polishing, dA-tailing, universal
 adapter ligation and amplification with a universal and a barcoded
 primer. The private preparation now shows these inherited phases and
 the SPRI recoveries between them. The placement of spike addition within
-the phases remains unassigned. The publisher's Additional files 1 and 2
-were inaccessible through the routes checked, leaving the exact adapter
-and primer orders open.
+the phases remains unassigned.
 [Bowman et al., library methods](https://doi.org/10.1186/1471-2164-14-466)
 
 ## Monitoring the delegated library PCR
@@ -47,9 +45,8 @@ The cited Bowman et al. “Library amplification by qPCR” Methods
 name the Phusion HF master mix, SYBR Green I and ROX. The private
 time-ChIP schematic carries the polymerase, nucleotides and buffer
 from one master-mix contribution and records separate monitoring
-dyes from the cited recipe. Study-specific cycle count, primer
-orders, index and spike-in timing remain open. The linked publisher
-and PMC copies of Bowman's oligo supplement did not open in this pass.
+dyes from the cited recipe. The exact study cycle count, selected index
+and spike-in timing remain open.
 [Bowman et al. Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC3711846/)
 
 The defining Methods report PicoGreen quantification after column purification and use the recovered 0 h DNA amount to set the spike-in quantity. The graph links that measurement to control allocation. The stage at which the synthetic controls join the library preparation remains unassigned.
@@ -65,5 +62,12 @@ six indexed primer orders. The delegated Figure 2 supports conditional
 ligation and PCR contacts from these strands. The resulting library model
 carries a six-base sample index whose selected member and acquired cycles
 remain open. The matched 0 h ESC H3.3 run stores two fixed 50-base reads
-on HiSeq 2500. The spike-in addition stage and detailed Bowman workup
-remain open. [Bowman oligonucleotide orders](https://pmc-oa-opendata.s3.amazonaws.com/PMC3711846.1/1471-2164-14-466-S1.pdf) · [Matched archive run](https://www.ncbi.nlm.nih.gov/sra/SRR3203856)
+on HiSeq 2500. The spike-in addition stage remains open. [Bowman oligonucleotide orders](https://pmc-oa-opendata.s3.amazonaws.com/PMC3711846.1/1471-2164-14-466-S1.pdf) · [Matched archive run](https://www.ncbi.nlm.nih.gov/sra/SRR3203856)
+
+Bowman Additional file 2 specifies T4 DNA polymerase, Klenow and T4
+polynucleotide kinase in the end-repair mix. The inferred selected blunt
+duplex therefore carries one 5′ phosphate per strand before Klenow
+exo-minus A-tailing. The reference workup uses 1.8× SPRI recovery after
+end repair and after A-tailing, 1.6× after ligation, and 1.0× after
+amplification. The eLife study leaves the use of Bowman's optional no-insert
+control, native spike timing and exact sample index open. [Bowman Additional file 2, library steps 1–4](https://pmc-oa-opendata.s3.amazonaws.com/PMC3711846.1/1471-2164-14-466-S2.pdf)

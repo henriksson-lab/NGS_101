@@ -5,14 +5,19 @@
     {
       "id": "source_1",
       "role": "supplement",
-      "locator": "/husky/henriksson/NGS101_papers/sources/term-seq__10.1126+science.aad9822/(manual) science.aad9822_supp_NIHMS75525-supplement-SOM.docx",
+      "locator": "https://www.ebi.ac.uk/biostudies/files/S-EPMC5756622/NIHMS75525-supplement-SOM.docx",
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5756622/bin/NIHMS75525-supplement-SOM.docx",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "round16700_term",
+        "date": "2026-12-10",
+        "locations": "Associated-manuscript Table S9 rows 1–5, text lines 181–187 and 200 modification footnote. These orders drive the first and second ligation, RT and PCR named by the final publication for the selected analytical library.",
+        "finding": "All five selected oligo orders and donor modifications verified. Other source applications were outside this scope."
+      },
       "pass_2": null,
-      "source_version": "Publishedoriginaloractualuninspectedmanifesttarget",
-      "reason": "PMC supplementary file; host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after reCAPTCHA challenge page (5.7 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (5.7 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (5.9 h left; not requested) (5.5 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (5.6 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (5.6 h left; not requested)"
+      "source_version": "Associated NIHMS75525 original mirrored by BioStudies",
+      "inspection_scope": "Associated-manuscript Table S9 rows 1–5, text lines 181–187 and 200 modification footnote. These orders drive the first and second ligation, RT and PCR named by the final publication for the selected analytical library."
     },
     {
       "id": "source_2",
@@ -29,14 +34,19 @@
     {
       "id": "source_3",
       "role": "supplement",
-      "locator": "/husky/henriksson/NGS101_papers/sources/term-seq__10.1126+science.aad9822/(manual) science.aad9822_supp_NIHMS75525-supplement-Table_S10.xlsx",
+      "locator": "https://www.ebi.ac.uk/biostudies/files/S-EPMC5756622/NIHMS75525-supplement-Table_S10.xlsx",
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5756622/bin/NIHMS75525-supplement-Table_S10.xlsx",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "round16700_term",
+        "date": "2026-12-10",
+        "locations": "Sheet1 header and Dar_lib1–3, the ordinary B. subtilis LB Term-seq validation libraries. Confirmed no G2–G4 ENA cells in the original worksheet XML.",
+        "finding": "Three selected replicates are enumerated, with run accession fields blank."
+      },
       "pass_2": null,
-      "source_version": "Publishedoriginaloractualuninspectedmanifesttarget",
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM)"
+      "source_version": "Associated NIHMS75525 original mirrored by BioStudies",
+      "inspection_scope": "Sheet1 header and Dar_lib1–3, the ordinary B. subtilis LB Term-seq validation libraries. Confirmed no G2–G4 ENA cells in the original worksheet XML."
     },
     {
       "id": "source_4",
@@ -60,7 +70,7 @@
       "pass_1": {
         "reviewer": "round19_source_reader",
         "date": "2026-10-29",
-        "locations": "AssociatedAMMethods124\u2013146;explicitisolation/library/acquisition,selectedcomparisononly.",
+        "locations": "AssociatedAMMethods124–146;explicitisolation/library/acquisition,selectedcomparisononly.",
         "finding": "Selectedsourcepositivereadingonly;nofullpublicationorabsenceaudit."
       },
       "pass_2": null,
@@ -77,7 +87,7 @@
       "pass_1": {
         "reviewer": "round19_source_reader",
         "date": "2026-10-29",
-        "locations": "PublishedfinalScience352aad9822;originalp1title/DOI/datechecked;selectedMethods1531\u20131668 controls.",
+        "locations": "PublishedfinalScience352aad9822;originalp1title/DOI/datechecked;selectedMethods1531–1668 controls.",
         "finding": "Selectedsourcepositivereadingonly;nofullpublicationorabsenceaudit."
       },
       "pass_2": null,
@@ -90,7 +100,7 @@
     "pass_1": {
       "reviewer": "round19_source_reader",
       "date": "2026-10-29",
-      "locations": "AssociatedAMMethods124\u2013146;explicitisolation/library/acquisition,selectedcomparisononly.; PublishedfinalScience352aad9822;originalp1title/DOI/datechecked;selectedMethods1531\u20131668 controls.",
+      "locations": "AssociatedAMMethods124–146;explicitisolation/library/acquisition,selectedcomparisononly.; PublishedfinalScience352aad9822;originalp1title/DOI/datechecked;selectedMethods1531–1668 controls.",
       "finding": "Actualdirecttargets/readinglimitsenumerated,noacceptedabsence."
     },
     "pass_2": null
@@ -114,7 +124,7 @@
       "date": "2026-10-29",
       "documents": 2,
       "scope": "Capped10min/3originalssourcereading,publishedfirst,versionsnotmerged.",
-      "locations": "AssociatedAMMethods124\u2013146;explicitisolation/library/acquisition,selectedcomparisononly.; PublishedfinalScience352aad9822;originalp1title/DOI/datechecked;selectedMethods1531\u20131668 controls.",
+      "locations": "AssociatedAMMethods124–146;explicitisolation/library/acquisition,selectedcomparisononly.; PublishedfinalScience352aad9822;originalp1title/DOI/datechecked;selectedMethods1531–1668 controls.",
       "findings": "Actualsourceknownoperationscontinuedthroughsequencinginterface;unknownhistoricalkitinternalsandfullprimerlandingunassembled.",
       "deferred": [
         "https://pmc.ncbi.nlm.nih.gov/articles/instance/5756622/bin/NIHMS75525-supplement-SOM.docx",
@@ -129,8 +139,8 @@
       "date": "2026-12-03",
       "scope": "Generic selected laboratory Bacillus subtilis 168 library, cDNA strand entering Term-seq PCR.",
       "documents": 2,
-      "locations": "Dar et al. final Science 2016, \u201cTerm-seq library preparation\u201d text lines 1531\u20131668; Roche KAPA HiFi HotStart ReadyMix PCR KR0370 v16.25, pp.1\u20132 kit codes and Product Description.",
-      "findings": "The final article supports a single RT-primer-derived strand followed by distinct second-adapter ligation at the cDNA 3-prime end before PCR. The observed 22/23 \u00b5L aliquot now carries this inferred native strand view. KAPA KK2601 reference confirms a separately supplied primer pair and does not resolve Term-seq-specific sequences.",
+      "locations": "Dar et al. final Science 2016, “Term-seq library preparation” text lines 1531–1668; Roche KAPA HiFi HotStart ReadyMix PCR KR0370 v16.25, pp.1–2 kit codes and Product Description.",
+      "findings": "The final article supports a single RT-primer-derived strand followed by distinct second-adapter ligation at the cDNA 3-prime end before PCR. The observed 22/23 µL aliquot now carries this inferred native strand view. KAPA KK2601 reference confirms a separately supplied primer pair and does not resolve Term-seq-specific sequences.",
       "deferred": [
         "Actual Table S9 remains gated at official supplementary routes; precise RT/adapter/PCR sequences, end chemistry and read/index layout remain open. No raw read analysis."
       ]
@@ -148,12 +158,26 @@
         "Table S9 oligo orders and Table S10 sample acquisition inventory remain gated in the cache manifest. Historical RNA depletion, reverse transcription and amplification originals and exact native end chemistry remain open. No reads were sampled."
       ],
       "verification": "9 native checks, direct private build, 15 graph findings and 0 pairing findings. The fixed-sequence gate still fails."
+    },
+    {
+      "round": "16700",
+      "reviewer": "round16700_term",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Untreated B. subtilis str. 168 RNA-end library and verified associated analytical oligo orders only.",
+      "locations": "Final Science PDF Term-seq Library Preparation and Deep-sequencing Methods, extracted lines 1531–1578 and 1657–1678; associated NIHMS75525 SOM Table S9 rows 1–5 and modification footnote, and Table S10 Sheet1 Dar_lib1–3.",
+      "oligo_scraper": "Ran cached bundle scraper and verified recovered associated Table S9 orders directly.",
+      "findings": "Resolved both source single-stranded 5′-phosphorylated, 3′-amino-blocked adapter orders, the retained 14-base RT contact and copied inline interval, and compatible 17/28-base PCR tracts as separate conditional views. The default route now retains known sequence through RNA tagging, copying and library recovery.",
+      "deferred": [
+        "Selected historical kit details and physical PCR/sequencing footprint remain open. Table S10 ENA cells are blank for Dar_lib1–3, leaving selected run and acquisition cycles open. No raw reads sampled."
+      ],
+      "verification": "13 native checks, direct private build and notes render, structured readout before 6 open reactions, visible sequence, 2 graph findings (was 15), 0 pairing findings, schema and scoped oligo guard. Native suite checks all five complete printed orders, including indexed shorthand."
     }
   ],
   "implementation_review": {
     "reviewer": "independent DNA implementation reader",
     "date": "2026-10-29",
-    "scope": "Selected cached originals only: TermpublishedMethods1531\u20131668,3PAM84\u201386,3READSAM129\u2013141andpublishedTable1originalp10. No new acquisition or absence audit.",
+    "scope": "Selected cached originals only: TermpublishedMethods1531–1668,3PAM84–86,3READSAM129–141andpublishedTable1originalp10. No new acquisition or absence audit.",
     "finding": "29localchecks8/9/12pass. No consequential defect found in selected physical/copying/fraction/sugar/modification scopes;completehistoricalRT/PCRlanding remains unassembled."
   }
 }

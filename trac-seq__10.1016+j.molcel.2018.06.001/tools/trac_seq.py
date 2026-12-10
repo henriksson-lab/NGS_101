@@ -53,8 +53,11 @@ KIT_REFERENCE = 'NEB E7300S/L manual v5.0 (May 2018), pp. 5, 7–8 and 18'
 ADAPTER_3 = Segment('3′ SR adapter', TRIM_SEEN_IN_READ1[:21], inferred=True)
 ADAPTER_5 = Segment('5′ SR RNA adapter', TRUSEQ_SMALL_RNA_RA5.replace('T', 'U'), inferred=True)
 RT_PRIMER = Segment('SR RT primer', revcomp(ADAPTER_3.top), inferred=True)
-RNA_FRAGMENT = role('Selected cleavage fragment; sequence unassigned')
-RNA_CUT_BASE = Segment('First retained RNA base after cleavage', 'N', placeholder=True)
+PHE_REFERENCE = 'https://genesilico.pl/modomics/sequences/420/'
+RNA_FRAGMENT = Segment('Remaining cleavage fragment', 'XXXX...XXXX', placeholder=True)
+RNA_CUT_BASE = Segment('First retained tRNA-Phe-GAA bases', 'UCC', inferred=True,
+                       note='Underlying bases of the mature mouse reference immediately after G46. '
+                            'The third C is annotated as 5mC in MODOMICS.')
 PROCESSING_ADAPTER = 'AGATCGGAAGAGCACA'
 
 LIBRARY_SOURCE = (
@@ -77,7 +80,7 @@ def render_page():
          'gains the primer-binding sequence.'),
         ('ligate_5_rna', 'Seal the 5′ adapter at the cleavage-derived end',
          'The 5′ adapter joins at the phosphate. The first retained RNA base stays immediately '
-         'after that boundary.'),
+         'after that boundary in the selected Phe-GAA reference.'),
         ('cdna', 'Copy the tagged fragment into DNA',
          'The selected cDNA copy spans the same first retained base and its adjacent adapter.'),
         ('trac_submission', 'Amplify the selected cDNA for sequencing',
@@ -91,7 +94,8 @@ def render_page():
         head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
         '<p><a href="01_trac_seq.html">Research notes</a></p>',
         '<p>TRAC-seq detects candidate tRNA m7G sites from the 5′ ends generated after cleavage. '
-        'The new RNA fragment begins one nucleotide after the modified site.</p>',
+        'The new RNA fragment begins one nucleotide after the modified site. The example uses '
+        'the mouse Phe-GAA reference flank under the G46 cleavage assignment in Figure 2D.</p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
         read_spec_table((read_spec('Read 1', plan.read_lengths['Read 1'],
                                    'Align to mature mouse tRNA and count cleavage-associated 5′ starts',
@@ -100,6 +104,8 @@ def render_page():
         '<p>The matched wild-type treated and AlkB-only runs store variable reads averaging '
         '31.16 and 34.23 bases, respectively. Their archived lengths and the reported 75-base '
         'setting describe different parts of the record.</p>',
+        '<p>The analysis compares the fraction of reads that start at the candidate cleavage '
+        'boundary among reads covering that site, in treated and AlkB-only samples.</p>',
         '<h2>From the recovered cleavage fragment to the selected library</h2>',
         workflow_panel(retained),
         '<details><summary>Full selected chemical cleavage and library preparation</summary>',
@@ -107,6 +113,8 @@ def render_page():
         '<details><summary>Vendor primer and index comparisons</summary>',
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW), '</details>',
         '<details><summary>Matched archives and adapter read-through</summary>',
+        f'<p>The inferred Phe-GAA start uses the underlying bases in the '
+        f'<a href="{PHE_REFERENCE}">mouse mature tRNA reference</a>.</p>',
         info(f'The authors’ dataset-linked processing example trims {PROCESSING_ADAPTER} '
              'when any adapter sequence is present. The published sample records are '
              '<a href="https://www.ncbi.nlm.nih.gov/sra/SRR6936912">treated SRR6936912</a> and '
@@ -383,10 +391,10 @@ def selftest():
        tuple((contact.strand, contact.primer_id, contact.anneal_nt) for contact in geometry.contacts)),
       (True, (('selected first-strand cDNA', 'sr_pcr_primer', 21),)))
     simulated_library = graph.materials['trac_submission'].state
-    c('Both library strands retain the first base after cleavage as a paired unknown',
+    c('Both library strands retain the copied Phe-GAA cleavage-side bases',
       tuple(tuple(part.top.upper() for part in simulated_library.strands[strand].segs
                   if RNA_CUT_BASE.name in part.name) for strand in ('top', 'bottom')),
-      (('N',), ('N',)))
+      (('GGA',), ('TCC',)))
     original=Source(sources_root()/'trac-seq__10.1016+j.molcel.2018.06.001'/'j.molcel.2018.06.001_PMC6086580.xml.txt','accepted manuscript Methods353')
     if have(c,original,label='source freecarrier/cleavage check'):
         text=' '.join(original.path.read_text().split());c('source explicitly identifies free m7GTP carrier','1 mM free m7GTP' in text,True)

@@ -157,3 +157,15 @@ read averaging 31.16 and 34.23 bases respectively. These stored lengths
 leave the relation to the stated 75-base acquisition setting open.
 [Treated run](https://www.ncbi.nlm.nih.gov/sra/SRR6936912) ·
 [AlkB-only run](https://www.ncbi.nlm.nih.gov/sra/SRR6936910)
+
+## Selected Phe-GAA cleavage start
+
+The wild-type mouse tRNA-Phe-GAA example in Figure 2D–E identifies G46
+and compares the fraction of site-covering reads that start at the expected
+cleavage boundary in treated and AlkB-only libraries. The mature mouse tRNA
+reference gives underlying bases UCC after m7G46, including 5-methylcytidine
+at the third position. The private library draws the selected cDNA and reciprocal
+strand inferred from that reference. The rest of the selected fragment remains
+a paired unknown-length interval. The study's own oligo and index geometry
+remains open.
+[Published Figure 2](https://ars.els-cdn.com/content/image/1-s2.0-S109727651830443X-gr2.jpg) · [Murine mature tRNA reference 420](https://genesilico.pl/modomics/sequences/420/)

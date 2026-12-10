@@ -133,7 +133,7 @@ def render_page():
          'fusion primer. Its fixed A arm and variable index interval now flank the insert.'),
         ('size_kept', 'Select library fragments for sequencing',
          'The retained pool contains copied genomic inserts of the selected size. '
-         'Read 1 starts from the A arm in the published design.'),
+         'The published design places Read 1 at the A arm.'),
     ):
         output = graph.materials[key]
         route.react(title_text, output.state.rows(), name=title_text, note=caption)
@@ -145,6 +145,10 @@ def render_page():
         read_spec_table((
             read_spec('Read 1', None, plan.read_uses['Read 1'], 'include'),
         ), plan.limitation),
+        '<p>The start is a positional signal: the human analysis retains alignments '
+        'that begin within three bases of a reference CpG. Published Figure S1 '
+        'demonstrates copies from either strand in model DNA. The exact start and '
+        'strand of the selected human copy remain unassigned.</p>',
         '<h2>From the tethered human DNA to the indexed library</h2>',
         workflow_panel(route),
         '<details><summary>Full human genomic library preparation</summary>',
@@ -226,7 +230,7 @@ def protocol_graph():
     ep=g.input('ep','Source EP body with custom LNA positions unassembled',K.OLIGO,
                state=adapter(EP,'EP'))
     pfu=g.input('pfu','SourcePfu5U',K.CATALYST)
-    copied_insert = Segment('Selected copied genomic interval', 'N'*24, placeholder=True)
+    copied_insert = Segment('Selected copied genomic interval', 'XXXX...XXXX', placeholder=True)
     a2_arm = regional_product.strands['adapter-bearing original'].segs[0]
     top_copy = Construct((Segment('Retained EP body', EP), copied_insert,
                           Segment('Copied A2 interval', revcomp(a2_arm.top), inferred=True)),
@@ -313,14 +317,16 @@ def protocol_graph():
         read_uses={'Read 1': 'The A arm leads into the selective genomic copy. Align the '
                             'trimmed insert to hg19 and compare its start with the nearest CG.'},
         limitation='The matched human IMR90-4 R3 run SRR5087290 contains one variable-length '
-                   'Ion Proton read. The human analysis trims retained reads to at most 165 '
+                   'Ion Proton read (stored mean 153.46 bases, SD 58.50). '
+                   'The human analysis trims retained reads to at most 165 '
                    'bases. The instrument mask, precise sequencing primer contact and '
                    'sample-barcode read assignment remain open.',
     ))
     g.add_source_item(SourceItem(
-        'pending', 'Chemical supplement and native TOP oligo and acquisition records',
+        'pending', 'Native TOP oligo and acquisition records',
         'The associated Methods and Key Resources table differ in the 5′ TO order. '
-        'The publisher chemistry supplement and exact LNA/PS positions remain open. '
+        'Published Figure S1 supports the model-copy interpretation. Study TO order '
+        'and exact LNA/PS positions remain open. '
         'The linked SRX2404555 archive establishes one variable-length read, while '
         'native occupancy, instrument mask and actual sample-barcode read assignment remain open.'))
     return g

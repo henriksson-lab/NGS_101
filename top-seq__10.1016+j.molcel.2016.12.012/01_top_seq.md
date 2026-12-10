@@ -20,7 +20,7 @@ Capped pass: at most10minutes/3originals, published supplements preferred over a
 
 ### Source TO discrepancy
 
-🟢 Within the same associated original, Methods165 prints `5′-T(alkyneU)TTATATATTTATTGGAGACTGACTACCAGATGTAACA-3′`; KeyResources333–336 prints `5′-(alkyneU)TTATATATTTATTGGAGACTGACTACCAGATGTAACA-3′`. The former has an extra leading T. Both alternatives are preserved; neither is silently repaired or selected. Alkyne-U remains a modified nucleotide, not a nucleotide-free spacer. The gated original chemistry supplement and final VOR applicability are unresolved. Any future affected schematic must show both source values and its choice/remaining uncertainty.
+🟢 Within the same associated original, Methods165 prints `5′-T(alkyneU)TTATATATTTATTGGAGACTGACTACCAGATGTAACA-3′`; KeyResources333–336 prints `5′-(alkyneU)TTATATATTTATTGGAGACTGACTACCAGATGTAACA-3′`. The former has an extra leading T. Both alternatives are preserved; neither is silently repaired or selected. Alkyne-U remains a modified nucleotide, not a nucleotide-free spacer. Published Figure S1 supports the model-copy interpretation. The disagreement and exact study modification positions remain unresolved. Any future affected schematic must show both source values and its choice/remaining uncertainty.
 
 ### Readout and linked sources
 
@@ -90,3 +90,15 @@ extension and the subsequent EP-side contact. The two printed barcode
 orders bound a seven-base variable interval. The study-selected barcode,
 its precise boundaries and the native priming and modification positions
 remain open. [Associated manuscript, Figure 1](https://pmc.ncbi.nlm.nih.gov/articles/PMC5291818/) · [Matched archive run](https://www.ncbi.nlm.nih.gov/sra/SRR5087290)
+
+## Published model-copy comparison
+
+Published Figure S1 documents the covalent tether in the model DNA and shows
+copy products originating on either strand. Figure S2A measures distance from
+the mapped read start to the nearest CG in the Brain-1 R1 example. The human
+analysis in the associated manuscript (line 209) retains starts within three
+bases of a reference CG. The selected IMR90-4 R3 archive lists a single stored
+Ion Proton read (153.46 bases mean, 58.50 SD). The copied interval in the
+diagram has unknown length. The native TO order, modification positions,
+priming register and index acquisition remain open.
+[Published Supplementary Information](https://ars.els-cdn.com/content/image/1-s2.0-S1097276516308504-mmc1.pdf) · [SRR5087290](https://www.ncbi.nlm.nih.gov/sra/SRR5087290)

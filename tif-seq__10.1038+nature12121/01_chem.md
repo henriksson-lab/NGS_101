@@ -139,3 +139,5 @@ and SRR518898. These values corroborate the paper's separate paired
 acquisition description. No reads were sampled.
 [SRA YPD library 1](https://www.ncbi.nlm.nih.gov/sra/SRX157933)
 [SRA YPD library 2](https://www.ncbi.nlm.nih.gov/sra/SRX157939)
+
+The primary schematic follows the separately digested and pooled cDNA through circularization, junction capture and copying into the approximately 300 bp library fraction. The A/B controls belong to the insert; the mp1 multiplexing arm appears as a reference. The three selected YPD runs store fixed 105-base mates. [Published TIF-seq supplement](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnature12121/MediaObjects/41586_2013_BFnature12121_MOESM98_ESM.pdf) [YPD SRX157933](https://www.ncbi.nlm.nih.gov/sra/SRX157933) [YPD SRX157939](https://www.ncbi.nlm.nih.gov/sra/SRX157939)

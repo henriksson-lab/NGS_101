@@ -832,6 +832,20 @@
         "Exact native circle library junction and selected PCR or acquisition details."
       ],
       "oligo_scraper": "Ran on the cached defining source bundle before classifying oligo evidence."
+    },
+    {
+      "round": "16700",
+      "reviewer": "round16700_ends",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Ordinary yeast YPD cDNA, intramolecular circle, captured native transcript-end junction and sequenced library.",
+      "locations": "Published MOESM98 Supplementary Information, printed pp. 27–28 and Table 2 for selected circle workflow and adapters; official SRX157933/SRX157939 package Read Statistics for SRR518891, SRR518897 and SRR518898.",
+      "oligo_scraper": "Ran the source bundle scraper. Sequence evidence follows checked originals.",
+      "findings": "The default route follows pooled separately digested cDNA through circle closure, marked junction recovery, adapter attachment and sequencing library. The primary table gives the paired 105-base end readout and distinguishes internal A/B controls from the reference mp1 sample index. Exact archive mate statistics are verified natively.",
+      "deferred": [
+        "Native terminal geometry, exact A/B acquisition spans, historical kit and occupied run-primer sites, and the mp1 run assignment remain open. No raw reads sampled."
+      ],
+      "verification": "13 native checks, direct private build and notes render, structured readout before 5 open reactions, visible sequence, 1 graph finding and 0 pairing findings."
     }
   ],
   "implementation_review": {

@@ -73,6 +73,15 @@ contact mixture and modified termini unquantified.
 
 ### Retained HindIII contact through extraction and end preparation
 
+The selected pre-ligation view draws the two filled HindIII duplexes
+separately. Their local top-strand intervals are `AAGCT` and `AGCTT`.
+Blunt ligation joins those halves. The fill-in nucleotide marks belong
+to the extended top strand of one fragment and the extended bottom
+strand of the other. The supplement scans reads for the combined
+`AAGCTAGCTT` junction, trims after its midpoint when detected, aligns
+the mates separately and retains contact pairs with two unambiguous
+positions. [Corrected supplement, pp. 40–41 and 46](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnbt.2057/MediaObjects/41587_2012_BFnbt2057_MOESM22_ESM.pdf)
+
 The corrected supplement, pp. 40–43, describes fill-in and blunt
 ligation, release from the beads, DNA recovery, ExoIII treatment,
 shearing and end preparation. The graph carries one representative

@@ -176,6 +176,20 @@
         "Exact historical paired-end adapter stock, occupied contacts and any indexing. The relationship between the archive platform label and the device name in the corrected supplement remains open. No raw reads were sampled."
       ],
       "verification": "Eighteen native checks, structured six-reaction first reading, visible sequence, source review, one historical source hold and zero pairing findings."
+    },
+    {
+      "round": "16700",
+      "reviewer": "checkpoint_16700_dna",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Selected human GM12878 tethered HindIII contact through processing and paired readout.",
+      "locations": "Corrected July 2012 publisher MOESM22, pp. 40–41, fill-in and native ligation, and p. 46, adjusting ligation junctions and alignment. Matched SRX030110 metadata, including archived Genome Analyzer II and fixed 40-base mates.",
+      "findings": "Shows two independent blunt filled HindIII duplexes at the start of the open route. Their local top-strand intervals supply AAGCTAGCTT upon ligation. Carries the contact through nucleotide-biotin enrichment and copying, and distinguishes junction trimming, independent mate mapping and joint contact assignment.",
+      "deferred": [
+        "Exact historical native adapter and primer stocks, occupied contacts, any index acquisition, and instrument naming discrepancy remain open. No raw reads were sampled."
+      ],
+      "verification": "Nineteen native checks and private build pass. Structured readout precedes six connected open reactions. Visible sequence passes and pairing has no findings. One graph source hold remains.",
+      "oligo_scraper": "No candidates in the local defining cache scrape. The fates and junction were checked in the corrected original."
     }
   ],
   "source_revision_disposition": {

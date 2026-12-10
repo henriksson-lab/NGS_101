@@ -3,7 +3,7 @@ from copy import deepcopy
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
-from chemdraw import (Scene, Segment, panel, protocol_graph_panels, revcomp,
+from chemdraw import (MolecularState, Scene, Segment, Workflow, protocol_graph_panels, revcomp,
                       workflow_from_protocol_graph, workflow_panel)
 from page import head, info
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan, Terminal, Disposition
@@ -614,27 +614,42 @@ def render_page():
     from seqprimers import ReadContent, read_spec_table
     graph = protocol_graph()
     plan = graph.sequencing['loaded_library']
+    start = graph.materials['decap_clean_kept']
+    route = Workflow(MolecularState(start.label, tuple(start.state.rows())), track_graph=False)
+    for key, title, caption in (
+        ('five_capture_kept', 'Tag and capture the original 5′ end',
+         'The 5′ adapter marks the newly exposed end, and biotin retains the tagged RNA on beads.'),
+        ('three_ligation_product', 'Tag the original 3′ end of the captured RNA',
+         'The second adapter marks the opposite end of the same selected RNA molecule.'),
+        ('rta_ligation_product', 'Join the custom RT adapter to the tagged RNA',
+         'The adapter duplex supplies the retained primer for the companion cDNA.'),
+        ('rt_product', 'Extend the RT primer on the doubly tagged RNA',
+         'The RNA remains present in the hybrid and is the strand read by MinION.'),
+        ('motor_adapter_product', 'Attach the commercial sequencing adapter',
+         'The source reports attachment to the recovered preparation. '
+         'The occupied junction and historical motor kit remain open.'),
+        ('final_clean_kept', 'Recover the native RNA sequencing library',
+         'The sequenced RNA retains both original-end tags after bead recovery.'),
+    ):
+        output = graph.materials[key]
+        route.react(title, output.state.rows(), name=output.label, note=caption)
     return '\n'.join((
         head('TERA-Seq'),
         '<main class="wrap"><h1>TERA-Seq</h1>',
         '<p><a href="01_chem.html">Research notes</a></p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        '<p>MinION reads native HeLa RNA from its 3′ end toward its 5′ end. '
-        'The two terminal tags identify the respective transcript ends after basecalling. '
-        'The companion cDNA supports preparation of the RNA complex. The exact '
-        'commercial motor interface remains open.</p>',
-        panel(graph.materials['final_clean_kept'].state.rows(),
-              caption='Retained 5TERA3 RNA and the local RTA-primed cDNA window'),
-        '<h2>From the recovered RNA to the doubly tagged library</h2>',
-        protocol_graph_panels(graph, private_preview=True, first_view=(
-            ('five_capture_kept', 'decap_clean_kept'),
-            ('three_ligation_product', 'five_reaction_wash_kept'),
-            ('rt_product', 'release_rna_elute_kept'),
-            ('final_clean_kept', 'rt_elute_kept'),
-        )),
-        '<details><summary>MinION acquisition and matched HeLa archive</summary>',
         read_spec_table((ReadContent('Read 1', 'variable', 'Native RNA in the 3′-to-5′ direction',
-                                    plan.read_uses['Read 1']),), plan.limitation),
+                                    'Detect both terminal adapters to identify the transcript ends'),),
+                        'The matched HeLa 5TERA3 archive stores one variable-length read per spot. '
+                        'The companion cDNA is part of the preparation. The historical motor '
+                        'kit and occupied contact remain open.'),
+        '<h2>From the recovered RNA to the doubly tagged library</h2>',
+        workflow_panel(route),
+        '<details><summary>Full tagged RNA preparation and separate material outcomes</summary>',
+        protocol_graph_panels(graph, private_preview=True, collapse_precursors=True),
+        '</details>',
+        '<details><summary>MinION acquisition and matched HeLa archive</summary>',
+        info(plan.read_uses['Read 1']), info(plan.limitation),
         '<p><a href="https://www.ncbi.nlm.nih.gov/sra/SRR12961083">SRA HeLa 5TERA3 replicate 1</a></p>',
         '</details>',
         '<details><summary>Prepare the custom reverse-transcription adapter</summary>',
@@ -648,6 +663,7 @@ def render_page():
 
 
 def selftest():
+    import xml.etree.ElementTree as ET
     from checks import Check,Source,have
     from storage import sources_root
     c=Check();g=protocol_graph();a=protocol_graph_for('5p');b=protocol_graph_for('cap');h=protocol_graph_for('5oh')
@@ -672,5 +688,15 @@ def selftest():
     src=Source(sources_root()/'tera-seq__10.1093+nar+gkab713'/'nar_gkab713_supp_gkab713_supplemental_files_Supplementary_Table_1-Updated3.xlsx.txt','get_sources --slugs tera-seq__10.1093+nar+gkab713')
     if have(c,src,label='publishedTableS1'):
         t=src.path.read_text();c('WholeRTAtoptranscription',RTA_TOP in t,True);c('WholeRTAbottomtranscription',RTA_BOTTOM in t,True);c('Source3PhosRtcBvariant','/3Phos/'in t,True);c('Sourcemixedadapterliteral','5Phos/rGrUrGrUrCrArGrUrCrArCrUrUrCrCrArGrCGG'in t,True)
+    archive = Source(sources_root() / Path(__file__).resolve().parents[1].name / 'sra-SRR12961083-full.xml',
+                     'https://www.ncbi.nlm.nih.gov/sra/SRR12961083')
+    if have(c, archive):
+        record = ET.parse(archive.path)
+        run = record.find(".//RUN[@accession='SRR12961083']")
+        reads = run.findall('./Statistics/Read')
+        c('Matched HeLa 5TERA3 archive stores one variable read per spot',
+          (record.findtext('.//INSTRUMENT_MODEL'),
+           [(int(read.get('count')), float(read.get('average')), float(read.get('stdev')))
+            for read in reads]), ('MinION', [(1721453, 462.66, 415.90)]))
     c.report()
 if __name__=='__main__':selftest()

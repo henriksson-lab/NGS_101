@@ -64,3 +64,5 @@ The defining Methods and Supplementary Note 1 place reverse transcription after 
 The authors’ later detailed protocol describes the same overall TD501 and M280 sequence in section I. Its fragmentation table lists 50 ng and its General notes recommend 200–300 ng per tagmentation. The graph follows the published defining Supplementary Note, which allocates 200 ng. Its cleanup also stays with the defining preparation.
 
 [Published TaDRIM-seq](https://pmc.ncbi.nlm.nih.gov/articles/PMC11811046/) · [Authors’ later Bio-protocol](https://doi.org/10.21769/BioProtoc.5430)
+
+For the selected K562 CTCF branch, the matched official SRA record stores two fixed 150-base mates on HiSeq X Ten. The physical biotin-bearing bridge strand remains visible in the inferred duplex and in the captured fragment. Library PCR copies the bridge interval. [Selected archive SRR24837574](https://www.ncbi.nlm.nih.gov/sra/SRR24837574) [Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC11811046/)

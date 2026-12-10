@@ -152,4 +152,15 @@ exact string search found `AGATCGGAAGAGC` in 14 reads of SRR3538917,
 at varying offsets. The complete oligo, selected index, strand placement
 and covalent junction remain open.
 
+The exact run XML for both pulldowns and their shared input reports one
+fixed 100-base stored read per spot on HiSeq 2000. The shared 31-base
+sequence matches Illumina’s Read 1 trimming motif. Its recurrence at
+different offsets in all three libraries supports an inferred local
+adapter-side interval in the copied DNA of a short-insert subpopulation.
+The drawing follows the read orientation and leaves the insert-to-motif
+span and full adapter arm open. The reported 101 cycles, exact native
+primer sites and any index acquisition are separate.
+
+[Selected pulldown](https://www.ncbi.nlm.nih.gov/sra/SRR3538917) · [Second pulldown](https://www.ncbi.nlm.nih.gov/sra/SRR3538918) · [Shared input](https://www.ncbi.nlm.nih.gov/sra/SRR3538919) · [Illumina Read 1 trimming reference](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/CDIndexes.htm)
+
 [Pulldown and input run records](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRR3538917%2CSRR3538918%2CSRR3538919)

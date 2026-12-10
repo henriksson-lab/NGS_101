@@ -166,46 +166,54 @@ def cap_ligation(graph, template, adapter):
 
 
 def render_page():
-    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from chemdraw import MolecularState, Workflow, workflow_from_protocol_graph, workflow_panel
     from page import head, info
 
     title = "TIF-seq — paired transcript ends"
     graph = protocol_graph()
     plan = graph.sequencing['library']
     reference = Construct(graph.materials['library'].state.strands['top'].segs)
+    pooled = graph.materials['pooled']
+    route = Workflow(MolecularState(pooled.label, tuple(pooled.state.rows())), track_graph=False)
+    for key, title_text, caption in (
+        ('circle_product', 'Bring the two transcript ends together by circularization',
+         'Each selected circle joins the former cap-side and poly(A)-side cDNA ends. '
+         'A and B remain distinct control classes.'),
+        ('bound', 'Fragment the circles and retain the marked junction',
+         'Biotin on the physical strand selects a local DNA fragment containing both former ends.'),
+        ('nebnext_tailed', 'Prepare both ends of a captured junction fragment',
+         'The inferred tube A example keeps the junction and has opposed 3′ dA ends.'),
+        ('nebnext_product', 'Add the reference adapter arms to the retained junction fragment',
+         'The selected Table 2 adapter supplies compatible contacts. '
+         'The native seals and occupied primer sites remain open.'),
+        ('size_kept', 'Copy and recover the sequencing library',
+         'The representative copy retains the former circle junction. The sequenced library '
+         'comes from the approximately 300 bp fraction.'),
+    ):
+        output = graph.materials[key]
+        route.react(title_text, output.state.rows(), name=output.label, note=caption)
     return "\n".join((
         head(title), '<main class="wrap">', f"<h1>{title}</h1>",
         '<p><a href="01_chem.html">Research notes</a></p>',
-        '<h2>Sequencing readout</h2>',
-        info('The two 105-base mates identify the 5′ and 3′ ends of the same capped '
-             'yeast transcript. The analysis retains like-tag A–A and B–B pairs and '
-             'filters mixed-tag joins. The separate mp1 adapter barcode is a sample '
-             'multiplexing example with no assigned run or index read.'),
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        sp.read_spec_table(
+            (sp.read_spec(role, plan.read_lengths[role], plan.read_uses[role], 'include')
+             for role in plan.acquired_roles),
+            'Both 105-base mates together identify the two ends of a capped yeast transcript. '
+            'The selected YPD archive files store both mates at the reported lengths. '
+            'The example mp1 sample index has an open run assignment.'),
+        info('Internal A and B tags report whether the joined ends came from the same labelled pool. '
+             'After trimming, the analysis accepts A–A and B–B and filters mixed-tag pairs.'),
+        render_annotations(graph, AnnotationSlot.INTRO),
+        "<h2>From the barcoded cDNA pool to a sequenced transcript junction</h2>",
+        workflow_panel(route),
+        "<details><summary>Reported read processing and YPD archive</summary>",
+        info(plan.limitation), deposited_read_layouts(plan),
+        "</details>",
+        "<details><summary>Conditional legacy sequencing-primer directions</summary>",
         sp.diagram(reference, PE_READ_REFERENCE,
                    caption='INFERRED — legacy PE read directions on a selected mp1 '
                            'reference library. The study primer assignments remain open.'),
-        render_annotations(graph, AnnotationSlot.INTRO),
-        "<h2>Bring the two transcript ends into the same library fragment</h2>",
-        workflow_panel(workflow_from_protocol_graph(
-            graph, 'exonuclease_product', stop_steps={'pool'},
-            omit_unchanged={'allocate_circularization'},
-        )),
-        info('Purified circles are fragmented. Bead capture retains DNA carrying '
-             'the biotin-marked transcript junction.'),
-        workflow_panel(workflow_from_protocol_graph(
-            graph, 'bound', stop_steps={'resuspend_circles'},
-            omit_unchanged={'fragment_bind', 'fragment_elution'},
-        )),
-        "<h2>Carry the captured junction into the sequencing library</h2>",
-        workflow_panel(workflow_from_protocol_graph(
-            graph, 'size_kept', stop_steps={'capture'},
-            omit_unchanged={'wash', 'nebnext_da_wash', 'adapted_bead_cleanup'},
-        )),
-        "<details><summary>Reported readout and deposited mate lengths</summary>",
-        sp.read_spec_table(
-            (sp.read_spec(role, plan.read_lengths[role], plan.read_uses[role], 'include')
-             for role in plan.acquired_roles), plan.limitation),
-        deposited_read_layouts(plan),
         "</details>",
         "<details><summary>Full RNA and library preparation</summary>",
         workflow_panel(workflow_from_protocol_graph(graph, "library")),
@@ -213,7 +221,6 @@ def render_page():
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         "</main>",
     ))
-
 
 NOTI_SITE = 'GCGGCCGC'
 NOTI_JUNCTION = ('RT-side NotI retained bases', 'Former cap-side NotI overhang')
@@ -681,6 +688,7 @@ def protocol_graph():
                   'geometry remain open. Chimera filtering occurs after acquisition.')
 
 def selftest():
+    import xml.etree.ElementTree as ET
     from checks import Check,Source,have
     from storage import sources_root
     c=Check(); a=CappingOligo(); c('Mixed capping copy preserves reverse block order',a.dna_copy(),revcomp(CAP_RNA.replace('U','T'))+revcomp(CAP_DNA))
@@ -697,5 +705,16 @@ def selftest():
     src=Source(sources_root()/'tif-seq__10.1038+nature12121'/'nature12121_41586_2013_BFnature12121_MOESM98_ESM.pdf.txt','get_sources --slugs tif-seq__10.1038+nature12121')
     if have(c,src,label='published Table2'):
         c('Published mixed-sugar capping transcription','dCdAdCdTdCdTrGrArGrCrArArUrArCrC' in src.path.read_text(),True)
+    layouts = g.sequencing['library'].deposited_reads
+    for (experiment, run), layout in zip(YPD_RUNS, layouts, strict=True):
+        archive = Source(src.path.parent / f'sra-{experiment}-full.xml', layout.source_url)
+        if have(c, archive):
+            record = ET.parse(archive.path)
+            spot = record.find(f".//RUN[@accession='{run}']")
+            c(f'{run} stores fixed HiSeq mates in the selected YPD preparation',
+              (record.findtext('.//INSTRUMENT_MODEL'),
+               [(int(read.get('average')), float(read.get('stdev')))
+                for read in spot.findall('./Statistics/Read')]),
+              ('Illumina HiSeq 2000', [(length, 0) for _, length in layout.reads]))
     c.report()
 if __name__=='__main__':selftest()

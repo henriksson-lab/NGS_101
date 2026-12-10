@@ -4,12 +4,17 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import MolecularState, Scene, Segment, Workflow, revcomp, workflow_from_protocol_graph, workflow_panel
 from nextera import ME_RC
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import DepositedReadLayout,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
 from protocol_model import role
 PAGE_FILE = 'tadrim-seq.html'
 TITLE='TaDRIM-seq: selected mammalian targeted RNA/DNA proximity preparation'
+CTCF_ARCHIVE = DepositedReadLayout(
+    'SRR24837574', (('Read 1', 150), ('Read 2', 150)),
+    'https://www.ncbi.nlm.nih.gov/sra/SRR24837574',
+)
+
 AUTHORITY='PublishedPMC11811046main69–71/169–193 and SI1SupplementaryNote1 originalPDF13–16 selectedsourceorderings/stocktables/downstream200nginput. Vazyme TruePrep TD501 V2 manual v6.2 informs the conditional library handoff.'
 A=ME_RC+'T';B=revcomp(A)
 F='CCTCGATAC'+'T'+'TGAGCTGAC';RBR='GTCAGC'+'T'+'CAAGTATCGAG'
@@ -238,6 +243,7 @@ def protocol_graph():
             changes_molecule=False, source=run_source)
     g.declare_reviewed_scope((platform.id, 'load', lib.id), run_source)
     g.sequence(lib,SequencingPlan(acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 150, 'Read 2': 150},
+        deposited_reads=(CTCF_ARCHIVE,),
         read_uses={'Read 1': 'Analyze jointly with its mate to identify and map contact reporter ends.',
                    'Read 2': 'Analyze jointly with its mate to identify and map contact reporter ends.'},
         limitation='The paper reports paired 150-base reads on HiSeq X Ten. Complete indexed ends, loaded primer sites and native genomic junctions remain open. The mapped pairs represent proximity contacts.'))
@@ -297,8 +303,10 @@ def render_page():
         ('proximal_ligate_product', 'Join proximal molecular ends',
          'The retained RNA and cDNA stay attached to their respective bridge strands in this regional view. '
          'The partner and its complete seal remain open.'),
+        ('second_strand_product', 'Copy the retained reporter into duplex DNA',
+         'The inferred duplex retains the physical biotin-bearing bridge strand.'),
         ('biotin_bound', 'Retain the tagged reporter through biotin capture',
-         'The selected molecule carries the original bridge through second-strand synthesis and library tagmentation.'),
+         'The library tagmentation and bead capture retain fragments carrying that bridge.'),
         ('library', 'Amplify and recover the bridge-containing library',
          'The copied bridge sequence stays in the library. Indexed primer sites remain open.'),
     ):
@@ -318,7 +326,7 @@ def render_page():
                       'contact reporter. Both mates feed junction classification and mapping.', 'include')
             for role in plan.acquired_roles
         ), 'The paper and GEO record GSM7457637 report 150 bases per mate on HiSeq X Ten. '
-           'The matched K562 CTCF archive records 300 bases per paired spot on aggregate.'),
+           'The matched K562 CTCF archive stores two fixed 150-base mates.'),
         info('The observed linker signature assigns the flanks. The RNA–DNA pattern combines the bridge '
              'with the targeted DNA adapter. The RNA–RNA pattern combines two bridge-derived tracts.'),
         '<h2>From RNA attachment to the contact reporter precursor</h2>',
@@ -329,14 +337,14 @@ def render_page():
         '<details><summary>Linker patterns and archive evidence</summary>',
         info(f'Published RNA–DNA pattern A is <code>{F + B}</code>. '
              f'The RNA–RNA pattern is <code>{F + RBR + revcomp(F[:1])}</code>.'),
-        info('The matched <a href="https://www.ebi.ac.uk/ena/browser/view/SRR24837574">SRR24837574</a> '
-             'reports a paired layout. Per-block run statistics remain open.'),
+        info(f'<a href="{CTCF_ARCHIVE.source_url}">{CTCF_ARCHIVE.accession}</a> records fixed 150-base mates on HiSeq X Ten.'),
         '</details>',
         '</main>',
     ))
 
 
 def selftest():
+    import xml.etree.ElementTree as ET
     from checks import Check,Source,have
     from storage import sources_root
     c=Check();g=protocol_graph();c('FullpGTn5sourcepair',B,'AAGATGTGTATAAGAGACAG');c('BridgeFmodifiedTisbase',F,'CCTCGATACTTGAGCTGAC');c('BridgeRmodifiedTisbase',RBR,'GTCAGCTCAAGTATCGAG')
@@ -366,5 +374,14 @@ def selftest():
     path=sources_root()/Path(__file__).resolve().parents[1].name/'s41467-024-53534-5_PMC11811046.xml.txt'
     if have(c,Source(path,'https://doi.org/10.1038/s41467-024-53534-5')):
         text=path.read_text();c('OriginalwholeA',A in text,True);c('OriginalwholeB',B in text,True);c('OriginalwholebridgeF',SOURCE_ORDERINGS['bridge_f']in text,True);c('OriginalwholebridgeR',SOURCE_ORDERINGS['bridge_r']in text,True)
+    archive = Source(path.parent / 'sra-SRX20601942-full.xml', CTCF_ARCHIVE.source_url)
+    if have(c, archive):
+        record = ET.parse(archive.path)
+        run = record.find(f".//RUN[@accession='{CTCF_ARCHIVE.accession}']")
+        c('Matched archive stores fixed mates for the selected HiSeq preparation',
+          (record.findtext('.//INSTRUMENT_MODEL'),
+           [(int(read.get('average')), float(read.get('stdev')))
+            for read in run.findall('./Statistics/Read')]),
+          ('HiSeq X Ten', [(length, 0) for _, length in CTCF_ARCHIVE.reads]))
     c('Privateincompletegraph',bool(g.publication_problems()),True);c.report()
 if __name__=='__main__':selftest()

@@ -40,6 +40,40 @@
       "inspection_scope": "Published TRAPS-seq Reporting Summary, acquisition section; Illumina MiSeq Custom Primers Guide pp. 3–4",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "gsm6042329_cytokine",
+      "role": "linked_material",
+      "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM6042329",
+      "original": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM6042329",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "GEO sample self record",
+      "discovered_from": "published_main",
+      "pass_1": {
+        "reviewer": "checkpoint_16700_readout",
+        "date": "2026-12-10",
+        "locations": "Lines 2, 10, 18 and 21",
+        "finding": "Defines the primary human PBMC/T cell cytokine preparation and per-cell processing."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "srx14835582_cytokine",
+      "role": "linked_material",
+      "locator": "https://www.ncbi.nlm.nih.gov/sra/SRX14835582",
+      "original": "https://www.ncbi.nlm.nih.gov/sra/SRX14835582",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Exact experiment archive XML",
+      "discovered_from": "gsm6042329_cytokine",
+      "pass_1": {
+        "reviewer": "checkpoint_16700_readout",
+        "date": "2026-12-10",
+        "locations": "EXPERIMENT title, PLATFORM and SRR18735443 Statistics/Read",
+        "finding": "Run is paired HiSeq X Ten, 28 fixed and 26.29 mean SD 4.76 stored. READ_SPEC absent; no physical cycle or feature assignment."
+      },
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -142,6 +176,20 @@
       ],
       "oligo_scraper": "Cached defining-bundle scraper rerun. Checked source orders and analytical roles against the stated originals.",
       "verification": "14 native checks, direct private build with three visible reactions, source schema and guarded oligos, visible sequence and zero pairing findings."
+    },
+    {
+      "round": "16700",
+      "reviewer": "checkpoint_16700_readout",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected late endogenous cytokine reporter cDNA analysis from human primary PBMC/T cells.",
+      "locations": "GEO GSM6042329 self record lines 2, 10, 18 and 21; SRA SRX14835582 Statistics/Read for SRR18735443; published MOESM2 Reporting Summary acquisition.",
+      "findings": "Start the open view at selected copied reporter and show its separate retained library. Source-scoped late operations account for 27 graph items. Distinguish cell barcode, UMI, endogenous cytokine feature and hashtag. Match HiSeq X Ten archive, 28 fixed and 26.29 mean SD 4.76 variable stored bases, against conflicting Summary MiSeq statement.",
+      "deferred": [
+        "Full defining Methods PDF returned invalid non-PDF content and preparation, run mask, actual custom primers and read-feature placement stay open. No raw reads sampled."
+      ],
+      "oligo_scraper": "Ran the required source-bundle primer scraper and checked source facts in original records. No absence conclusion from scraper output.",
+      "verification": "14 native checks, private build, structured readout before 2 visible reactions, visible sequence, 6 graph and 0 pairing findings, oligo guard."
     }
   ],
   "linked_information": {

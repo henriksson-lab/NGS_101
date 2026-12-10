@@ -227,3 +227,5 @@ sequencing adapter unassigned. No reads were sampled.
 [Akron3 Supplementary Tables 1–2](https://pmc-oa-opendata.s3.amazonaws.com/PMC5889319.1/NIHMS938868-supplement-2.pdf) ·
 [Cited Akron-seq protocol](https://doi.org/10.1038/s41596-019-0151-9) ·
 [5TERA3 replicate 1 SRA XML](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR12961083&rettype=full&retmode=xml)
+
+The default readout distinguishes variable-length native RNA from the companion cDNA. It reports 3′-to-5′ acquisition, with terminal adapters used to identify both ends in basecalled reads. The exact matched archive records one stored read per spot. The historical motor kit and its contact remain open. [Published 5TERA3 Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC8599856/) [Selected HeLa archive SRR12961083](https://www.ncbi.nlm.nih.gov/sra/SRR12961083)

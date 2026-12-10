@@ -203,6 +203,33 @@
         "locations": "TruSeq DNA and RNA CD Indexes, Adapter Trimming Read 1 and Index 1 Adapters",
         "finding": "The original Illumina Read 1 trimming interval exactly matches the complete 31-base interval previously observed in both deposited SON condition 1 pulldowns and the shared input. This comparison supports the identity of the sequenced interval as a known trimming motif. The older study's full kit stock, adapter order, index and physical placement remain unassigned."
       }
+    },
+    {
+      "id": "srr3538917_exact_stats",
+      "role": "other",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR3538917&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Official NCBI SRA XML for SRR3538917.",
+      "inspection_scope": "Selected SON TSA-only pulldown. HiSeq 2000, one Statistics/Read field, fixed average 100, stdev 0."
+    },
+    {
+      "id": "srr3538918_exact_stats",
+      "role": "other",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR3538918&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Official NCBI SRA XML for SRR3538918.",
+      "inspection_scope": "Second SON TSA-only pulldown. HiSeq 2000, one Statistics/Read field, fixed average 100, stdev 0."
+    },
+    {
+      "id": "srr3538919_exact_stats",
+      "role": "other",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR3538919&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Official NCBI SRA XML for SRR3538919.",
+      "inspection_scope": "Shared input explicitly paired to those two pulldowns in the sample title. HiSeq 2000, one Statistics/Read field, fixed average 100, stdev 0."
     }
   ],
   "linked_information": {
@@ -373,6 +400,20 @@
       ],
       "oligo_scraper": "Defining local bundle scanned. The large Table S3 analysis workbook exceeded the default size limit. Empty hits do not establish sequence absence.",
       "verification": "Eight native checks and private build passed. Readout precedes six open reactions with no fallback or pairing findings. One authoritative graph hold remains, and the native visible-sequence gate remains blocked."
+    },
+    {
+      "round": "16700",
+      "reviewer": "checkpoint_16700_dna",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected human K562 SON condition 1 pulldowns and shared input, through acquisition and Read 1 read-through.",
+      "locations": "Exact NCBI run XML for SRR3538917, SRR3538918 and SRR3538919, SAMPLE/TITLE, INSTRUMENT_MODEL and Statistics/Read. Carried JCB library Methods, KAPA technical sheet, bounded prior read screen and exact Illumina Read 1 trimming motif comparison.",
+      "findings": "Assigns fixed stored 100-base reads in the three exact archives separately from the reported 101 cycles. Places the shared previously observed read-through sequence as an inferred local adapter-side region of a short-insert amplified DNA copy. Leaves the intervening length, full adapter arm and physical barcode position open.",
+      "deferred": [
+        "Native indexed adapter orders, occupied PCR sites, physical junction and barcode acquisition remain open. No new raw reads sampled."
+      ],
+      "verification": "Thirteen native checks and private build pass. Structured readout precedes six connected open reactions. Visible sequence now passes, pairing has zero findings, and one authoritative graph hold remains.",
+      "oligo_scraper": "Required defining cache scrape yielded no candidates. The analysis Table S3 was above the default size limit and its data-only scope was reviewed previously. No sequence absence asserted."
     }
   ],
   "checkpoint_6980_library_evidence": {

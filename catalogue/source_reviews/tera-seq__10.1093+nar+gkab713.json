@@ -441,6 +441,20 @@
       ],
       "oligo_scraper": "Ran the cached source-bundle locator and verified the cited source sections.",
       "verification": "Focused protocol tests, preview build, pairing lint and scoped source validation."
+    },
+    {
+      "round": "16700",
+      "reviewer": "round16700_ends",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Ordinary HeLa 5TERA3 native RNA retained through adapter attachment and its selected sequencing signal.",
+      "locations": "Published PMC8599856 Methods lines 65, 69–79 and Results line 197; official SRR12961083 SRA XML archived layout, instrument and Statistics/Read.",
+      "oligo_scraper": "Ran the source bundle scraper. Sequence evidence follows checked originals.",
+      "findings": "The default structured readout states the 3′-to-5′ direct native RNA read and terminal-adapter interpretation. The connected open route shows the tagged RNA receiving its retained RTA primer, companion cDNA and reported motor adapter, with exact motor contact open. The native check verifies 1,721,453 spots and one variable stored read field.",
+      "deferred": [
+        "Historical motor kit selection and occupied contact, complete cited Akron protocol and selected depletion-probe composition remain open. No raw reads sampled."
+      ],
+      "verification": "16 native checks, direct private build and notes render, structured readout before 6 open reactions, visible sequence, 1 graph finding and 0 pairing findings."
     }
   ],
   "implementation_review": {

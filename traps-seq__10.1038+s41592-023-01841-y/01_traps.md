@@ -76,3 +76,20 @@ primers, additive primers and amplification primers. The final page has no
 additional table rows. The Reporting Summary describes custom primers for
 protein-library acquisition on MiSeq, so their identities and occupancy
 remain open pending the defining Methods. [Published Supplementary Information](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41592-023-01841-y/MediaObjects/41592_2023_1841_MOESM1_ESM.pdf)
+
+## Selected endogenous cytokine archive
+
+GEO GSM6042329 identifies the captured-cytokine library from primary PBMC/T
+cells. Its author-deposited preparation describes separate recovery of the
+cytokine library from the amplified material. Its processing entry identifies
+per-cell barcode and UMI use. The retained view begins at the copied cytokine
+reporter and follows the selected library. The reporter sequence identifies the
+feature, while the separate hashtag identifies sample of origin.
+
+The linked SRR18735443 archive reports HiSeq X Ten, one fixed 28-base
+stored read and one variable stored read averaging 26.29 bases (SD 4.76).
+The published Reporting Summary names MiSeq for the protein libraries.
+The deposit leaves cycle counts and native read/feature assignments open.
+Publisher PDF retrieval returned a non-PDF response, leaving the full defining
+Methods, custom sequencing-primer orders and native read geometry unverified.
+[GSM6042329](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM6042329) · [SRR18735443](https://www.ncbi.nlm.nih.gov/sra/SRR18735443)

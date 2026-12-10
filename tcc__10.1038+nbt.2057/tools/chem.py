@@ -5,7 +5,8 @@ from pathlib import Path
 import sys
 import xml.etree.ElementTree as ET
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, MolecularState, Scene, Segment, Workflow, workflow_from_protocol_graph, workflow_panel
+from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, complement_segments,
+                      workflow_from_protocol_graph, workflow_panel)
 from page import head, info
 import illumina as il
 from protocol_graph import DepositedReadLayout,DetailView,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
@@ -15,16 +16,36 @@ from endprep import blunt_duplex_scene, dA_tailed_scene, repair_and_dA_tail
 from restriction import Digest, RestrictionEnzyme
 
 
-def hindiii_contact():
+def filled_hindiii_parts():
     digest = Digest(RestrictionEnzyme("HindIII", "AAGCTT", 1, 5), "X" * 12, "X" * 12)
     filled = digest.fill_in(biotin_base="C")
     split = digest.enzyme.bottom_cut
-    view = Scene.duplex([
+    return (
         Segment("left genomic interval", digest.left_flank, placeholder=True),
         Segment("left filled end", filled.junction[:split], inferred=True),
         Segment("right filled end", filled.junction[split:], inferred=True),
         Segment("right genomic interval", digest.right_flank, placeholder=True),
-    ], label="Representative filled HindIII contact")
+    )
+
+
+def unjoined_hindiii_fragments():
+    parts = filled_hindiii_parts()
+    view = Scene()
+    for side, segments, end in (("left", parts[:2], parts[1]), ("right", parts[2:], parts[2])):
+        top, bottom = side + " top", side + " bottom"
+        label = "INFERRED — " + side + " filled HindIII duplex before ligation"
+        view.strand(top, segments, label=label)
+        view.anneal(bottom, complement_segments(segments), to=top,
+                    pair=(end.name + "'", end.name), label=label)
+        modified = top if side == "left" else bottom
+        modified_end = end.name if side == "left" else end.name + "'"
+        view.mark(modified, modified_end, "Local fill-in region")
+        view.note(modified, "This strand carries the incorporated biotin-dC and phosphorothioate bond.")
+    return view
+
+
+def hindiii_contact():
+    view = Scene.duplex(filled_hindiii_parts(), label="Representative filled HindIII contact")
     return mark_hindiii_junction(view)
 
 
@@ -190,13 +211,7 @@ def protocol_graph():
     g.declare_reviewed_scope(('five_aliquots', 't1_stock', 'prepare_t1_condition', 'prepare_t1', 'allocate_t1'),
                              'Corrected TCC supplementary protocol, pp. 39–40, T1 immobilization')
     recovered=[]
-    filled_end = blunt_duplex_scene(
-        Construct([Segment("Selected filled HindIII fragment", "X" * 16, placeholder=True,
-                           note="Representative interval; genomic length and sequence unassigned")]),
-        label="Selected blunt tethered DNA after fill-in",
-    )
-    filled_end.note("top", "The supplement reports biotin-dC and an adjacent phosphorothioate bond. "
-                    "The individual modified termini in the preparation remain unassigned.")
+    filled_end = unjoined_hindiii_fragments()
     for i,a in enumerate(aliquots):
         k='a'+str(i)+'_';beads=bead_parts[i]
         z=bind(g,k+'tether',a,beads,'Sourceproteinbiotin-streptavidintether30minRT;unboundchromatinstillintube')
@@ -455,10 +470,11 @@ PAGE_FILE = 'tcc.html'
 
 def retained_contact_route(graph):
     start = graph.materials['a0_wash_fill_kept']
-    retained = Workflow(MolecularState(start.label, tuple(start.state.rows())), track_graph=False)
+    retained = Workflow(MolecularState('Two representative filled HindIII duplexes on the tether',
+                                       tuple(start.state.rows())), track_graph=False)
     for key, title, note in (
         ('a0_ligated', 'Join filled HindIII fragments on the tether',
-         'The selected junction connects two genomic regions. Protein biotin provides the original tether.'),
+         'Blunt ligation connects the selected local ends into AAGCTAGCTT. Protein biotin provides the original tether.'),
         ('qiaquick_shear_kept', 'Recover and shear the contact DNA',
          'The selected DNA fragment retains the filled junction after protein removal.'),
         ('a_tail_product', 'Repair the sheared ends and add dA',
@@ -487,7 +503,8 @@ def render_page():
         '<p><a href="01_chemistry.html">Research notes</a></p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
         '<p>The paired reads map the two genomic ends of a TCC molecule. The analysis trims '
-        'each detected junction at its midpoint before mapping. The corrected supplement '
+        'bases after the midpoint of a detected AAGCTAGCTT junction, maps mates independently '
+        'and combines pairs whose two positions map unambiguously. The corrected supplement '
         'reports 40 bases per mate on Genome Analyzer IIx. The matched GM12878 HindIII archive '
         'also stores 40 bases per mate and labels its platform Genome Analyzer II.</p>',
         read_spec_table(
@@ -534,6 +551,11 @@ def selftest():
       tuple(library.strands['top'].segs[1:-1]), tuple(before_pcr))
     c('The selected band keeps the filled HindIII junction in the PCR copy',
       ''.join(s.top for s in library.strands['top'].segs if 'filled end' in s.name), 'AAGCTAGCTT')
+    separate = g.materials['a0_wash_fill_kept'].state.strands
+    c('Separate filled blunt ends supply the two halves of the selected junction',
+      (separate['left top'].segs[-1].top + separate['right top'].segs[0].top,
+       separate['left bottom'].partner, separate['right bottom'].partner),
+      ('AAGCTAGCTT', 'left top', 'right top'))
     c('Original template carryover is represented separately before band selection',
       (g.materials['pcr_product'].state.strands['original template'].partner,
        'original template' in library.strands), (None, False))

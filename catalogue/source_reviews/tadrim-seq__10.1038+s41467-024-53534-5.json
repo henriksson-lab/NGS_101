@@ -50,6 +50,14 @@
         "finding": "The later protocol describes the same broad TD501 and M280 sequence with differing tagmentation masses and cleanup details. The graph uses the defining article and supplement."
       },
       "pass_2": null
+    },
+    {
+      "id": "ctcf_srx20601942",
+      "role": "other",
+      "locator": "https://www.ncbi.nlm.nih.gov/sra/SRX20601942",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Official full SRA XML for matched GEO GSM7457637 K562 CTCF library. Experiment platform and exact SRR24837574 fixed 150-base read fields, with no READ_SPEC role assignment."
     }
   ],
   "bounded_checks": [
@@ -123,6 +131,20 @@
       ],
       "oligo_scraper": "Cached defining-bundle scraper rerun. Checked source orders and analytical roles against the stated originals.",
       "verification": "21 native checks, direct private build with five visible reactions, source schema and guarded oligos, visible sequence and zero pairing findings."
+    },
+    {
+      "round": "16700",
+      "reviewer": "round16700_ends",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Safe endogenous K562 CTCF analytical reporter, from bridge-retaining duplex to archived readout.",
+      "locations": "Published PMC11811046 Methods lines 185–191, contact analysis lines 209–243, original Supplementary Note 1 pp. 13–16, and exact SRX20601942/SRR24837574 SRA XML platform and Read Statistics.",
+      "oligo_scraper": "Ran the source bundle scraper. Sequence evidence follows checked originals.",
+      "findings": "The open route shows the physical biotin-bearing bridge in the inferred duplex before bead capture and shows the PCR copy downstream. The selected HiSeq X Ten archive stores fixed 150/150 mates.",
+      "deferred": [
+        "Native proximity seals, study-specific TruePrep ends and primer footprints, and the published gap-fill nucleotide description remain open. No raw reads sampled."
+      ],
+      "verification": "22 native checks, direct private build and notes render, structured readout before 6 open reactions, visible sequence, 1 graph finding and 0 pairing findings."
     }
   ],
   "linked_information": {

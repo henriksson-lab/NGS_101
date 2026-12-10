@@ -119,7 +119,8 @@ def protocol_graph():
         g.declare_reviewed_scope((submission, loaded.id), run_source)
         archive_note = (' The primary T-cell cytokine deposit GSM6042329 '
                         'records a paired HiSeq X Ten run, SRR18735443. '
-                        'Run-block assignments remain open.'
+                        'Its first stored read field is fixed at 28 bases and the second averages '
+                        '26.29 bases (SD 4.76). Physical cycle and read-feature assignments remain open.'
                         if library is cytokine else '')
         g.sequence(loaded, SequencingPlan(
             acquisition='unspecified',
@@ -130,8 +131,21 @@ def protocol_graph():
                        'geometry remain open.' + archive_note,
         ))
     g.declare_reviewed_scope(('detection_dna','coupling_conditions','antibody_sa_coupling','reporter_assembly','probe','droplet_primers','partition'),SOURCE)
+    g.declare_reviewed_scope((
+        'cells', 'gem_rt', 'rt_mix', 'silane', 'silane_beads', 'take_preamp',
+        'preamp', 'preamp_kit_primers', 'preamp_protein_primer', 'preamp_hashtag_primer',
+        'preamp_mix', 'preamp_program', 'preamp_cleanup', 'preamp_cleanup_beads',
+        'fractionate', 'fractionation_beads', 'gex_finish', 'gex_guide_conditions',
+        'allocate_tags', 'tag_kapa', 'finish_hashtag', 'finish_hashtag_p5',
+        'finish_hashtag_p7', 'finish_protein', 'finish_protein_p5', 'finish_protein_p7',
+        'mrna_qc_allocation',
+    ), 'GEO GSM6042329, primary T-cell cytokine-derived cDNA Extraction protocol. '
+       'Named downstream reagent classes and workflow only; exact kit edition, '
+       'stock orders and occupied contacts remain open.')
     g.add_source_item(SourceItem('defining_methods_unread','Definingpublishedcorecapture/pulse/libraryMethods','Fullarticle notavailablethroughinitialpublisheraccess;do notfillbyCITE-seq/SEC-seqanalogy.'))
-    g.add_source_item(SourceItem('other_sources','Exactlibrary/primer/end geometry andlinkedoriginals','SourceSIvalidationandreporterTable2onlyinspected;nodeclarationofmissinginformation.'))
+    g.add_source_item(SourceItem('other_sources', 'Exact library ends and occupied primer contacts',
+                                 'Supplementary Table 2 and the deposited protocol establish selected '
+                                 'readout and oligo roles. Native stock identities and contacts remain open.'))
     return g
 
 
@@ -277,12 +291,10 @@ def library_preparation(graph, partitioned, barcode_primers):
 
 def render_page():
     graph = protocol_graph()
-    template = graph.materials['partitioned_cells'].state
-    retained = Workflow(MolecularState('Partitioned cells carrying the IFN-γ reporter',
+    template = graph.materials['copied_pool'].state
+    retained = Workflow(MolecularState('Recovered cDNA and copied IFN-γ reporter material',
                                        tuple(template.rows())), track_graph=False)
     for key, action, note in (
-        ('copied_pool', 'Copy the antibody reporter and endogenous RNA',
-         'The selected reporter copy preserves the cytokine identity and its priming handle.'),
         ('tag_fraction', 'Recover the tag-DNA fraction',
          'The reporter-derived interval remains in the separated preparation.'),
         ('cytokine_library', 'Amplify the allocated protein-tag preparation',
@@ -296,12 +308,14 @@ def render_page():
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
         read_spec_table((
             read_spec('Sequencing output', 'Native mask unassigned',
-                      'Cytokine and surface-marker reporter tags are counted by the cell barcode. '
-                      'RNA reads report transcripts and sample hashtags identify the sample.', 'extract_then_include'),
+                      'Reporter tags identify protein features. The cell barcode links '
+                      'reporter and transcript counts, the UMI groups copies, and the sample '
+                      'hashtag identifies sample of origin.', 'extract_then_include'),
         ), 'The Reporting Summary assigns the protein libraries to MiSeq with custom primers. '
-           'The matched primary T-cell cytokine record instead lists a paired HiSeq X Ten run. '
-           'Library-specific cycle settings remain open.'),
-        '<h2>From the partitioned cytokine reporter to the tag library</h2>',
+           'The matched primary T-cell cytokine record lists a paired HiSeq X Ten run. '
+           'Archive statistics give 28 fixed bases and a variable mate averaging 26.29 bases. '
+           'Native cycle and feature placement remain open.'),
+        '<h2>From the recovered reporter copy to the tag library</h2>',
         workflow_panel(retained),
         '<details><summary>Full cytokine reporter preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph,'cytokine_library_miseq')),
@@ -312,7 +326,8 @@ def render_page():
         '</details>',
         '<details><summary>Library platform evidence and conditional contacts</summary>',
         info('The matched <a href="https://www.ebi.ac.uk/ena/browser/view/SRR18735443">SRR18735443</a> '
-             'record identifies the cytokine cDNA preparation. It leaves the deposited read structure open.'),
+             'record identifies the cytokine cDNA preparation. It reports stored read lengths, '
+             'while native feature positions remain open.'),
         info(LIMIT), info(graph.sequencing['cytokine_library_miseq'].limitation),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW), '</details>',
         '</main>',

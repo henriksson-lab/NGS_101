@@ -99,6 +99,23 @@
       "inspection_scope": "Defining TOP-seq associated STAR Methods Key Resources K0771 and genomic library preparation; K0771 product information and components. Check the catalog-matched library end-repair original. The vendor identifies blunting and phosphorylation as distinct functions of the same premixed stock. This corroborates the local blunt-end geometry before the separate dA-tail step within the human analytical preparation.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "published_figure_s1_s2",
+      "role": "supplement",
+      "locator": "https://ars.els-cdn.com/content/image/1-s2.0-S1097276516308504-mmc1.pdf",
+      "original": "https://ars.els-cdn.com/content/image/1-s2.0-S1097276516308504-mmc1.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Version-of-record supplemental PDF, 10 pages",
+      "discovered_from": "read_1",
+      "pass_1": {
+        "reviewer": "checkpoint_16700_readout",
+        "date": "2026-12-10",
+        "locations": "Figure S1A/C/D and S2A",
+        "finding": "Models demonstrate both strand origins and the covalent tether; Brain-1 R1 comparison uses nearest CG. Neither panel assigns the disputed TO order or selected IMR90 bases."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -206,13 +223,27 @@
       "date": "2026-12-06",
       "documents": 1,
       "scope": "Capped native downstream library-state review of retained geometry across cleanup and local ligation contacts.",
-      "locations": "Defining linked accepted manuscript PMC5291818, downstream end preparation Methods lines 161\u2013163 and Key Resources oligos.",
+      "locations": "Defining linked accepted manuscript PMC5291818, downstream end preparation Methods lines 161–163 and Key Resources oligos.",
       "findings": "Use the actual cleaned A-tailed duplex in the conditional local A2 dT geometry. Preserve a regional paired interval through ligase heat inactivation and the subsequent cleanup without assigning sealed junctions.",
       "deferred": [
         "Final-version applicability, occupied A1/A2 seals and complete native PCR geometry."
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "12 focused checks, private build and end-geometry inspection"
+    },
+    {
+      "round": "16700",
+      "reviewer": "checkpoint_16700_readout",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected ordinary IMR90-4 R3 positional readout and late copied interval.",
+      "locations": "Associated PMC5291818 Figure 1 and Methods line 209; published Supplementary Information Figure S1A/C/D and S2A; official SRA SRX2404555/SRR5087290 Statistics/Read.",
+      "findings": "The human analysis uses starts within three bases of a reference CG. Model library comparisons support either strand and do not assign the selected positional start. The private copy shows unknown interval length. Single stored Ion Proton read mean 153.46 SD 58.50; human trim cap remains 165 bases.",
+      "deferred": [
+        "Exact TO order, native LNA/PS positions, occupied extension/PCR sites, instrument mask and actual barcode acquisition remain open. No raw reads sampled."
+      ],
+      "oligo_scraper": "Ran the required source-bundle primer scraper and checked source facts in original records. No absence conclusion from scraper output.",
+      "verification": "17 native checks, private build, structured readout before 5 visible reactions, visible sequence, 1 graph and 0 pairing findings, oligo guard."
     }
   ],
   "checkpoint_6040_publication_check": {

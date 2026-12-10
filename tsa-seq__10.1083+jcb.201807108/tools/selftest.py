@@ -3,6 +3,7 @@
 import re
 from pathlib import Path
 import sys
+import xml.etree.ElementTree as ET
 H=Path(__file__).resolve().parent;sys.path[:0]=[str(H),str(H.parents[1]/'lib')]
 import chem as M
 from storage import data_root
@@ -26,4 +27,17 @@ for lane in ('input', 'pulldown'):
     recovered = graph.materials[lane + '_ligation_eluate'].state
     c(f'{lane} recovered ligation retains the source duplex interior',
       recovered.strands['top'].segs, [tailed])
+    copied = graph.materials[lane + '_clean_library'].state.strands['top'].segs
+    c(f'{lane} read-through belongs to a qualified copied interval',
+      (copied[2].placeholder, copied[3].top, copied[3].inferred),
+      (True, M.OBSERVED_READ_INTERVAL, True))
+for layout in M.SON_ARCHIVE_RUNS:
+    archive = Source(s.path.parent / f'sra-{layout.accession}-full.xml', 'Official NCBI run XML')
+    if have(c, archive, label=f'{layout.accession} archive'):
+        record = ET.parse(archive.path)
+        stats = record.findall(f".//RUN[@accession='{layout.accession}']/Statistics/Read")
+        c(f'{layout.accession} stores one fixed 100-base read on HiSeq 2000',
+          (record.findtext('.//INSTRUMENT_MODEL'),
+           [(field.get('average'), field.get('stdev')) for field in stats]),
+          ('Illumina HiSeq 2000', [('100', '0')]))
 c.report()

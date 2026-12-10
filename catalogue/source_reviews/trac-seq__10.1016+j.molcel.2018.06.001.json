@@ -117,6 +117,40 @@
       "relevance": "relevant",
       "discovered_from": "geo_gse112670",
       "inspection_scope": "SRX3881582/GSM3076142, matched AlkB-only sample on NextSeq 500. One populated single-end field with mean 34.23 bases and SD 9.70. Secondary field has zero length."
+    },
+    {
+      "id": "published_figure_2",
+      "role": "linked_material",
+      "locator": "https://ars.els-cdn.com/content/image/1-s2.0-S109727651830443X-gr2.jpg",
+      "original": "https://ars.els-cdn.com/content/image/1-s2.0-S109727651830443X-gr2.jpg",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Publisher Figure 2 image",
+      "discovered_from": "read_1",
+      "pass_1": {
+        "reviewer": "checkpoint_16700_readout",
+        "date": "2026-12-10",
+        "locations": "Panels D–E",
+        "finding": "Wild-type Phe-GAA G46 treatment comparison confirms selected boundary and site-covering denominator."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "modomics_mouse_phe_420",
+      "role": "other",
+      "locator": "https://genesilico.pl/modomics/sequences/420/",
+      "original": "https://genesilico.pl/modomics/sequences/420/",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Independent reference comparator for Figure 2 example",
+      "discovered_from": "published_figure_2",
+      "pass_1": {
+        "reviewer": "checkpoint_16700_readout",
+        "date": "2026-12-10",
+        "locations": "Mature Mus musculus cytosolic Phe-GAA record 420, positions 46–49",
+        "finding": "Underlying RNA UCC follows m7G46; the third residue is 5-methylcytidine. Reference-based inference only, no instrument base assignment."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -271,6 +305,20 @@
       ],
       "verification": "7 native checks passed, direct private build, structured readout ahead of 4 open reactions, visible sequence, 1 graph finding and 0 pairing findings.",
       "oligo_scraper": "Defining bundle queried; retained the data-linked SR kit reference and checked that the cleavage-side base survives through both terminal library strands."
+    },
+    {
+      "round": "16700",
+      "reviewer": "checkpoint_16700_readout",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected endogenous mouse wild-type Phe-GAA tRNA cleavage-start readout.",
+      "locations": "Associated PMC6086580 Results Q, line 103; published Figure 2D–E; MODOMICS mature mouse Phe-GAA record 420 positions 46–49.",
+      "findings": "Show underlying reference-supported UCC on the branch that starts immediately after m7G46 and its paired cDNA library. The measured contrast compares treated/control fractions of site-covering reads starting at the boundary. The remainder is a paired unknown-length interval.",
+      "deferred": [
+        "Study adapter/index orders, occupied read/PCR contacts, original technology/site details and upstream procedural delegates remain open. No raw reads sampled."
+      ],
+      "oligo_scraper": "Ran the required source-bundle primer scraper and checked source facts in original records. No absence conclusion from scraper output.",
+      "verification": "7 native checks, private build, structured readout before 4 visible reactions, visible sequence, 1 graph and 0 pairing findings, oligo guard."
     }
   ]
 }

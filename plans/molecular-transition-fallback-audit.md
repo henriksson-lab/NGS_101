@@ -9991,3 +9991,31 @@ molecular fragment from capture or modification to the sequence
 used in analysis. Establish which identifier or modification
 belongs to the final library and which observations come from
 the archive or from subsequent computation.
+
+### Checkpoint 16700 physical termini and assigned reads
+
+The [round ledger](../catalogue/curation_rounds/2026-12-10-publication-followup-16700.tsv)
+records ten updated previews. The recovered Term-seq supplement
+supports both ligation donors and the checked RT contact. Its
+library table leaves the three selected run accessions blank.
+The recovered Bowman workup identifies the time-ChIP predecessor
+repair and recovery operations, while the exact TSA-seq records
+distinguish stored read length from instrument cycles. The TIF-seq
+view follows the retained junction into a sequenced duplex.
+
+ECCITE-seq's default view was reopened after reader feedback.
+Each library now has one sequence diagram and the primer table
+is folded. A single antibody-tag example covers the shared PCR.
+The historical 10x guide supports an inferred gene-expression
+duplex and separate read directions. The original paper still
+does not identify the kit revision.
+
+### Next batch finish this disabled queue and recheck reader-reported layouts
+
+Review UCAPS-seq, uvCLAP, volumetric DNA microscopy, Xdrop and XYZeq.
+Use the remaining five places to recheck Chem-seq, ChRO-seq,
+DMS-seq, MARIO and scMNase-seq as assembled public pages. Verify the
+named original molecules, known bases, alignment of actual duplex
+contacts, and continuity into sequencing. Where multiple examples
+share the same chemistry and readout, open one representative
+example and keep the additional source variants in the notes.

@@ -6,7 +6,7 @@ from protocol_model import role
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from adapter_ligation import reported_adapter_end
 from pcr import PCRGeometry
-from protocol_graph import (AnnotationSlot, Disposition, Terminal, InputRole, MaterialKind,
+from protocol_graph import (AnnotationSlot, DepositedReadLayout, Disposition, Terminal, InputRole, MaterialKind,
                             ProtocolGraph, SequencingPlan, SourceClaim, SourceDiscrepancy,
                             SourceItem, StepKind)
 import seqprimers as sp
@@ -20,7 +20,16 @@ SAMPLE_INDEX=feature('tsa_sample_index','sample_index','unknown',note='Source in
 INDEX_ROLE=role('source sample barcode; native position unassigned',length_bp=6,molecular_feature=SAMPLE_INDEX)
 REPORTED_CYCLES=101
 REPORTED_READ_NT=100
+SON_ARCHIVE_RUNS = tuple(
+    DepositedReadLayout(run, (('Read 1', 100),), f'https://www.ncbi.nlm.nih.gov/sra/{run}')
+    for run in ('SRR3538917', 'SRR3538918', 'SRR3538919')
+)
 OBSERVED_READ_INTERVAL = 'AGATCGGAAGAGCACACGTCTGAACTCCAGTCA'
+READ_THROUGH = Segment(
+    'Read 1 adapter-like interval', OBSERVED_READ_INTERVAL, inferred=True,
+    note='The sequence occurs in archived short-insert reads. Its attribution to this local '
+         'copied adapter-side interval is inferred.',
+)
 ILLUMINA_CD_REFERENCE = 'https://support-docs.illumina.com/SHARE/AdapterSequences/Content/CDIndexes.htm'
 TRIMMING_REFERENCE_NOTE = (
     f' It matches the <a href="{ILLUMINA_CD_REFERENCE}">Illumina TruSeq CD Read 1 '
@@ -34,10 +43,10 @@ SEQUENCING_INTRO=(
     f'contain the same adapter-like interval {OBSERVED_READ_INTERVAL} at varying offsets.'
     f'{TRIMMING_REFERENCE_NOTE} The complete adapter order, index and physical junction remain open.'
 )
-SEQUENCING_UNAVAILABLE = (
+MATCHED_ARCHIVE = (
     'Both SON condition 1 pulldowns (SRR3538917 and SRR3538918) and their shared '
-    'input (SRR3538919) are single-end HiSeq 2000 runs averaging 100 deposited bases '
-    'per spot. Native primer sites, physical index acquisition and lane allocation remain open.'
+    'input (SRR3538919) each store one fixed 100-base read per spot on HiSeq 2000. '
+    'Native primer sites, physical index acquisition and lane allocation remain open.'
 )
 GENOMIC_INTERVAL = Segment(
     'Selected genomic DNA interval', 'X' * 16, placeholder=True,
@@ -227,11 +236,14 @@ def protocol_graph():
   g.declare_reviewed_scope((mix.id, key+'_pcr_components'), pcr_guide)
   copied_interior = Segment('Copied genomic DNA interior', interior.top, placeholder=True)
   left_arm = role('Left library arm with unassigned sequence and length')
+  transition = Segment('Unassigned insert-to-motif span', 'XXX', placeholder=True,
+                       note='Schematic span. Its physical length may be zero.')
   right_arm = role('Right library arm with unassigned sequence and length')
   product_view = Scene.duplex(
-      [left_arm, copied_interior, right_arm], on=copied_interior.name,
+      [left_arm, copied_interior, transition, READ_THROUGH, right_arm], on=copied_interior.name,
       unpaired=(left_arm.name + "'", right_arm.name + "'"),
-      label='INFERRED — representative amplified ' + key + ' DNA duplex')
+      label='INFERRED — short-insert amplified ' + key + ' duplex')
+  product_view.mark('top', READ_THROUGH.name, 'Read 1 read-through interval')
   retained_barcode, = ligation_eluate.state.strands['adapter index'].segs
   product_view.strand('adapter index', [retained_barcode],
                       label='Copied six-base sample barcode; physical site unassigned')
@@ -264,8 +276,8 @@ def protocol_graph():
                            MaterialKind.SELECTION, inferred=True, source=post_pcr_source)
   recovered_library = g.product(key+'_clean_library', 'Recovered amplified '+key+' library eluate',
                                 MaterialKind.LIBRARY, state=product_view, inferred=True)
-  product_view.note('top', 'The schematic follows an amplified copy. The guide cleanup '
-                    'does not establish the fate of each parental template.')
+  product_view.note('top', 'Read 1 runs toward the marked interval in this short-insert example. '
+                    'The exact insert boundary and complete adapter-side structure are open.')
   post_pcr_waste = g.product(key+'_post_pcr_waste', 'Removed SPRI cleanup fractions',
                             MaterialKind.WASTE)
   g.react(key+'_post_pcr_cleanup', 'INFERRED — wash beads and transfer the amplified '+key+' eluate',
@@ -290,13 +302,14 @@ def protocol_graph():
  g.declare_reviewed_scope(('submit_hiseq', submitted.id), 'Published TSA-seq Methods, PMC6219710 JATS 260')
  g.sequence(submitted, SequencingPlan(acquired_roles=('Read 1',),
                                     read_lengths={'Read 1': REPORTED_CYCLES},
-                                    read_uses={'Read 1': 'include'},
+                                    read_uses={'Read 1': 'Map genomic sequence for each pulldown or input library'},
+                                    deposited_reads=SON_ARCHIVE_RUNS,
                                     limitation=(
                                         f'The Methods report {REPORTED_CYCLES} sequencing cycles and '
                                         f'{REPORTED_READ_NT}-base reads after BCL conversion and demultiplexing. '
                                         'The manuscript gives bcl2fastq versions 1.8.2 and 2.17.1.14. '
                                         'The conversion does not establish a separate index read or its cycles. '
-                                        + SEQUENCING_UNAVAILABLE)))
+                                        + MATCHED_ARCHIVE)))
  g.annotate(SourceDiscrepancy(
      'pulldown_pcr', 'Reported KAPA HiFi amplification ranges',
      (SourceClaim('Published JCB Methods, library preparation', '8–16 cycles'),
@@ -344,13 +357,13 @@ def render_page():
              'The selected condition provides pulldown and matched input libraries.'),
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
         sp.read_spec_table((sp.read_spec(
-            read, plan.read_lengths[read], 'Genomic sequence from each SON pulldown or input library',
-            plan.read_uses[read]),),
-            f'The Methods report {REPORTED_CYCLES} instrument cycles and {REPORTED_READ_NT}-base '
-            'demultiplexed reads. The linked SON records have single-end HiSeq 2000 reads. '
+            read, f'{REPORTED_READ_NT} converted', plan.read_uses[read], 'include'),),
+            f'The Methods report {REPORTED_CYCLES} instrument cycles. Both SON condition 1 pulldowns '
+            'and their shared input each store fixed 100-base single-end reads on HiSeq 2000. '
             'A six-base sample barcode is present on the adapters. Its position and acquisition remain open.'),
         panel(states['pulldown_clean_library'].state.rows(),
-              caption='INFERRED — retained pulldown library with its separate position-unassigned barcode view.'),
+              caption='INFERRED — short-insert pulldown library with the archived Read 1 read-through '
+                      'interval. The barcode position is unassigned.'),
         '<p>Mapped pulldown and input reads give the enrichment signal used to infer proximity to '
         'the SON-labelled compartment. The affinity label stays on the parental DNA. '
         'The sample-level capture variant and native primer contacts remain unassigned.</p>',
@@ -359,7 +372,7 @@ def render_page():
         '<details><summary>Full SON pulldown and matched input preparation</summary>',
         protocol_graph_panels(graph, private_preview=True), '</details>',
         '<details><summary>Adapter-like interval seen in deposited reads</summary>',
-        info(SEQUENCING_INTRO), info(SEQUENCING_UNAVAILABLE), '</details>', '</main>',
+        info(SEQUENCING_INTRO), info(MATCHED_ARCHIVE), '</details>', '</main>',
     ))
 
 
