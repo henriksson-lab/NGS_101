@@ -17,7 +17,13 @@ seg=Segment
 TITLE="ECCITE-seq"
 NOTES="01_eccite-seq.html"
 SOURCE='Defining source: <a href="https://doi.org/10.1038/s41592-019-0392-0">Mimitou et al., <i>Nature Methods</i> (2019)</a>.'
-SUMMARY="ECCITE-seq adapts 10x 5′ chemistry so transcript, antibody tag, sample hashtag and directly captured sgRNA products receive a common cell barcode and UMI. Modality-specific handles then support separate libraries, alongside standard immune-receptor enrichment when desired."
+SUMMARY = (
+    "Separate libraries share the cell barcode. Read 1 records the cell barcode and UMI. "
+    "Index 1 demultiplexes the pooled sequencing libraries. Depending on the library, "
+    "Read 2 identifies the transcript, antibody tag, sample hashtag or guide. "
+    "The source reports 26 cycles for Read 1, 8 index cycles and "
+    "39 or 91 cycles for Read 2, depending on the instrument."
+)
 CAVEAT = (
     "The historical CG000086 Rev K supplies a conditional transcript-library reference. "
     "The study's kit revision and native oligo placement remain open. The bead-derived "

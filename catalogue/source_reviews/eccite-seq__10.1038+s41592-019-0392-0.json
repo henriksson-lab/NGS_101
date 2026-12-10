@@ -353,6 +353,20 @@
         "Historical gene-expression CG000086 exact revision, remaining individually unchecked Cell Hashing attachments and historical procedure, and ECCITE-selected indices."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "2026-12-10-first-reading-16320",
+      "reviewer": "restoration-readout-audit",
+      "date": "2026-12-10",
+      "documents": 1,
+      "scope": "Selected ordinary analytical readout and native restoration gates.",
+      "locations": "Defining published PMC6557128 Methods text line 114 confirms 26 Read 1, 8 index and 39/91 Read 2 cycles depending on instrument. Observed read assignments checked against existing graph and methods. Mandatory source scraper ran.",
+      "findings": "All five library readouts precede the compact reaction route. An open summary distinguishes cell barcode and UMI, sequencing-library index and the modality-dependent Read 2 identity. Existing source limits stay visible.",
+      "deferred": [
+        "Historical transcript-kit version and exact native primer placement remain open as already scoped on the published page. No new acquisition claim or raw reads."
+      ],
+      "verification": "15 native checks and native build. Verified assembled-page lineage/note decorations, completion marker, readouts before 2 open steps, visible sequence and zero pairing.",
+      "oligo_scraper": "Mandatory cache-wide primer scraper run, with original source scope retained."
     }
   ]
 }

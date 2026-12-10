@@ -459,6 +459,15 @@
       "relevance": "relevant",
       "discovered_from": "source_1",
       "inspection_scope": "Experiment alias, DESIGN_DESCRIPTION, LIBRARY_LAYOUT and platform. The linked ENA PRJNA692822 run report lists the single-end layout, counts and submitted BAM/BAI for the exact run."
+    },
+    {
+      "id": "srx10184342",
+      "role": "linked_material",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX10184342&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "source_26",
+      "inspection_scope": "GSM5114107 AHARIBO RIBO-Seq from mESCs, replicate 2; SRR13800643 HiSeq 2500, fixed 51-base populated field and one empty field."
     }
   ],
   "linked_information": {
@@ -648,6 +657,20 @@
       ],
       "oligo_scraper": "Mandatory defining bundle scraper run. No study kit oligo order adopted.",
       "verification": "18 native checks, direct build, early readout, visible sequence and pairing pass. Two graph source holds remain."
+    },
+    {
+      "round": "16320",
+      "reviewer": "round16320_spatial",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Mouse embryonic stem-cell associated RNA molecular path and independent footprint acquisition",
+      "locations": "Published eLife v2 RNA and ribosome profiling Methods, JATS lines 405–407, 453–465, and Data Availability; exact associated RNA SRX9865045 and independent footprint SRX10184342 archive records. Reviewed Takara 022819 guide context retained from earlier pass.",
+      "findings": "The open path follows a representative computed local RNA–cDNA hybrid through the copied SMART end, indexed cDNA, rRNA cleavage and final recovery. Independent mESC footprint replicate 2 SRR13800643 stores 51 bases in one populated field versus 50 reported and no inferred mate.",
+      "deferred": [
+        "Keep disabled. Study capture stock identity and occupied SMART-Seq Stranded contacts remain uncovered. Historical footprint kit and precise read/index contacts remain open. No reads sampled."
+      ],
+      "verification": "19 native checks passed, direct private build, structured readout ahead of 4 open reactions, 2 graph findings, visible sequence and 0 pairing findings. Research note markup rendered.",
+      "oligo_scraper": "Mandatory scraper ran, with one large source-data spreadsheet omitted by the default scan threshold. No new oligo used."
     }
   ],
   "unlinked_page_adjudication": {

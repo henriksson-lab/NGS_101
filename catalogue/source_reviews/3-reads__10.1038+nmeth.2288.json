@@ -285,6 +285,20 @@
       ],
       "verification": "Sixteen native checks, direct build, visible sequence and pairing passed. Two named graph holds remain.",
       "oligo_scraper": "Mandatory defining-bundle scraper rerun; source evidence checked in originals."
+    },
+    {
+      "round": "2026-12-10-first-reading-16320",
+      "reviewer": "restoration-readout-audit",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected ordinary analytical readout and native restoration gates.",
+      "locations": "Associated PMC3560312 JATS 3′READS Methods 129–141, published Supplementary Table 1 (MOESM157 p.10) and matched SRR618488 archive metadata. Mandatory cache scraper ran. Exact publisher PDF response failed PDF validation.",
+      "findings": "The selected mouse forward read table is visible above the retained route. Reported 72-cycle acquisition and fixed 80 stored bases appear together with the role of terminal non-genomic adenines.",
+      "deferred": [
+        "Version-of-record Methods still unavailable. Source Table 1 labels disagree with the compatible RT contact; exact occupied branch-specific RT stock and reciprocal PCR geometry remain open. No raw reads. Keep disabled."
+      ],
+      "verification": "16 native checks, private build and structured readout ahead of 5 open steps. Visible sequence present and zero pairing. Two native source/geometry findings remain.",
+      "oligo_scraper": "Mandatory cache-wide primer scraper run, with original source scope retained."
     }
   ],
   "source_oligo_exemption_review": {

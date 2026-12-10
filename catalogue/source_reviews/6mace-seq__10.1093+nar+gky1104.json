@@ -206,6 +206,20 @@
       ],
       "oligo_scraper": "Mandatory defining-bundle scraper ran, yielding 20 source hits; used only scoped native DNA adapter orders.",
       "verification": "13 native checks, direct build, visible sequence and zero pairing findings. The pending_assembly source hold remains."
+    },
+    {
+      "round": "16320",
+      "reviewer": "checkpoint_16320_dna",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected ordinary HEK293T single-end analytical preparation and conditional Phi29 daughter geometry.",
+      "locations": "Published PMC6294517 Methods line 84 and data processing/figure readout; original Supplementary Table S1 PG161/PG163/PG164 order and written modifications; existing exact human replicate 3 official SRR7759390 XML Statistics.",
+      "findings": "The representative full Phi29 copy now declares a conditional blunt substrate end with the daughter’s 3′ hydroxyl, facing the separately checked blunt PG164 5′ / PG163 3′ adapter boundary. The structured single-end readout stays above the end-copying route.",
+      "deferred": [
+        "Native full-copy extent, actual PG164 activation, reciprocal seal, exact PCR and sequencing occupancies, sample index and programmed cycles remain open. No reads were sampled."
+      ],
+      "verification": "Fourteen native tests and the private build pass. Structured readout precedes seven visible reactions, visible sequence passes, and pairing lint reports zero. The native source hold remains and restoration is not recommended. Research note expands successfully.",
+      "oligo_scraper": "20 candidates in one original text. Verified selected adapter orders and written terminal modifications against the actual workbook."
     }
   ]
 }

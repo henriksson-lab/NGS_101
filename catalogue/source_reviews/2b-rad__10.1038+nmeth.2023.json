@@ -173,6 +173,20 @@
       ],
       "oligo_scraper": "Re-ran source bundle scraper and read the appropriate supplement sections.",
       "verification": "19 native checks, direct private build, readout before the seven visible reactions, visible sequence and pairing passed."
+    },
+    {
+      "round": "16320",
+      "reviewer": "checkpoint_16320_dna",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected Arabidopsis Ler-1 AlfI SOLiD analytical library, with first primer contacts on representative ligated material.",
+      "locations": "Wang et al. published Online Methods and Quality filtering; original MOESM591 Supplementary Table 10 physical p. 11 and Appendix 1 physical p. 18 images; cached SRR374361 official read specification and fixed stored statistics.",
+      "findings": "Table 10 and Appendix 1 identify a single inverted dT at each short strand’s 3′ end in opposite writing orientations. An actual-input strand geometry now checks the terminal 11-base sld-4 footprint and leaves two bases of available ordinary template. The isolated sld-3 footprint reaches the Adapter 1 short strand’s 5′ end; continued extension still depends on the unassigned seal. Mapped readout precedes the retained molecular route.",
+      "deferred": [
+        "The native cap bonds and short-strand seals, occupied sld-3 and later primer geometry, applicability between the supplement’s and Online Methods’ PCR branching, and selected SOLiD instrument cycles remain open. No reads were sampled."
+      ],
+      "verification": "Nineteen native tests and the private build pass. Structured readout precedes eight visible reactions, visible sequence passes, and pairing lint reports zero. The same two source holds remain and restoration is not recommended. Research note expands successfully.",
+      "oligo_scraper": "87 candidates in one original text. Verified Table 10 and Appendix 1 directly on the published PDF page images. Existing p4 macro exemption stays scoped."
     }
   ],
   "source_transcription_review": {

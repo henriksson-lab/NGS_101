@@ -6,11 +6,14 @@ import direct_seq as P
 from multimodal_page import render
 OUT=H.parent/"direct-seq.html"
 if __name__ == "__main__":
-    page = render(P)
-    heading = "<h2>Gene-expression library</h2>"
-    page = page.replace(heading, '<h2 id="host-expression-readout">Gene-expression library</h2>', 1)
-    page = page.replace('<h2>Reaction workflow</h2>',
-                        '<p><a href="#host-expression-readout">Host gene-expression readout</a></p>'
-                        '<h2>Reaction workflow</h2>', 1)
+    page = render(
+        P,
+        compact_first_view=True,
+        readout_first=True,
+        first_view=(("rna_library", "rna_branch"),),
+    )
+    page = page.replace('<h2 id="sequencing-library-1">',
+                        '<span id="host-expression-readout"></span>\n'
+                        '<h2 id="sequencing-library-1">', 1)
     OUT.write_text(page, encoding="utf-8")
     print(f"wrote {OUT}")

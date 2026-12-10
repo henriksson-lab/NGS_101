@@ -173,3 +173,19 @@ with a mean length of 100.08 bases and a length standard deviation of
 original cycle recipe, index acquisition and native primer contacts open.
 The footprint readout remains scoped to the separate published 50-base
 library. [Official SRA archive XML](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX9865045&rettype=full&retmode=xml)
+
+## Independent archived footprint readout
+
+AHARIBO RIBO-seq from mESCs, replicate 2 (GSM5114107, SRR13800643)
+is independently deposited from the associated RNA library. The published
+Methods report one 50-base read for the footprints. The matched HiSeq
+2500 record stores one fixed 51-base populated field and one empty
+field. The empty field does not establish an acquired mate. The archive
+does not identify the cause of the one-base difference.
+[GEO sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM5114107),
+[Run metadata](https://www.ncbi.nlm.nih.gov/sra/SRR13800643)
+
+The associated RNA preview preserves a representative local RNA–cDNA
+hybrid from first-strand synthesis through template switching. The
+contact depicts a copied interval and does not assign native ends or a
+study primer footprint. [Published methods](https://elifesciences.org/articles/59303)

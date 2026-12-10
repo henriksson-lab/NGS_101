@@ -7,7 +7,7 @@ from chemdraw import (MolecularState, Scene, Segment, Workflow, feature, revcomp
                       workflow_from_protocol_graph, workflow_panel)
 from page import head, info
 from pcr import PCRGeometry
-from protocol_graph import DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SourceClaim,SourceDiscrepancy,SequencingPlan,Terminal,Disposition
+from protocol_graph import DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SourceClaim,SourceDiscrepancy,SequencingPlan,DepositedReadLayout,Terminal,Disposition
 
 FIGURE_INTERVAL = 'CTACTCGAAGGGAGGCGGG'
 FIGURE_ALIGNED_READ = 'TTATTTGAAGGGAGGTGGG'
@@ -295,18 +295,22 @@ def protocol_graph():
     g.sequence(submitted, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2', 'Index 1 (i7)'),
         read_lengths={'Read 1': 100, 'Read 2': 100},
+        deposited_reads=(DepositedReadLayout(
+            'SRR5547798', (('Mate 1', 101), ('Mate 2', 101)),
+            'https://www.ncbi.nlm.nih.gov/sra/SRR5547798'),),
         read_uses={'Read 1': paired_alignment, 'Read 2': paired_alignment,
                    'Index 1 (i7)': 'Identify multiplexed samples'},
         limitation='HiSeq 2500 paired-end 100-base reads and a single sample index are published. '
-                   'The matched MCF-7 control run SRR5547798 specifies application reads starting '
-                   'at positions 1 and 102 and reports 202 bases per paired spot on average. '
+                   'The matched MCF-7 control SRR5547798 has two fixed stored read fields '
+                   'of 101 bases. Its exact SRA XML leaves the individual read direction '
+                   'unassigned. '
                    'Index cycle count and actual Pico-MethylSeq primer and adapter contacts remain open. '
                    'The discarded read bases do not establish an observed adapter or index footprint.'))
     g.annotate(SourceDiscrepancy(
         submitted.id, 'Published acquisition and archive spot layout',
         (SourceClaim('Published eLife v2 Methods, library sequencing', 'Paired-end 100-base reads.'),
-         SourceClaim('ENA SRR5547798, matched MCF-7 control run',
-                     'Application reads start at positions 1 and 102, with a mean of 202 bases per spot.')),
+         SourceClaim('SRA SRR5547798, matched MCF-7 control run',
+                     'Two fixed 101-base stored fields.')),
         'Keep the published acquisition setting and deposited layout distinct.',
         'The deposited layout does not establish exact instrument cycle counts or index cycles.',
         'The relation between the reported acquisition and the extra deposited base interval remains open.'))
@@ -341,7 +345,7 @@ PAGE_FILE = 'bisdrip-seq.html'
 
 def render_page():
     from protocol_graph import AnnotationSlot
-    from protocol_views import render_annotations, sequencing_limitation
+    from protocol_views import deposited_read_layouts, render_annotations, sequencing_limitation
     from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
@@ -367,15 +371,17 @@ def render_page():
         '<h2>Sequencing readout</h2>',
         '<p>Both mates provide sequence for alignment. C-to-T calls on exposed genomic DNA support '
         'strand-specific inference of R-loops. The single index identifies multiplexed samples.</p>',
+        read_spec_table((
+            read_spec('Read 1', 100, 'Genomic sequence for paired alignment after computational trimming.', 'include'),
+            read_spec('Read 2', 100, 'Genomic sequence for paired alignment after computational trimming.', 'include'),
+            read_spec('Index 1 (i7)', None, 'Identify multiplexed samples.', 'demultiplex'),
+        ), 'Reported instrument settings. The matched archive stores 101 bases per field.'),
         '<h2>From the exposed strand to the sequenced interval</h2>',
         workflow_panel(route),
-        '<details><summary>Mate assignments, trimming and archive evidence</summary>',
-        read_spec_table((
-            read_spec('Read 1', 100, 'Trim the first ten bases before alignment.', 'include'),
-            read_spec('Read 2', 100, 'Trim the first ten bases before alignment.', 'include'),
-            read_spec('Index 1 (i7)', None, 'Identify multiplexed samples.', 'demultiplex'),
-        ), 'Reported instrument settings. Archive and instrument counts are distinct.'),
-        sequencing_limitation(plan),
+        '<details><summary>Trimming, alignment and archive evidence</summary>',
+        '<p>The analysis trims ten leading bases before paired alignment. Separate alignment '
+        'passes can recover some reads that do not map as pairs.</p>',
+        sequencing_limitation(plan), deposited_read_layouts(plan),
         render_annotations(graph, AnnotationSlot.INTRO),
         '</details>',
         '<details><summary>Full capture, library preparation and other outcomes</summary>',

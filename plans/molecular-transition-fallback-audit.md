@@ -9598,3 +9598,25 @@ source ledger and its native publication findings. Prioritize a specific
 open requirement that can be verified from an available original.
 Rebuild and compare the assembled default view before changing any
 catalogue status.
+
+### Checkpoint 16320 publication follow-up
+
+The [round ledger](../catalogue/curation_rounds/2026-12-10-publication-followup-16320.tsv)
+records ten follow-up reviews. Direct-seq and ECCITE-seq now show
+their sequencing assignments before the retained molecular workflow.
+The eight restoration candidates have clearer readouts or better
+supported molecular views. Each still has a native source or geometry
+hold, so all eight stay disabled. This round adds no directories to
+the 839 already counted in the first-reading pass.
+
+### Next batch test specific restoration requirements
+
+Review BisMapR, BL-Hi-C, CAPP-Seq, Cappable-seq, CapZyme-Seq, CAT-ATAC,
+CC-seq, Circulome-Seq, Constellation-Seq and CypherSeq. Use each
+candidate’s current graph and source checklist to select one open
+requirement that the available originals could resolve. For candidates
+without a usable private schematic, begin with the defining preparation
+and its readout evidence. Record the applicability of any method source
+and use matching archive metadata only for the sample and run it
+describes. Recheck native holds and the assembled default view for
+any proposed restoration.

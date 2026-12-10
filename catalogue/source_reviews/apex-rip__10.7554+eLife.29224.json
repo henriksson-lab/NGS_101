@@ -165,6 +165,24 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "TruSeq LT Kits and TruSeq v1/v2 Kits, pp. 16–17. Universal arm, adjacent six-base sample-sheet index and indexed adapter arm. Local canonical contacts are compatible; adapter member, cycle-seven boundary and historical sequencing stocks remain unassigned."
+    },
+    {
+      "id": "srx3359943",
+      "role": "linked_material",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX3359943&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "source_10",
+      "inspection_scope": "GSM2838985 Mito_RIP_rep1, SRR6253025 and SRR6253026 HiSeq 2000, both fixed stored 50/50."
+    },
+    {
+      "id": "srx3359940",
+      "role": "linked_material",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX3359940&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "source_10",
+      "inspection_scope": "GSM2838982 Mito_Input_rep1, SRR6253019 and SRR6253020 HiSeq 2000, both fixed stored 50/50."
     }
   ],
   "linked_information": {
@@ -221,6 +239,20 @@
       ],
       "oligo_scraper": "Mandatory cached-bundle scraper completed in closed preflight. No sequencing oligos newly asserted from qPCR/construct workbooks; superseded preprint not authority. No zero-hit absence inference.",
       "verification": "8focusedchecksPASS; existingmodule/selftestentrypoints preserved; temporaryprivateHTMLrenderPASS. Combinedguard0eligible0failed0exempt0unknownexternaloligos (notoligovalidation); chemistry43unresolved0contradictory/pairing0. No complete marker or publicpromotion."
+    },
+    {
+      "round": "16320",
+      "reviewer": "round16320_spatial",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Conditional TruSeq v2 route for retained host cDNA and matched archive comparison",
+      "locations": "Published eLife version of record Methods Part III, JATS lines 534–540. Exact SRX3359943 mitochondrial RIP and SRX3359940 mitochondrial input archives. Reviewed Illumina Rev F and v00 guide context retained from earlier passes.",
+      "findings": "Native 5′ phosphorylation is left unassigned rather than marked absent. Three connected molecular reactions show dA-tailed, adapted and indexed cDNA. Positive RIP and independent input archives both store 50/50 on HiSeq 2000, versus the published HiSeq 2500 setting.",
+      "deferred": [
+        "Keep disabled. Exact study stock members, occupied native enrichment and acquired sequencing-primer geometry remain uncovered, as do index cycles and instrument reconciliation. No reads sampled."
+      ],
+      "verification": "8 native checks passed, direct private build, structured readout ahead of 3 open reactions, 1 graph finding, visible sequence and 0 pairing findings. Research note markup rendered.",
+      "oligo_scraper": "Mandatory scraper ran with large workbook exclusions at default scan threshold. No new exact oligo used."
     }
   ],
   "checkpoint_3580": {

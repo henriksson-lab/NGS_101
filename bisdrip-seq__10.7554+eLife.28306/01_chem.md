@@ -89,7 +89,8 @@ The figure does not identify this example's accession or mate. [Published figure
 
 Sequencing reports paired 100-base reads and a single sample index. The
 study trims ten leading bases from both mates before alignment. The
-matched control metadata records 202 bases per spot on average, while the
-request for full per-mate run statistics returned HTTP 429. Historical
-Pico Methyl-Seq oligos, the native primer contacts, the physical index
-length and linked source details remain open. [Published Methods](https://elifesciences.org/articles/28306) · [SRA control](https://www.ncbi.nlm.nih.gov/sra/SRR5547798)
+exact MCF-7 control record SRX2815780 / SRR5547798 now reports two fixed
+101-base stored fields on HiSeq 2500. The archive leaves direction
+unassigned. The 101-base stored fields and published 100-base acquisition
+remain distinct. Historical Pico Methyl-Seq oligos, native primer contacts,
+the physical index length and linked source details remain open. [Published Methods](https://elifesciences.org/articles/28306) · [SRA control](https://www.ncbi.nlm.nih.gov/sra/SRR5547798)

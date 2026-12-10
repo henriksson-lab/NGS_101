@@ -85,3 +85,14 @@ reaction. Double-sided selection precedes PN-2000094 adapter ligation,
 ligation cleanup, indexing and final recovery. The Appendix constrains the
 local ligation geometry. The sample-index member and occupied PCR contacts
 remain unassigned.
+
+## Reading the two libraries
+
+The host-expression library measures transcript abundance. The enriched
+guide library assigns detected guides to cells. Their shared cell-barcode
+scheme links the measurements. The compatible host Read 1 and Read 2
+assignments and the computed guide read structure are shown separately
+before the open host-cDNA workflow. Study-specific acquisition lengths
+and index reads remain open. The complete preparation and supporting
+oligo evidence are available in the closed sections.
+[Published Results and Figure 2](https://doi.org/10.1186/s13059-020-02044-w)

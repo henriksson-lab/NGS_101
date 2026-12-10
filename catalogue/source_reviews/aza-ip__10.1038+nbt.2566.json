@@ -392,6 +392,20 @@
       ],
       "verification": "Native private graph, local checks and source transcription audit. Catalogue disabled status is retained.",
       "oligo_scraper": "Ran bounded-display scraper on the local source folder; source text checked separately."
+    },
+    {
+      "round": "2026-12-10-first-reading-16320",
+      "reviewer": "restoration-readout-audit",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Selected ordinary analytical readout and native restoration gates.",
+      "locations": "Associated published-article JATS PMC3791587 Library preparation lines 98\u2013100 corroborates reported single-end 50. 2014 Nature Protocols publisher abstract inspected; exact PDF response failed validation. Previously reviewed matched SRR727006 metadata retained. Mandatory cache scraper ran.",
+      "findings": "The selected human NSUN2 Read 1 table and the matched 50-base stored mean now appear before the conditional library route. The observed transcript-oriented substitution is kept distinct from physical RNA chemistry.",
+      "deferred": [
+        "Native historical directional kit revision and full primer/adapter geometries, proposed ring-open mechanism applicability and full 2014 detailed source remain open. No raw reads. Keep disabled."
+      ],
+      "verification": "5 native checks, private build and structured readout ahead of 7 open steps. Visible sequence present and zero pairing. One native source finding remains.",
+      "oligo_scraper": "Mandatory cache-wide primer scraper run, with original source scope retained."
     }
   ],
   "five_adapter_handoff_review": {

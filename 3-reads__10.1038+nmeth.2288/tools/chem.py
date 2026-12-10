@@ -106,12 +106,14 @@ def render_page():
     return '\n'.join((
         head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
         '<p><a href="01_chem.html">Research notes</a></p>',
-        '<h2>Sequencing readout</h2>',
-        info('Read 1 progresses through the transcript-derived sequence toward the '
-             'RNA 3′ end in the selected mouse forward library. '
-             + forward_plan.read_uses['Read 1'] + ' The reported length is 72 bases. '
-             'The matched SRA deposit stores fixed 80-base reads. Exact loaded '
-             'primer and index acquisition remain open.'),
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        sp.read_spec_table((sp.read_spec(
+            'Read 1', f"{forward_plan.read_lengths['Read 1']} reported",
+            'Transcript-derived sequence toward the RNA 3′ end and informative terminal As.',
+            'include'),), 'Selected mouse CU₅T₄₅ cell-line mix, Genome Analyzer IIx, GSM1039195. '
+                            'The matched archive stores fixed 80-base reads. Exact loaded primer '
+                            'and index acquisition remain open.'),
+        info(forward_plan.read_uses['Read 1']),
         render_annotations(graph, AnnotationSlot.INTRO),
         panel(graph.materials['sequencing_input'].state.rows(),
               caption='INFERRED — selected forward-route library view. The printed '
@@ -122,12 +124,6 @@ def render_page():
              'assignments and reciprocal PCR contacts remain open.'),
         '<h2>From the captured RNA to the forward-route library</h2>',
         workflow_panel(workflow),
-        '<details><summary>Forward acquisition and read classification</summary>',
-        sp.read_spec_table((sp.read_spec(
-            'Read 1', f"{forward_plan.read_lengths['Read 1']} reported",
-            'Transcript-derived sequence toward the RNA 3′ end and informative terminal As',
-            'include'),), 'Mouse CU₅T₄₅ cell line mix, Genome Analyzer IIx, GSM1039195.'),
-        '</details>',
         '<details><summary>Full forward-route capture and library workflow</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'sequencing_input')),
         '</details>',

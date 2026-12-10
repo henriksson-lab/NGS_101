@@ -23,15 +23,17 @@ NOTES = "01_direct-seq.html"
 SOURCE = '<a href="https://doi.org/10.1186/s13059-020-02044-w">Song et al., <i>Genome Biology</i> (2020)</a>.'
 METHODS = ("Song et al. 2020 Methods, 'scRNA-seq on the 10 × 3′ RNA-seq platform' "
            "(PMC7278172 JATS lines 132–144)")
-SUMMARY = ("A 30-nt A/G capture tract is encoded in the sgRNA scaffold. A normal "
-           "10x 3′ v3 bead primer therefore copies guide RNA with the same cell barcode "
-           "and UMI as mRNA; exact tRNA-directed nested PCR then makes the guide library.")
-CAVEAT = ("The programmed transcript uses the published Tail-8A8G scaffold and human "
+SUMMARY = ("The gene-expression library measures transcript abundance. The enriched guide "
+           "library identifies the guide associated with each cell. The shared cell barcode "
+           "links the two results, and UMIs distinguish molecules within each library.")
+CAVEAT = ("<details><summary>Guide capture and first-PCR evidence</summary><p>"
+          "The programmed transcript uses the published Tail-8A8G scaffold and human "
           "Gln tRNA. G residues intentionally interrupt the capture tract, so the poly(dT) "
           "drawing marks that duplex as mismatch-tolerant rather than pretending it is a "
           "perfect 30-bp poly(A):poly(dT) helix. The 10x bead handle follows the "
           "paper-cited CG000184 Rev A oligonucleotide appendix; cell-barcode and UMI "
-          "members are variable. INFERRED — outer preamplification ends remain unassigned; the known bead handle is retained without extending it to an assumed PCR-primer landing site, and actual mixed incoming PCR states remain distinct from candidate final libraries.")
+          "members are variable. INFERRED — outer preamplification ends remain unassigned; the known bead handle is retained without extending it to an assumed PCR-primer landing site, and actual mixed incoming PCR states remain distinct from candidate final libraries."
+          "</p></details>")
 
 CAPTURE = "AAAAAAAAGAAAAAAAGAAAAAAAGAAAAA"
 BEAD_HANDLE = "CTACACGACGCTCTTCCGATCT"  # 10x CG000184 Rev A, oligo appendix.

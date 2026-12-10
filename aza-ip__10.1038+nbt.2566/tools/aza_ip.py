@@ -409,12 +409,15 @@ def render_page():
         head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
         '<p><a href="01_aza_ip.html">Research notes</a></p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        '<p>A single 50-base read maps enriched RNA-derived cDNA to the '
-        'human reference and candidate splice junctions. The reported '
-        'C-to-G signature is interpreted in transcript orientation and '
-        'the RNA residue itself remains a separate chemical assignment. '
-        'Read 1 has archived support for the selected NSUN2 IP replicate. '
-        'Index acquisition and the native sequencing-primer position remain open.</p>',
+        read_spec_table(
+            (ReadContent('Read 1', str(plan.read_lengths['Read 1']), 'Enriched human RNA-derived cDNA',
+                         plan.read_uses['Read 1']),),
+            'Reported single-end HiSeq 2000 acquisition. The matched NSUN2 IP replicate '
+            'SRR727006 has a stored mean of 50 bases. Index acquisition and native sequencing '
+            'primer landing remain open.',
+        ),
+        '<p>The analysis interprets C-to-G changes in transcript orientation. The '
+        'observed DNA base and the physical RNA residue are distinct assignments.</p>',
         panel(graph.materials['submitted_library'].state.rows(), cls='long',
               caption='INFERRED — regional directional-library model. Historical '
                       'adapter and PCR stocks remain unassigned.'),
@@ -435,12 +438,7 @@ def render_page():
             ('first_strand_cdna', 'rt_annealed'),
             ('loaded_library', 'first_strand_cdna'),
         )),
-        '<details><summary>Read table and NSUN2 acquisition evidence</summary>',
-        read_spec_table(
-            (ReadContent('Read 1', str(plan.read_lengths['Read 1']), 'Enriched human RNA-derived cDNA',
-                         plan.read_uses['Read 1']),),
-            'Single-end HiSeq 2000. The study evaluates the C-to-G signal in transcript orientation.',
-        ),
+        '<details><summary>NSUN2 acquisition evidence and reference orientation</summary>',
         sequencing_limitation(plan),
         '</details>',
         '<details><summary>Historical guide reference for library validation</summary>',

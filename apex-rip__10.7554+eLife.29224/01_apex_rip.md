@@ -143,3 +143,20 @@ No reads were sampled.
 [Published Methods Part III](https://elifesciences.org/articles/29224) ·
 [GEO GSE106493](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE106493) ·
 [SRA SRX3359948](https://www.ncbi.nlm.nih.gov/sra/SRX3359948%5Baccn%5D)
+
+## Archived mitochondrial RNA library and independent input
+
+The mitochondrial RNA-enrichment replicate 1 (GSM2838985, SRR6253025
+and SRR6253026) and its independent input (GSM2838982, SRR6253019 and
+SRR6253020) each contain two fixed 50-base reads per spot on HiSeq 2000.
+The article's Methods Part III report two 50-base reads on HiSeq 2500
+in rapid mode, followed by index acquisition. The exact archived
+comparators confirm stored biological lengths but do not settle the
+instrument discrepancy or assign acquired index cycles.
+[APEX-RIP GEO series](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE106493),
+[Published Methods](https://elifesciences.org/articles/29224)
+
+The compact route follows the retained blunt cDNA through conditional
+dA-tailing, complementary adapter ligation, and entry of enriched DNA
+into the indexed pool. The native 5′ phosphorylation state and
+enrichment primer contacts remain open.

@@ -302,9 +302,12 @@ def render_page():
         ('copied', 'Copy bead-captured DNA aptamers and RNA transcripts',
          'A DNA aptamer becomes a DNA–DNA pair. An RNA transcript initially forms an RNA–DNA '
          'hybrid. Copies from both classes acquire the bead-derived cell barcode and UMI.'),
-        ('nextera_product', 'Supply both library classes with Nextera-compatible ends',
-         'The aptamer PCR primer adds its tail during amplification. Tagmentation supplies '
-         'the corresponding tract to the transcript class.'),
+        ('mixed_amp', 'Copy the aptamer-specific primer tail during joint PCR',
+         'The primer-derived tail appears on the selected short aptamer amplicon before '
+         'tagmentation. The co-amplified transcript class remains separate in the same mixture.'),
+        ('nextera_product', 'Add the corresponding tract to the transcript class',
+         'Tagmentation supplies the transcript-derived fragment end. The authors expect '
+         'the short aptamer class to retain its existing tail.'),
         ('submitted_library', 'Recover the two classes together for MiSeq',
          'The selected views retain their bead-derived identifiers. Native junctions and '
          'the actual sample-index member remain open.'),
@@ -321,7 +324,8 @@ def render_page():
         ), 'The paper reports paired MiSeq reads for joint aptamer and transcript analysis. The '
            'cited Drop-seq read architecture supports the inferred roles. The aptamer sequence '
            'identifies its own DNA class. The cell barcode links the two classes, and the UMI '
-           'groups copies. Exact run cycles, index acquisition and native primer contacts remain open.'),
+           'groups copies. Exact run cycles, index acquisition and native primer contacts remain open. '
+           'The paper makes the study data available on request.'),
         '<h2>From the bead-captured material to the joint library</h2>',
         workflow_panel(route),
         '<details><summary>Full joint aptamer and transcript preparation</summary>',

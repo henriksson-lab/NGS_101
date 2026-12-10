@@ -289,6 +289,20 @@
         "Exact historical C1 native mRNA procedure body and kit SKU/revision remain unknown. Scope is native readout documentation only."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "16320",
+      "reviewer": "presentation-followup-16320",
+      "date": "2026-12-10",
+      "documents": 1,
+      "scope": "Default reading order for the published host-expression and analytical guide-assignment results.",
+      "locations": "Published PMC7278172 Results on 10x 3′ single-cell RNA sequencing and Fig. 2b,d; existing separately scoped final-library and programme caveats.",
+      "findings": "The default view starts with distinct gene-expression and guide readouts and states the cell barcode and molecule identifier roles. A compact retained host-cDNA workflow follows. Independent processing, reagent orders and contact detail are findable in separate folded sections. The earlier host readout anchor remains valid.",
+      "deferred": [
+        "Native run lengths and index acquisition remain open. The host read assignment remains a kit-compatible interpretation. The existing source review holds for the full selected preparation remain recorded."
+      ],
+      "oligo_scraper": "Ran the mandatory source bundle scraper. The presentation change does not add a new oligo assignment.",
+      "verification": "Eight native checks pass. The rendered page has seven open steps after the sequencing readout, qualifying visible sequence and zero pairing findings. Both library readouts, folded supporting views and the existing anchor were checked."
     }
   ]
 }

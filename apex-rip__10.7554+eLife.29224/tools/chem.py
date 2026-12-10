@@ -5,7 +5,7 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 import seqprimers as sp
 from adapter_ligation import reported_adapter_end
-from chemdraw import MolecularState, Construct, Scene, Segment, feature, panel, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import MolecularState, Construct, Scene, Segment, Workflow, feature, panel, revcomp, workflow_from_protocol_graph, workflow_panel
 from endprep import EndPreparedDuplex, dA_tailed_scene, ligation_product_scene
 from illumina import P7_RC, TRUSEQ_P5_FULL, TRUSEQ_READ2
 from pcr import PCRGeometry
@@ -65,7 +65,7 @@ def finish_library(g, second_cdna):
     insert = Segment('cDNA insert (symbolic length)', 'NNNNNNNN', placeholder=True)
     blunt = Scene.duplex([insert], label='Blunt cDNA')
     tailed = dA_tailed_scene(EndPreparedDuplex(
-        Construct([insert]), five_prime_phosphate=False, overhang_inferred=True),
+        Construct([insert]), five_prime_phosphate=None, overhang_inferred=True),
         label='dA-tailed cDNA')
 
     def reaction(key, label, kind, template, reagent, *, state):
@@ -403,6 +403,21 @@ def render_page():
     if (index_span.feature.id, index_span.cycle_start, index_span.cycle_end) != ('apex_rip.i7', 1, 6):
         raise ValueError('The conditional TruSeq index contact must lead into the six-base sample index')
     plan = graph.sequencing['loaded_pool']
+    start = graph.materials['repair_ends_product']
+    route = Workflow(MolecularState('Recovered blunt cDNA', tuple(start.state.rows())),
+                     track_graph=False)
+    for endpoint, action, caption in (
+        ('tail_ends_product', 'Expose cohesive ends on the cDNA',
+         'A single 3′ dA is added at each end in the conditional TruSeq v2 route. '
+         'The native 5′ phosphorylation state remains open.'),
+        ('adapted_cdna', 'Join the library adapters to the cDNA',
+         'Complementary dA/dT contacts support both local joins. The exact study '
+         'adapter member and joined adapter bodies remain open.'),
+        ('loaded_pool', 'Enrich and pool indexed DNA',
+         'The representative population carries the library and index regions. '
+         'The native enrichment primer contacts and sample-index member remain open.'),
+    ):
+        route.react(action, graph.materials[endpoint].state.rows(), name=action, note=caption)
     return '\n'.join((
         head(title), '<main class="wrap"><h1>APEX-RIP</h1>',
         '<p><a href="01_apex_rip.html">Research notes</a></p>',
@@ -416,10 +431,10 @@ def render_page():
         'index cycles remain open.</p>',
         panel(graph.materials['loaded_pool'].state.rows(), cls='long',
               caption='INFERRED — regional cDNA duplex in the indexed pool.'),
-        info('The published Methods specify HiSeq 2500 rapid mode. GEO series '
-             'GSE106493 and the archived negative-control experiment SRX3359948 '
-             'list HiSeq 2000. The archive fields do not establish which '
-             'positive preparations used the published run.'),
+        info('The published Methods specify HiSeq 2500 rapid mode. The archived mitochondrial '
+             'RNA-enrichment replicate 1 (SRR6253025 and SRR6253026) and its independently '
+             'sequenced input (SRR6253019 and SRR6253020) store fixed 50-base mates '
+             'on HiSeq 2000.'),
         info('Rev F Table 10 gives a parenthesized C for AR013’s seventh cycle. '
              'Adapter Sequences v00 prints A after the six index bases for index 13. '
              'The reference leaves this boundary open.'),
@@ -427,12 +442,7 @@ def render_page():
         '<p>After rRNA probe capture, the RNA-containing supernatant supplies '
         'the RNA cleanup and cDNA route. The sequencing pool combines aliquots '
         'of the indexed libraries after quality assessment.</p>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'ribodepleted',
-                                                    stop_steps={'ribo_mix'})),
-        workflow_panel(workflow_from_protocol_graph(graph, 'adapted_cdna',
-                                                    stop_steps={'purify_repaired'})),
-        workflow_panel(workflow_from_protocol_graph(graph, 'amplified_cdna',
-                                                    stop_steps={'purify_ligated'})),
+        workflow_panel(route),
         '<details><summary>Full host-cell RNA preparation and separate quality check</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'loaded_pool')), '</details>',
         '<details><summary>Conditional TruSeq sequencing-primer footprints</summary>',

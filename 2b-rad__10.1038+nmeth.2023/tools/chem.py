@@ -11,7 +11,7 @@ from protocol_graph import (ProtocolGraph, MaterialKind as K, InputRole as R,
                             StepKind as S, DetailView, SourceClaim, SourceDiscrepancy, SourceItem,
                             DepositedReadLayout, SequencingPlan, Terminal, Disposition)
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry, PCRPrimer
+from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, StrandPCRGeometry
 
 LER1_DEPOSIT = DepositedReadLayout(
     'SRR374361', (('Read 1', 50),),
@@ -37,6 +37,7 @@ def adapter_core_scene(body, cap):
     sc.anneal('short strand core', [Segment('ordinary short core', cap.core)],
               to='long strand', pair=('ordinary short core', 'paired core'),
               mod3='inverted dT follows the core')
+    sc.note('short strand core', cap.appendix_equivalence)
     sc.ligation_end('long strand', 'cohesive pool', kind='cohesive',
                     polarity='3-prime', text='3′ NN cohesive pool')
     return sc
@@ -106,7 +107,9 @@ class InvertedTCapInventory:
     @property
     def bond_geometry(self):return 'Published Supplementary File Appendix 1: inverted dT blocks the short strand 3′ end; exact noncanonical bond not drawn'
     @property
-    def appendix_equivalence(self):return 'Unreviewed:postfixT(invT)mayannotateterminalTorindicateaddition;fullchemicalequivalence/sourceapplicabilitynotasserted'
+    def appendix_equivalence(self):
+        return ('Table 10 and Appendix 1 identify one inverted dT at the short strand’s '
+                '3′ end in opposite writing orientations. The exact bond is not pictured.')
     def selected_extension(self,bases):raise ValueError('BlockedterminalinvertedTcannotbeordinary3OHextensionprimer')
 SHORT1=InvertedTCapInventory('ATCACCGACTGCCCA','ATCACCGACTGCCCAT(invT)',"3'-(invT)ACCCGTCAGCCACTA-5'")
 SHORT2=InvertedTCapInventory('TTCGCCTTGGCCG','TTCGCCTTGGCCGT(invT)',"3'-(invT)GCCGGTTCCGCTT-5'")
@@ -138,24 +141,6 @@ def sld3_short_adapter_contact():
     scene.strand('short', [template], mod3='inverted dT follows the core')
     scene.anneal('sld3', [tail, footprint], to='short', pair=(footprint.name, template.name),
                  unpaired=(tail.name,))
-    return scene
-
-
-def sld4_short_adapter_contact():
-    """Local annealing register on the ordinary adapter 2 core."""
-    primer = p4_family().segments
-    complementary = revcomp(SHORT2.core)
-    nt = max(n for n in range(1, len(SHORT2.core) + 1)
-             if complementary.startswith(primer[-1].top[-n:]))
-    contact = Segment('sld-4 3′ contact', primer[-1].top[-nt:], inferred=True)
-    template = Segment('Complementary adapter 2 core', SHORT2.core[-nt:], inferred=True)
-    flank = Segment('Adapter 2 bases beyond the contact', SHORT2.core[:-nt])
-    tail = Segment('Unpaired fixed sld-4 region', primer[-1].top[:-nt])
-    scene = Scene()
-    scene.strand('short', [flank, template], mod3='inverted dT follows the core')
-    scene.anneal('sld4', [*primer[:-1], tail, contact],
-                 to='short', pair=(contact.name, template.name),
-                 unpaired=tuple(part.name for part in (*primer[:-1], tail)))
     return scene
 
 
@@ -281,11 +266,16 @@ def protocol_graph():
         if key == 'prep_pcr':
             inputs.append((cycles, R.CONDITION))
         g.react(key, label, S.PCR, inputs, (out,), source=pcr_source,
-                geometry=PCRGeometry.unavailable(
-                    substrate.state, reason='The incoming ligated tag class has a drawn duplex interior. '
-                    'Local sld-3 and sld-4 contacts match the ordinary short adapter cores. '
-                    'The sld-5/sld-6 sites are checked only on an inferred PCR descendant. '
-                    'Native occupancy, including the inverted cap boundaries, remains open.'))
+                geometry=StrandPCRGeometry(
+                    substrate.state,
+                    (PCRStrandContact('Adapter 2 short core', 'p4', g.materials['p4'].state,
+                                      11),),
+                    'The final 11 bases of sld-4 pair to the represented Adapter 2 short '
+                    'strand, leaving two ordinary template bases toward its 5′ end. '
+                    'Extension beyond that strand depends on its unassigned seal. The sld-3 '
+                    'footprint reaches the isolated Adapter 1 short strand’s 5′ end.',
+                    template_id=substrate.id))
+
         if key == 'prep_pcr':
             g.annotate(DetailView(key, 'INFERRED — sld-5/sld-6 sites after the first copies',
                                   later_contacts.statement, state=later_contacts.rows()))
@@ -415,6 +405,7 @@ def render_page():
              '1 and 33. The deposit stores fixed 50-base reads. The six-base sample barcode '
              'is carried in the illustrated PCR arm. The selected barcode member and any '
              'separate barcode read remain unassigned.'),
+        readout,
         panel(graph.materials['solid_submitted'].state.rows(),
               caption='INFERRED — selected gel-recovered library. Exact native SOLiD '
                       'primer contacts remain unresolved.'),
@@ -424,15 +415,16 @@ def render_page():
              'overhangs. Actual genomic sites and inverted cap geometry remain open.'),
         protocol_graph_panels(graph, private_preview=True,
                               first_view=(('eluate', 'digest_remaining'),), collapse_precursors=True),
-        '<details><summary>SOLiD analysis and deposited read length</summary>',
-        readout, deposited_read_layouts(plan),
+        '<details><summary>Deposited SOLiD read length</summary>',
+        deposited_read_layouts(plan),
         '</details>',
-        '<details><summary>Local sld-3 and sld-4 primer contacts</summary>',
+        '<details><summary>First PCR contacts on the ligated tag</summary>',
+        panel(graph.steps['prep_pcr'].geometry.bindings()[0].rows(),
+              caption='INFERRED — sld-4 has two available template bases on the adapter '
+                      'short strand. The sample barcode lies outside the paired tract.'),
         panel(sld3_short_adapter_contact().rows(),
-              caption='INFERRED — sld-3 contact on the isolated adapter 1 short core. The primer reaches the core’s 5′ end.'),
-        panel(sld4_short_adapter_contact().rows(),
-              caption='INFERRED — sld-4 contact on the isolated adapter 2 short core. '
-                      'The study barcode and additional fixed sequence are outside the paired tract.'),
+              caption='INFERRED — sld-3 pairs to the end of the Adapter 1 short strand. '
+                      'Continued extension depends on the unassigned short-strand seal.'),
         '</details>', '</main></body></html>',
     ))
 

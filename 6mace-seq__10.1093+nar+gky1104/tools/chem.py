@@ -49,12 +49,13 @@ def render_page():
              'analysis required support across all three replicates. The first '
              'instrument cycle and exact sequencing-primer landing remain open.</p>',
              panel(states['sequenced_library'].state.rows(), caption='INFERRED — candidate HEK293T library duplex'),
+             read_spec_table((ReadContent('Read 1', 'unassigned', 'Protected human DNA fragment',
+                                          plan.read_uses['Read 1']),)),
              info('Private incomplete model. ' + CAVEAT),
              '<h2>From the eluted protected DNA to the library</h2>',
              workflow_panel(route),
-             '<details><summary>Read assignment and matched HEK293T acquisition metadata</summary>',
-             read_spec_table((ReadContent('Read 1', 'unassigned', 'Protected human DNA fragment',
-                                          plan.read_uses['Read 1']),), plan.limitation), '</details>',
+             '<details><summary>Matched HEK293T acquisition metadata</summary>',
+             info(plan.limitation), '</details>',
              '<details><summary>Full protection, digestion and library preparation</summary>',
              workflow_panel(workflow_from_protocol_graph(g, 'sequenced_library')), '</details>',
              '<details><summary>Reference oligo orders</summary>', info(SOURCE), *oligos(), '</details>',
@@ -252,8 +253,11 @@ def protocol_graph():
     extension_view.anneal('Phi29 copy', [unassigned_arm, annealed_arm, *copied.segments[1:]],
                           to='recovered', pair=(annealed_arm.name, pg160.name),
                           label=copied.name, mod3='OH', unpaired=(unassigned_arm.name,))
-    extension_view.note('Phi29 copy', 'Representative copied duplex interval. The actual '
-                        'protected end and its ligation competence remain open.')
+    extension_view.ligation_end('Phi29 copy', copied.segments[-1].name,
+                               kind='blunt', polarity='3-prime', owner='substrate',
+                               text='Conditional blunt 3′ hydroxyl after complete copying')
+    extension_view.note('Phi29 copy', 'This end is blunt if synthesis reaches the represented '
+                        'protected strand’s 5′ boundary. Native endpoint occupancy remains open.')
     extension_view.note('recovered', 'The copied strand has a 3′ hydroxyl after synthesis. '
                         'The reciprocal end register and sealing competence are unassigned.')
     extended = g.product('extended', 'Selected PG162/Phi29 extension product',
@@ -288,9 +292,10 @@ def protocol_graph():
                                  polarity='5-prime', owner='adapter')
     forward_geometry = AdapterLigationGeometry.known(
         'blunt', extended.state, forward_adapter,
-        statement='Pairing the Table S1 oligos gives a blunt PG164 5′ / PG163 3′ '
-                  'adapter boundary and a distal PG164 3′ overhang. The reacting '
-                  'Phi29-product terminus, adapter 5′ chemistry and seal remain open.')
+        statement='Full copying of the representative protected strand gives a blunt '
+                  'Phi29 daughter 3′ hydroxyl. It can face the blunt PG164 5′ / PG163 3′ '
+                  'adapter boundary from Table S1. PG164 activation and the native seals '
+                  'remain open.')
     # Show one conditional product with both original substrate strands and the
     # published adapter duplex still present. Only the PG164 seal is assigned.
     after_forward_ligation = Scene()

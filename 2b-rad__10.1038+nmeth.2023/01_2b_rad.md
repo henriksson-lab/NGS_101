@@ -122,3 +122,15 @@ SRR374361 declares a single forward application read. Its fixed
 the 35-base analysis span.
 [Supplementary Methods and Table 10](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.2023/MediaObjects/41592_2012_BFnmeth2023_MOESM591_ESM.pdf)
 [Selected run](https://www.ncbi.nlm.nih.gov/sra/SRR374361)
+
+## Short-adapter cap and first PCR contact
+
+Supplementary Table 10 and Appendix 1 write each short strand in
+opposite directions. Both specify a terminal inverted dT at the 3′ end.
+The local sld-4 3′ footprint pairs to eleven ordinary bases on the
+represented Adapter 2 short strand. Two template bases remain toward its
+5′ end. Extension into the tag depends on the short strand's unassigned
+seal. At the opposite end, sld-3 pairs through the 5′ boundary of the
+isolated Adapter 1 short core. This comparison checks its contact
+without asserting a continuous extension path.
+[Published supplementary material, pp. 11 and 18](https://doi.org/10.1038/nmeth.2023)

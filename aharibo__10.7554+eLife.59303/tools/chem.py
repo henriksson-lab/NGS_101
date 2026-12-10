@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene, Segment, complement_segments, feature, panel, workflow_from_protocol_graph, workflow_panel
+from chemdraw import MolecularState, Scene, Segment, Workflow, complement_segments, feature, panel, workflow_from_protocol_graph, workflow_panel
 from illumina import P5, P7_RC
 from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SourceCoverage,SequencingPlan,Terminal,Disposition
 from pcr import PCRGeometry
@@ -214,7 +214,9 @@ def graph_for_scope(footprints=False,aha_present=True):
         acquisition = ('Source HiSeq 2500 single-end 50 bases. Footprint processing removes the '
                        '5′ adapter, discards reads shorter than 20 bases, then trims the first '
                        'base of the remaining reads. Historical module 2 primer and index '
-                       'geometry remain open.')
+                       'geometry remain open. The independent mESC footprint replicate 2 '
+                       'archive SRR13800643 stores one fixed 51-base populated field on HiSeq '
+                       '2500 and one empty field.')
     else:
         rna_qc_source = 'Published eLife v2 Methods, AHARIBO-rC RNA isolation, JATS line 359'
         for key, label in (
@@ -360,11 +362,15 @@ def stranded_library(g, rna):
     source_interval, = rna.state.strands['recovered RNA'].segs
     copied_interval = Segment('cDNA copied from the recovered RNA interval',
                               'N' * len(source_interval.top), placeholder=True, inferred=True)
-    first_view = Scene()
-    first_view.strand('cDNA', (role('scN6-derived end'), copied_interval),
-                      label='Random-primed first-strand product class')
-    first_view.strand('source RNA', (source_interval,),
-                      label='RNA and cDNA pairing register unassigned')
+    def copied_view(label, *extension):
+        view = Scene()
+        view.strand('source RNA', (source_interval,), label='Selected local RNA template interval')
+        view.anneal('cDNA', (role('scN6-derived end'), copied_interval, *extension),
+                    to='source RNA', pair=(copied_interval.name, source_interval.name),
+                    label=label)
+        return view
+
+    first_view = copied_view('INFERRED — RNA–cDNA hybrid; native ends and bases open')
     first = g.product('stranded_first_copy', 'First-strand cDNA with RNA template',
                       K.MOLECULAR, state=first_view)
     carried_tso = g.product('stranded_carried_sctso', 'TSO in the same first-strand reaction', K.OLIGO)
@@ -372,21 +378,15 @@ def stranded_library(g, rna):
             S.REVERSE_TRANSCRIPTION,
             ((rna,R.TEMPLATE), (n6,R.STRUCTURAL), (tso,R.STRUCTURAL), (rt,R.CATALYST)),
             (first,carried_tso), source=guide)
-    tailed_view = Scene()
-    tailed_view.strand('cDNA', [
-        *first_view.strands['cDNA'].segs,
-        role('nontemplated 3′ bases with length and sequence unassigned'),
-    ], label='INFERRED — selected cDNA with a nontemplated 3′ extension')
-    tailed_view.strand('source RNA', first_view.strands['source RNA'].segs)
+    nt_tail = role('nontemplated 3′ bases with length and sequence unassigned')
+    tailed_view = copied_view('INFERRED — RNA–cDNA hybrid with a nontemplated 3′ extension', nt_tail)
     tailed = g.product('stranded_tailed_cdna', 'First strand with nontemplated 3′ bases',
                        K.MOLECULAR, state=tailed_view, inferred=True)
     g.react('stranded_tail', 'The new cDNA gains nontemplated 3′ bases',
             S.TAILING, ((first,R.TEMPLATE), (rt,R.CATALYST)), (tailed,), source=guide)
-    switched_view = Scene()
-    switched_view.strand('cDNA', (*tailed_view.strands['cDNA'].segs,
-                         role('copied SMART adapter region; exact ends unassigned')),
-                         label='Selected template-switched cDNA class')
-    switched_view.strand('source RNA', first_view.strands['source RNA'].segs)
+    switched_view = copied_view(
+        'INFERRED — copied SMART end; original RNA retained', nt_tail,
+        role('copied SMART adapter region; exact ends unassigned'))
     switched = g.product('stranded_switched', 'Template-switched cDNA preparation',
                          K.MOLECULAR, state=switched_view)
     g.react('stranded_switch', 'Copy the SMART handle in the same first-strand reaction',
@@ -509,10 +509,23 @@ def render_page():
     footprint_endpoint = 'footprint_submission'
     rna_plan = rna.sequencing[rna_endpoint]
     footprint_plan = footprints.sequencing[footprint_endpoint]
-    workflow = workflow_from_protocol_graph(
-        rna, 'stranded_final_cleanup_kept', stop_steps={'library_allocate'},
-        omit_unchanged={'stranded_pcr1_cleanup', 'stranded_second_bead_cleanup'},
-    )
+    start = rna.materials['library_rna_5ng']
+    workflow = Workflow(MolecularState('Recovered associated RNA', tuple(start.state.rows())),
+                        track_graph=False)
+    for endpoint, title, caption in (
+        ('stranded_switched', 'Copy the recovered RNA and add the SMART end',
+         'The representative local RNA–cDNA pair retains template continuity. '
+         'Bases, physical ends and the native priming contact remain open.'),
+        ('stranded_indexed', 'Add the sequencing and sample-index regions',
+         'PCR1 supplies both library ends in the named kit. Ordered assay primers and '
+         'the occupied sites remain open.'),
+        ('stranded_depleted', 'Deplete ribosomal cDNA',
+         'Selective cleavage reduces the ribosomal class before the retained library is enriched.'),
+        ('stranded_final_cleanup_kept', 'Recover the sequencing library after PCR2',
+         'The indexed library retains the RNA-derived interval. PCR2 uses a distinct '
+         'universal primer mix.'),
+    ):
+        workflow.react(title, rna.materials[endpoint].state.rows(), name=title, note=caption)
     return '\n'.join((
         head('AHARIBO'), '<main class="wrap"><h1>AHARIBO</h1>',
         '<p><a href="01_chem.html">Research notes</a></p>',
@@ -583,6 +596,8 @@ def selftest():
       g.sequencing['rna_library_submitted'].acquired_roles, ('Read 1',))
     c('Template switching uses the nontemplated 3′ intermediate',
       g.steps['stranded_switch'].inputs[0].material, 'stranded_tailed_cdna')
+    c('First cDNA is depicted against its RNA template',
+      g.materials['stranded_first_copy'].state.strands['cDNA'].partner, 'source RNA')
     c('Selected RNA kit molecule preserves the copied insert through PCR1',
       g.materials['stranded_first_copy'].state.strands['cDNA'].segs[1],
       g.materials['stranded_indexed'].state.strands['top'].segs[3])

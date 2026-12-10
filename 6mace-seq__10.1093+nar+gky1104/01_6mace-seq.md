@@ -254,3 +254,13 @@ primer positions open.
 [HEK293T replicate 1](https://www.ncbi.nlm.nih.gov/sra/SRR7759388) ·
 [HEK293T replicate 2](https://www.ncbi.nlm.nih.gov/sra/SRR7759389) ·
 [HEK293T replicate 3](https://www.ncbi.nlm.nih.gov/sra/SRR7759390)
+
+## Conditional Phi29 daughter end
+
+In the representative HEK293T molecule, full copying to the protected
+strand's 5′ boundary produces a blunt end with a daughter 3′ hydroxyl.
+That conditional end can face the blunt PG164 5′ / PG163 3′ edge derived
+from the published oligo orders. Native copy extent, PG164 activation and
+both actual seals remain open. The readout shows the candidate genomic
+start coordinate before the library route.
+[Published 6mACE-seq Methods and Table S1](https://pmc.ncbi.nlm.nih.gov/articles/PMC6294517/)

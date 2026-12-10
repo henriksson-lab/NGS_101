@@ -37,6 +37,15 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "Experimental Procedures, Genome-wide R-loop profiling using DRIP-seq and DRIVE-seq. Defines five restriction enzymes, S9.6 DRIP capture and no denaturation under its upstream MeDIP delegation. Its separate subsequent ligation of barcoded Illumina adapters does not apply to the bisDRIP Pico Methyl-Seq library. Check publisher version and limit Weber 2005 follow-up to upstream DRIP methodology."
+    },
+    {
+      "id": "srx2815780",
+      "role": "linked_material",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX2815780&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "source_0",
+      "inspection_scope": "GSM2626678 control-treated sample 1 and exact SRR5547798 HiSeq 2500 paired run, fixed 101-base read fields, absence of per-field READ_SPEC."
     }
   ],
   "linked_information": {
@@ -128,6 +137,20 @@
       ],
       "verification": "15 native checks, direct preview build, visible sequence and zero pairing findings. Inventory findings reduced from 71 to the one remaining source hold.",
       "oligo_scraper": "Ran the original source bundle scraper. Verified reported evidence in the displayed original and its accompanying source context."
+    },
+    {
+      "round": "16320",
+      "reviewer": "checkpoint_16320_dna",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Human MCF-7 control acquisition against the published biospecimen reference example and current kit reference boundary.",
+      "locations": "Published eLife v2 Methods, DNA library preparation, sequencing and analysis lines 586–596; supplier Pico Methyl-Seq v1.2.0 definition and §2 from earlier scoped guide; exact official archived SRX2815780 / SRR5547798, title, paired layout, platform and Statistics.",
+      "findings": "Verified two fixed 101-base stored fields on HiSeq 2500 for the exact MCF-7 control. The XML lacks individual read direction specification. The visible table preserves the article’s reported 100-base mate settings and single sample index separately from the archive. The archived control does not identify the RPPH1 figure example.",
+      "deferred": [
+        "Historical Pico Methyl-Seq revision, exact oligo orders and occupied contacts, index sequence and cycle count, and directly referenced Yu/Hayatsu source limits remain open. No reads were sampled."
+      ],
+      "verification": "Fifteen native tests and the private build pass. Structured readout precedes three visible reactions, visible sequence passes, and pairing lint reports zero. The native source hold remains and restoration is not recommended. Research note expands successfully.",
+      "oligo_scraper": "Three candidates in one original text. No guessed historical kit order added."
     }
   ],
   "independent_implementation_review": {

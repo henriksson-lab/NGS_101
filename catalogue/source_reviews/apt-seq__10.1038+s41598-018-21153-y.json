@@ -137,6 +137,20 @@
       ],
       "oligo_scraper": "Mandatory full cache scan /tmp/apt-seq__10.1038+s41598-018-21153-y-15900-oligos.txt. Relevant hits checked in source scope. No sequence-absence conclusion.",
       "verification": "12 native checks; private build; structured readout ahead of 3 retained reactions; 2 graph findings; visible sequence present; 0 pairing findings."
+    },
+    {
+      "round": "16320",
+      "reviewer": "round16320_spatial",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Separate DNA aptamer and RNA transcript library-class continuity in the published cell-line mixture",
+      "locations": "Published PMC5811598 Single cell experiment line 99; Sequencing and data analysis lines 101–103; Data availability lines 105–107. Published MOESM1 Supplementary Tables 1–2. Earlier scoped cited Drop-seq v3.1 geometry retained.",
+      "findings": "The graph-derived workflow now shows the aptamer-specific tail at the joint PCR output, before transcript tagmentation supplies the corresponding tract to the independent transcript class. The paper states the data are available on request.",
+      "deferred": [
+        "Keep disabled. Native joint-library occupancy and study-specific MiSeq read and index geometry remain uncovered. No matched open read source is assigned. No reads sampled."
+      ],
+      "verification": "12 native checks passed, direct private build, structured readout ahead of 4 open reactions, 2 graph findings, visible sequence and 0 pairing findings. Research note markup rendered.",
+      "oligo_scraper": "Mandatory scraper ran and eligible pointers were checked against the exact published Methods and Tables 1–2. No new exact oligo used."
     }
   ],
   "linked_information": {
