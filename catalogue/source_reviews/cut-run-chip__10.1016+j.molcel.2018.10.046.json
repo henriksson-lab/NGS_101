@@ -77,6 +77,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "15160",
+      "reviewer": "protocol_curator",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Recovered yeast H3K4me3 serial-ChIP DNA and independent saved-input libraries",
+      "locations": "Associated PMC6475595 Library preparation and sequencing; GSE116853 sample list and extraction scope; original SRA SRX4373865, SRX4373866, SRX4373870 statistics, with existing histone replicate 1 record.",
+      "findings": "Both independent histone replicates and both saved-input replicates have fixed 25-base mates on HiSeq 2500. Assign the corresponding archive records to the separate graph endpoints. Show marked adapter contacts, removal of free adapters and amplification in the default route from retained H3K4me3 DNA.",
+      "deferred": [
+        "Historical KAPA and TruSeq stock orders, realized native primer sites and index acquisition. No raw read sampling or changes to the upstream capture."
+      ],
+      "verification": "19 native checks, four visible reactions after the genuine sequencing readout, visible sequence and zero pairing findings. One graph hold.",
+      "oligo_scraper": "Ran the original protocol source bundle."
+    },
+    {
       "round": "2026-10-30-ngs-expansion-36",
       "reviewer": "dna_owner_round36",
       "date": "2026-10-30",

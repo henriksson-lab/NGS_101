@@ -2,14 +2,21 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment
-from protocol_graph import Highlight, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from chemdraw import Construct, Scene, Segment, Workflow
+from protocol_graph import (Highlight, ProtocolGraph, MaterialKind as K, InputRole as R,
+                            StepKind as S, SourceItem, SequencingPlan, Terminal, Disposition,
+                            SourceClaim, SourceDiscrepancy, AnnotationSlot)
 from pcr import PCRGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from adapter_ligation import reported_adapter_end
 TITLE='DPC-seq endogenous crosslinks, technical-preparation component'
 AUTHORITY='PublishedOA PMC11098753 main181–187/319;publishedTable6MOESM8originalwholeapplications/orderingsread. Twooriginals; citedProtocolExchange10.21203/rs.3.pex-2562/v1actuallyblocked, no version substitution.'
 E7645 = 'NEB NEBNext Ultra II DNA Library Prep manual E7645/E7103, rev 8b4c7f67ccca4b4a805ceed982ef49b6, Fig. 1 and §§1–3'
+DPC_RUNS = (
+    ('ERR12706034', 'wt_0h_1', '50.35 ± 1.62', '50.48 ± 1.24'),
+    ('ERR12706035', 'wt_0h_2', '50.33 ± 1.65', '50.44 ± 1.40'),
+    ('ERR12706036', 'wt_0h_3', '50.32 ± 1.72', '50.45 ± 1.39'),
+)
 def adapted_dpc_template():
     """Regional E7645-compatible adapter-bearing library insert."""
     scene = Scene()
@@ -119,7 +126,7 @@ def protocol_graph():
         Segment('copied insert duplex region', 'n' * 24, placeholder=True),
     ], to='library DNA', pair=('copied insert duplex region', 'copied selected DPC fraction DNA'))
     op('pcr', 'Amplify the recovered adapter-bearing DNA for seven cycles', S.PCR,
-       ((poly, R.CATALYST), (nts, R.STRUCTURAL), (f, R.STRUCTURAL), (r, R.STRUCTURAL)),
+       ((poly, R.CATALYST), (nts, R.NUCLEOTIDES), (f, R.STRUCTURAL), (r, R.STRUCTURAL)),
        state=amplified, geometry=PCRGeometry.unavailable(
            x.state, reason='The E7645 guide supplies the amplification master mix separately '
            'from the primer inputs and gives separate or combined primer options. The '
@@ -156,24 +163,101 @@ def protocol_graph():
             S.GENERIC, ((lib, R.TEMPLATE), (instrument, R.CONDITION)), (submitted,),
             changes_molecule=False, source=run_source)
     g.declare_reviewed_scope((instrument.id, 'submit_pool', submitted.id), run_source)
-    g.sequence(submitted,SequencingPlan(acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 50, 'Read 2': 50}, limitation='Published Illumina NovaSeq paired-end run. Biologicalreplicateincludespooledtechnicaltriplicates;pooltiming/technicalreplicatesindividualcontributionsunassigned,nofabricatedearlypool. Wholeadapter/index/readlandingunassembled. Coverage/DPCratio/readfiltersarecomputational,notphysicalDNAremoval.'))
+    g.declare_reviewed_scope((
+        'cells', 'formaldehyde', 'induce', 'pbs_wash_condition', 'pbs_wash', 'lysis_condition',
+        'lysis', 'sonication_condition', 'sonicate', 'dilution', 'dilute', 'input_split',
+        'genejet_condition', 'input_extract', 'precipitate_condition', 'precipitate',
+        'soluble_rnase_enzyme', 'soluble_rnase_condition', 'soluble_rnase', 'soluble_qc',
+        'wash1_condition', 'wash1', 'wash2_condition', 'wash2', 'wash3_condition', 'wash3',
+        'proteinase_k', 'proteinase', 'bsa_stock', 'bsa', 'cold_spin_condition', 'post_pk_spin',
+        'rnase_a', 'rnase', 'qubit', 'library_dna', 'glycogen1', 'ethanol1', 'precipitate_dna1',
+        'ethanol1_clean_condition', 'ethanol1_clean', 'sybr_gold', 'gel_condition', 'gel_stain',
+        'gel_band', 'gel_extraction_buffer', 'gel_elute', 'spinx_condition', 'spinx', 'glycogen2',
+        'ethanol2', 'precipitate_dna2', 'ethanol2_clean_condition', 'ethanol2_clean',
+    ), run_source + '; the study states the native fractionation and preparation of the DPC-derived DNA.')
+    g.declare_reviewed_scope((
+        'kit_end_prep_mix', 'kit_end_prep', 'kit_adapter', 'kit_ligase', 'kit_adapter_ligation',
+        'kit_pre_pcr_recovery', 'kit_pre_pcr', 'kit_pcr_preparation', 'pcr_components',
+        'kit_primer_supply', 'pcr_primer_components', 'pcr', 'kit_postprocessing', 'kit_complete',
+    ), run_source + ' specifies E7645L, adapter dilution and seven PCR cycles. '
+       + E7645 + ' supplies the regional kit comparison. The actual adapter and '
+       'primer stocks, USER applicability and workup choices remain open.')
+    g.declare_reviewed_scope((
+        'final_qc', 'final_qubit_instrument', 'final_qubit', 'final_tapestation_instrument',
+        'final_tapestation', 'normalized_aliquot', 'other_library_stocks', 'other_library_aliquots', 'pool',
+    ), run_source + '; Qubit and TapeStation assess separate aliquots before equimolar pooling.')
+    g.annotate(SourceDiscrepancy(
+        'submit_pool', 'Instrument fields for the matched DPC-seq libraries',
+        (SourceClaim('Published DPC-seq Methods and ArrayExpress P-MTAB-139257',
+                     'The reported acquisition is paired 50-cycle Illumina NovaSeq.'),
+         SourceClaim('Original SRA XML for ERR12706034, ERR12706035 and ERR12706036',
+                     'All three matched DPC runs are recorded as NextSeq 500.')),
+        'Keep the paper’s recipe and the archive platform attribution separately.',
+        'The SDRF and SRA design identify immediate wild-type RPE-1 collection for these runs.',
+        'The acquisition mask, deposited-read processing and index cycles remain open.',
+    ))
+    g.sequence(submitted, SequencingPlan(
+        acquired_roles=('Read 1', 'Read 2'),
+        read_lengths={'Read 1': 50, 'Read 2': 50},
+        read_uses={
+            'Read 1': 'Map one end of the recovered genomic fragment to estimate coverage.',
+            'Read 2': 'Map the opposite end of the recovered genomic fragment.',
+        },
+        limitation='The published Methods report paired 50-cycle NovaSeq acquisition. '
+                   'The matched wild-type RPE-1 immediate-collection replicates '
+                   'report NextSeq 500 in the deposited records and have variable '
+                   'mate lengths. The instrument mask, full adapter and index primer '
+                   'sites, and technical-library pooling time remain open.',
+    ))
     g.add_source_item(SourceItem('pending','CitedProtocolExchangev1accessactuallyCloudflareblocked;historicalkitoligos/endsandtechnicalreplicatepooltimingunassembled. Table6CRISPRi/otherassayoligosnotimposedonDPCkit.','Selectedsource-positiveprivatepreparation;noabsence/fullsourceaudit.'));return g
 PAGE_FILE = 'dpc-seq-endogenous-crosslinks.html'
 
 
 def render_page():
     from chemdraw import workflow_from_protocol_graph, workflow_panel
-    from page import head, info
+    from page import head, table
+    from protocol_views import render_annotations
+    from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
     title = 'DPC-seq endogenous crosslinks'
-    workflow = workflow_from_protocol_graph(graph, 'submitted_pool', stop_steps={'library_dna'})
+    plan = graph.sequencing['submitted_pool']
+    full_route = workflow_from_protocol_graph(graph, 'submitted_pool', stop_steps={'ethanol2_clean'})
+    route = Workflow(full_route.initial, track_graph=False)
+    for material, caption in (
+        ('kit_end_prep_product', 'INFERRED — end repair and add 3′ dA to the gel-selected DNA'),
+        ('kit_adapter_ligation_product', 'INFERRED — ligate adapters to compatible DNA ends'),
+        ('pcr_product', 'Amplify the selected adapter-bearing library'),
+        ('submitted_pool', 'Recover and pool the libraries for sequencing'),
+    ):
+        route.react(caption, graph.materials[material].state.rows())
     return "\n".join((
         head(title),
         '<main class="wrap"><h1>' + title + '</h1>',
         '<p><a href="01_dpc-seq-endogenous.html">Research notes</a></p>',
-        info('Selected endogenous DPC-derived DNA library preparation. The historical adapter orders and native junctions remain open.'),
-        workflow_panel(workflow),
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        '<p><strong>Read 1 and Read 2</strong> map the two ends of recovered '
+        'DPC-enriched DNA fragments. Genomic coverage indicates enrichment '
+        'across regions. Adapter and index primer sites remain open.</p>',
+        '<p>The Methods report paired 50-cycle NovaSeq acquisition. The three '
+        'matched no-recovery wild-type RPE-1 archives name NextSeq 500 and '
+        'report variable mate lengths near 50 bases.</p>',
+        '<h2>From the recovered DPC DNA to the sequencing library</h2>',
+        '<p>The selected wild-type RPE-1 cells were collected after formaldehyde '
+        'exposure. The displayed route begins with DNA recovered from the '
+        '400–1,000 bp gel interval in the DPC-enriched fraction.</p>',
+        workflow_panel(route),
+        '<details><summary>Mate assignments and archived lengths</summary>',
+        read_spec_table((read_spec(role, plan.read_lengths[role], plan.read_uses[role], 'include')
+                         for role in plan.acquired_roles), plan.limitation),
+        table(('Archived run', 'Matched library', 'Read 1 mean ± SD', 'Read 2 mean ± SD'),
+              [(f'<a href="https://www.ebi.ac.uk/ena/browser/view/{run}">{run}</a>',
+                sample, read1, read2) for run, sample, read1, read2 in DPC_RUNS]),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        '</details>',
+        '<details><summary>Full retained DPC-fraction preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'submitted_pool')),
+        '</details>',
         '</main>',
     ))
 
@@ -190,7 +274,9 @@ def selftest():
     c('Firstglycogencarriercontributesmolecularmaterial',[(p.material,p.role)for p in g.steps['precipitate_dna1'].inputs if p.material=='glycogen1'],[('glycogen1',R.STRUCTURAL)])
     c('SYBRGoldcontributesmolecularmaterial',[(p.material,p.role)for p in g.steps['gel_stain'].inputs if p.material=='sybr_gold'],[('sybr_gold',R.STRUCTURAL)])
     c('SpinXgelresidualexplicit',g.terminals['spinx_residual'].disposition,Disposition.UNRESOLVED)
-    c('PCRconsumesproducedsame-stockcomponents',[p.material for p in g.steps['pcr'].inputs if p.role==R.STRUCTURAL],['kit_nucleotides','kit_forward','kit_reverse'])
+    c('PCRconsumesproducedsame-stockcomponents',
+      [p.material for p in g.steps['pcr'].inputs if p.role in {R.NUCLEOTIDES, R.STRUCTURAL}],
+      ['kit_nucleotides','kit_forward','kit_reverse'])
     c('Analytical measurements guide selection of the production aliquot',
       tuple(port.material for port in g.steps['normalized_aliquot'].inputs
             if port.role is R.CONDITION),

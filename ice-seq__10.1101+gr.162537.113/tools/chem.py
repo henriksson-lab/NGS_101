@@ -13,9 +13,10 @@ from illumina import PE_PCR_PRIMER_2, PE_READ2_PRIMER, TRUSEQ_P5_FULL, TRUSEQ_RE
 import seqprimers as sp
 from page import head, info
 from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
-from protocol_graph import AnnotationSlot, DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceItem, Terminal, StepKind
+from protocol_graph import (AnnotationSlot, DepositedReadLayout, DetailView, Disposition, InputRole,
+                            MaterialKind, ProtocolGraph, SequencingPlan, SourceItem, Terminal, StepKind)
 from protocol_model import molecule, role
-from protocol_views import render_annotations
+from protocol_views import deposited_read_layouts, render_annotations
 
 PAGE_FILE = "ice-seq.html"
 SOURCE = "Sakurai et al., doi:10.1101/gr.162537.113, Methods: ICE-seq, Fig. 1B and Supplementary Methods"
@@ -394,11 +395,15 @@ def protocol_graph():
             "Read 1": "Map the first mate to the references for candidate RNA-editing analysis.",
             "Read 2": "Map the second mate to the references for candidate RNA-editing analysis.",
         },
+        deposited_reads=(DepositedReadLayout(
+            "DRR001622", (("Read 1", 76), ("Read 2", 76)),
+            "https://www.ncbi.nlm.nih.gov/sra/DRR001622",
+        ),),
         limitation="Published Supplemental Methods report 11 paired 75-nt Genome Analyzer II "
                    "lanes for the untreated library. The 65- and 60-nt lanes described there "
                    "reflect trimming after acquisition. The archive identifies the untreated run "
-                   "DRR001622 on Genome Analyzer IIx and records a mean 152 bases per paired spot. "
-                   "The aggregate does not establish programmed cycles or the exact correspondence "
+                   "DRR001622 on Genome Analyzer IIx and records 76 bases for each deposited mate. "
+                   "The deposited lengths leave programmed cycles and the exact correspondence "
                    "between deposited runs and analyzed lanes. Study adapter and primer contacts remain open.",
     ))
     graph.declare_reviewed_scope(
@@ -420,25 +425,34 @@ def protocol_graph():
 
 def render_page():
     graph = protocol_graph()
+    plan = graph.sequencing["acquisition_input"]
     return "\n".join([
         head("ICE-seq"), '<main class="wrap"><h1>ICE-seq</h1>',
-        '<p><a href="01_pending_review.html">Research notes</a></p>', info(SOURCE),
-        '<h2>Sequencing readout</h2>',
-        info("The two mates from untreated human-brain cDNA support alignment to candidate RNA "
-             "editing sites. The treated libraries provide the separate comparison."),
-        info(graph.sequencing["acquisition_input"].limitation),
-        '<details><summary>Conditional legacy PE read contacts</summary>',
+        '<p><a href="01_pending_review.html">Research notes</a></p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        '<p>Read 1 and Read 2 map opposite ends of a human-brain cDNA fragment. '
+        'The untreated library supplies the A-to-G mismatch signal. The separate '
+        'treated libraries show whether chemistry suppresses that signal at candidate editing sites.</p>',
+        '<p>The Supplementary Methods describe paired 75-base reads on Genome Analyzer II. '
+        'The archive labels untreated run DRR001622 Genome Analyzer IIx and records '
+        '76 bases for both deposited mates.</p>',
         sp.diagram(graph.materials["acquisition_input"].state, (
             sp.SeqPrimer("Read 1", "Legacy PE Read 1", TRUSEQ_READ1, "Illumina legacy PE oligo table"),
             sp.SeqPrimer("Read 2", "Legacy PE Read 2", PE_READ2_PRIMER, "Illumina legacy PE oligo table"),
         ), caption="INFERRED — legacy PE primers contact opposite ends of the reference insert."),
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
-        '</details>',
         '<h2>From the first gel recovery to the sequenced library</h2>',
         info("INFERRED — the displayed legacy PE amplicon is a reference. The study uses "
              "20 amplification cycles. The cited Illumina v3.6 reference describes 15 cycles."),
         workflow_panel(workflow_from_protocol_graph(
             graph, "acquisition_input", stop_steps={"resuspend_before_pcr"})),
+        '<details><summary>Reported reads, archived run and legacy primer contacts</summary>',
+        sp.read_spec_table((
+            sp.ReadContent(role, str(plan.read_lengths[role]), "One end of the untreated cDNA",
+                           plan.read_uses[role]) for role in plan.acquired_roles
+        ), plan.limitation),
+        deposited_read_layouts(plan), info(SOURCE),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        '</details>',
         '<details><summary>Full untreated library preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, "acquisition_input")),
         '</details>',

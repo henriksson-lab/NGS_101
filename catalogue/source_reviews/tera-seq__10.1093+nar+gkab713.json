@@ -150,9 +150,9 @@
       "locator": "https://doi.org/10.1038/s41596-019-0151-9",
       "original": "https://www.nature.com/articles/s41596-019-0151-9",
       "availability": "unavailable",
-      "relevance": "not_relevant",
+      "relevance": "relevant",
       "source_version": "Published Nature Protocols 14:1578–1602, preview only",
-      "reason": "Reference 43 describes the separate short-read Akron comparison in Figure 6. The actual TERA RNA preparation cites original Akron3 reference 9, which remains in procedural scope.",
+      "reason": "The full source remains gated at the original Nature Protocols locator. TERA-Seq JATS line 61 invokes reference 43 for DNase and depletion; line 163 explicitly invokes it for the biotin-oligo subtraction. It also supplies the separate short-read comparison in Figure 6.",
       "pass_1": null,
       "pass_2": null
     },
@@ -188,6 +188,38 @@
         "finding": "The later author protocol prints the corresponding 5′ RNA adapter, mixed 3′ adapter and custom RTA top and bottom; it also describes formamide elution. The original paper and Supplementary Table S1 remain the chemistry authority. The follow-up does not establish historical commercial kit assignment."
       },
       "pass_2": null
+    },
+    {
+      "id": "akron_supplement_probe_table",
+      "role": "supplement",
+      "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC5889319.1/NIHMS938868-supplement-2.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Ibrahim et al. 2018 Akron3 associated manuscript NIHMS938868, original Tables 1–2 PDF",
+      "pass_1": {
+        "reviewer": "checkpoint_15160",
+        "date": "2026-12-10",
+        "locations": "PDF p. 2 Supplementary Table 2, Oligonucleotides sequences",
+        "finding": "The predecessor lists eight 3′-biotin rRNA depletion probes and eight for capped small nuclear RNAs. Exact membership of the TERA stock is unassigned."
+      },
+      "pass_2": null,
+      "discovered_from": "akron_research_predecessor"
+    },
+    {
+      "id": "srr12961083_original",
+      "role": "linked_material",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR12961083&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "NCBI original XML for HeLa 5TERA3 replicate 1",
+      "pass_1": {
+        "reviewer": "checkpoint_15160",
+        "date": "2026-12-10",
+        "locations": "SAMPLE TITLE, EXPERIMENT PLATFORM and RUN Statistics/Read",
+        "finding": "Single populated variable-length MinION read, mean 462.66 and SD 415.90 bases across 1,721,453 spots. Connects the exact deposit to the original workbook count."
+      },
+      "pass_2": null,
+      "discovered_from": "archive_5tera3_rep1"
     }
   ],
   "linked_information": {
@@ -212,6 +244,20 @@
   ],
   "conclusion": "Source-positive private incomplete model with published version and actual branches retained. No full source review, public promotion or accepted absence.",
   "bounded_checks": [
+    {
+      "round": "first-reading-15160",
+      "reviewer": "checkpoint_15160",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Native HeLa doubly tagged 5TERA3 RNA and separate companion cDNA",
+      "locations": "Defining PMC8599856 JATS 61, 71, 79 and 163; Akron3 original Supplementary Table 2 p. 2; SRA exact SRR12961083 metadata.",
+      "findings": "Keep the two physical terminal tags and the native read direction in the open view. Distinguish the sequenced RNA from the companion cDNA. The original probe inventory and citation scope leave the still-gated applicable Nature Protocols sections open.",
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows checked originals.",
+      "deferred": [
+        "Exact reference 43 DNase and biotin-oligo method, actual probe stock, historical kit/motor interface. No reads sampled."
+      ],
+      "verification": "Native suite, private graph and first-reading gates. One source obligation remains."
+    },
     {
       "round": "post-7620",
       "reviewer": "checkpoint_7620_source_reader",
@@ -400,8 +446,8 @@
   "implementation_review": {
     "reviewer": "independent round22 DNA implementation reader",
     "date": "2026-10-30",
-    "scope": "TERApublishedmain59\u201373/wholeTableS1; circpublishedmain150\u2013160/SupplementaryMethod1\u201312/TableS1originalp2rendered;Yupublishedmain77\u201399/126\u2013130/299. Criticalsource/order/fate review, not independent full original/linked audit.",
-    "finding": "31focusedchecks pass; nativeRNA/RNA-DNAadapters/actualTERAbranchcapture, circdiversityoffset/sampleindex/parallelPCR, and YuScriptSeqversusSMARTer branches preserved. CircRNAcircle has no inventedadapter. ParallelPCRreferences enzyme alreadyinmastermix ratherthannewstocks. Yu\u221280Cstorageexplicit and no globalPNKabsenceclaim. No consequential defect remains in selected reviewed scope."
+    "scope": "TERApublishedmain59–73/wholeTableS1; circpublishedmain150–160/SupplementaryMethod1–12/TableS1originalp2rendered;Yupublishedmain77–99/126–130/299. Criticalsource/order/fate review, not independent full original/linked audit.",
+    "finding": "31focusedchecks pass; nativeRNA/RNA-DNAadapters/actualTERAbranchcapture, circdiversityoffset/sampleindex/parallelPCR, and YuScriptSeqversusSMARTer branches preserved. CircRNAcircle has no inventedadapter. ParallelPCRreferences enzyme alreadyinmastermix ratherthannewstocks. Yu−80Cstorageexplicit and no globalPNKabsenceclaim. No consequential defect remains in selected reviewed scope."
   },
   "five_tera_three_buffer_handoff_review": {
     "locator": "Published PMC8599856 JATS Methods line 71, 5TERA3 paragraph",

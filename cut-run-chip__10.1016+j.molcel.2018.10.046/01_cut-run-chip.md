@@ -126,3 +126,20 @@ No reads were sampled.
 [Author-deposited extraction protocol](https://ftp.ncbi.nlm.nih.gov/geo/series/GSE116nnn/GSE116853/suppl/GSE116853_CUT_RUN.ChIP_protocol.pdf)
 [Associated Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6475595/)
 [Illumina TruSeq Universal Adapter](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/SingleIndexes.htm)
+
+## Matched saved-input and serial ChIP libraries
+
+GEO lists H3K4me3 replicates GSM3262853 and GSM3262854 separately
+from saved inputs GSM3262849 and GSM3262850. Their original SRA
+records identify HiSeq 2500 runs SRR7504519 and SRR7504520 for
+the serial ChIP material and SRR7504515 and SRR7504516 for the
+saved input. Each mate has a mean of 25 bases with zero standard
+deviation and a read count matching the spot count. The private
+view assigns these runs to their corresponding sequencing
+outputs. The main workflow follows the selected recovered
+H3K4me3 DNA through marked dA/dT adapter contacts, removal of
+free adapters and amplification. Study stock orders, PCR
+contacts and index acquisition remain open. No reads were sampled.
+[GEO study](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE116853)
+[Saved-input replicate 1](https://www.ncbi.nlm.nih.gov/sra/SRX4373865)
+[Saved-input replicate 2](https://www.ncbi.nlm.nih.gov/sra/SRX4373866)

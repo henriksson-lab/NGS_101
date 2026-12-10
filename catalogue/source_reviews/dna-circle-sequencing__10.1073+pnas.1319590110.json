@@ -59,6 +59,19 @@
   "conclusion": "Source-positive main-defined preparationprefix/privateincompletegraph,actualSIaccessblock;noacceptedabsence/publicpromotion.",
   "bounded_checks": [
     {
+      "round": "2026-12-10-first-reading-15160",
+      "reviewer": "checkpoint_15160_source_breaks",
+      "date": "2026-12-10",
+      "documents": 1,
+      "scope": "Native S288C circle library and post-RCA fragmentation",
+      "locations": "Published Figure 1B and Results explanation of shearing phase; Methods paragraphs Circle Sequencing and Bioinformatic Processing. Verified PMC supplement locator in the published index.",
+      "findings": "Record random shearing after RCA and before library preparation, with both mates sampling opposite ends of one fragment that can begin at differing phases of the tandem copies. Source-anchor the reaction inventory known from the original.",
+      "deferred": [
+        "Linked SI Materials and Methods canonical PDF still presents a challenge. Publisher supplement route returned 403 and PMC Cloud lists no object. Required native exact sequence, downstream adapter/end chemistry and primer assignments unresolved. No raw reads sampled."
+      ],
+      "verification": "Native test and build, protocol audit and source-scoped first-reading checks. Only HiDEF-seq passes the visible-sequence gate."
+    },
+    {
       "round": "2026-10-30-ngs-expansion-23",
       "reviewer": "coordinator_round23",
       "date": "2026-10-30",

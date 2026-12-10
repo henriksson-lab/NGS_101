@@ -202,3 +202,28 @@ RNA/cDNA hybrid in the ligation mixture, then carries that selected
 population to the eluate. Recovery of other reaction components, the
 occupied adapter junction and the exact historical kit assignment remain open.
 [Published TERA-seq library Methods](https://doi.org/10.1093/nar/gkab713)
+
+## Cited depletion inventory and selected acquisition
+
+Supplementary Table 2 in the cited Akron3 study gives eight
+3′-biotinylated rRNA probes and eight for capped small nuclear
+RNAs. That table describes the predecessor's depletion stock.
+TERA-Seq Methods and Results cite both the Akron3 paper (reference 9)
+and the detailed Akron-seq protocol (reference 43) for subtraction
+before library preparation. They also cite reference 43 for DNase
+treatment. The study's exact probe membership and locally applied
+details remain open because the applicable full protocol section
+remains gated.
+
+For HeLa 5TERA3 replicate 1, the native RNA with ligated terminal
+tags and the custom RTA separates the RNA path from its companion
+cDNA. The original SRR12961083 record describes a variable-length
+MinION read. Its mean is 462.66 bases and its standard deviation is
+415.90 bases across 1,721,453 archived records, matching the
+Supplementary Table 2 count. This describes the deposit. The kit
+option used during basecalling leaves the historical physical
+sequencing adapter unassigned. No reads were sampled.
+
+[Akron3 Supplementary Tables 1–2](https://pmc-oa-opendata.s3.amazonaws.com/PMC5889319.1/NIHMS938868-supplement-2.pdf) ·
+[Cited Akron-seq protocol](https://doi.org/10.1038/s41596-019-0151-9) ·
+[5TERA3 replicate 1 SRA XML](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR12961083&rettype=full&retmode=xml)

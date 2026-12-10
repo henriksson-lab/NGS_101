@@ -1,11 +1,12 @@
 """Source-local 2013 DNA circle-sequencing preparation, with explicit unresolved SI."""
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 HERE=Path(__file__).resolve().parent
 sys.path[:0]=[str(HERE),str(HERE.parents[1]/'lib')]
-from chemdraw import Construct,Segment,Scene, workflow_from_protocol_graph, workflow_panel
-from page import head, info
+from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, panel,
+                      workflow_from_protocol_graph, workflow_panel)
+from page import head
 from protocol_model import Drawing, molecule, role
 from circular import circularize_ssdna,rolling_circle,RCAProduct,CircularizationGeometry
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan
@@ -35,15 +36,29 @@ def separated_strand(label, duplex, strand):
 def concatemer_population():
     scene=Scene()
     repeats=[Segment(f'representative copy {i}','N'*12,placeholder=True,inferred=True)
-             for i in (1,2)]
+             for i in (1,2,3)]
     scene.strand('single strand',repeats,label='Single-stranded tandem-copy product')
     scene.strand('duplex template',repeats,label='Product with secondary priming')
     opposite=[Segment(f'opposite copied span {i}','N'*12,placeholder=True,inferred=True)
-              for i in (2,1)]
+              for i in (3,2,1)]
     scene.anneal('secondary copy',opposite,to='duplex template',
                  pair=('opposite copied span 1','representative copy 1'),
                  label='Representative complementary span')
     return scene
+
+
+def sheared_concatemer(concatemers):
+    """Illustrate one cut phase with a retained repeat between partial repeats."""
+    first, middle, last = concatemers.strands['duplex template'].segs
+    parts = (
+        replace(first, name='Partial repeat at the first sheared end', top=first.top[-5:]),
+        middle,
+        replace(last, name='Partial repeat at the second sheared end', top=last.top[:7]),
+    )
+    result = Scene.duplex(parts, label='INFERRED — fragment spanning one repeat and parts of its neighbors')
+    result.note('top', 'Symbolic cut positions and repeat lengths. The fragment may start '
+                        'at a different phase from either end.')
+    return result
 
 
 def protocol_graph():
@@ -115,19 +130,39 @@ def protocol_graph():
                              recovery_source)
     pol=g.input('phi29','SourcePhi29DNApolymerase',K.CATALYST);ppase=g.input('pyrophosphatase','Sourceinorganicpyrophosphatase',K.CATALYST);glyco=g.input('glycosylases','MainselectedUDG+Fpg; earlier/noenzyme comparator remains separate; excision is not faithful base repair',K.CATALYST);mix=g.input('rca_mix','Source reaction buffer and BSA; exact composition unreviewed',K.CONDITION);nts=g.input('rca_dntps','Source dNTPs',K.MOLECULAR)
     x=g.product('rca_mixture','Source tandemcopy ss/dsDNA products, original circles/otherDNA, primers and reagent/lesion-processing remnants; no copy-number/yield/independent-error guarantee',K.MOLECULAR,state=concatemer_population())
-    g.react('rca','INFERRED — Phi29 strand displacement and secondary priming; UDG/Fpg co-treatment',S.EXTENSION,((y,R.TEMPLATE),(pol,R.CATALYST),(ppase,R.CATALYST),(glyco,R.CATALYST),(mix,R.CONDITION),(nts,R.STRUCTURAL)),(x,))
+    g.react('rca','INFERRED — Phi29 strand displacement and secondary priming; UDG/Fpg co-treatment',S.EXTENSION,((y,R.TEMPLATE),(pol,R.CATALYST),(ppase,R.CATALYST),(glyco,R.CATALYST),(mix,R.CONDITION),(nts,R.NUCLEOTIDES)),(x,))
+    g.declare_reviewed_scope((
+        'genomic', 'shearing', 'shear', 'gel', 'gel_select', 'phosphorylation_stock',
+        'denature_condition', 'circligase', 'exonuclease', 'anneal_conditions',
+        'phi29', 'pyrophosphatase', 'glycosylases', 'rca_mix', 'rca_dntps', 'rca',
+    ), 'Published PNAS Circle Sequencing: Results, Circle Sequencing Library Preparation, '
+       'Figure 1B and Materials and Methods. The original specifies the preparation and '
+       'reagent functions. Exact early reagent identities and doses remain open.')
+    fragmentation_source = ('Published PNAS 2013, Figure 1B and Results, '
+                            'paragraph beginning “We next examined the theoretical efficiency of circle sequencing”')
+    shear_condition = g.input('concatemer_shearing', 'Random fragmentation of tandem-copy DNA',
+                              K.CONDITION, source=fragmentation_source)
+    sheared = g.product('sheared_concatemer', 'Sheared tandem-copy fragments for standard library preparation',
+                        K.MOLECULAR, state=sheared_concatemer(x.state), inferred=True)
+    g.react('shear_concatemer', 'Fragment the tandem-copy DNA', S.FRAGMENTATION,
+            ((x, R.TEMPLATE), (shear_condition, R.CONDITION)), (sheared,), source=fragmentation_source)
+    g.declare_reviewed_scope((shear_condition.id, 'shear_concatemer'), fragmentation_source)
     acquisition_source = ('Published PNAS 2013, Circle Sequencing: Library Preparation and '
                           'Materials and Methods, lines 128–157 and 499–508')
     library = g.product('library', 'MiSeq library prepared from the yeast tandem-copy reaction',
-                        K.LIBRARY, source=acquisition_source)
-    g.react('ngs_boundary', 'Prepare a sequencing library from the tandem-copy products',
-            S.MAGIC, ((x, R.TEMPLATE),), (library,),
+                        K.LIBRARY, state=sheared.state, source=acquisition_source)
+    g.react('ngs_boundary', 'Prepare a sequencing library from the sheared tandem-copy products',
+            S.MAGIC, ((sheared, R.TEMPLATE),), (library,),
             reason='The article identifies ordinary library preparation after circle copying. '
                    'The linked supplement remains needed to establish workup and adapter chemistry.',
             source=acquisition_source)
     g.declare_reviewed_scope(('ngs_boundary', library.id), acquisition_source)
     g.sequence(library, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
+        read_uses={
+            'Read 1': 'Sequence tandem copies from one fragment end.',
+            'Read 2': 'Sequence tandem copies from the opposite fragment end for joint consensus.',
+        },
         limitation='The published yeast experiment reports MiSeq 2 × 150 and 2 × 250 configurations. '
                    'The run assignment for this library, index cycles and primer contacts remain open.',
     ))
@@ -138,12 +173,40 @@ PAGE_FILE = 'dna-circle-sequencing.html'
 
 
 def render_page():
+    from seqprimers import read_spec, read_spec_table
+
     graph = protocol_graph()
+    plan = graph.sequencing['library']
+    first = graph.materials['phosphorylated']
+    route = Workflow(MolecularState('Selected phosphorylated yeast genomic duplex',
+                                    tuple(first.state.rows())), track_graph=False)
+    for material, title in (
+        ('closure_mixture', 'Denature the duplex and close eligible strands separately'),
+        ('post_exo', 'Digest unclosed DNA'),
+        ('rca_mixture', 'Copy retained circles into tandem repeats and prime complementary strands'),
+        ('sheared_concatemer', 'Fragment the tandem-copy DNA at variable positions'),
+        ('library', 'Recover a sequencing library bearing the tandem-copy insert'),
+    ):
+        route.react(title, graph.materials[material].state.rows())
     return '\n'.join((
         head('DNA circle sequencing'), '<main class="wrap"><h1>DNA circle sequencing</h1>',
         '<p><a href="01_dna_circle.html">Research notes</a></p>',
-        info('Private schematic. ' + 'This depicts the published S288C yeast genomic DNA path. Inferred strand and repeat views show classes of material. The linked supplement is still needed for the exact end, cleanup and sequencing adapter assignments.'),
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        '<p><strong>Read 1 and Read 2</strong> sample repeated copies from opposite '
+        'ends of one sheared tandem-copy fragment. The alignments can begin within '
+        'different repeat positions. The analysis uses periodicity and paired '
+        'alignment to derive a consensus of the original yeast DNA strand.</p>',
+        panel(graph.materials['library'].state.rows(),
+              caption='INFERRED — tandem-copy insert geometry. Sequencing adapter and primer positions remain open.'),
+        '<h2>From the selected yeast duplex to the tandem-copy library</h2>',
+        workflow_panel(route),
+        '<details><summary>Mate assignments and acquisition scope</summary>',
+        read_spec_table((read_spec(role, None, plan.read_uses[role], 'include')
+                         for role in plan.acquired_roles), plan.limitation),
+        '</details>',
+        '<details><summary>Full yeast circle preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        '</details>',
         '</main>',
     ))
 

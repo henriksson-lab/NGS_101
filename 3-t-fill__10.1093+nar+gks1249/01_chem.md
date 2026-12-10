@@ -10,7 +10,7 @@ Wilkening et al. (2013), An efficient method for genome-wide polyadenylation sit
 
 🟢 The cBot priming buffer is replaced with unlabeled dTTP, genomic sequencing primerV2, non-hot-start Phusion and TaqE; 60°C5min primes and fills through the poly(A) tract before labeled acquisition. Both polymerases remain declared; the main says Taq is crucial for complete filling. This is a preparative on-cluster extension, not a computational trimming trick or a relabeling of an ordinary poly(A)-containing read. Final acquisition is HiSeq2000; the barcode is read from the opposite paired-end direction. Exact run lengths/index coordinates and historical primer sequences are unassembled in this capped pass.
 
-🟢 Supplementary Table 3, first page, lists both written 5′→3′ P7_T1_Mpx_01 strands. The top has the historical PE arm, barcode CGTGAT and a final dT preceded by a phosphorothioate bond. Its partner has a 5′ phosphate and is complementary through the barcode and PE arm. The graph derives the opposite strand and checks it against the separately printed sequence.
+🟢 Supplementary Table 3, first page, lists both written 5′→3′ P7_T1_Mpx_06 strands. The top has the historical PE arm, barcode GCCTAA and a final dT preceded by a phosphorothioate bond. Its partner has a 5′ phosphate and is complementary through the barcode and PE arm. The graph derives the opposite strand and checks it against the separately printed sequence.
 
 🟡 The representative adapter therefore has a one-base 3′ dT overhang. Its paired dA-tailed cDNA end is derived from the dA-tailing step in the main Methods. The ligated scene shows the bond between the cDNA 3′ end and the printed adapter 5′ phosphate. The other cDNA strand and any other ligation outcomes are outside this regional view. The physical ligation product enters the bead washes and then the source PCR aliquot.
 
@@ -23,7 +23,7 @@ Historical cBot cluster-generation internals, the exact genomic DNA sequencing p
 
 The Library preparation Methods name PE PCR Primer 2.0. Its
 vendor-listed sequence pairs along the whole opposite P7 PE arm of
-the selected Mpx_01 strand in Supplementary Table 3. The local
+the selected Mpx 06 strand in Supplementary Table 3. The local
 annealing view uses that same covalently joined strand from the
 bead aliquot and shows the register after denaturation. The primer
 points toward the barcode and cDNA. Whole-template occupancy, the
@@ -108,15 +108,20 @@ runs. Its standard recipe does not identify this study’s run chemistry.
 
 ## Reverse-side barcode in the YPGal replicate
 
-The reverse-side barcode reported for GSM985061 matches the Mpx 03 order
-in Supplementary Table 3. The private page shows that adapter separately
-from the Mpx 01 example used in the workflow. The sample record does not
-identify the Genomic DNA Sequencing primer V2 sequence or its occupied site.
-[GSM985061 sample record](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM985061)
+GEO sample GSM985061 identifies the second YPGal replicate and gives
+`GCCTAA(T)` on its reverse side. The original Table 3 PDF assigns
+`GCCTAA` to P7 Mpx 06 in the 3′T-fill rows. Its final adapter dT sits
+outside the six-base barcode. The same six bases appear under Mpx 03
+in the separate 3′Internal P5 rows. An earlier review used that row
+name in error. The diagram now carries the P7 Mpx 06 sequence from
+the adapter through the inferred amplicon for the matched sample.
 
-### Checkpoint 3820 source follow-up
+SRR539265 stores 101 bases for each mate across 26,103,334 spots.
+Figure 1 assigns the cDNA boundary to Read 1 and the inline barcode
+to Read 2. The programmed acquisition mask and native Genomic DNA
+Sequencing primer V2 sequence and register remain open.
 
-NCBI RunInfo matches the Mpx 03-associated yeast sample GSM985061 to SRX176616/SRR539265. It reports paired HiSeq 2000 with 202 mean deposited bases per spot. The publication assigns forward cDNA and reverse barcode roles. Per-mate instrument cycles and the Genomic DNA Sequencing primer V2 contact stay open. [Official RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=GSE40110)
+[Published article and Supplementary Table 3](https://pmc.ncbi.nlm.nih.gov/articles/PMC3597643/) · [GSM985061 sample record](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM985061) · [SRR539265 per-read statistics](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR539265&rettype=full&retmode=xml)
 
 ### Checkpoint 3840 source follow-up
 
@@ -140,12 +145,3 @@ arm and its 5′ biotin. End repair and A-tailing keep the same paired
 copy in the diagram. The PE2 contact view uses the P7-ligated strand
 from the actual pre-PCR aliquot. The full native PCR template and
 opposite ligation remain open.
-
-### Sample-specific sequencing metadata
-
-The Mpx 03 barcode and associated SRR539265 metadata are shown together
-as a separate comparison. They do not assign the cycle counts or the native
-V2 primer contact of the Mpx 01 preparation represented in the production
-workflow.
-[Published 3′T-fill article](https://pmc.ncbi.nlm.nih.gov/articles/PMC3597643/)
-· [GSM985061 sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM985061)

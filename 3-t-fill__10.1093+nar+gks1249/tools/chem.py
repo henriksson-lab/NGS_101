@@ -5,11 +5,11 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
 import illumina as il
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp, workflow_from_protocol_graph, workflow_panel
-from protocol_graph import (AnnotationSlot, DetailView, ProtocolGraph, MaterialKind as K, InputRole as R,
-                            StepKind as S, SourceItem, SequencingPlan, Terminal, Disposition)
+from protocol_graph import (AnnotationSlot, DepositedReadLayout, DetailView, ProtocolGraph, MaterialKind as K, InputRole as R,
+                            StepKind as S, SourceCoverage, SourceItem, SequencingPlan, Terminal, Disposition)
 from pcr import PCRStrandContact, StrandPCRGeometry
 from adapter_ligation import AdapterLigationGeometry
-from protocol_views import render_annotations, sequencing_limitation
+from protocol_views import deposited_read_layouts, render_annotations
 from seqprimers import read_spec, read_spec_table
 
 PAGE_FILE = "3-t-fill.html"
@@ -17,16 +17,20 @@ PAGE_FILE = "3-t-fill.html"
 def scene(name, text):
     sc = Scene(); sc.strand(name, [Segment(name, text, placeholder=True)]); return sc
 
-# Supplementary Table 3, 3′T-fill rows. The Mpx_01 3′ dT has a preceding
+# Supplementary Table 3, 3′T-fill Mpx 06 rows. The terminal 3′ dT has a preceding
 # phosphorothioate bond, and the reverse strand carries a 5′ phosphate.
-MPX_01 = "CGTGAT"
-MPX_03 = "GCCTAA"
+MPX_06 = "GCCTAA"
+RUN = 'SRR539265'
+RUN_SOURCE = (
+    'https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra'
+    '&id=SRR539265&rettype=full&retmode=xml'
+)
 # The literal Table 3 sequence has 15 added Ts after the 58-base P5 arm.
 RT_TAIL = "T" * 15 + "VN"
 MPX_FEATURE = feature("three_t_fill_mpx", "sample_index", "fixed")
 
 
-def p7_adapter(index=MPX_01, member="01"):
+def p7_adapter(index, member):
     backbone = Segment("P7 PE arm", il.PE_PCR_PRIMER_2)
     barcode = Segment(f"Mpx {member}", index, feature=MPX_FEATURE)
     tip = Segment("adapter dT", "T", note="Preceding phosphorothioate bond")
@@ -209,7 +213,8 @@ READS = (
 SOURCE='PublishedPMC3597643 Methods46–59/Fig1; correctionPMC3695521 changesculture sugar1to2percent. Supplementary Table 3 first page reviewed for this ligation pass.'
 def protocol_graph():
     g=ProtocolGraph('3primeT-fill — selected published main path',authority=SOURCE,representation='published_instance')
-    x=g.input('rna','10ugDNaseI-treatedtotalyeastRNAwithsourceIVTspikecontrols',K.MOLECULAR,primary=True)
+    x=g.input('rna','Prepared RNA for the YPGal yeast replicate GSM985061, with reported spike controls',
+              K.MOLECULAR,primary=True)
     x=op(g,'fragment',x,'RNA80C5minMg-acetatefragmentation',S.FRAGMENTATION,reagent='Tris-acetate/KOAc/MgOAcsourcebuffer')
     x=clean(g,'rna_clean',x,'1.5xAMPure;12.8ulelution')
     rtin=g.product('rt_input','11.2ulof12.8uleluate',K.MOLECULAR);rem=g.product('rna_remainder','Remaining1.6uleluate;fateunassigned',K.MOLECULAR)
@@ -276,10 +281,11 @@ def protocol_graph():
            product='dA-tailed bead-associated cDNA', state=prepared_cdna(x.state, tailed=True))
     x = clean(g, 'tail_wash', x, 'Wash the dA-tailed cDNA and resuspend beads in EB',
               retain_state=True)
-    adapter_state = p7_adapter()
+    adapter_state = p7_adapter(MPX_06, '06')
     ligation_geometry, sealed_end = p7_ligation(x.state, adapter_state)
-    adapter = g.input("p7_adapter", "P7_T1_Mpx stock, displayed Mpx_01",
-                      K.ADAPTER, state=adapter_state)
+    adapter = g.input("p7_adapter", "Mpx 06 P7 adapter for the GCCTAA(T) sample",
+                      K.ADAPTER, state=adapter_state,
+                      source='GEO GSM985061 reverse-side barcode and 3′T-fill Supplementary Table 3')
     ligase = g.input("ligase", "T4 DNA ligase", K.CATALYST)
     ligation_buffer = g.input("ligation_buffer", "Quick Ligation buffer", K.CONDITION)
     ligated = g.product("ligate_product", "Adapter-ligated preparation with physical "
@@ -313,10 +319,9 @@ def protocol_graph():
         order = Construct([Segment(name, sequence)], name=name)
         primers.append(g.input(key, name, K.OLIGO, state=order))
     phusion = g.input('pcr_reagent', 'Phusion Master Mix', K.CATALYST)
-    amplified = Scene.duplex(
-        list(prod.state.strands['joined'].segs[:4]),
-        label='INFERRED — P5-side region of a selected PCR daughter',
-    )
+    amplified = Scene.duplex(list(prod.state.strands['joined'].segs),
+                            label='INFERRED — selected PCR duplex with the Mpx 06 barcode')
+    amplified.mark('top', 'opposite Mpx 06', 'Complement of the sample barcode on the copied strand')
     x = g.product('pcr_product', 'Physical PCR mixture before recovery',
                   K.MOLECULAR, state=amplified)
     g.react('pcr', '18 cycles with Phusion and PE PCR Primers 1.0 and 2.0', S.PCR,
@@ -412,17 +417,14 @@ def protocol_graph():
     g.declare_reviewed_scope(
         ('fill_solution', 'fill_components', 'exchange_fill_buffer', 'fill_priming_incubation', 'fill_anneal', 't_fill'),
         fill_source + '; compatible legacy primer reference from Illumina document 1000000002694 v01 p. 33')
-    mpx03 = p7_adapter(MPX_03, "03")
-    g.annotate(DetailView('ligate', 'GSM985061 reverse-side barcode',
-                          'The GEO sample reports GCCTAA(T), matching the Mpx 03 '
-                          'adapter order in Supplementary Table 3. This independent sample’s run '
-                          'SRR539265 is paired-end HiSeq 2000, with 202 mean deposited bases per spot. '
-                          'The displayed Mpx 01 example has its own unassigned cycle mask and read sites.',
-                          state=mpx03))
     g.sequence(lib, SequencingPlan(acquired_roles=tuple(read.read for read in READS),
                                   read_uses={'Read 1': 'include', 'Read 2': 'demultiplex'},
+                                  deposited_reads=(DepositedReadLayout(
+                                      RUN, (('Read 1', 101), ('Read 2', 101)), RUN_SOURCE,
+                                  ),),
                                   limitation='The cBot-prepared, T-filled clusters proceed to HiSeq 2000. '
-                                             'Exact native primer landing and cycle counts remain open. '
+                                             'The matched deposit stores 101 bases for each mate. '
+                                             'Native primer landing and the programmed cycle mask remain open. '
                                              'The methods trim poly(A) and adapter sequence from '
                                              'demultiplexed reads before alignment.'))
     g.declare_reviewed_scope((
@@ -445,14 +447,16 @@ def protocol_graph():
         'primer supports the conditional local contact, but does not establish historical '
         'V2 order, register or occupied geometry.'))
     g.add_source_item(SourceItem(
-        'selected_hiseq_run_mask', 'Native HiSeq 2000 acquisition mask for Mpx 01',
-        'The methods establish paired read roles. GEO GSM985061 and SRR539265 report '
-        'another adapter member, Mpx 03, and do not assign the Mpx 01 base-by-base '
-        'run or selected sequencing-primer landings.'))
+        'selected_hiseq_acquisition', 'Paired HiSeq 2000 readout for the GCCTAA(T) sample',
+        'Figure 1 identifies the mate roles. GEO GSM985061 specifies the reverse-side '
+        'GCCTAA(T) barcode and SRR539265 run statistics give two fixed 101-base stored '
+        'mates. The programmed cycle mask and exact native primer landings remain open.'))
+    g.cover_source_item(SourceCoverage('selected_hiseq_acquisition', 'modelled', 'transfer_hiseq'))
     return g
 
 
 def render_page():
+    from chemdraw import panel
     from page import head, info
 
     graph = protocol_graph()
@@ -466,12 +470,20 @@ def render_page():
              'sequence guide. The study names V2, and its exact reagent identity, native '
              'template occupancy and cycle coordinates remain open.'),
         '<h2>Sequencing readout</h2>',
-        read_spec_table(READS, 'HiSeq 2000. Unlabeled T-fill extends the primer through '
-                        'the poly(A) tract before Read 1. Read 2 identifies the inline '
-                        'sample barcode on the opposite side.'),
-        sequencing_limitation(plan),
+        '<p>Unlabeled dT fill carries the primer through the poly(A) tract. Read 1 starts '
+        'at the transcript’s 3′ boundary after that fill. Read 2 identifies the inline '
+        'Mpx 06 sample barcode from the opposite end. The matched HiSeq 2000 deposit '
+        'stores 101 bases for each mate.</p>',
+        panel(graph.materials['pcr_product'].state.rows(),
+              caption='INFERRED — representative amplified library before cluster fill. '
+                      'The GEO sample reports GCCTAA(T). The six-base barcode and '
+                      'adjacent adapter dT are distinct segments.'),
         '<h2>From clustered library to sequencing</h2>',
         workflow_panel(workflow_from_protocol_graph(graph, 'library', stop_steps={'cluster'})),
+        '<details><summary>Mate assignments and archive statistics</summary>',
+        read_spec_table(READS, plan.limitation),
+        deposited_read_layouts(plan),
+        '</details>',
         '<details><summary>Full library preparation and on-cluster fill</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
         '</details>',
@@ -508,10 +520,10 @@ def selftest():
                    "Published Supplementary Table 3, 3′T-fill rows")
     if have(c, table, label="Supplementary Table 3"):
         rows = set(table.path.read_text().splitlines())
-        c("Mpx 01 top arm and phosphorothioate match Table 3",
-          il.PE_PCR_PRIMER_2 + MPX_01 + "*T" in rows, True)
-        c("Mpx 01 opposite arm and 5′ phosphate match Table 3",
-          "[Phos]" + revcomp(il.PE_PCR_PRIMER_2 + MPX_01) in rows, True)
+        c("Mpx 06 top arm and phosphorothioate match Table 3",
+          il.PE_PCR_PRIMER_2 + MPX_06 + "*T" in rows, True)
+        c("Mpx 06 opposite arm and 5′ phosphate match Table 3",
+          "[Phos]" + revcomp(il.PE_PCR_PRIMER_2 + MPX_06) in rows, True)
         c("Full RT oligo and 5′ biotin match Table 3",
           "[Btn]" + il.TRUSEQ_P5_FULL + RT_TAIL in rows, True)
     c.report()

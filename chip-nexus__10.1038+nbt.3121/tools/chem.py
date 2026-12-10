@@ -6,7 +6,8 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, complement_segments, duplex_rows, panel, protocol_graph_panels
 from endprep import EndPreparedDuplex, dA_tailed_scene
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import DepositedReadLayout,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_views import deposited_read_layouts
 from adapter_ligation import AdapterLigationGeometry
 from circular import CircularizationGeometry, circularize_ssdna
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
@@ -33,6 +34,12 @@ from page import head, caveat
 PAGE_FILE = "chip-nexus.html"
 TITLE = "ChIP-nexus"
 READ_PRIMERS = (sp.TRUSEQ["R1"],)
+K562_DEPOSITS = (
+    DepositedReadLayout('SRR1175702', (('Read 1', 51),),
+                        'https://www.ncbi.nlm.nih.gov/sra/SRX475444'),
+    DepositedReadLayout('SRR1175703', (('Read 1', 51),),
+                        'https://www.ncbi.nlm.nih.gov/sra/SRX475445'),
+)
 READ_LENGTHS = {"Read 1": 50}
 from chemdraw import Construct,feature,revcomp
 SOURCE='PublishedMOESM434 SupplementaryProtocol1 December2014 PartsC–E/oligotable(originalp17rendered),DOI10.1038/nbt.3121. AssociatedAMNIHMS647911 Methodsqualifiedcomparison;not2019/2021updatedprotocol.'
@@ -368,9 +375,11 @@ def protocol_graph():
     g.declare_reviewed_scope((instrument.id,), run_source)
     g.sequence(lib, SequencingPlan(
         library=x.state, primers=READ_PRIMERS, acquired_roles=("Read 1",), read_lengths=READ_LENGTHS,
+        deposited_reads=K562_DEPOSITS,
         read_uses={"Read 1": "extract_then_include"},
         unassigned_roles=("Index 1 (i7)", "Index 2 (i5)"),
         limitation='Published Supplementary Protocol 1 specifies HiSeq single-end 50 cycles. '
+                   'The two selected K562 TBP deposits contain fixed 51-base reads. '
                    'TruSeq Read 1 pairing is derived from the printed PCR primer. B01 is a '
                    'representative index component. Index acquisition is outside this view.',
     ))
@@ -406,18 +415,16 @@ def render_page():
         'published detailed protocol, December 2014, Parts C–E.</p>',
         '<p class="research-notes"><a href="01_chemistry.html">Research notes</a></p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        '<p>The published HiSeq run has one 50-cycle biological read. Read 1 '
+        '<p>The published protocol specifies one 50-cycle HiSeq read. Read 1 '
         'starts with a five-base UMI and the fixed <code>CTGA</code> sequence '
         'used to filter reads. On the representative molecule, genomic sequence '
         'begins at cycle 10. After trimming the nine-base prefix, the oriented '
         'alignment start estimates the lambda exonuclease stop. The analysis '
-        'uses the UMI with the mapped start and strand to flag duplicates.</p>',
-        sp.read_content_table(plan.library, plan.primers, plan.read_lengths, plan.read_uses,
-                              plan.acquired_roles, unassigned_roles=plan.unassigned_roles),
-        panel(duplex_rows(plan.library, label="gel-selected library",
-                          unpaired=tuple(part.name + "'" for part in plan.library if part.is_role_token())),
-              caption="INFERRED — representative B01 library. The UMI precedes CTGA "
-                      "in Read 1. B01 is a published index example with no sample assignment."),
+        'uses the UMI with the mapped start and strand to flag duplicates. The two '
+        'K562 TBP deposits store fixed 51-base reads.</p>',
+        sp.diagram(plan.library, plan.primers,
+                   caption="INFERRED — Read 1 direction on the representative B01 library. "
+                           "B01 is a published index example with no sample assignment."),
         caveat('The retained genomic-side dA and first-copy register are inferred from the '
                'printed oligos. Actual genomic ends and physical index acquisition remain open.'),
         '<h2>From the on-bead genomic duplex to the gel-selected library</h2>',
@@ -436,6 +443,11 @@ def render_page():
             ("bamhi_product", "circle_input"),
             ("gel_kept", "postcut_resuspend_product"),
         )),
+        '<details><summary>Read content and original K562 TBP run metadata</summary>',
+        sp.read_content_table(plan.library, plan.primers, plan.read_lengths, plan.read_uses,
+                              plan.acquired_roles, unassigned_roles=plan.unassigned_roles),
+        deposited_read_layouts(plan),
+        '</details>',
         '<details><summary>PCR contacts after BamHI reopening and computed Read 1 landing</summary>',
         '<h2>Primer binding after BamHI reopening</h2>',
         panel(geometry.rows(), caption='INFERRED — representative first-copy-derived duplex'),

@@ -1,13 +1,19 @@
 """Protocol-owned, source-qualified incomplete preparation graph."""
+from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, MolecularState, Scene, Segment, Workflow, revcomp, feature
 from dumbbell import Dumbbell, smrtbell_circuit, smrtbell_sequencing_plan
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem
+from protocol_graph import (ProtocolGraph, MaterialKind as K, InputRole as R,
+                            StepKind as S, Terminal, Disposition, SequencingPlan,
+                            SourceItem, SourceClaim, SourceDiscrepancy)
 from protocol_model import molecule, role
 from adapter_ligation import reported_adapter_end
 from endprep import EndPreparedDuplex, dA_tailed_scene
+
+KIDNEY_POOL = 'SRR28702456'
+KIDNEY_ARCHIVE = 'https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR28702456&rettype=full&retmode=xml'
 
 def op(g,key,x,label,kind,reagent='Source reagents; complete formulation/geometry not assembled',*,state=None):
  role=R.CATALYST if kind in {S.DIGESTION,S.EXTENSION,S.END_REPAIR,S.TAILING,S.NICK_SEALING} else R.STRUCTURAL if kind==S.HYBRIDIZATION else R.CONDITION
@@ -53,9 +59,9 @@ def finish(g, pool, limitation):
                            'sequencing_binding_conditions'), source)
  g.declare_reviewed_scope(('sequencing_polymerase', 'bind_sequencing_polymerase'), binding_kit)
  submitted_is_blunt = isinstance(library.state, Dumbbell)
- instrument_source = ('Published Supplementary Table 1, blunt kidney library 3'
+ instrument_source = ('Published Supplementary Table 1, blunt kidney library 3; SRA pooled run SRR28702456'
                       if submitted_is_blunt else source)
- instrument_name = ('PacBio Sequel II, selected blunt kidney library 3' if submitted_is_blunt else
+ instrument_name = ('PacBio Sequel II series, selected blunt kidney library 3' if submitted_is_blunt else
                     'PacBio Sequel II or IIe with an 8M SMRT Cell')
  instrument = g.input('sequel_acquisition', instrument_name,
                       K.CONDITION, source=instrument_source)
@@ -66,7 +72,16 @@ def finish(g, pool, limitation):
          changes_molecule=False, source=source)
  g.declare_reviewed_scope((instrument.id, 'submit_library', submitted.id), instrument_source)
  if submitted_is_blunt:
-  circuit = smrtbell_circuit(submitted.state)
+  g.annotate(SourceDiscrepancy(
+      'submit_library', 'Sequencer model for the pooled kidney library',
+      (SourceClaim('Published Supplementary Table 1, libraries 3, 8, 12 and 16',
+                   'The library rows give PacBio Sequel II.'),
+       SourceClaim('Original SRA SRR28702456 experiment platform',
+                   'The shared non-tumor kidney pool is recorded as Sequel IIe.')),
+      'Show both fields under the Sequel II series.', 'The experiment pool matches the four table rows.',
+      'The source records leave this library’s barcode and individual subreads within the pool unassigned.',
+  ))
+  circuit = representative_blunt_circuit(submitted.state)
   g.sequence(submitted, smrtbell_sequencing_plan(submitted.state, circuit, limitation=limitation))
  else:
   g.sequence(submitted, SequencingPlan(
@@ -80,7 +95,6 @@ def finish(g, pool, limitation):
      'occupied contact and historical preparation kit revision remain unresolved.'))
  return g
 
-from dataclasses import dataclass
 from hairpin import Hairpin
 
 @dataclass(frozen=True)
@@ -124,6 +138,21 @@ def blunt_library_candidate(insert, hairpin):
     )
 
 
+def representative_blunt_circuit(library):
+    """Keep the supplied hairpin's sample barcode feature on each circuit occurrence."""
+    circuit = smrtbell_circuit(library)
+    insert, right, complement, left = circuit.segments
+    prepared = hairpin_scene().strands['SourcebcAd1001'].segs
+    if ''.join(part.top for part in prepared) != right.top or right.top != left.top:
+        raise ValueError('The representative circuit must use the shown adapter at both ends')
+    return Construct([
+        insert,
+        *(replace(part, name='Right ' + part.name, inferred=True) for part in prepared),
+        complement,
+        *(replace(part, name='Left ' + part.name, inferred=True) for part in prepared),
+    ], name=circuit.name)
+
+
 def older_smrtbell_primer_contact():
     # Earlier PacBio Template Preparation and Sequencing guide, p. 31; this is not v4.
     primer = 'AAAAAAAAAAAAAAAAAATTACGGAGGAGGAGGA'
@@ -155,8 +184,9 @@ PACBIO_OVERHANG_REFERENCE = (
 def render_page():
     from chemdraw import panel, workflow_from_protocol_graph, workflow_panel
     from page import head, info
-    from protocol_views import PlanLimitationSection
-    from seqprimers import read_spec, read_spec_table
+    from protocol_views import PlanLimitationSection, render_annotations
+    from protocol_graph import AnnotationSlot
+    from seqprimers import ReadContent, read_spec_table
 
     title = "HiDEF-seq — private library preview"
     a_tailed = graph_for_mode("a_tailed").steps["adapter_ligation"].geometry
@@ -184,18 +214,24 @@ def render_page():
         panel(blunt.materials['ligated'].state.rows(),
               caption="INFERRED — two Hpy166II insert strands connected by the bcAd1001 hairpins"),
         '<p>The example uses the blunt kidney preparation listed as library 3 '
-        'in Supplementary Table 1. Its PacBio Sequel II somatic pool is SRR28702456. '
-        'The specific hairpin member and occupied sequencing-primer site remain unassigned.</p>',
+        'in Supplementary Table 1. The table lists Sequel II. SRA labels the '
+        f'shared kidney pool <a href="{KIDNEY_ARCHIVE}">{KIDNEY_POOL}</a> as '
+        'Sequel IIe. The specific hairpin member and occupied sequencing-primer '
+        'site remain unassigned.</p>',
         '<h2>From the selected blunt fragment to the sequenced library</h2>',
         workflow_panel(workflow),
         '<details><summary>Polymerase read, sample assignment and archive scope</summary>',
-        read_spec_table((read_spec('Sequencing output', 'variable',
-                                   'One polymerase read with successive insert and hairpin passes',
-                                   'include'),)),
+        read_spec_table((ReadContent('Polymerase read', 'variable',
+                                     'Successive passes across the insert strands and both hairpins',
+                                     'Demultiplex by hairpin barcode and build strand consensuses'),)),
         PlanLimitationSection('submitted_library').render(blunt),
-        info('Supplementary Table 1 lists SRR28702456 for several libraries. The table '
-             'links library 3 to that pool and leaves its particular barcode unassigned here. '
-             '<a href="https://www.ega-archive.org/studies/phs003604">Controlled-access study</a>.'),
+        render_annotations(blunt, AnnotationSlot.AFTER_WORKFLOW),
+        panel(molecule('Representative polymerase circuit',
+                       blunt.sequencing['submitted_library'].library.segments).rows(),
+              caption='INFERRED — loop traversal unwrapped at an arbitrary position to show '
+                      'the sample barcode on both hairpins. The actual primer start remains open.'),
+        info('Supplementary Table 1 links libraries 3, 8, 12 and 16 to this kidney pool. '
+             '<a href="https://www.ncbi.nlm.nih.gov/projects/gap/cgi-bin/study.cgi?study_id=phs003604.v1.p1">Controlled-access study</a>.'),
         '</details>',
         '<details><summary>Full blunt-fragment preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(blunt, "submitted_library")),

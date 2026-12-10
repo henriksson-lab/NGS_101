@@ -5,8 +5,10 @@ from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
 from chemdraw import Construct, Row, Scene, Segment, complement_segments, feature, revcomp
-from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph, SourceClaim, SourceDiscrepancy, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan, Terminal, Disposition
-from protocol_views import render_annotations
+from protocol_graph import AnnotationSlot, DepositedReadLayout, DetailView, ProtocolGraph, SourceClaim, SourceDiscrepancy, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan, Terminal, Disposition
+from protocol_views import deposited_read_layouts, render_annotations
+from illumina import PE_PCR_PRIMER_2, PE_READ2_PRIMER, TRUSEQ_P5_FULL, TRUSEQ_READ1
+import seqprimers as sp
 from pcr import PCRGeometry, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex, blunt_duplex_scene, dA_tailed_scene
@@ -79,6 +81,11 @@ def finish(g, x, label, limitation):
     g.sequence(lib, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
         read_lengths={'Read 1': 105, 'Read 2': 105},
+        deposited_reads=tuple(
+            DepositedReadLayout(run, (('Read 1', 105), ('Read 2', 105)),
+                                f'https://www.ncbi.nlm.nih.gov/sra/{experiment}')
+            for experiment, run in YPD_RUNS
+        ),
         read_uses={
             'Read 1': 'Contribute one transcript end after demultiplexing and trimming',
             'Read 2': 'Contribute the other transcript end after demultiplexing and trimming',
@@ -94,6 +101,15 @@ def finish(g, x, label, limitation):
 
 SOURCE = ('Pelechano et al. Nature 497 (2013), published Methods in UCSF-hosted PDF p. 6; '
           'published SI MOESM98 overview and Table 2; associated manuscript checked for the selected route.')
+YPD_RUNS = (('SRX157933', 'SRR518891'), ('SRX157939', 'SRR518897'),
+            ('SRX157939', 'SRR518898'))
+PE_REFERENCE_SOURCE = 'Illumina Genomic Paired End DNA oligo listing, doc. 1000000002694 v22'
+PE_READ_REFERENCE = (
+    sp.custom('Read 1', 'Legacy PE Read 1', TRUSEQ_READ1, PE_REFERENCE_SOURCE,
+              min_anneal=len(TRUSEQ_READ1)),
+    sp.custom('Read 2', 'Legacy PE Read 2', PE_READ2_PRIMER, PE_REFERENCE_SOURCE,
+              min_anneal=len(PE_READ2_PRIMER)),
+)
 CAP_DNA = 'CACTCT'
 CAP_RNA = 'GAGCAAUACC'
 RT_A = 'TATAGCGGCCGCCTGGAGTTTTTTTTTTTTTTTTVN'
@@ -151,25 +167,46 @@ def cap_ligation(graph, template, adapter):
 
 def render_page():
     from chemdraw import workflow_from_protocol_graph, workflow_panel
-    from page import head, info, table
-    from protocol_views import sequencing_limitation
+    from page import head, info
 
-    title = "TIF-seq — private original preparation preview"
+    title = "TIF-seq — paired transcript ends"
     graph = protocol_graph()
+    plan = graph.sequencing['library']
+    reference = Construct(graph.materials['library'].state.strands['top'].segs)
     return "\n".join((
         head(title), '<main class="wrap">', f"<h1>{title}</h1>",
         '<p><a href="01_chem.html">Research notes</a></p>',
         '<h2>Sequencing readout</h2>',
-        table(('Output', 'Reported use'), (
-            ('HiSeq 2000, two 105-base mates', 'After trimming, map the 5′ and 3′ ends together to identify one transcript isoform.'),
-            ('Internal A/B tags', 'Keep candidate joins with matching tags and discard mixed-tag joins. These tags control for intermolecular joining.'),
-        )),
-        sequencing_limitation(graph.sequencing['library']),
-        info("The original mixed DNA/RNA capping oligo is shown at its sealed junction. "
-             "INFERRED — the tube-specific examples show the Table 2 amplicon and its selected NotI-cut class. Downstream historical kit and full library geometry remain unresolved."),
+        info('The two 105-base mates identify the 5′ and 3′ ends of the same capped '
+             'yeast transcript. The analysis retains like-tag A–A and B–B pairs and '
+             'filters mixed-tag joins. The separate mp1 adapter barcode is a sample '
+             'multiplexing example with no assigned run or index read.'),
+        sp.diagram(reference, PE_READ_REFERENCE,
+                   caption='INFERRED — legacy PE read directions on a selected mp1 '
+                           'reference library. The study primer assignments remain open.'),
         render_annotations(graph, AnnotationSlot.INTRO),
         "<h2>Bring the two transcript ends into the same library fragment</h2>",
-        workflow_panel(workflow_from_protocol_graph(graph, "bound", stop_steps={"pool"})),
+        workflow_panel(workflow_from_protocol_graph(
+            graph, 'exonuclease_product', stop_steps={'pool'},
+            omit_unchanged={'allocate_circularization'},
+        )),
+        info('Purified circles are fragmented. Bead capture retains DNA carrying '
+             'the biotin-marked transcript junction.'),
+        workflow_panel(workflow_from_protocol_graph(
+            graph, 'bound', stop_steps={'resuspend_circles'},
+            omit_unchanged={'fragment_bind', 'fragment_elution'},
+        )),
+        "<h2>Carry the captured junction into the sequencing library</h2>",
+        workflow_panel(workflow_from_protocol_graph(
+            graph, 'size_kept', stop_steps={'capture'},
+            omit_unchanged={'wash', 'nebnext_da_wash', 'adapted_bead_cleanup'},
+        )),
+        "<details><summary>Reported readout and deposited mate lengths</summary>",
+        sp.read_spec_table(
+            (sp.read_spec(role, plan.read_lengths[role], plan.read_uses[role], 'include')
+             for role in plan.acquired_roles), plan.limitation),
+        deposited_read_layouts(plan),
+        "</details>",
         "<details><summary>Full RNA and library preparation</summary>",
         workflow_panel(workflow_from_protocol_graph(graph, "library")),
         "</details>",
@@ -179,6 +216,7 @@ def render_page():
 
 
 NOTI_SITE = 'GCGGCCGC'
+NOTI_JUNCTION = ('RT-side NotI retained bases', 'Former cap-side NotI overhang')
 
 
 def matched_amplicon(key, *, cut=False):
@@ -377,7 +415,7 @@ def protocol_graph():
     g.declare_reviewed_scope(('allocate_circularization',), noti_workup_source)
     ligase = g.input('circle_reagent', 'Source T4 DNA ligase for dilute ligation', K.CATALYST)
     closed = []
-    junction_fragments = []
+    junction_fragments = {}
     for key, material in (('A', a), ('B', b)):
         strand = material.state.strands['top']
         closed.extend(closed_circle(
@@ -389,17 +427,17 @@ def protocol_graph():
             f'INFERRED — tube {key} circular cDNA, opposite strand',
             opposite.segs, closure_label='Opposite seal at the NotI contact',
         ).rows())
-        head = strand.segs[0]
+        head = replace(strand.segs[0], name=NOTI_JUNCTION[1])
         tail = strand.segs[-1]
         linear_window = Scene.duplex([
             Segment('Unassigned linear flank on RT side', 'XXXX', placeholder=True),
-            tail, head, *strand.segs[1:4],
+            strand.segs[-2], tail, head, *strand.segs[1:4],
             Segment('Unassigned linear flank on cap side', 'XXXX', placeholder=True),
         ], label=f'INFERRED — tube {key} linear fragment retaining the former circle junction')
         linear_window.junction('top', tail.name, head.name, 'Former circularization junction')
         linear_window.note('top', 'The local reference retains the biotin-bearing interval. '
                            'The two sonication break positions are unassigned.')
-        junction_fragments.extend(linear_window.rows())
+        junction_fragments[key] = linear_window
     circles = g.product('circle_product', 'Selected circular cDNA classes with linear and chimeric companions',
                         K.MOLECULAR, state=Drawing(tuple(closed)))
     g.react('circle', 'Circularize sticky-ended cDNA by dilute intramolecular ligation',
@@ -443,8 +481,11 @@ def protocol_graph():
     x = op(g, 'sonicate', suspension, 'Fragment resuspended circles by Covaris S220 sonication',
            S.FRAGMENTATION, reagent='Covaris S220, 4 min, 20% duty cycle, intensity 5, 200 cycles per burst',
            product='Junction-bearing biotin fragments and other physical DNA fragments',
-           state=Drawing(tuple(junction_fragments + scene(
-               'Other DNA', '[Other physical sonication products]').rows())))
+           state=Drawing(tuple(
+               row for state in (*junction_fragments.values(),
+                                 scene('Other DNA', '[Other physical sonication products]'))
+               for row in state.rows()
+           )))
     g.declare_reviewed_scope(
         ('circle', 'sonicate'),
         'Published TIF-seq Fig. 1a (MOESM94) and Supplementary Information. '
@@ -475,7 +516,8 @@ def protocol_graph():
                               'fragment_elution_buffer', 'fragment_elution'), SOURCE)
     beads = g.input('beads', '20 µL streptavidin Dynabeads M-280 stock', K.SELECTION)
     bound = g.product('bound', 'Bead-bound DNA fraction with unquantified carryover', K.MOLECULAR,
-                      state=Drawing(tuple(junction_fragments)))
+                      state=Drawing(tuple(row for state in junction_fragments.values()
+                                          for row in state.rows())))
     unbound = g.product('unbound', 'Physical unbound capture fraction', K.WASTE)
     capture_condition = g.input('capture_condition', '30 min at room temperature', K.CONDITION)
     g.react('capture', 'Capture biotin-bearing fragments on M-280 beads', S.AFFINITY_CAPTURE,
@@ -490,9 +532,8 @@ def protocol_graph():
         'Published Nature Methods p. 6, TIF-Seq method; PMC3705217 lines 279–283 '
         'corroborate biotin capture and delegation of the wash to the M-280 instructions. '
         'The historical wash formulation remains open.')
-    insert = Construct([Segment('Captured cDNA junction fragment', 'XXXX...XXXX', placeholder=True,
-                                inferred=True)])
-    repaired_reference = blunt_duplex_scene(insert, label='INFERRED — flush-end bead-associated duplex')
+    insert = Construct(junction_fragments['A'].strands['top'].segs)
+    repaired_reference = blunt_duplex_scene(insert, label='INFERRED — flush-end tube A junction fragment')
     x = op(g, 'nebnext_end_prep', x, 'INFERRED — prepare ends on captured DNA', S.END_REPAIR,
            reagent='Historical NEBNext end-preparation contribution; exact formulation unassigned',
            product='End-prepared DNA retained on the streptavidin beads',
@@ -514,13 +555,15 @@ def protocol_graph():
     g.declare_reviewed_scope((enzyme.id, buffer.id, 'nebnext_da', 'nebnext_da_wash_condition',
                               'nebnext_da_wash'), tail_source)
     fork = Scene()
+    mp1 = feature('tif_mp1_index', 'sample_index', 'fixed',
+                  note='Published Table 2 mp1 multiplexing example, no run assignment.')
     fork.strand('mp1PE2', [
-        Segment('mp1PE2 fork arm', 'ACACTCTTTCCCTACACGACGCTCTTCCGATCT'),
-        Segment('mp1PE2 pairing region', 'AGCGCT'),
+        Segment('mp1PE2 fork arm', TRUSEQ_READ1),
+        Segment('mp1PE2 pairing region', 'AGCGCT', feature=mp1),
         Segment('3′ dT', 'T', note='The preceding linkage is marked * in Supplementary Table 2'),
     ])
     fork.anneal('mp1PE1', [
-        Segment('mp1PE1 pairing region', 'AGCGCT'),
+        Segment('mp1PE1 pairing region', 'AGCGCT', feature=mp1),
         Segment('mp1PE1 fork arm', 'AGATCGGAAGAGCGGTTCAGCAGGAATGCCGAG'),
     ], to='mp1PE2', pair=('mp1PE1 pairing region', 'mp1PE2 pairing region'),
         unpaired=('mp1PE1 fork arm',), mod5='phosphate')
@@ -544,23 +587,41 @@ def protocol_graph():
                    pair=(paired[-1].name, core[0].name),
                    unpaired=(left_arm.name, right_arm.name))
     product.junction('top', left_t.name, insert.segments[0].name, 'Reference 3′ adapter T to DNA 5′ end')
+    product.junction('top', *NOTI_JUNCTION,
+                     'Former circularization junction')
     product.junction('top', insert_a.name, right_pair.name, 'Reference 3′ insert A to adapter 5′ end')
     adapted = g.product('nebnext_product', 'Reference bead-associated ligation product',
                         K.MOLECULAR, state=product, inferred=True)
     g.react('nebnext', 'INFERRED — ligate the reference forked adapters to captured DNA', S.LIGATION,
             ((x, R.TEMPLATE), (forked_adapter, R.STRUCTURAL), (ligase, R.CATALYST)), (adapted,),
             geometry=AdapterLigationGeometry.known('cohesive', x.state, forked_adapter.state,
+                contact_pairs=tuple((forked_adapter.state.overhangs[0], end)
+                                    for end in x.state.overhangs),
                 statement='The selected Table 2 adapter has a 3′ T complementary to the dA-tailed '
                           'DNA in the later workflow. The study native fragment and sealing remain open.'),
             source=tail_source)
     x = adapted
     x = clean(g, 'adapted_bead_cleanup', x,
               'Use magnetic separation of the captured DNA instead of AMPure cleanup')
-    pcr_duplex = Scene.duplex(
-        [Segment('Amplified library interval with unassigned terminal sequence',
-                 'XXXXXXXX', placeholder=True)],
-        label='Selected library enrichment product',
-    )
+    template = Construct([
+        replace(part, inferred=True) for part in x.state.strands['top'].segs
+    ])
+    reference_forward = Construct([Segment('PE PCR Primer 1.0', TRUSEQ_P5_FULL, inferred=True)])
+    reference_reverse = Construct([Segment('PE PCR Primer 2.0', PE_PCR_PRIMER_2, inferred=True)])
+    first = PrimerExtension(template, reference_reverse, len(right_arm),
+                            'Legacy PE primer 2.0 contacts the mp1PE1 reference arm.')
+    second = PrimerExtension(first.product(), reference_forward, len(left_arm),
+                             'Legacy PE primer 1.0 contacts the copied mp1PE2 arm.')
+    amplicon = second.product()
+    copied = [replace(part, name='Copy of biotin-dT position', note='')
+              if part.name.rstrip("'").endswith('Internal biotin-dT') else part
+              for part in amplicon]
+    pcr_duplex = Scene.duplex(copied, label='INFERRED — library copy of the tube A junction')
+    former_seal = [
+        next(part.name for part in copied if part.name.rstrip("'").endswith(boundary))
+        for boundary in NOTI_JUNCTION
+    ]
+    pcr_duplex.junction('top', *former_seal, 'Copied circularization junction')
     pcr_source = 'Associated PMC3705217 TIF-Seq method, lines 286–290'
     forward = g.input('final_pcr_f', 'Inferred forward library primer for the forked adapter',
                       K.OLIGO, inferred=True, source=pcr_source)
@@ -569,7 +630,11 @@ def protocol_graph():
     x = op(g, 'final_pcr', x, 'Source 20-cycle Phusion library enrichment', S.PCR,
            reagent='Historical Phusion polymerase', structural=(forward, reverse), state=pcr_duplex,
            pcr_limit='The retained bead-selected adaptor-ligated DNA is the PCR template. '
-                     'The exact kit primer orders and paired sites on that recovered stock remain open.')
+                     'The vendor PE primers supply a check on the mp1 reference. The exact '
+                     'historical kit primer orders and occupied sites remain open.')
+    for copy in (first, second):
+        g.annotate(DetailView('final_pcr', 'INFERRED — historical PE primer contact',
+                              copy.statement, copy.rows()))
     g.declare_reviewed_scope((forward.id, reverse.id, 'final_pcr_reagent', 'final_pcr'),
                              pcr_source + '; documented enrichment supports primer roles only.')
     gel = g.input('library_egel', '2% E-Gel SizeSelect cassette', K.SELECTION)
@@ -611,8 +676,8 @@ def protocol_graph():
             'branch conditions are kept unresolved because the manuscript changes pooling order.')
     return finish(g, x, 'Physical TIF-seq junction-fragment library',
                   'The published Methods and supplement state HiSeq 2000 paired-end '
-                  '105-base reads. Three runs from the YPD examples GSM956493 and GSM956499 '
-                  'each report 210 bases per paired spot on average. Exact primer and index '
+                  '105-base reads. Whole-run SRA statistics for YPD examples GSM956493 and '
+                  'GSM956499 show fixed 105-base mates. Exact primer and index '
                   'geometry remain open. Chimera filtering occurs after acquisition.')
 
 def selftest():

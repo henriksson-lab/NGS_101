@@ -544,6 +544,20 @@
   "conclusion": "Source-positive private selected AM-qualified main preparation plus published SI exact oligos; final-main applicability/full end/primer/barcode-feature geometry unassembled. Capped scope unfinished, not an actual failed final-original retrieval; status in_progress.",
   "bounded_checks": [
     {
+      "round": "15160",
+      "reviewer": "protocol_curator",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Original native yeast TIF-seq circular junction and mp1 library reference",
+      "locations": "Published Nature final Methods p. 6 and Supplementary Information p. 28/Table 2; 2014 author protocol Table 1, comparison to native assay; published Lefrançois 2009 yeast ChIP barcode Table 1 and library scope; verified legacy vendor oligo reference and SRA metadata scoped to YPD bio1.",
+      "findings": "The captured tube A example now retains the former NotI junction and both chimera-control intervals into the end-prepared, mp1-adapted and PCR-copied library. The vendor PE comparator derives two checked PCR contacts and read directions, with the six-base sample barcode distinct from internal controls. The original XML shows fixed 105-base mates in each of the three exact YPD runs.",
+      "deferred": [
+        "Native final primer stocks and occupied sites, actual mp1 member and instrument acquisition of both internal controls and the sample index. No reads sampled."
+      ],
+      "verification": "10 native checks, 11 visible reactions after the genuine readout, visible sequence and zero pairing findings. One graph hold.",
+      "oligo_scraper": "Ran the original protocol source bundle."
+    },
+    {
       "round": "post-7800",
       "reviewer": "checkpoint_7800_source_reader",
       "date": "2026-12-06",

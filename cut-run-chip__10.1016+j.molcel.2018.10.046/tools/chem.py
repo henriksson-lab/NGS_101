@@ -2,7 +2,7 @@ from copy import deepcopy
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, complement_segments,
+from chemdraw import (Construct, Scene, Segment, complement_segments,
                       panel, workflow_from_protocol_graph, workflow_panel)
 from protocol_model import role
 from protocol_graph import (ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S,
@@ -14,6 +14,12 @@ from illumina import TRUSEQ_READ1
 
 PAGE_FILE = 'cut-run-chip.html'
 TITLE = 'CUT&RUN.ChIP — sequential chromatin release and capture'
+CUT_RUN_ARCHIVE = {
+    'histone': (('GSM3262853', 'SRX4373869', 'SRR7504519'),
+                ('GSM3262854', 'SRX4373870', 'SRR7504520')),
+    'input': (('GSM3262849', 'SRX4373865', 'SRR7504515'),
+              ('GSM3262850', 'SRX4373866', 'SRR7504516')),
+}
 class B:
     def __init__(self,title,authority,start,kind=K.BIOLOGICAL):
         self.g=ProtocolGraph(title,authority=authority,representation='published_instance');self.x=self.g.input('source',start,kind,primary=True)
@@ -255,18 +261,17 @@ def protocol_graph():
                 ((b.x, R.TEMPLATE), (sequencer, R.CONDITION)), (library,),
                 changes_molecule=False, source=run_source)
         g.declare_reviewed_scope((sequencer.id, name + '_load', library.id), run_source)
-        deposits = ()
-        deposit_context = ''
-        if name == 'histone':
-            deposits = (DepositedReadLayout('SRR7504519', (('Read 1', 25), ('Read 2', 25)),
-                'https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR7504519&rettype=full&retmode=xml'),)
-            deposit_context = ' GSM3262853 matches Sth1/H3K4me3 replicate 1 and has a verified 25+25-base deposit.'
         g.sequence(library, SequencingPlan(
             acquired_roles=('Read 1', 'Read 2'),
             read_lengths={'Read 1': 25, 'Read 2': 25},
-            deposited_reads=deposits,
-            limitation='The associated Methods report paired-end sequencing for 25 cycles.'
-                       + deposit_context + ' Exact adapter strands, native primer contacts and '
+            deposited_reads=tuple(
+                DepositedReadLayout(run, (('Read 1', 25), ('Read 2', 25)),
+                                    'https://www.ncbi.nlm.nih.gov/sra/' + experiment)
+                for _, experiment, run in CUT_RUN_ARCHIVE[name]
+            ),
+            limitation='The associated Methods report paired-end sequencing for 25 cycles. '
+                       'Both matched replicates for this preparation store fixed 25-base mates. '
+                       'Exact adapter strands, native primer contacts and '
                        'the index cycle mask remain open.',
         ))
     g.add_source_item(SourceItem('native_serial_scope','Main Methods123 native targetedMNase release followedbyphysicalhistoneChIP, with savedinput. FA applies to first referenceDNA source, not experimental yeast nuclei.','MouseantiFLAG extracted1:2 00 not silently normalized; source pAMN360ugml1:400 descriptor retained.'))
@@ -296,36 +301,32 @@ def render_page():
     plan = graph.sequencing['histone_library']
     states = graph.materials
     final = states['histone_library'].state
-    route = Workflow(MolecularState('Retained H3K4me3 DNA after end repair and dA tailing',
-                                    tuple(states['histone_end_prep_product'].state.rows())), track_graph=False)
-    route.react('Ligate both ends of a selected fragment and recover the attached class',
-                states['histone_remove_free_adapters_kept'].state.rows(),
-                name='Conditional TruSeq-family ligation product')
-    route.react('Amplify the ligated material for paired-end sequencing', final.rows(),
-                name='Conditional amplified library')
     return '\n'.join((
         head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
         '<p><a href="01_cut-run-chip.html">Research notes</a></p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        info('Read 1 and Read 2 report opposite ends of the same recovered fragment. '
+             'Yeast fragments report occupied chromatin and the second reference DNA '
+             'supplies normalization reads. The H3K4me3 ChIP and saved-input libraries '
+             'each have two matched deposits with paired 25-base reads.'),
+        panel(final.rows(), caption='INFERRED — regional H3K4me3 library with a candidate TruSeq arm'),
+        '<h2>From the selected H3K4me3 ChIP to the library</h2>',
+        info('INFERRED — the local adapter contacts follow a TruSeq/KAPA family '
+             'reference. Historical stock orders and native primer contacts remain open.'),
+        workflow_panel(workflow_from_protocol_graph(
+            graph, 'histone_library_pcr_product', stop_steps={'histone_end_prep'})),
+        '<details><summary>H3K4me3 read content and deposited mate lengths</summary>',
         read_spec_table((
             read_spec('Read 1', 25, 'Genomic sequence from one recovered fragment end', 'include'),
             read_spec('Read 2', 25, 'Genomic sequence from the opposite recovered fragment end', 'include'),
         ), plan.limitation),
         deposited_read_layouts(plan),
-        panel(final.rows(), caption='INFERRED — regional H3K4me3 library with a candidate TruSeq arm'),
-        info('The H3K4me3 ChIP and saved input produce separate libraries. Yeast fragments '
-             'report occupied chromatin. The second reference DNA supplies normalization reads.'),
-        info('Private schematic based on the associated author manuscript. Inferred adapter-end '
-             'geometry is a kit-family reference. The cited Skene et al. 2018 protocol '
-             'describes rapid library PCR and recommends paired 25-base reads. The variant '
-             'reports its own PE25 run and AMPure XP adapter cleanup. The exact study '
-             'PCR cycle count, TruSeq orders and primer contacts remain open.'),
-        '<h2>From the selected H3K4me3 ChIP to the library</h2>',
-        workflow_panel(route),
+        '</details>',
         '<details><summary>Full H3K4me3 ChIP preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'histone_library')),
         '</details>',
         '<details><summary>Separate saved-input preparation</summary>',
+        deposited_read_layouts(graph.sequencing['input_library']),
         workflow_panel(workflow_from_protocol_graph(graph, 'input_library')),
         '</details>',
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
@@ -341,9 +342,10 @@ def selftest():
       g.steps['con_a'].inputs[1].material, 'cona_equilibrated')
     c('Primary antibody incubation uses the magnet-retained preparation',
       g.steps['flag_ab'].inputs[0].material, 'nuclei_wash_kept')
-    c('Exact archived H3K4me3 library match remains separate from the input branch',
-      (g.sequencing['histone_library'].deposited_reads[0].accession,
-       g.sequencing['input_library'].deposited_reads), ('SRR7504519', ()))
+    c('Exact archived H3K4me3 library matches remain distinct from the input branch',
+      tuple(tuple(run.accession for run in g.sequencing[name + '_library'].deposited_reads)
+            for name in ('histone', 'input')),
+      (('SRR7504519', 'SRR7504520'), ('SRR7504515', 'SRR7504516')))
     for name in ('histone', 'input'):
         ligation = g.steps[name+'_adapter_ligation']
         pcr = g.steps[name+'_library_pcr']

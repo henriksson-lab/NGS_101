@@ -3,7 +3,8 @@ from copy import deepcopy
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
-from chemdraw import Scene, Segment, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import (Scene, Segment, panel, protocol_graph_panels, revcomp,
+                      workflow_from_protocol_graph, workflow_panel)
 from page import head, info
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan, Terminal, Disposition
 from protocol_model import role
@@ -557,7 +558,8 @@ def protocol_graph_for(mode='both'):
     if mode == 'both':
         acquisition += (' RunInfo identifies HeLa 5TERA3 replicate 1 as SRX9413821/SRR12961083, '
                         'a MinION single-read deposit. The workbook Reads sheet matches 1,721,453 spots. '
-                        'Its Mappings and Transcripts sheets summarize analysis outputs. '
+                        'The original SRA record gives variable lengths with mean 462.66 and '
+                        'standard deviation 415.90 bases. '
                         'The reported untrimmed Guppy basecalling and later cutadapt steps describe processing; '
                         'they do not independently establish whether the submitted reads preserve a motor-proximal '
                         'interval. Historical kit and probe originals remain open.')
@@ -596,25 +598,45 @@ def protocol_graph_for(mode='both'):
                                   'qubit','qubit_dna_hs',
                                   'qubit_assay','identity','library'),
                                  'Published TERA3/5TERA3 handoff and common sequencing Methods (JATS lines 65, 69–73). This scope identifies the operation and run, with historical motor chemistry open.')
-    g.add_source_item(SourceItem('pending','Historical RNA001, exact kit assignment and motor geometry, and further probe sources','The original Akron3 Methods (reference 9) support the depletion operations. The separate Akron-seq protocol (reference 43) describes the short-read comparison in Figure 6. Thermo Fisher MAN0008450 Rev. B.0 identifies catalog 65001 as MyOne Streptavidin C1. The source-specific capture and release options follow the article. A separate study names RNA001 DRS_9026_v1_revP_15Dec2016 (doi:10.1101/gr.260836.120), which is a guide retrieval lead only. The exact TERA probe inventory and historical nanopore kit interfaces remain open.'));return g
+    g.add_source_item(SourceItem(
+        'pending', 'Cited depletion procedure and historical nanopore motor interface',
+        'The Akron3 Methods and Supplementary Table 2 support the precursor depletion approach. '
+        'Published TERA Methods and Results also cite the detailed Akron-seq protocol '
+        '(reference 43, DOI 10.1038/s41596-019-0151-9) for initial RNA preparation and depletion. '
+        'Its applicable full text and study-specific probe membership remain open. '
+        'The selected historical nanopore kit and exact motor interface remain unassigned.'))
+    return g
 
 def protocol_graph():return protocol_graph_for()
 
 
 def render_page():
+    from seqprimers import ReadContent, read_spec_table
     graph = protocol_graph()
+    plan = graph.sequencing['loaded_library']
     return '\n'.join((
         head('TERA-Seq'),
         '<main class="wrap"><h1>TERA-Seq</h1>',
         '<p><a href="01_chem.html">Research notes</a></p>',
-        info('Private schematic of the published 5TERA3 human transcriptome route. '
-             'The exact historical motor attachment and remaining source review are open.'),
-        '<h2>Sequencing readout</h2>',
-        '<p>MinION reads the native RNA from the 3′ end toward the 5′ end. The terminal '
-        'tags are detected after basecalling.</p>',
-        info(graph.sequencing['loaded_library'].limitation),
-        '<h2>Tag native RNA for sequencing</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'loaded_library')),
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        '<p>MinION reads native HeLa RNA from its 3′ end toward its 5′ end. '
+        'The two terminal tags identify the respective transcript ends after basecalling. '
+        'The companion cDNA supports preparation of the RNA complex. The exact '
+        'commercial motor interface remains open.</p>',
+        panel(graph.materials['final_clean_kept'].state.rows(),
+              caption='Retained 5TERA3 RNA and the local RTA-primed cDNA window'),
+        '<h2>From the recovered RNA to the doubly tagged library</h2>',
+        protocol_graph_panels(graph, private_preview=True, first_view=(
+            ('five_capture_kept', 'decap_clean_kept'),
+            ('three_ligation_product', 'five_reaction_wash_kept'),
+            ('rt_product', 'release_rna_elute_kept'),
+            ('final_clean_kept', 'rt_elute_kept'),
+        )),
+        '<details><summary>MinION acquisition and matched HeLa archive</summary>',
+        read_spec_table((ReadContent('Read 1', 'variable', 'Native RNA in the 3′-to-5′ direction',
+                                    plan.read_uses['Read 1']),), plan.limitation),
+        '<p><a href="https://www.ncbi.nlm.nih.gov/sra/SRR12961083">SRA HeLa 5TERA3 replicate 1</a></p>',
+        '</details>',
         '<details><summary>Prepare the custom reverse-transcription adapter</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'rta')),
         '</details>',

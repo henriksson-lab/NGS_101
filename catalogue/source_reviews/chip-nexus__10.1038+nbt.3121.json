@@ -168,6 +168,20 @@
   "conclusion": "Source-qualified public schematic preserves the selected resection boundary. Complete source review and exact study product geometry remain open.",
   "bounded_checks": [
     {
+      "round": "15160",
+      "reviewer": "protocol_curator",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Published ChIP-nexus independent native K562 TBP deposits and selected B01 example",
+      "locations": "Published Supplementary Protocol 1, Parts C–E and linked sequencing recommendation; GEO GSE55306 K562 TBP GSM1333891 and GSM1333892; SRA study-scoped SRX475444 and SRX475445 statistics.",
+      "findings": "Both exact native ChIP-nexus K562 TBP deposits store one fixed 51-base read per spot. Keep them separate from the 50-cycle protocol and representative B01 assignment. Draw computed Read 1 direction beside the UMI, CTGA and oriented genomic boundary and move the optional table after the production path.",
+      "deferred": [
+        "Reason for the one-base deposit difference, run-specific index cycle mask and B01 sample assignment. No reads sampled."
+      ],
+      "verification": "12 native checks, 12 visible production reactions after the genuine readout, public completion marker, visible sequence and zero pairing or graph findings.",
+      "oligo_scraper": "Ran the original protocol source bundle."
+    },
+    {
       "round": "post-7840",
       "reviewer": "checkpoint_7840_source_reader",
       "date": "2026-12-06",

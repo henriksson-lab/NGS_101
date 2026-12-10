@@ -3,6 +3,81 @@
   "status": "blocked",
   "source_checklist": [
     {
+      "id": "arrayexpress_dpc_sdrf_15160",
+      "role": "other",
+      "locator": "https://www.ebi.ac.uk/biostudies/files/E-MTAB-12912/E-MTAB-12912.sdrf.txt",
+      "source_version": "ArrayExpress E-MTAB-12912 SDRF",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_15160_source_breaks",
+        "date": "2026-12-10",
+        "locations": "wt_0h_1–3 rows and their genotype, stimulus, time, paired genomic layout and ENA run fields",
+        "finding": "The matched DPC runs ERR12706034–36 correspond to immediate post-formaldehyde collection from wild-type RPE-1. Generic project-level protocol references also include other assays and are not assigned to this preparation."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "arrayexpress_dpc_idf_15160",
+      "role": "other",
+      "locator": "https://ftp.ebi.ac.uk/biostudies/fire/E-MTAB-/912/E-MTAB-12912/Files/E-MTAB-12912.idf.txt",
+      "source_version": "ArrayExpress E-MTAB-12912 IDF",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_15160_source_breaks",
+        "date": "2026-12-10",
+        "locations": "DPC-specific protocols P-MTAB-139256 and P-MTAB-139257",
+        "finding": "The relevant deposited procedures independently repeat E7645L library preparation and report NovaSeq PE50 acquisition, distinct from the per-run instrument descriptor."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "err12706034_dpc_run_15160",
+      "role": "other",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=ERR12706034&rettype=full&retmode=xml",
+      "source_version": "ERR12706034 wt_0h_1, RPE-1 DPC-seq",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_15160_source_breaks",
+        "date": "2026-12-10",
+        "locations": "DPC-seq Design Description, sample title, instrument model and per-mate Run Statistics",
+        "finding": "NextSeq 500 with variable paired deposited lengths. Mean ± SD are 50.35 ± 1.62 and 50.48 ± 1.24 bases for Read 1 and Read 2 respectively."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "err12706035_dpc_run_15160",
+      "role": "other",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=ERR12706035&rettype=full&retmode=xml",
+      "source_version": "ERR12706035 wt_0h_2, RPE-1 DPC-seq",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_15160_source_breaks",
+        "date": "2026-12-10",
+        "locations": "DPC-seq Design Description, sample title, instrument model and per-mate Run Statistics",
+        "finding": "NextSeq 500 with variable paired deposited lengths. Mean ± SD are 50.33 ± 1.65 and 50.44 ± 1.40 bases for Read 1 and Read 2 respectively."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "err12706036_dpc_run_15160",
+      "role": "other",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=ERR12706036&rettype=full&retmode=xml",
+      "source_version": "ERR12706036 wt_0h_3, RPE-1 DPC-seq",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_15160_source_breaks",
+        "date": "2026-12-10",
+        "locations": "DPC-seq Design Description, sample title, instrument model and per-mate Run Statistics",
+        "finding": "NextSeq 500 with variable paired deposited lengths. Mean ± SD are 50.32 ± 1.72 and 50.45 ± 1.39 bases for Read 1 and Read 2 respectively."
+      },
+      "pass_2": null
+    },
+    {
       "id": "source_0",
       "role": "defining",
       "locator": "/husky/henriksson/NGS101_papers/sources/dpc-seq-endogenous-crosslinks__10.1038+s41556-024-01391-1/s41556-024-01391-1_PMC11098753.xml.txt",
@@ -54,6 +129,19 @@
   "missing_claims": [],
   "conclusion": "Positivecappedpreparativereading/privatepartialmodel;actualaccessbarriersqualifycurrentreview.Noacceptedabsence/fullmolecularreview/publicpromotion.",
   "bounded_checks": [
+    {
+      "round": "2026-12-10-first-reading-15160",
+      "reviewer": "checkpoint_15160_source_breaks",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Native formaldehyde-treated wild-type RPE-1 immediate DPC library",
+      "locations": "Published PMC11098753 DPC-seq and DPC-seq analysis Methods lines 317–323; matching ArrayExpress E-MTAB-12912 SDRF/IDF; original corresponding SRA run metadata.",
+      "findings": "Source-scope the retained fraction and E7645L comparison without assigning exact kit options. Distinguish the reported NovaSeq PE50 recipe from the NextSeq 500 platform label in all three immediate wild-type replicates and record their variable mate lengths.",
+      "deferred": [
+        "Exact Protocol Exchange v1 remains inaccessible. Native adapter stock/USER use, workup path, occupied primer sites, study run mask and technical replicate pooling time remain open. No raw reads sampled."
+      ],
+      "verification": "Native test and build, protocol audit and source-scoped first-reading checks. Only HiDEF-seq passes the visible-sequence gate."
+    },
     {
       "round": "post-7640",
       "reviewer": "checkpoint_7640_source_reader",

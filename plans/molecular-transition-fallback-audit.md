@@ -8900,3 +8900,19 @@ The R10 lane and the separately prepared C39R control have distinct
 preparations. The finder lists the verified custom-primer readout.
 The exact acquired index roles and allocation of the 77 reported run
 cycles remain open.
+
+### Checkpoint 15160 match identifiers to the exact protocol row
+
+The [round ledger](../catalogue/curation_rounds/2026-12-10-first-reading-15160.tsv)
+records the inspected originals, selected libraries and publication holds.
+When an oligo table covers several preparation variants, check the
+rendered label and bases together before assigning an identifier to a
+sample. For 3′T-fill, the archived `GCCTAA(T)` identifies P7 Mpx 06.
+The same six bases appear under Mpx 03 on the separate 3′Internal P5 arm.
+The main workflow carries the verified barcode through the representative
+PCR product and distinguishes the two stored 101-base mates from the
+instrument program.
+
+Record which material a deposit actually contains. A pooled specimen,
+an independent control, and one selected library from a series each
+support different claims about the retained molecular route.

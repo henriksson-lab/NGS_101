@@ -4,7 +4,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
-from chemdraw import Construct, Scene, Segment, complement_segments, revcomp
+from chemdraw import Construct, Scene, Segment, feature, revcomp
 from protocol_model import role
 from protocol_graph import DetailView, Highlight, ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan, Terminal, Disposition
 from pcr import PCRGeometry, PCRStrandContact, StrandPCRGeometry
@@ -75,7 +75,9 @@ class AnchoredCopy:
 def rt1_segments():
     return [
         Segment('RT primer 1 outer handle', RT1[:-22]),
-        Segment('RT primer 1 N10', RT1[-22:-12], placeholder=True),
+        Segment('RT primer 1 N10', RT1[-22:-12], placeholder=True,
+                feature=feature('flam-seq.rt1-umi', 'umi', 'degenerate'),
+                note='UMI interpretation from the authors’ CCS analysis register.'),
         Segment('G/I-targeting dC tract', RT1[-12:-3]),
         Segment('Terminal dT anchor', RT1[-3:]),
     ]
@@ -118,28 +120,28 @@ def first_strand_reference():
 def tso_scene():
     sc=Scene();sc.strand('tso',[Segment('5prime iso-dC iso-dG iso-dC','[iso-dC][iso-dG][iso-dC]',placeholder=True,note='Physical noncanonical bases, not ordinary CGC'),Segment('TSO DNA body',TSO_BODY),Segment('terminal RNA GGG','GGG',note='Physical riboguanosines rGrGrG')]);return sc
 
-def blunt_reference(*, adapter=False, ligated=False, show_companions=True):
+def blunt_reference(*, insert_parts=(), adapter=False, ligated=False, show_companions=True):
     """Regional paired interval at a source-supported blunt junction."""
-    insert = role('end-repaired cDNA interval; bases unassigned')
-    stem = role('adapter duplex stem interval; bases unassigned')
-    parts = [stem] if adapter else [insert, stem] if ligated else [insert]
-    scene = Scene()
+    insert_end = Segment('End-repaired cDNA terminus', 'N' * 8, placeholder=True,
+                         note='Schematic span. Native length and sequence are unassigned.')
+    stem = Segment('Adapter duplex stem', 'N' * 8, placeholder=True,
+                   note='Schematic span. Native length and sequence are unassigned.')
+    parts = [stem] if adapter else [*insert_parts, insert_end]
+    if ligated:
+        parts.append(stem)
     label = ('ligation-ready adapter stem view' if adapter else
              'one sealed insert–adapter junction' if ligated else
              'end-repaired cDNA with a blunt end')
-    scene.strand('top',parts,label=label)
-    bottom = complement_segments(parts)
-    scene.anneal('bottom',bottom,to='top',pair=(bottom[0].name,parts[0].name),
-                 unpaired=tuple(part.name for part in bottom),label='paired opposing strand')
+    scene = Scene.duplex(parts, label=label)
     if adapter:
         scene.ligation_end('top',stem.name,kind='blunt',polarity='5-prime',owner='adapter',
                            text='flush adapter end; base and terminal chemistry unassigned')
     elif ligated:
-        scene.junction('top',insert.name,stem.name,'sealed local blunt junction')
+        scene.junction('top',insert_end.name,stem.name,'sealed local blunt junction')
         if show_companions:
             scene.strand('other',[role('unligated and partly ligated molecules may coexist')])
     else:
-        scene.ligation_end('top',insert.name,kind='blunt',polarity='3-prime',owner='substrate',
+        scene.ligation_end('top',insert_end.name,kind='blunt',polarity='3-prime',owner='substrate',
                            text='flush repaired cDNA end')
     return scene
 
@@ -200,7 +202,7 @@ def protocol_graph():
                              'Published Supplementary Protocol MOESM3, GI tailing steps 1–7')
     primer = Scene()
     primer.strand('rt1', rt1_segments())
-    rt = g.input('rt1', 'Published RT primer 1; N10 function unassigned', K.OLIGO, state=primer)
+    rt = g.input('rt1', 'Published RT primer 1 bearing the N10 UMI region', K.OLIGO, state=primer)
     tso=g.input('iso_tso','PublishedisoTSO with noncanonical5primebases and terminalRNA',K.OLIGO,state=tso_scene())
     heat = g.input('rna_primer_preheat_reagent', '72 °C heat and cooling to 42 °C',
                    K.CONDITION)
@@ -273,6 +275,13 @@ def protocol_graph():
     ])
     amplified = g.product('pcr_product', 'Amplified dsDNA, original RNA and DNA, oligos and reagents',
                           K.MOLECULAR, state=copied, inferred=True)
+    # The copied terminal dT, dC and N10 tracts are internal to the selected
+    # complementary strand. The PCR-derived outer ends are not assigned here.
+    retained_insert = (
+        Segment('Remaining cDNA interval', 'N' * 12, placeholder=True,
+                note='Schematic span. Native transcript sequence varies.'),
+        *copied.strands['II A-derived copy'].segs[-4:-1],
+    )
     g.react('pcr', 'Amplify cDNA using the Advantage 2 PCR enzyme system', S.PCR,
             ((pcr_template, R.TEMPLATE), (p, R.STRUCTURAL), (q, R.STRUCTURAL), (buffer, R.CONDITION),
              (polymerase, R.CATALYST), (dntps, R.STRUCTURAL),
@@ -344,7 +353,7 @@ def protocol_graph():
             (repaired,), source=repair_source)
     end_mix = g.input('end_repair_reagent', 'Historical SMRTbell End Repair Mix', K.CATALYST)
     x = g.product('end_repair_product', 'End-repaired cDNA in the reaction mixture',
-                  K.MOLECULAR, state=blunt_reference())
+                  K.MOLECULAR, state=blunt_reference(insert_parts=retained_insert))
     g.react('end_repair', 'Add End Repair Mix directly to the damage-repair reaction',
             S.END_REPAIR, ((repaired, R.TEMPLATE), (end_mix, R.CATALYST)), (x,),
             source=repair_source)
@@ -368,7 +377,7 @@ def protocol_graph():
     water = g.input('smrtbell_ligation_water', '2 µL water',
                     K.CONDITION, source=ligation_source)
     ligated = g.product('smrtbell_ligation_product','SMRTbell ligation mixture; one sealed junction represented',
-                        K.MOLECULAR,state=blunt_reference(ligated=True))
+                        K.MOLECULAR,state=blunt_reference(insert_parts=retained_insert, ligated=True))
     g.react('smrtbell_ligation','Ligate the annealed blunt adapter to end-repaired cDNA',S.LIGATION,
             ((x,R.TEMPLATE),(adapter,R.STRUCTURAL),(ligase,R.CATALYST),
              (buffer,R.CONDITION),(atp,R.CONDITION),(water,R.CONDITION)),(ligated,),
@@ -389,7 +398,9 @@ def protocol_graph():
     exo3 = g.input('smrt_exonuclease_iii', 'Exonuclease III', K.CATALYST, source=cleanup_source)
     exo7 = g.input('smrt_exonuclease_vii', 'Exonuclease VII', K.CATALYST, source=cleanup_source)
     x = g.product('exo_product', 'Selected treated SMRTbell class and remaining reaction companions',
-                  K.MOLECULAR, state=blunt_reference(ligated=True, show_companions=False))
+                  K.MOLECULAR,
+                  state=blunt_reference(insert_parts=retained_insert, ligated=True,
+                                        show_companions=False))
     g.react('exo', 'Treat the ligation mixture with exonucleases III and VII',
             S.DIGESTION, ((cooled,R.TEMPLATE),(exo3,R.CATALYST),(exo7,R.CATALYST)), (x,),
             source=cleanup_source)
@@ -546,10 +557,10 @@ def protocol_graph():
                              run_source)
     g.sequence(library, SequencingPlan(
         acquired_roles=("Polymerase read",),
-        read_uses={"Polymerase read": "Yes — derive CCS reads for FLAM-seq analysis"},
+        read_uses={"Polymerase read": "Derive CCS reads, extract the UMI and poly(A) tail, and map the transcript"},
         limitation='Sequel Sequencing Kit 3.0 with diffusion loading and a 360–600 min movie. '
                    'CCS applies a minimum of three passes. Exact SMRTbell and priming geometry '
-                   'and N10 identifier assignment remain open. Run Design uses insert-size-specific '
+                   'remain open. Run Design uses insert-size-specific '
                    'loading and pre-extension guidance. Exact cited card and selected values remain open.'))
     g.add_source_item(SourceItem(
         'pending', 'Historical exact kit, substrate and sequencing geometry',
@@ -602,27 +613,44 @@ def render_page():
     from protocol_graph import AnnotationSlot
     from protocol_views import render_annotations
 
-    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from chemdraw import panel, protocol_graph_panels, workflow_from_protocol_graph, workflow_panel
     from page import head, info
+    from seqprimers import ReadContent, read_spec_table
 
     graph = protocol_graph()
-    workflow = workflow_from_protocol_graph(graph, 'library')
+    plan = graph.sequencing['library']
     return "\n".join((
         head('FLAM-seq'), '<main class="wrap"><h1>FLAM-seq</h1>',
         '<p><a href="01_chem.html">Research notes</a></p>',
-        info('The RT primer and template-switch oligo come from the published supplement. The displayed extension represents a selected molecule. Exact SMRTbell and primer geometry remain open.'),
-        '<h2>Sequencing readout</h2>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
         '<p>A Sequel polymerase movie supplies repeated passes of the same SMRTbell '
-        'insert. The analysis uses the resulting circular consensus sequence to read '
-        'the transcript and its poly(A) tail together.</p>',
-        info(graph.sequencing['library'].limitation),
-        '<h2>Library preparation</h2>',
-        workflow_panel(workflow),
+        'insert. From the circular consensus sequence, the analysis extracts a ten-base '
+        'molecular identifier, the poly(A) tail and the transcript. The UMI lies beside '
+        'the G/I-derived interval. Exact SMRTbell primer contacts remain open.</p>',
+        panel(graph.materials['smrt_qc_kept'].state.rows(),
+              caption='INFERRED — retained cDNA interval and a local SMRTbell junction'),
+        '<h2>From the recovered poly(A) RNA to the retained library</h2>',
+        protocol_graph_panels(graph, private_preview=True, first_view=(
+            ('gi_tail_product', 'rna_qc_kept'),
+            ('rt_product', 'gi_clean_kept'),
+            ('pcr_product', 'pcr_template'),
+            ('end_repair_product', 'library_qc_kept'),
+            ('smrtbell_ligation_product', 'repair_size_qc_kept'),
+            ('smrt_clean2_kept', 'smrt_heat_treated'),
+        )),
+        '<details><summary>Sequel acquisition and deposited HeLa CCS records</summary>',
+        read_spec_table((ReadContent('Polymerase read', 'variable', 'Repeated passes of the same insert',
+                                    plan.read_uses['Polymerase read']),), plan.limitation),
+        '<p>GEO identifies GSM3602165 and GSM3602166 as HeLa S3 and describes CCS before '
+        'reorientation, tail extraction and transcript alignment. Their SRA records '
+        'SRR8568871 and SRR8568872 contain variable-length stored reads from Sequel.</p>',
+        '</details>',
         '<details><summary>Independent checks of the cleaned SMRTbell library</summary>',
         *(workflow_panel(workflow_from_protocol_graph(graph, endpoint,
                                                       stop_steps={'smrt_qc'}), reference=True)
           for endpoint in ('smrt_bioanalyzer_result', 'smrt_qubit_result')),
         '</details>',
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        '<details><summary>Reference primer contacts and PCR cycle selection</summary>',
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW), '</details>',
         '</main>',
     ))

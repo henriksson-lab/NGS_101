@@ -97,3 +97,18 @@ through the workup, with column flowthrough and wash fractions
 shown separately.
 [Published article and Supplementary Protocol 1](https://pmc.ncbi.nlm.nih.gov/articles/PMC4390430/),
 [QIAGEN MinElute Handbook, June 2004, pp. 19–20](https://www.patellab.net/wp-content/uploads/2014/02/QIAGEN-MinElute.pdf)
+
+## Reported read setting and stored K562 reads
+
+Supplementary Protocol 1 specifies a single 50-cycle HiSeq read. GEO
+identifies GSM1333891 and GSM1333892 as the native K562 TBP ChIP-nexus
+replicates. Their original SRA experiment records report one populated
+read per spot for SRR1175702 and SRR1175703. Each has a mean length of
+51 bases and zero standard deviation. This is the stored length for
+those experiments. The cause of the one-base difference and the
+instrument index mask remain open. The read orientation and the UMI,
+CTGA and genomic intervals on the representative B01 library are
+unchanged. No reads were sampled.
+[GEO series](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE55306)
+[SRA TBP replicate 1](https://www.ncbi.nlm.nih.gov/sra/SRX475444)
+[SRA TBP replicate 2](https://www.ncbi.nlm.nih.gov/sra/SRX475445)

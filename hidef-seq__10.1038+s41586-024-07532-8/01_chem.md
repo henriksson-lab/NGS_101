@@ -81,3 +81,17 @@ polymerase read and the separate strand consensus interpretation.
 The occupied v4 primer contact still requires source evidence.
 [Published article and Supplementary Table 1](https://doi.org/10.1038/s41586-024-07532-8)
 [Controlled study metadata](https://www.ega-archive.org/studies/phs003604)
+
+## Pooled kidney instrument and barcode provenance
+
+Supplementary Table 1 lists libraries 3, 8, 12 and 16 as Sequel II
+and links all four to the somatic pool SRR28702456. The original SRA
+experiment platform calls the shared kidney run Sequel IIe. The preview
+shows both fields and uses the Sequel II series scope. The deposited
+record leaves each library’s subreads and its particular barcode
+unassigned. The regional circuit uses the published representative
+bcAd1001 order and carries its sample identifier on both hairpins.
+The depicted traversal has an arbitrary start until the native v4
+primer contact can be assigned. No reads were sampled.
+[Published Supplementary Table 1](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41586-024-07532-8/MediaObjects/41586_2024_7532_MOESM3_ESM.xlsx) ·
+[Original SRA run record](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR28702456&rettype=full&retmode=xml)

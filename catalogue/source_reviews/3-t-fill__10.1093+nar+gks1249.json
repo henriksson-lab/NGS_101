@@ -205,6 +205,29 @@
         "finding": "The inventory identifies a Genomic Sequencing Primer in the Standard Cluster Generation Kit v2. It does not give an oligo order or establish the exact V2 stock used in the cBot T-fill study."
       },
       "pass_2": null
+    },
+    {
+      "id": "srr539265_original_statistics",
+      "role": "other",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR539265&rettype=full&retmode=xml",
+      "source_version": "SRR539265, SRX176616, GSM985061",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "protocol_curator",
+        "date": "2026-12-10",
+        "locations": "Experiment platform and Sample TITLE, Run Statistics/Read",
+        "finding": "Illumina HiSeq 2000, two populated reads with mean 101 bases, standard deviation zero and count 26,103,334 each."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "gse40110_family_soft",
+      "role": "other",
+      "locator": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE40nnn/GSE40110/soft/GSE40110_family.soft.gz",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "GSM985061, Characteristics and Relations. The protocol is 3tfill, YPGal replicate 2, reverse-side GCCTAA(T), no forward-side barcode. Table 3 original PDF places this barcode on P7 Mpx 06 in the 3′T-fill rows."
     }
   ],
   "linked_information": {
@@ -394,6 +417,19 @@
       ],
       "verification": "Focused private tests and build, pairing lint and source guard.",
       "oligo_scraper": "Primer scraper run on validated source bundle as a locator."
+    },
+    {
+      "round": "2026-12-10-first-reading-15160",
+      "reviewer": "protocol_curator",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Sample-qualified native yeast 3′T-fill adapter and readout.",
+      "locations": "Original rendered Supplementary Table 3 p. 1; GEO GSE40110 sample GSM985061; matched SRR539265 per-read statistics.",
+      "findings": "The reverse-side GCCTAA(T) is P7 Mpx 06 in 3′T-fill. Mpx 03 names the same barcode only in the distinct 3′Internal P5 series. The native displayed sample now carries the P7 barcode into the conditional PCR duplex. The two fixed 101-base stored mates have the roles reported by Figure 1.",
+      "deferred": [
+        "Historical Genomic DNA Sequencing primer V2 stock and occupied register. Instrument program and exact native contacts remain open. No reads were sampled."
+      ],
+      "verification": "12 native checks, direct build and graph/visible-sequence/pairing audit."
     }
   ],
   "implementation_review": {
@@ -410,6 +446,7 @@
   "checkpoint_12520_publication_check": {
     "source_scope": "Wilkening et al. published PMC3597643 Main Methods, The 3′T-fill reaction; legacy Illumina Genomic DNA guide and recorded Mpx 03 GEO/SRA scope.",
     "assessment": "Separate historical fill-primer stock and register from the selected Mpx 01 run mask. Both are still unverified; the legacy primer comparison and separate Mpx 03 deposit cannot supply them.",
-    "verification": "Fresh private suite and render with duplex lint. Source checklist, graph obligations and visible sequence checked. No status change."
+    "verification": "Fresh private suite and render with duplex lint. Source checklist, graph obligations and visible sequence checked. No status change.",
+    "superseded_in": "2026-12-10-first-reading-15160, which corrects the Table 3 row mapping and uses the matched native sample."
   }
 }

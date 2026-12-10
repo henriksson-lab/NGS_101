@@ -35,3 +35,18 @@ read roles separately from library conversion. The Discussion reports both
 modeled preparation still open. The linked SI Materials and Methods remains
 inaccessible through the publisher supplement index used in this review.
 [Published article](https://escholarship.org/uc/item/3gt268r9)
+
+## Random shearing of the copied DNA
+
+Figure 1B and Results explain that tandem-copy products are randomly
+sheared before library construction. Reads from opposite fragment
+ends can start at different phases of the repeat. The model preserves
+the tandem-copy interval through a representative fragmentation step
+and into the sequencing library. The displayed cut positions and
+repeat lengths are symbolic, and the original downstream adapter
+and primer assignments remain open. The canonical PMC attachment
+still presents a browser challenge, the publisher supplement route
+returns HTTP 403, and PMC Cloud lists no archived object for this
+PMCID. No reads were sampled.
+[Published article](https://escholarship.org/content/qt3gt268r9/qt3gt268r9_noSplash_fda4f316e06527ded407567209a30186.pdf#page=5) ·
+[Supplementary Methods attachment](https://pmc.ncbi.nlm.nih.gov/articles/instance/3856802/bin/1319590110_pnas.201319590SI.pdf)

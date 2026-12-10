@@ -43,3 +43,21 @@ cycle count, but gives no manual revision or post-PCR cleanup details. The
 vendor section therefore remains a reference for the occupied cleanup
 boundary. Study-specific bead selection, cleanup ratio and eluate remain
 unverified.
+
+## Immediate wild-type RPE-1 libraries and archived mate spans
+
+The ArrayExpress SDRF identifies three paired genomic libraries
+`wt_0h_1–3` from wild-type RPE-1 cells collected without recovery after
+formaldehyde exposure. Their runs are ERR12706034–36. The original
+run records name the DPC-seq design and identify NextSeq 500. Each
+mate has a variable deposited span around 50 bases. The published
+Methods and DPC-specific ArrayExpress protocol P-MTAB-139257 instead
+describe NovaSeq paired 50-cycle acquisition. P-MTAB-139256 matches the
+published library-preparation scope and names E7645L, the adapter
+dilution and seven PCR cycles. The recorded sequence lengths leave
+the programmed cycle mask and deposited-read processing open.
+Native adapter stock, USER applicability and occupied primer sites
+remain open. The cited Protocol Exchange v1 remains inaccessible
+through the checked routes. No reads were sampled.
+[Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC11098753/) ·
+[ArrayExpress E-MTAB-12912](https://www.ebi.ac.uk/biostudies/arrayexpress/studies/E-MTAB-12912)

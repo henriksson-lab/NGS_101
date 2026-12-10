@@ -77,6 +77,22 @@
       "pass_2": null,
       "reason": "The archive mirror did not return a usable study or run metadata page in this pass.",
       "inspection_scope": "Published Genome Research article Data access, DRA000478, and DDBJ DRA000 directory inventory. Confirmed the legacy DDBJ submission remains linked from DRA000’s parent index. Neither the submission page nor the child directory returned an inspectable metadata record."
+    },
+    {
+      "id": "drr001622_original",
+      "role": "linked_material",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=DRR001622&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "NCBI original XML, SRA submission DRA000478",
+      "pass_1": {
+        "reviewer": "checkpoint_15160",
+        "date": "2026-12-10",
+        "locations": "SUBMISSION, EXPERIMENT PLATFORM and RUN Statistics/Read",
+        "finding": "Human ICESeq CE− identifies the selected untreated library. ORIGINAL instrument metadata record Genome Analyzer IIx and two fixed 76-base mates for 14,461,709 spots."
+      },
+      "pass_2": null,
+      "discovered_from": "main"
     }
   ],
   "linked_information": {
@@ -94,6 +110,20 @@
   ],
   "conclusion": "The private human-brain graph now makes the two gel-recovered library inputs explicit. Exact library strand geometry remains open.",
   "bounded_checks": [
+    {
+      "round": "first-reading-15160",
+      "reviewer": "checkpoint_15160",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Native human brain untreated paired library",
+      "locations": "Sakurai et al. Supplemental Methods, Read mapping and data processing; SRA DRR001622 original XML under DRA000478.",
+      "findings": "Report both stored 76-base mates and the source 75-base read statement. Make the regional conditional legacy PE diagram and both mapped mate purposes visible in the first view.",
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows checked originals.",
+      "deferred": [
+        "Actual mixture and occupied adapter or loaded primer contacts, exact cycle mask and run-to-lane relation remain open. No reads sampled."
+      ],
+      "verification": "Native suite, preview and visible-sequence and pairing audit. Two assembly/source items remain."
+    },
     {
       "round": "post-7620",
       "reviewer": "checkpoint_7620_source_reader",

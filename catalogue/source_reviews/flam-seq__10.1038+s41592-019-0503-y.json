@@ -191,6 +191,70 @@
         "finding": "The named vendor primer order pairs to the copied MOESM3 isoTSO handle on the selected first-strand class. This direct component match does not establish historical lot, switch extent, or Univ. RV primer identity."
       },
       "pass_2": null
+    },
+    {
+      "id": "flamanalysis_quantifytail",
+      "role": "linked_material",
+      "locator": "https://raw.githubusercontent.com/rajewsky-lab/FLAMAnalysis/7616b4acc793df44485886b764876a29f40817c5/Source/QuantifyTail.py",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Author analysis repository commit 7616b4acc793df44485886b764876a29f40817c5 (2019-03-27)",
+      "pass_1": {
+        "reviewer": "checkpoint_15160",
+        "date": "2026-12-10",
+        "locations": "QuantifyTail.py lines 153–168, UMI extraction in the poly(T) orientation",
+        "finding": "Extract ten bases before the nine-dC tract or immediately after the final ten bases of the PCR handle. This identifies the N10 interval in the published primer relative to the copied tail."
+      },
+      "pass_2": null,
+      "discovered_from": "source_2"
+    },
+    {
+      "id": "geo_gse126465_family",
+      "role": "linked_material",
+      "locator": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE126nnn/GSE126465/soft/GSE126465_family.soft.gz",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Original GSE126465 Family SOFT",
+      "pass_1": {
+        "reviewer": "checkpoint_15160",
+        "date": "2026-12-10",
+        "locations": "HeLa S3 GSM3602165 and GSM3602166, data processing and SRA relationships",
+        "finding": "Names CCS generation and the adapter–UMI–added tail–poly(A) orientation. Crosswalks the HeLa samples to SRX5370175 and SRX5370176."
+      },
+      "pass_2": null,
+      "discovered_from": "source_2"
+    },
+    {
+      "id": "srx5370175_original",
+      "role": "linked_material",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX5370175&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "NCBI original XML for SRX5370175/SRR8568871",
+      "pass_1": {
+        "reviewer": "checkpoint_15160",
+        "date": "2026-12-10",
+        "locations": "SAMPLE TITLE, EXPERIMENT PLATFORM and RUN Statistics/Read",
+        "finding": "HeLa S3 rep. 1: Sequel, one populated variable-length stored read."
+      },
+      "pass_2": null,
+      "discovered_from": "geo_gse126465_family"
+    },
+    {
+      "id": "srx5370176_original",
+      "role": "linked_material",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX5370176&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "NCBI original XML for SRX5370176/SRR8568872",
+      "pass_1": {
+        "reviewer": "checkpoint_15160",
+        "date": "2026-12-10",
+        "locations": "SAMPLE TITLE, EXPERIMENT PLATFORM and RUN Statistics/Read",
+        "finding": "HeLa S3 rep. 2: Sequel, one populated variable-length stored read."
+      },
+      "pass_2": null,
+      "discovered_from": "geo_gse126465_family"
     }
   ],
   "linked_information": {
@@ -216,6 +280,20 @@
   ],
   "conclusion": "Source-positive published supplementary protocol preparation; source final main unavailable, exactGIkitinternals, TSO incorporation, fullPCR/SMRTbell/primer geometry remain unassembled.",
   "bounded_checks": [
+    {
+      "round": "first-reading-15160",
+      "reviewer": "checkpoint_15160",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Native transcript, UMI, and retained tail in the SMRTbell insert",
+      "locations": "Published MOESM3 oligo table and SMRTbell preparation; authors’ 2019 QuantifyTail.py lines 153–168; GSE126465 HeLa sample records and matched SRA metadata.",
+      "findings": "Assign the degenerate RT-primer interval its evidenced UMI role. Carry the corresponding selected internal interval from the conditional cDNA copy into the blunt-repaired and adapted duplex. Keep the final native hairpin and primer contacts unassigned.",
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows checked originals.",
+      "deferred": [
+        "Protocol Exchange pex-398/v1 full procedure, historical loaded primer and complete hairpin geometry. Research Square PDF returned HTTP 403. No reads sampled."
+      ],
+      "verification": "Native suite, preview, visible-sequence and pairing. One source item remains."
+    },
     {
       "round": "post-6620",
       "reviewer": "checkpoint_6620_source_reader",

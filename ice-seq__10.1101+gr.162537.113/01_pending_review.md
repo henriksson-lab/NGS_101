@@ -76,11 +76,15 @@ Published Supplemental Methods, “Preparation of cDNA for RNA-seq,” specifies
 
 The article and Supplementary Methods describe paired 75-base mates on
 Genome Analyzer II and shortening of some lanes after acquisition. The
-article names DRA000478. Its untreated template-1 run DRR001622 is listed
-as paired Genome Analyzer IIx in ENA, with 2,198,179,768 bases across
-14,461,709 spots. That is a 152-base mean per paired spot. The archive
-aggregate and the stated analyzed mate length leave the cycle mask and
-precise mapping from deposited runs to analyzed lanes unassigned.
-Native library and sequencing contacts remain open. No reads were sampled.
+article names DRA000478. Its original SRA XML identifies the untreated
+DRR001622 submission under that accession and labels the sequencing
+instrument Genome Analyzer IIx. Both mates contain 76 bases with zero
+length variance across 14,461,709 spots. The difference from the paper's
+reported 75 bases leaves the programmed cycle mask and precise
+run-to-lane crosswalk open. The reported 300-bp library selection and
+short mates limit the ability of these deposits to show distal adapter
+contacts on the selected library. The historical loading procedure and
+native contacts remain open. No reads were sampled.
 
-[Original archive](https://www.ebi.ac.uk/ena/browser/view/DRR001622)
+[Original archive](https://www.ebi.ac.uk/ena/browser/view/DRR001622) ·
+[SRA run statistics](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=DRR001622&rettype=full&retmode=xml)

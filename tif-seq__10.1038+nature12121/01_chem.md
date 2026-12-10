@@ -109,3 +109,33 @@ Published Supplementary Table 2 gives the mp1 duplex's 3′ terminal T and oppos
 ### Checkpoint 4300 source follow-up
 
 The final Methods on p. 6 describe paired-end HiSeq sequencing. The terminal graph step now identifies the transfer of the selected library into that acquisition, with both reported transcript-end reads assigned to sequence analysis. The native primer and fixed control geometry remain unresolved.
+
+## Both chimera-control intervals in the retained reference library
+
+The captured tube A example keeps the reconstructed NotI junction and
+both adjacent A controls through its retained end-prepared duplex, mp1
+adapter attachment and conditional enrichment. The copied library keeps
+the base at the original biotin-dT position. The copied base carries no
+biotin. The mp1 six-base paired interval is a distinct sample-multiplexing
+feature, with no assigned run or index read.
+
+The final source's Table 2 and the later author protocol's Table 1 show
+the same two mp1 orders. The legacy vendor PE oligo table supplies
+compatible candidate PCR and sequencing contacts for those specific
+arms. The source's reference 37, Lefrançois et al. 2009, describes
+a related multiplex design built on Illumina Genomic DNA adapters
+with a different barcode region. This supports the design comparison.
+The corresponding oligos and amplification procedure belong to
+that ChIP study. The 2013 TIF-seq kit revision and native primer
+assignments remain open.
+[Published TIF-seq supplement](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnature12121/MediaObjects/41586_2013_BFnature12121_MOESM98_ESM.pdf)
+[Author protocol](https://pmc.ncbi.nlm.nih.gov/articles/PMC4111111/)
+[Cited yeast ChIP-seq method](https://doi.org/10.1186/1471-2164-10-37)
+[Legacy Illumina PE oligo table](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsPairedEndDNA.htm)
+
+Whole-run SRA statistics for YPD biological replicate 1 identify two
+fixed 105-base reads in every deposited spot of SRR518891, SRR518897
+and SRR518898. These values corroborate the paper's separate paired
+acquisition description. No reads were sampled.
+[SRA YPD library 1](https://www.ncbi.nlm.nih.gov/sra/SRX157933)
+[SRA YPD library 2](https://www.ncbi.nlm.nih.gov/sra/SRX157939)

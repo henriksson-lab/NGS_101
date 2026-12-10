@@ -16,7 +16,7 @@ Capped source-positive collection, private incomplete graph; no public promotion
 | PCR primer 1, paired with RT 1 | `GGTAATACGACTCACTATAGCGAG` |
 | PCR primer 2, paired with RT 2 | `TGAGTCGGCAGAGAACTGGCGAA` |
 
-The source describes the `i` bases as stereoisomers of dC/dG; the physical noncanonical bases remain distinct from ordinary CGC. Terminal `rGrGrG` is RNA. The N10 region is retained as a degenerate source pattern; its identifier role is not assigned by this selected implementation.
+The source describes the `i` bases as stereoisomers of dC/dG. The physical noncanonical bases remain distinct from ordinary CGC. Terminal `rGrGrG` is RNA. The N10 region is the degenerate UMI interval identified below.
 
 The supplementary protocol's oligo list pairs PCR primer 1 with RT primer 1.
 Its amplification recipe calls for 5′ PCR Primer II A and Univ. RV Primer.
@@ -102,3 +102,30 @@ with its occupied register unresolved. Supplementary Protocol MOESM3,
 GI tailing and cDNA synthesis, and Supplementary Note 1 establish this
 end structure. The exact Protocol Exchange pex-398/v1 body remains
 unread. No sequencing reads were examined.
+
+## UMI position in the retained insert
+
+The authors' FLAMAnalysis code extracts ten bases directly before
+the nine dCs in the poly(T)-oriented consensus read. Its fallback
+takes ten bases after the final ten bases of the PCR handle. This
+ordering matches the ten degenerate positions between the outer
+handle and dC tract of the printed RT primer. The physical UMI
+assignment follows from the match. The diagram carries that
+region and the neighboring G/I-derived interval from the
+conditional cDNA copy into the repaired duplex and the local
+SMRTbell junction. This region remains separate from the
+unassigned PCR-defined termini, adapter hairpin and sequencing
+primer.
+
+The original study's HeLa S3 GEO records GSM3602165 and GSM3602166
+link to SRR8568871 and SRR8568872, respectively. Their metadata
+describes deriving CCS before orienting the adapter, UMI, added
+tail and native poly(A) interval together. The original SRA XML
+reports Sequel and variable stored lengths. The named Protocol
+Exchange version remains inaccessible through the tested DOI,
+manuscript PDF and publisher PDF routes, so exact PCR and SMRTbell
+contacts are still open. No reads were sampled.
+
+[Authors' QuantifyTail.py, lines 153–168](https://github.com/rajewsky-lab/FLAMAnalysis/blob/7616b4acc793df44485886b764876a29f40817c5/Source/QuantifyTail.py#L153-L168) ·
+[Study GEO series](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE126465) ·
+[Protocol Exchange pex-398/v1](https://doi.org/10.21203/rs.2.10045/v1)

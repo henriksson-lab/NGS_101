@@ -3,6 +3,21 @@
   "status": "in_progress",
   "source_checklist": [
     {
+      "id": "sr28702456_kidney_pool_platform",
+      "role": "other",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR28702456&rettype=full&retmode=xml",
+      "source_version": "Human non-tumor kidney pool, phs003604, SRR28702456",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_15160_source_breaks",
+        "date": "2026-12-10",
+        "locations": "Sample title, experiment platform, submitted run alias and absence of per-read Statistics",
+        "finding": "The archive pooled instrument is Sequel IIe. Published Supplementary Table 1 lists Sequel II in the four associated library rows. The metadata do not identify per-library reads, fixed subread length, or the actual barcode for library 3."
+      },
+      "pass_2": null
+    },
+    {
       "id": "pacbio_binding_2_insert",
       "role": "vendor",
       "locator": "https://www.pacb.com/wp-content/uploads/Insert-Sequel-II-Binding-Kit-2.0.pdf",
@@ -54,6 +69,19 @@
     }
   ],
   "bounded_checks": [
+    {
+      "round": "2026-12-10-first-reading-15160",
+      "reviewer": "checkpoint_15160_source_breaks",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Native human blunt kidney library 3, pooled sequencing discrepancy and circuit identifier",
+      "locations": "Associated sequencing Methods lines 402–406; published Supplementary Table 1 libraries 3, 8, 12 and 16; original SRR28702456 public pool sample and instrument fields.",
+      "findings": "Preserve the printed representative barcode feature across both traversed hairpins. Distinguish the published Sequel II entry from archive IIe under the Sequel II series scope. The one-circuit view uses an arbitrary start and no primer sequence is inferred.",
+      "deferred": [
+        "Native library barcode member, exact v4 order and occupied contact, historical preparation kit revision. Controlled-access pool, no raw reads sampled."
+      ],
+      "verification": "Native test and build, protocol audit and source-scoped first-reading checks. Only HiDEF-seq passes the visible-sequence gate."
+    },
     {
       "round": "2026-10-30-ngs-expansion-22",
       "reviewer": "bounded-source-model-pass",
