@@ -3,7 +3,7 @@ from dataclasses import replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, revcomp,
+from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, panel, revcomp,
                       workflow_from_protocol_graph, workflow_panel)
 from page import head,info
 from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
@@ -249,12 +249,18 @@ def render_page():
            'The displayed protein field occupies 21 bases, including the six-base HER1 barcode '
            'ACGTAC in this example. The analyzed interval is part of the readout. Its mate, '
            'position in the instrument read and cycle count remain open.'),
+        panel(graph.materials['outsource_aliquot_selected'].state.rows(),
+              caption='INFERRED — fixed-cell HER2 reporter before provider library preparation. '
+                      'The reported HER1 field and molecular ID are carried on this PCR duplex.'),
         '<h2>Recovered reporter to provider library</h2>',
         '<p>Activated proximity probes contribute the protein field to the displaced DNA reporter '
         'that is recovered from the supernatant.</p>',
         workflow_panel(route),
         '<details><summary>Reciprocal primer contact and provider read limits</summary>',
         info(plan.limitation),
+        info('The SK-BR-3 CRE1 and DRE1 archive examples each store 150-base mates. '
+             'Their experimental labels do not establish which run, if either, supplied the '
+             'selected HER2 reporter interval.'),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
         '</details>',
         '<details><summary>Full fixed-cell reporter preparation</summary>',

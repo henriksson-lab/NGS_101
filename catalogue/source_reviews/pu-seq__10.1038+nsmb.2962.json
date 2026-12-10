@@ -197,6 +197,20 @@
       ],
       "verification": "16 native checks, structured five-step private view, and zero pairing findings. Native visible sequence correctly remains below threshold. One source obligation remains.",
       "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence was checked against the selected originals."
+    },
+    {
+      "round": "16560",
+      "reviewer": "checkpoint_16560_dna",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Fission yeast analytical library downstream of alkaline cleavage. No yeast engineering details reviewed.",
+      "locations": "Associated defining PMC4789492, Library production and sequencing and Analysis of Polymerase usage, lines 113–119. Keszthelyi nprot.2015.116 publisher PDF route did not return a PDF. Existing exact SRR1605684 and SRR1605685 archive assignments retained.",
+      "findings": "Puts the two distinct mate roles and archive lengths before the route. Opens the graph-derived opposed 3′ dA state between dUTP copy and ligation. The selected dU-bearing copy persists through insert selection before USER.",
+      "deferred": [
+        "Final published methods applicability, historical NEBNext Ultra kit oligo set and occupied primer/adapter sites remain open. No qualifying triplet occurs in an open reaction. No raw reads were sampled."
+      ],
+      "verification": "Sixteen native checks and the private build pass. Structured readout precedes six visible reactions and pairing reports zero. The graph source item and visible sequence gate remain open.",
+      "oligo_scraper": "No candidates in the defining cached bundle. No sequence absence or oligo assignment inferred from the scan."
     }
   ],
   "unlinked_page_adjudication": {

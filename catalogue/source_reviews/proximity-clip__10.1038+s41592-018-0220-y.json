@@ -247,6 +247,24 @@
       "inspection_scope": "PCR amplification steps 49–56 define diagnostic versus preparative aliquots and comparator cleanup. Proximity-CLIP defines its own actual six-tube series and Pippin selection. No stock or sequencing settings transferred.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "srx3675315",
+      "role": "linked_material",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "source_10",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX3675315&rettype=full&retmode=xml",
+      "inspection_scope": "Intact bound RNA GSM2989387, HiSeq 3000 SRR6701083 and SRR6701084. Each run has one 50-base fixed populated field and one empty field. Matched in GSE110380. No reads sampled."
+    },
+    {
+      "id": "srx3675319",
+      "role": "linked_material",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "source_10",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX3675319&rettype=full&retmode=xml",
+      "inspection_scope": "RBP footprints GSM2989391, HiSeq 3000 SRR6701090 and SRR6701091. One field per run, stored means 26.91 (SD 4.42) and 40.05 (SD 3.88) respectively. Matched in GSE110380. No reads sampled."
     }
   ],
   "linked_information": {
@@ -435,6 +453,20 @@
         "Selected RPI and 3′ adapter variant, distal adapter modification, native first-strand occupancy and reverse PCR site, original complete published Methods assignment, and intact RNA historical kit and acquisition remain open. No raw reads sampled."
       ],
       "verification": "17 native checks, private build, 4 visible linked reactions after the readout, visible sequence and zero pairing findings. Audit retains 26 source and upstream/intact RNA inventory findings."
+    },
+    {
+      "round": "16560",
+      "reviewer": "round16560_spatial",
+      "date": "2026-12-10",
+      "scope": "source inventory and first reading",
+      "locations": "Published MOESM3 steps 58–79 and published Table 1, plus prior qualified E7530 v10.1 sections 3.1A–3.8; official GSE110380 series and linked SRX3675315 and SRX3675319 original archive records.",
+      "findings": "Show separate populated field observations for variable footprint reads (means 26.91/40.05) and fixed 50-base intact-RNA reads. Add the retained footprint library interval at the readout. Account for the directly supported intact workup and explicitly conditional kit-family operations, reducing graph findings 26 to 1.",
+      "documents": 3,
+      "deferred": [
+        "Defining VOR applicability, exact historical E7530 kit and native primers, individual 3-prime adapter identity, and run cycle or index geometry remain open. No reads sampled."
+      ],
+      "verification": "17 native checks passed, readout before 4 open steps, private build, audit with one graph finding and sequence present, no pairing findings, notes render.",
+      "oligo_scraper": "Mandatory cache-bundle check ran and source positions were checked in originals."
     }
   ],
   "checkpoint_5480_scope": "Downstream native recovered RNA analytical scope. Associated manuscript PDF checked. Historical kit revision, published applicability and sample-specific adapter geometry still block publication."

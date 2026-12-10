@@ -3,7 +3,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, complement_segments,
-                      feature, revcomp, workflow_from_protocol_graph, workflow_panel)
+                      feature, panel, revcomp, workflow_from_protocol_graph, workflow_panel)
 from page import head
 from protocol_graph import DepositedReadLayout,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem,DetailView
 from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
@@ -142,7 +142,7 @@ def amplified_rna_reference(cdna):
     scene = Scene()
     parts = cdna.strands['top'].segs[1:]
     scene.strand('aRNA', tuple(replace(part, top=part.top.replace('T', 'U')) for part in parts),
-                 label='INFERRED internal interval of a tag-bearing amplified RNA fragment')
+                 label='INFERRED internal interval of tag-bearing amplified RNA')
     return scene
 
 
@@ -208,7 +208,7 @@ def protocol_graph():
                                      label='INFERRED promoter-bearing cDNA duplex'))
  g.react('second_strand', 'Copy cDNA in the coupled second-strand reaction', S.EXTENSION,
          ((x, R.TEMPLATE), (polymerase, R.CATALYST), (ligase, R.CATALYST),
-          (rnase_h, R.CATALYST), (nucleotides, R.STRUCTURAL), (buffers, R.CONDITION)),
+          (rnase_h, R.CATALYST), (nucleotides, R.NUCLEOTIDES), (buffers, R.CONDITION)),
          (cdna,), source=second_strand_source,
          reason='The enzymes are supplied together. Exact promoter copying and remaining hybrid strands are unresolved.')
  g.declare_reviewed_scope((polymerase.id, ligase.id, rnase_h.id, nucleotides.id, buffers.id,
@@ -216,11 +216,34 @@ def protocol_graph():
  x=cdna
  x=cleanup(g,'ampure_ds',x,'Source AMPureXP purification of double-stranded cDNA; H2Oelution')
  x=allocated(g,'ivt_allocation',x,'Source6.4ul ds-cDNA eluate into T7IVT')
- x=op(g,'ivt',x,'Source MEGAscriptT7:1.6ul each A/G/C/UTP plus1.6ul10xbuffer+1.6ulenzyme,37C17h; aRNA copies plus DNA/reagents retained',S.TRANSCRIPTION,'Source T7 RNA polymerase and NTPs; exact transcribed molecular endpoints unassembled',state=amplified_rna_reference(x.state))
- x=op(g,'turbo_dnase',x,'Source1ulTURBODNase2U/ul,37C15min; DNA hydrolysis products remain until physical workup',S.DIGESTION,'Source TURBO DNase',state=x.state)
+ ivt_source = 'Published PMC8292322, Methods, IVT, lines 166–168'
+ t7 = g.input('ivt_stock', 'MEGAscript T7 RNA polymerase', K.CATALYST, source=ivt_source)
+ rntps = g.input('ivt_ntps', 'Source A/G/C/UTP stocks', K.MOLECULAR, source=ivt_source)
+ ivt_buffer = g.input('ivt_buffer', 'MEGAscript T7 reaction buffer', K.CONDITION,
+                      source=ivt_source)
+ amplified = g.product('ivt_product', 'New RNA copies of the selected cDNA', K.MOLECULAR,
+                       state=amplified_rna_reference(x.state), inferred=True)
+ retained_dna = g.product('ivt_template_dna', 'Parental promoter-bearing DNA after transcription',
+                          K.MOLECULAR, state=x.state, inferred=True)
+ g.react('ivt', 'Transcribe the promoter-bearing PIC cDNA', S.TRANSCRIPTION,
+         ((x, R.TEMPLATE), (t7, R.CATALYST), (rntps, R.NUCLEOTIDES), (ivt_buffer, R.CONDITION)),
+         (amplified, retained_dna), source=ivt_source)
+ dnase = g.input('turbo_dnase_stock', 'TURBO DNase', K.CATALYST, source=ivt_source)
+ digested = g.product('turbo_dnase_product', 'Amplified RNA with DNA hydrolysis products',
+                      K.MOLECULAR, state=amplified.state, inferred=True)
+ g.react('turbo_dnase', 'Digest the parental DNA in the RNA amplification mixture', S.DIGESTION,
+         ((retained_dna, R.TEMPLATE), (amplified, R.STRUCTURAL), (dnase, R.CATALYST)),
+         (digested,), source=ivt_source)
+ x = digested
  x=op(g,'exosap',x,'Source6ulExoSAP-IT37C15min; exact historical reagent/end products unassembled',S.DIGESTION,'Source ExoSAP-IT PCR Product Cleanup Reagent',state=x.state)
+ fragment_view = Scene()
+ fragment_view.strand('aRNA', x.state.strands['aRNA'].segs,
+                      label='INFERRED fragment retaining the RNA identifiers')
+ fragment_view.note('aRNA', 'The selected fragment contains the displayed interval. '
+                    'Its physical ends remain open.')
  x=op(g,'fragment',x,'Fragment amplified RNA at 94 °C for 3 minutes',S.FRAGMENTATION,
-      'Source Tris-acetate, potassium acetate and magnesium acetate fragmentation buffer',state=x.state)
+      'Source Tris-acetate, potassium acetate and magnesium acetate fragmentation buffer',
+      state=fragment_view)
  x=op(g,'fragment_quench',x,'Add EDTA before RNAClean XP recovery',S.QUENCHING,
       '2.75 µL of 0.5 M EDTA, pH 8.0, published Methods PMC8292322 line 168',state=x.state)
  x=cleanup(g,'rnaclean',x,'Source RNACleanXP purification of fragmented aRNAs; H2Oelution')
@@ -239,7 +262,7 @@ def protocol_graph():
       'pool_replicates', 'second_strand_allocation'),
      'Published PMC8292322, Methods, UV irradiation and second-strand DNA synthesis.')
  g.declare_reviewed_scope(
-     ('ampure_ds', 'ampure_ds_condition', 'ivt_allocation', 'ivt', 'ivt_stock',
+     ('ampure_ds', 'ampure_ds_condition', 'ivt_allocation', 'ivt', 'ivt_stock', 'ivt_ntps', 'ivt_buffer',
       'turbo_dnase', 'turbo_dnase_stock', 'exosap', 'exosap_stock', 'fragment', 'fragment_stock',
       'fragment_quench', 'fragment_quench_stock', 'rnaclean', 'rnaclean_condition'),
      'Published PMC8292322, Methods, Second-strand DNA synthesis and IVT, lines 164–168.')
@@ -277,6 +300,8 @@ def render_page():
         ('ivt_product', 'Amplify the selected cDNA as RNA',
          'T7 transcription copies the identifier-bearing segment into amplified RNA. '
          'The drawing shows an internal interval with unresolved transcript ends.'),
+        ('rnaclean_kept', 'Fragment and recover amplified RNA',
+         'A retained fragment can carry the identifier region and the downstream contact.'),
         ('randomhex_rt_product', 'Copy a retained amplified-RNA fragment back into DNA',
          'A selected fragment retains both identifiers and the primer-derived contact. '
          'The random-hexamer primer supplies the other PCR handle.'),
@@ -300,6 +325,8 @@ def render_page():
         '<p>The inline barcode identifies a specimen and the imaged region supplies spatial assignment. '
         'The displayed barcode sequences are published primer examples. The study does not assign '
         'them to this archived replicate or specify a separate index acquisition.</p>',
+        panel(graph.materials['library'].state.rows(), cls='long',
+              caption='INFERRED — size-selected PIC library with distinct inline identifiers and PCR index'),
         '<h2>From the uncaged cDNA to the sequenced RNA-derived library</h2>',
         workflow_panel(retained),
         '<details><summary>Full PIC preparation</summary>',
@@ -328,5 +355,6 @@ def selftest():
  src=Source(sources_root()/'pic__10.1038+s41467-021-24691-8'/'s41467-021-24691-8_supp_41467_2021_24691_MOESM1_ESM.pdf.txt','PublishedSIp7 whole oligo table rendered')
  if have(c,src,label='PublishedSI'):
   t=''.join(src.path.read_text().split());c('Whole selected eight-cage modification pattern exact',CAGED_WRITTEN in t,True);c('Whole randomhex and both final PCR primers exact',all(x in t for x in (RANDOM_HEX,PCR1,PCR2)),True)
+ c('DNase consumes the parental DNA from IVT', g.steps['turbo_dnase'].inputs[0].material, 'ivt_template_dna')
  c.report()
 if __name__=='__main__':selftest()

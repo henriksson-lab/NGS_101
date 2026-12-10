@@ -2,17 +2,29 @@
 
 [Defining publication](https://doi.org/10.1002/anie.201410647).
 
-🟢 Initial review of the associated English manuscript: associatedauthor manuscriptNIHMS676610/PMC4396828, EnglishInternationalEditionidentity, corephysicalworkflow140–150/Scheme1text. PublishedEnglishWileymain retrievalreturnsHTTP403. ActualnamedSI`NIHMS676610-supplement-1.pdf` remainsblockedbyexistingPMCcooldown; nooriginalSIwasread. FinalpublishedMethods/English-Germaneditionequivalence is notassumed. Failedretrievals are not readoriginals. Mandatorybundle scraperreturnszero; this is notabsence evidence.
+The published English issue article and its matching Wiley supporting
+PDF are available in the source cache. The supplementary PDF cover prints
+the exact Wiley filename. The detailed S6 order refines the condensed
+Scheme 1 description.
 
-## Source-positive bounded preparation
+## Selected HeLa RNA preparation
 
-🟢 HeLa4SUmetaboliclabeling→RNApurificationbyoligodTmagneticbeads→**full-lengthmRNA** anti-m6Aimmunoprecipitation→**365nmUVafterIP**→RNaseT1digestaround30nt→source5′P/3′OHendprocessing→wash/PK/TRIzolRNAextraction→IlluminaTruSeqSmallRNAlibrarykit. This orderedpreparation is positive in the associatedmanuscript, beyond abstractidentity; it supportsa qualifiedpartialgraph. 4SUdose/time, UVdose, preciseanti-m6Acapturebeadrecipe, RNaseT1conditions and endprocessingenzymes remainunassembled, not filled fromPAR-CLIP/miCLIPorMeRIPconstructors.
+The recovered full-length poly(A) RNA first incubates with anti-m6A antibody
+in solution. UV crosslinking and the initial RNase T1 treatment precede
+physical recovery on protein A beads. The retained complexes undergo a
+second RNase T1 treatment and washes. Antarctic phosphatase treatment and
+buffer exchange precede T4 PNK treatment and ATP addition. The selected RNA
+has ligatable 5′ phosphate and 3′ hydroxyl termini following end processing.
+Proteinase K digestion and TRIzol extraction recover RNA for library preparation.
+[Published Supporting Materials and Methods, p. S6](https://pmc.ncbi.nlm.nih.gov/articles/instance/4396828/bin/NIHMS676610-supplement-1.pdf)
 
-🟢 Structural4SUnucleoside is a realmetabolicinput, not free4SUTPaddedtolibraryreaction. NativeRNA4SU-modifiedpositions/m6Apositions andoccupiedantibodycrosslinks remainunassigned. The source describesT-to-Creadsignature, but the model doesnotconvertchemical4SUintoordinaryC orpromisea substitution at everycrosslinkedsite. Actualnearbybase/marklocalization specificity andpeptidecarryover are unassembled.
-
-🟢 NormalrabbitIgG versusanti-m6ArabbitIgG is a separateparallelphysicalIPvalidationcontrol (Figure1a), not an antibody mixture in the productioncapture. The21mer4SU/m6Amodelsubstrate/Sangercloningvalidation is outside the genomicRNAsequencingbranch. No associated validationoligos are inherited as libraryprimers. Sourceaverage~23ntpeakwidth is computedanalysis, not thephysicalRNasefragmentdistributionaround30nt.
-
-🟢 The manuscript specifies the intended 5′ phosphate and 3′ hydroxyl termini for the processed RNA class. The graph preserves those local termini on the RNA recovered after the proteinase K/TRIzol workup. Individual RNA sequences, end distributions, and the enzymes used for end processing remain unassigned.
+The source T-to-C read signature can identify a crosslinked
+4-thiouridine near a candidate m6A region. The physical RNA modification
+and the sequencing base call have distinct roles. Figure 1a's separate
+normal rabbit IgG control and the 21-mer model's Sanger validation do not
+supply sequencing-library material. The specific short primer orders on
+p. S8 belong to the 21-mer validation.
+[Published Scheme 1 and Figure 1](https://doi.org/10.1002/anie.201410647)
 
 ## Sequencing-library preparation
 
@@ -41,8 +53,8 @@ settings remain open.
 [Published English issue article](https://static1.squarespace.com/static/5d7aa76320f74311abd0e171/t/61099107fae991252c54b85e/1628016905260/High-resolution%2BN6-methyladenosine%2B%28m6A%29%2Bmap%2Busing%2Bphoto-crosslinking-assisted%2Bm6A%2Bsequencing.pdf)
 
 The published Wiley listing identifies the supporting file
-anie_201410647_sm_miscellaneous_information.pdf. Its linked download and
-the associated PMC supplement could not be opened in this pass.
+`anie_201410647_sm_miscellaneous_information.pdf`. The recovered publisher-formatted
+copy prints the same filename on its cover.
 [Published Wiley supporting-information listing](https://onlinelibrary.wiley.com/doi/abs/10.1002/anie.201410647)
 [Associated supplementary PDF](https://pmc.ncbi.nlm.nih.gov/articles/instance/4396828/bin/NIHMS676610-supplement-1.pdf)
 
@@ -62,6 +74,8 @@ Original cycles, primer landings and gel selection remain open. No reads were sa
 
 The sequenced anti-m6A HeLa preparation retains antibody-protected RNA fragments. The Experimental Section describes adapter trimming and removal of the first and last bases before alignment. The matching archive run SRR1168293 reports a single 50-base stored read. That length is a property of the deposit. The kit-family library diagram uses the vendor workflow as a conditional reference. The parallel normal rabbit IgG validation in Figure 1a is separate from the sequenced material.
 
-The Wiley article links `anie_201410647_sm_miscellaneous_information.pdf`. The exact download returned HTTP 403. The original gel window, selected kit revision and native oligo contacts remain open.
+The selected kit revision, original gel window and native oligo contacts
+remain open. The study supplement specifies the RNA recovery and model
+validation, with the production library reported at kit scope.
 
 [Published Wiley article](https://doi.org/10.1002/anie.201410647) · [Matched archive run](https://www.ncbi.nlm.nih.gov/sra/SRR1168293)

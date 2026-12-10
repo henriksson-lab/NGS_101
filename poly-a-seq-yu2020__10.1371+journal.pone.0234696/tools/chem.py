@@ -477,18 +477,18 @@ def render_page():
     nextseq = protocol_graph_for('nextseq')
     later = protocol_graph_for('hiseq')
     primary = nextseq.sequencing['library']
-    parts.extend(('<h2>Sequencing readout</h2>',
-                  '<p>Read 1 starts on the transcript side and runs toward the tail. The '
-                  'upstream transcript sequence identifies the RNA. The poly(T) tract on '
-                  'the first cDNA strand yields poly(A) base calls. The NextSeq 500 Methods '
-                  'report one 300-base read.</p>',
+    parts.extend(('<h2 id="sequencing-readout">Sequencing readout</h2>',
+                  read_spec_table((read_spec('Read 1', primary.read_lengths['Read 1'],
+                                             primary.read_uses['Read 1'], 'include'),),
+                                  'The NextSeq 500 Methods report one 300-base read. '
+                                  'The matched archive stores 301 bases.'),
+                  '<p>The upstream transcript fragment identifies the RNA. Read 1 traverses '
+                  'the complementary poly(T) template and reports a poly(A) tract.</p>',
                   panel(nextseq.materials['library'].state.rows(),
                         caption='INFERRED — size-selected NextSeq library region. On the first '
                                 'cDNA strand, Read 1 traverses the copied transcript toward '
                                 'the poly(T) tract, from right to left in this view. Exact '
                                 'primer and index contacts remain open.'),
-                  '<p>The matched NextSeq archive records one 301-base read. '
-                  '<a href="https://www.ebi.ac.uk/ena/browser/view/SRR5314571">HeLa_PolyA_seq_1 archive</a></p>',
                   '<p>For the published route, the RT primer is complementary to the 3′ adapter. '
                   'The submission record for HeLa_PolyA_seq_1 describes an RT primer with a '
                   '5′ adapter and randomized hexamer. The diagram follows the paper; the '
@@ -497,9 +497,7 @@ def render_page():
                   workflow_panel(workflow_from_protocol_graph(
                       nextseq, 'size_kept', stop_steps={'capture'},
                       omit_unchanged={'cdna_clean'})),
-                  '<details><summary>Read 1 handling and deposited length</summary>',
-                  read_spec_table((read_spec('Read 1', primary.read_lengths['Read 1'],
-                                             primary.read_uses['Read 1'], 'include'),)),
+                  '<details><summary>Matched NextSeq archive</summary>',
                   deposited_read_layouts(primary),
                   '</details>',
                   '<details><summary>Full NextSeq preparation</summary>',
@@ -511,7 +509,8 @@ def render_page():
                   '<details><summary>Separate HiSeq X Ten and NovaSeq preparation</summary>',
                   '<p>The later HiSeq X Ten runs use 150-base mates and the NovaSeq 6000 runs '
                   'use 250-base mates. Their poly(A) analysis uses Read 1. The contribution of '
-                  'Read 2 to the reported analysis remains open.</p>',
+                  'Read 2 to the reported tail analysis remains open. The NovaSeq comparison '
+                  'also evaluates a base-quality drop near the adapter to reduce poly(A) signal bleeding.</p>',
                   workflow_panel(workflow_from_protocol_graph(later, 'hiseq_library'),
                                  caption='HiSeq X Ten · paired 150 nt'),
                   workflow_panel(workflow_from_protocol_graph(

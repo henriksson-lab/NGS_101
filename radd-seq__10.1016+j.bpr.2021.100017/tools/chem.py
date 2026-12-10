@@ -120,16 +120,18 @@ def render_page():
 
     graph = protocol_graph()
     materials = graph.materials
-    recovered = materials['ip_clean_kept']
-    route = Workflow(MolecularState('Anti-biotin-enriched lesion-associated U2OS DNA',
-                                   tuple(recovered.state.rows())), track_graph=False)
-    for key, title in (
-        ('nano_end_repaired', 'INFERRED — blunt the recovered duplex ends'),
-        ('nano_tailed', 'INFERRED — add 3′ dA to both ends'),
-        ('nano_ligated', 'INFERRED — attach TruSeq Nano adapters'),
-        ('submitted_library', 'INFERRED — amplify and recover the library'),
+    capture_input = materials['precleared_dna']
+    route = Workflow(MolecularState('Precleared U2OS fragments with a biotin-marked subset',
+                                   tuple(capture_input.state.rows())), track_graph=False)
+    for key, title, note in (
+        ('ip_clean_kept', 'Select biotin-marked fragments with anti-biotin beads',
+         'Elution recovers an enriched DNA population. The mark positions and capture specificity are unresolved.'),
+        ('nano_end_repaired', 'INFERRED — blunt the recovered duplex ends', ''),
+        ('nano_tailed', 'INFERRED — add 3′ dA to both ends', ''),
+        ('nano_ligated', 'INFERRED — attach TruSeq Nano adapters', ''),
+        ('submitted_library', 'INFERRED — amplify and recover the library', ''),
     ):
-        route.react(title, materials[key].state.rows())
+        route.react(title, materials[key].state.rows(), note=note)
 
     return "\n".join((
         head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
@@ -137,16 +139,12 @@ def render_page():
         '<h2>Sequencing readout</h2>',
         '<p>Read 1 maps the enriched DNA to the human genome to measure coverage near lesions. '
         'The biotin mark determines capture before sequencing.</p>',
-        info(READOUT),
+        read_spec_table((read_spec('Read 1', '50 reported / 51 deposited',
+                                   'Map enriched fragments to the human genome.', 'include'),), READOUT),
         panel(materials['submitted_library'].state.rows(),
               caption='INFERRED — sequencing-adjacent intervals shared across the named kit formats'),
         '<h2>From recovered labelled DNA to the sequenced library</h2>',
         workflow_panel(route),
-        '<details><summary>Read 1 and the selected U2OS archive run</summary>',
-        read_spec_table((read_spec('Read 1', 50, 'Map enriched fragments to the human genome.',
-                                   'include'),),
-                        '50 bases in the published Methods; 51 fixed bases archived in SRR13576545.'),
-        '</details>',
         '<details><summary>Complete repair, capture and library workflow</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, "submitted_library")),
         '</details>',
@@ -227,8 +225,12 @@ def protocol_graph():
             (preclear_mix,), source=preclear_source)
     preclear_magnet = g.input('preclear_magnet', 'Tube 2 magnetic separation', K.CONDITION,
                               source=preclear_source)
+    capture_candidate = Scene.duplex(list(RADD_INSERT), label='Representative candidate duplex interior')
+    capture_candidate.note('top', 'The repair-associated biotin mark is carried on the DNA. '
+                           'Its positions are unresolved.')
+    capture_candidate.strand('other candidates', [role('Other marked and unmarked fragments in the input')])
     free = g.product('precleared_dna', 'Tube 2 supernatant DNA transferred to tube 1',
-                     K.MOLECULAR)
+                     K.MOLECULAR, state=capture_candidate)
     prebound = g.product('preclear_beads', 'Separated preclear beads and associated material',
                          K.MOLECULAR)
     g.react('recover_preclear_supernatant', 'Recover tube 2 supernatant after magnetic pull-down',

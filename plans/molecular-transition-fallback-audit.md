@@ -9839,3 +9839,26 @@ Review PADSE-seq, PA-m6A-seq, PIC, Poly(A)-seq (Yu2020), ProximID,
 Proximity-CLIP, Pu-seq, RADD-seq, Rapture and REAP-seq. Trace which
 capture or conversion produces the retained library, and distinguish
 the reported read interval from the source substrate or readout proxy.
+
+### Checkpoint 16560 capture and companion readouts
+
+The [round ledger](../catalogue/curation_rounds/2026-12-10-publication-followup-16560.tsv)
+records ten repairs to disabled previews. The recovered PA-m6A-seq
+supplement places UV exposure and the first RNase step before bead
+capture. REAP-seq now documents the two matched PBMC libraries
+separately, with a 98-base deposited mRNA block and an 8-base protein
+index. PIC tracks the parental DNA through its removal and shows the
+RNA fragmentation before final reverse transcription. The
+Proximity-CLIP archive distinguishes intact and footprint libraries.
+Rapture accounts for the final PCR catalyst class and clarifies the
+mate roles. The cited adapter workbook and exact PCR contacts remain open.
+The ten entries still carry publication holds.
+
+### Next batch connect RNA and DNA signals to library ends
+
+Review RBS-seq, rG4-seq, RDIP-seq, RELACS, Replicon-seq, Rend-seq,
+Ribo-ITP, RiboLace, RIMS-seq and RNP-MaP. Start from the defining
+source and the selected sample. Verify what survives each conversion,
+fraction selection or cleanup, then establish which library ends
+and read orientations the original chemistry supports. Keep
+instrument cycles and archived read blocks distinct.

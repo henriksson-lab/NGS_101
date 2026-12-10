@@ -43,7 +43,9 @@ def render_page():
          'The new 5′ end belongs to the downstream DNA fragment.'),
         ('copy_product', 'Recover a selected single strand and copy it using dUTP',
          'The depicted A pairs with physical dU on the complementary copy.'),
-        ('insert_selection', 'Repair, ligate adapters and select the insert',
+        ('end_clean_product', 'INFERRED — prepare both ends of the copied duplex',
+         'The named kit family supports opposing 3′ dA overhangs. The copy still carries dU.'),
+        ('insert_selection', 'Ligate the adapters and select the retained insert',
          'The dU-bearing copy stays in the represented duplex until delayed USER treatment.'),
         ('user_product', 'Cleave the dU-bearing copy with USER',
          'The adapter-bearing original strand and fragments of the digested copy are shown separately.'),
@@ -55,18 +57,16 @@ def render_page():
     parts = [head(TITLE), '<main class="wrap"><h1>' + html.escape(TITLE) + '</h1>',
              '<p><a href="' + NOTES + '">Research notes</a></p>', info(SOURCE),
              '<h2 id="sequencing-readout">Sequencing readout</h2>',
-             '<p>Both mates are aligned to the fission yeast genome. The mapped 5′ end of '
-             'Read 1 locates the downstream fragment from alkaline cleavage. The upstream '
-             'ribonucleotide position and strand-specific polymerase usage are inferred from the alignment.</p>',
-             '<p>The matched Pol-ε and Pol-δ fission yeast deposits store two fixed '
-             '100-base reads per spot on HiSeq 2000.</p>',
-             '<h2>From the ribonucleotide cleavage to the selected original strand</h2>',
-             workflow_panel(retained),
-             '<details><summary>Read assignments, archive records and source limits</summary>',
              read_spec_table((
                  read_spec('Read 1', '100 deposited', plan.read_uses['Read 1'], 'include'),
                  read_spec('Read 2', '100 deposited', plan.read_uses['Read 2'], 'include'),
-             ), READOUT), deposited_read_layouts(plan), info(CAVEAT), '</details>']
+             ), 'The two selected fission yeast deposits store fixed 100-base mates on HiSeq 2000. '
+                'The upstream ribonucleotide position and strand-specific polymerase usage are inferred '
+                'from the mapped 5′ end of Read 1.'),
+             '<h2>From the ribonucleotide cleavage to the selected original strand</h2>',
+             workflow_panel(retained),
+             '<details><summary>Selected archive records and library source limits</summary>',
+             info(READOUT), deposited_read_layouts(plan), info(CAVEAT), '</details>']
     for label, terminal in PREVIEWS:
         parts.extend(['<details><summary>' + html.escape(label) + '</summary>',
                       workflow_panel(workflow_from_protocol_graph(g, terminal)), '</details>'])

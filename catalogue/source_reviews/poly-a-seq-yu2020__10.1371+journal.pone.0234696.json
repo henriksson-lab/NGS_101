@@ -575,6 +575,20 @@
         "Actual NextSeq size-fraction assignment, historical GnomeGen oligos, and native PCR and sequencing contacts. Review delegated study-era kit applicability before raw read sampling."
       ],
       "verification": "Native test and build, publication graph/sequence audit, source checklist and duplex pairing checks."
+    },
+    {
+      "round": "2026-12-10-publication-follow-up-16560",
+      "reviewer": "round16560-library-reader",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Bounded ordinary analytical selected library and readout. No raw reads sampled.",
+      "locations": "Published PMC7297374 Materials and Methods pA-finder and Results lines 299–316; author GEO GSE84287 series and exact ENA SRR5314571 descriptor",
+      "findings": "Move the structured 300-base reported NextSeq read and 301-base stored length above the molecular walkthrough. Clarify that Read 1 traverses the poly(T) template and explain the separate later signal-bleeding comparison.",
+      "deferred": [
+        "Exact historical kit orders, actual sample gel fraction, assay-specific native contacts and matching NovaSeq archive remain open. Retain the main-versus-GEO RT primer discrepancy."
+      ],
+      "verification": "9 native checks, private build, structured readout ahead of 7 open reactions, 3 graph findings, visible sequence, zero pairing.",
+      "oligo_scraper": "Mandatory cached-bundle scan performed. Only exact original evidence was used."
     }
   ],
   "implementation_review": {

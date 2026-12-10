@@ -9,7 +9,7 @@
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC12012555.1/PMC12012555.1.xml",
       "availability": "read",
       "relevance": "relevant",
-      "source_version": "Published2025OA main121\u2013135/165/177\u2013179: actualcyclicscanning/nicking/SDA/proteinIDs/molecularIDs, fixedcellsNGS andSIdelegation.",
+      "source_version": "Published2025OA main121–135/165/177–179: actualcyclicscanning/nicking/SDA/proteinIDs/molecularIDs, fixedcellsNGS andSIdelegation.",
       "pass_1": null,
       "pass_2": null
     },
@@ -20,7 +20,7 @@
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC12012555.1/pnas.2425000122.sapp.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "source_version": "PublishedSI Methods133\u2013187(fixed-cellAb-DNAconjugation/assay/SDA/PCR/outsourcedNGS), applicablePCRNGS124\u2013131, actualTableS1originalp28/p29 renderedandread (Assori/TPcel/SPcel1/BPcel1\u20133/FP142s/RPcel whole modifiedorderings); origami/Sanger/fluorescencevalidationnotmerged.",
+      "source_version": "PublishedSI Methods133–187(fixed-cellAb-DNAconjugation/assay/SDA/PCR/outsourcedNGS), applicablePCRNGS124–131, actualTableS1originalp28/p29 renderedandread (Assori/TPcel/SPcel1/BPcel1–3/FP142s/RPcel whole modifiedorderings); origami/Sanger/fluorescencevalidationnotmerged.",
       "pass_1": null,
       "pass_2": null
     },
@@ -59,7 +59,7 @@
       "date": "2026-10-30",
       "documents": 2,
       "scope": "Selectedsource-specificpreparation; notes preservephysicalstocks/sourcevariants andunassembledboundaries.",
-      "locations": "Published2025OA main121\u2013135/165/177\u2013179: actualcyclicscanning/nicking/SDA/proteinIDs/molecularIDs, fixedcellsNGS andSIdelegation.; PublishedSI Methods133\u2013187(fixed-cellAb-DNAconjugation/assay/SDA/PCR/outsourcedNGS), applicablePCRNGS124\u2013131, actualTableS1originalp28/p29 renderedandread (Assori/TPcel/SPcel1/BPcel1\u20133/FP142s/RPcel whole modifiedorderings); origami/Sanger/fluorescencevalidationnotmerged.",
+      "locations": "Published2025OA main121–135/165/177–179: actualcyclicscanning/nicking/SDA/proteinIDs/molecularIDs, fixedcellsNGS andSIdelegation.; PublishedSI Methods133–187(fixed-cellAb-DNAconjugation/assay/SDA/PCR/outsourcedNGS), applicablePCRNGS124–131, actualTableS1originalp28/p29 renderedandread (Assori/TPcel/SPcel1/BPcel1–3/FP142s/RPcel whole modifiedorderings); origami/Sanger/fluorescencevalidationnotmerged.",
       "deferred": [
         "Wholehistoricalkitformulations/products/readprimerlanding andcitedchemistrypredecessorsunassembled; no publicationabsence conclusion.",
         "Unopenedfetchedtable/resultoriginalsremaindeferred, notnegativeevidence.",
@@ -84,7 +84,7 @@
       "date": "2026-12-03",
       "documents": 2,
       "scope": "Human fixed-cell HER2 reporter library preparation, defining article and published SI.",
-      "locations": "PMC12012555 Materials and Methods/Data Availability; published SI lines 124\u2013131 and fixed-cell sequencing section; Table S1 primer rows.",
+      "locations": "PMC12012555 Materials and Methods/Data Availability; published SI lines 124–131 and fixed-cell sequencing section; Table S1 primer rows.",
       "findings": "Fixed-cell PCR delegates to the source RPcel/FP142s workflow and 5 ng Sangon submission. Added a private sequence-bearing workflow. No applicable library product or manual identifier assigned in the cited method.",
       "deferred": [
         "Identify Sangon workflow and check run/sample identities and processing for cited PRJNA1185922 and PRJNA1221128 before any read analysis.",
@@ -120,14 +120,28 @@
       ],
       "oligo_scraper": "Mandatory full cache scan /tmp/padse-seq__10.1073+pnas.2425000122-15900-oligos.txt. Relevant hits checked in source scope. No sequence-absence conclusion.",
       "verification": "23 native checks; private build; structured readout ahead of 2 retained reactions; 1 graph finding; visible sequence present; 0 pairing findings."
+    },
+    {
+      "round": "2026-12-10-publication-follow-up-16560",
+      "reviewer": "round16560-library-reader",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Bounded ordinary analytical selected library and readout. No raw reads sampled.",
+      "locations": "Published PMC12012555 supporting PDF Figure S17 and Table S1; original SK-BR-3 SRX26723254 and SRX26723271 archive XML",
+      "findings": "Show the graph-derived, pre-provider reporter duplex with its retained HER1 protein field and separate molecular ID in the default view. Keep the 51-base analysis interval distinct from candidate archive read lengths.",
+      "deferred": [
+        "The exact HER2 construct-to-run assignment, provider library and native primer contacts remain open. No raw read sampling."
+      ],
+      "verification": "23 native checks, private build, structured readout ahead of 2 open reactions, 1 graph finding, visible sequence, zero pairing.",
+      "oligo_scraper": "Mandatory cached-bundle scan performed. Only exact original evidence was used."
     }
   ],
   "independent_implementation_recheck": {
     "reviewer": "targeted_peer_round32",
     "date": "2026-10-30",
     "documents": 2,
-    "scope": "Same selected two originals only: published pnas.2425000122_PMC12012555.xml main125\u2013135/165; pnas.2425000122_supp_pnas.2425000122.sapp.pdf Methods124\u2013187 and TableS1 actual originalp28/p29 rendered. No extra originals or linked-source/absence audit.",
-    "finding": "Independently checked source fixed-cell~30nmHER2 SPcel-1 and threeBPcel1\u20133 azide-modified whole oligos,Assori,TPcelN30 and actualRPcel/FP142s versus Sanger/fluorescent/origami alternatives. N3 is non-nucleotide azide, source molecularID not automatically UMI. Four actual antibody/DBCO/DNA factories and chosen conjugate-stock aliquots preserved. Fixed-cell orderHER2recognition\u2192Assoriblocking\u2192otherAda\u2192initial5UNt\u2192TP\u2192actualsecond10UNt+5UKlenow+500nMdNTP\u2192collectedsupernatant/80C20min\u219230cyclePCR(ownNT)+5ngprovider aliquot matches Methods. Known activatedBP3OH retained without invented nick/junction/SDA yield; Klenow primer components are source co-retained, not fresh additions. No blocking critical issue within selected source scope.",
+    "scope": "Same selected two originals only: published pnas.2425000122_PMC12012555.xml main125–135/165; pnas.2425000122_supp_pnas.2425000122.sapp.pdf Methods124–187 and TableS1 actual originalp28/p29 rendered. No extra originals or linked-source/absence audit.",
+    "finding": "Independently checked source fixed-cell~30nmHER2 SPcel-1 and threeBPcel1–3 azide-modified whole oligos,Assori,TPcelN30 and actualRPcel/FP142s versus Sanger/fluorescent/origami alternatives. N3 is non-nucleotide azide, source molecularID not automatically UMI. Four actual antibody/DBCO/DNA factories and chosen conjugate-stock aliquots preserved. Fixed-cell orderHER2recognition→Assoriblocking→otherAda→initial5UNt→TP→actualsecond10UNt+5UKlenow+500nMdNTP→collectedsupernatant/80C20min→30cyclePCR(ownNT)+5ngprovider aliquot matches Methods. Known activatedBP3OH retained without invented nick/junction/SDA yield; Klenow primer components are source co-retained, not fresh additions. No blocking critical issue within selected source scope.",
     "verification": "21 focused checks pass; source images independently inspected, not complete chemistry/product validation."
   }
 }

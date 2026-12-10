@@ -30,8 +30,20 @@ def assay(g, key, x, label, *, source):
  g.declare_reviewed_scope((key,), source)
  return retained
 
-def pcr(g,key,x,label,primers,*,state=None):
- ps=[g.input(key+'_p'+str(i),lab,K.OLIGO,state=state) for i,(lab,state) in enumerate(primers)];e=g.input(key+'_enzyme',label+' source catalyst',K.CATALYST);y=g.product(key+'_product','New DNA copies plus original DNA/free primers/reagents',K.MOLECULAR,state=state);geom=PCRGeometry.unavailable(x.state,reason='The recovered capture eluate enters PCR. The source primer identities do not establish native inward sites or product geometry.',symmetric_species=len(ps)==1);g.react(key,label,S.PCR,((x,R.TEMPLATE),*((p,R.STRUCTURAL) for p in ps),(e,R.CATALYST)),(y,),geometry=geom);return y
+def pcr(g, key, template, label, primers, *, state, source):
+ ps = tuple(g.input(f'{key}_p{i}', name, K.OLIGO, state=view, source=source)
+            for i, (name, view) in enumerate(primers))
+ enzyme = g.input(key + '_enzyme', 'Catalyst in the documented final MYbaits PCR; exact enzyme unresolved',
+                  K.CATALYST, source=source, inferred=True)
+ product = g.product(key + '_product', 'New DNA copies plus original DNA/free primers/reagents',
+                     K.MOLECULAR, state=state)
+ geometry = PCRGeometry.unavailable(
+     template.state, reason='The published primers do not establish the occupied inward sites.',
+ )
+ g.react(key, label, S.PCR,
+         ((template, R.TEMPLATE), *((primer, R.STRUCTURAL) for primer in ps), (enzyme, R.CATALYST)),
+         (product,), geometry=geometry, source=source)
+ return product
 
 def oligo_scene(name,seq,mod5='',mod3=''):
  s=Scene();s.strand(name,[Segment(name,seq)],mod5=mod5,mod3=mod3);return s
@@ -227,12 +239,17 @@ def protocol_graph():
                        unpaired=tuple(part.name + "'" for part in copied_parts if part.is_role_token()))
  copied.note('top', 'The published universal primers bound a successful doubly primed copy. '
                     'The picture leaves exact primer landing and interior/index geometry open.')
- x=pcr(g,'postcapture_pcr',x,'INFERRED — final capture-library amplification with both published universal primers',(('Source universal forward PS primer',ps_oligo('postcapF',POSTCAP_F_WRITTEN)),('Source universal reverse PS primer',ps_oligo('postcapR',POSTCAP_R_WRITTEN))), state=copied)
+ capture_source = 'Ali et al., Sequence capture of RAD tags for Rapture pp. 398–399'
+ x = pcr(g, 'postcapture_pcr', x,
+         'INFERRED — final capture-library amplification with both published universal primers',
+         (('Source universal forward PS primer', ps_oligo('postcapF', POSTCAP_F_WRITTEN)),
+          ('Source universal reverse PS primer', ps_oligo('postcapR', POSTCAP_R_WRITTEN))),
+         state=copied, source=capture_source)
  g.declare_reviewed_scope(
      ('mybaits_hybridization_stock', 'mybaits_hybridization', 'mybaits_capture',
       'mybaits_capture_condition', 'historical_neb_library', 'historical_neb_library_stock',
       'other_plates', 'pool_libraries', 'pre_post_capture', 'postcapture_pcr_p0',
-      'postcapture_pcr_p1', 'postcapture_pcr'),
+      'postcapture_pcr_p1', 'postcapture_pcr_enzyme', 'postcapture_pcr'),
      'Ali et al., Fig. 1, p. 391 and Rapture Methods pp. 398–399')
  g.declare_reviewed_scope(
      ('neb_adapter', 'neb_end_prep', 'neb_end_prep_mix', 'neb_ligase', 'neb_ligation'),
@@ -287,8 +304,9 @@ def render_page():
      '<p>Capture enriches selected rainbow trout RAD loci after well barcoding and plate indexing.</p>',
      '<h2>Sequencing readout</h2>',
      reads,
-     '<p>The Plate 1 capture archive confirms 100 bases in each mate. Well barcodes '
-     'are read inline. The separate plate index acquisition remains open.</p>',
+     '<p>Both mates are checked for the inline well barcode and partial restriction site. '
+     'The mate without that boundary starts at a sheared end, which supplies the position '
+     'used to identify duplicate fragments. The separate plate index acquisition remains open.</p>',
      '<h2>From the selected restriction fragment to the captured library</h2>',
      workflow_panel(workflow),
      '<details><summary>Plate 1 capture archive and published read processing</summary>',

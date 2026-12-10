@@ -37,8 +37,8 @@ def antibody_tag(barcode):
         raise ValueError('Antibody barcode must be eight concrete DNA bases')
     return AB_PRIMER + barcode + 'A'*(24 if barcode.endswith('A') else 25)
 
-# Table 7 specifies order and read directions; resolving the Table 6 P7 PCR
-# primer orientation against the inaccessible main Methods remains deferred.
+# Table 7 specifies order and read directions. The occupied Table 6 P7 PCR
+# primer contact remains open.
 # Accordingly all reconstructed strand coordinates default to inferred.
 def protein_library():
     def s(name, seq, tag=None, **kw):
@@ -355,9 +355,18 @@ def protocol_graph():
         g.mark_terminal(Terminal(measured.id, Disposition.QC, 'Independent analytical material.'))
     g.declare_reviewed_scope(('rna_allocate_library_qc', analyzer.id, 'rna_measure_insert',
                               q_pcr_assay.id, 'rna_quantify_library'), qc_source)
-    g.mark_terminal(Terminal(retained_rna.id, Disposition.UNRESOLVED,
-                             'Completed reference workup. Native REAP RNA library index assignment, '
-                             'molecular contacts and acquisition remain unverified.'))
+    g.declare_reviewed_scope((retained_rna.id,),
+                             'GSM2685238 mRNA_2_PBMCs and SRX2958327 / SRR5758365; '
+                             '10x Genomics CG00026 Rev B §5.1–5.2 reference roles.')
+    g.sequence(retained_rna, SequencingPlan(
+        acquisition='unspecified',
+        deposited_reads=(DepositedReadLayout(
+            'SRR5758365', (('Stored block', 98),), 'https://www.ncbi.nlm.nih.gov/sra/SRR5758365',
+        ),),
+        limitation='The matched mRNA sample stores one 98-base block. Its length is consistent '
+                   'with the Chromium v1 transcript read in the guide. The archive leaves the '
+                   'other fields, actual instrument mask and selected library index open.',
+    ))
     recovery_source = ('Peterson et al., published Online Methods, REAP-seq assay, PDF p. 6')
     recoveries = (
         ('protein_spri_recovery', 'Recover reporter DNA from the supernatant with 45 µL SPRI',
@@ -478,21 +487,21 @@ def protocol_graph():
         'geometry are still unresolved.'))
     g.add_source_item(SourceItem(
         'rna_library_finish', 'Native RNA-library stock and acquisition',
-        'Supplementary Figure 3 sends retained cDNA down the standard v1 route. The '
-        'published protein branch reports the detailed sequencing mask, while the RNA '
-        'methods describe sample-index demultiplexing without specifying the exact '
-        'RNA library member, workup or as-run acquisition configuration.'))
+        'Supplementary Figure 3 sends retained cDNA down the standard v1 route. The matched '
+        'mRNA archive supplies its 98-base stored block. The exact v1 revision, selected index, '
+        'occupied contacts and complete as-run acquisition configuration remain open.'))
     return g
 
 def render_page():
     lib = protein_library()
     graph = protocol_graph()
     plan = graph.sequencing['protein_library']
+    rna_plan = graph.sequencing['rna_post_index_retained']
     return '\n'.join([head('REAP-seq — partial protein model'),'<div class="wrap"><h1>REAP-seq</h1>',
         '<p class="research-notes"><a href="01_reap_seq.html">Research notes</a></p>',
         '<h2 id="sequencing-readout">Sequencing readout for the protein library</h2>',
         sp.read_spec_table((
-            sp.read_spec('Read 1', '26 minimum', '14-base cell barcode followed by 12 bases of '
+            sp.read_spec('Read 1', 26, '14-base cell barcode followed by 12 bases of '
                          'P7 read-through removed during processing.', 'extract'),
             sp.read_spec('Index 1 (i7)', 8, 'Antibody barcode from the custom sequencing primer.', 'extract'),
             I5,
@@ -501,8 +510,9 @@ def render_page():
            'eight-base antibody barcode interval. The extension polarity and i5 placement remain open.'),
         panel(Scene.duplex(list(lib)).rows(), cls='long',
               caption='INFERRED — protein-library strand reconstruction from Table 7. PCR primer polarity remains open.'),
-        info('The library split sends the antibody reporter fraction into protein-library PCR. '
-             'The cDNA branch follows the cited Chromium v1 RNA-library reference. The study-selected RNA index and acquisition remain open.'),
+        '<p>The companion mRNA library stores a single 98-base block, consistent with '
+        'the Chromium v1 transcript read. In that guide, i7 carries the cell barcode, '
+        'i5 the library index and Read 2 the UMI. The exact mRNA run mask remains open.</p>',
         info('Published discrepancy: Online Methods, Antibody DNA barcode conjugations, prints a '
              'poly(dT) reporter tail paired with bead poly(dT). Supplementary Methods, Overview and '
              'Fig. 2, describe a poly(dA) reporter. The model uses the complementary '
@@ -512,7 +522,8 @@ def render_page():
         '<details><summary>Full protein preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'protein_library')), '</details>',
         '<details><summary>Separate RNA library preparation</summary>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'rna_post_index_2_retained')),
+        deposited_read_layouts(rna_plan),
+        workflow_panel(workflow_from_protocol_graph(graph, 'rna_post_index_retained')),
         '</details>',
         '<details><summary>Primer placement and reconstruction details</summary>',
         sequencing_limitation(plan), deposited_read_layouts(plan),
@@ -545,6 +556,11 @@ def selftest():
     c('Archive lengths are separate from protein acquisition roles',
       graph.sequencing['protein_library'].deposited_reads[0].reads,
       (('Antibody barcode', 8),))
+    rna_plan = graph.sequencing['rna_post_index_retained']
+    c('Companion RNA archive remains distinct from the protein acquisition mask',
+      (rna_plan.deposited_reads[0].accession, rna_plan.deposited_reads[0].reads,
+       rna_plan.acquired_roles),
+      ('SRR5758365', (('Stored block', 98),), ()))
     from storage import sources_root
     source = sources_root()/Path(__file__).resolve().parents[1].name/'nbt.3973_41587_2017_BFnbt3973_MOESM5_ESM.pdf.txt'
     if source.exists():

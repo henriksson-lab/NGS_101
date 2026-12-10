@@ -173,3 +173,22 @@ GEO identifies GSM2685243 as the PBMC protein sample. Its run SRR5758370 is depo
 The published REAP-seq assay washes DNA-barcoded antibody-labeled cells before Chromium 3′ v1 processing. The first 0.6× SPRI step retains longer RNA-derived cDNA on beads and saves the short reporter-containing supernatant for a separate recovery. The native GEM product geometry and complete RNA-library finishing remain open. [Published REAP-seq article and Online Methods, pp. 1 and 5–6](https://rnajc.ucsf.edu/sites/rnajc.ucsf.edu/files/nbt.3973_0.pdf)
 
 The [published Online Methods, Antibody DNA barcode conjugations](https://rnajc.ucsf.edu/sites/rnajc.ucsf.edu/files/nbt.3973_0.pdf#page=6) print a poly(dT) reporter tail paired with a bead poly(dT) primer. Published Supplementary Methods, Overview and Fig. 2, identify the reporter tail as poly(dA). The model uses the supplement’s complementary reporter and bead primer.
+
+## Matched PBMC protein and mRNA archives
+
+The GEO series matches untreated PBMC sample 2 across the mRNA library
+(GSM2685238, SRX2958327, SRR5758365) and the protein library (GSM2685243,
+SRR5758370). SRA reports one fixed 98-base block for the mRNA run and
+one fixed 8-base block for the protein run. The latter is the antibody
+index identified above. The archive reports these deposited intervals.
+[GSE100501](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE100501)
+[mRNA run SRR5758365](https://www.ncbi.nlm.nih.gov/sra/SRR5758365)
+
+The historical Chromium v1 guide (CG00026 Rev B §5.1–5.2) assigns 98
+cycles of transcript to Read 1, 14 cycles of cell barcode to i7, eight
+cycles of sample index to i5, and ten cycles of UMI to Read 2. This
+reference explains the expected mRNA read roles. The exact kit revision,
+complete instrument cycle program and native RNA primer contacts for
+these PBMCs are open. Published Supplementary Table 7 gives the separate
+protein-library assignment, including the antibody barcode in i7.
+[Chromium v1 guide](https://teichlab.github.io/scg_lib_structs/data/10X-Genomics/CG00026_Chromium_Single_Cell_3__Reagent_Kits_User_Guide_RevB.PDF)

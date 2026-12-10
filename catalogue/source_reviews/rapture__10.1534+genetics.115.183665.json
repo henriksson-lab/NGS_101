@@ -71,6 +71,20 @@
       ],
       "verification": "Eight native checks and the private build pass. Structured readout precedes five visible reactions. Visible fixed sequence passes and pairing lint reports zero. The research note corrections match the selected reference state. Two graph source items remain open.",
       "oligo_scraper": "Three candidates in one unique archived published PDF representation; the module tests both published whole final primer orders and phosphorothioate marks."
+    },
+    {
+      "round": "16560",
+      "reviewer": "checkpoint_16560_dna",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Published rainbow trout Plate 1 capture genotyping library only.",
+      "locations": "Ali et al. published Genetics PDF Fig. 1C p. 391 and Sequence capture and Sequencing methods pp. 398–399. Legacy publisher File S1 link, mirrored BioStudies request and OUP CDN did not yield the original workbook. Existing SRR2650312 archive assignments retained.",
+      "findings": "Source-covers the catalyst class implied by the documented final MYbaits PCR, preserving unresolved catalyst identity and occupied sites. Makes the inline barcode check and distinct role of the randomly sheared mate visible. The exact universal primer orders and phosphorothioate marks are retained.",
+      "deferred": [
+        "File S1 adapter orders and release register, File S2 bait and File S3 barcode inventories, historical NEB and MYbaits components, final PCR catalyst and exact sites, and the plate-index acquisition remain unresolved. No reads were sampled."
+      ],
+      "verification": "Eight native checks and the private build pass. Structured readout precedes five visible reactions, with qualifying sequence and zero pairing findings. A missing graph inventory link is resolved, with one authentic source hold remaining.",
+      "oligo_scraper": "Three candidates in one unique archived published PDF. The guard checks both complete final capture primers."
     }
   ],
   "linked_information": {

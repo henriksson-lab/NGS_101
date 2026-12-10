@@ -5,11 +5,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
 
 from dataclasses import replace
 
-from chemdraw import Scene, Segment, complement_segments, feature, workflow_from_protocol_graph, workflow_panel
+from chemdraw import (MolecularState, Scene, Segment, Workflow, complement_segments, feature,
+                      revcomp, workflow_from_protocol_graph, workflow_panel)
 from page import head, info
 from pcr import PCRGeometry
 from protocol_graph import (
-    Disposition, InputRole as R, MaterialKind as K, ProtocolGraph, SequencingPlan,
+    AnnotationSlot, DetailView, Disposition, InputRole as R, MaterialKind as K, ProtocolGraph, SequencingPlan,
     SourceItem, StepKind as S, Terminal,
 )
 
@@ -19,6 +20,30 @@ PAPER = 'https://doi.org/10.1038/s41592-018-0009-z'
 DELEGATE = 'https://doi.org/10.1016/j.cels.2016.09.002'
 GEO = 'https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE89379'
 RANDOMHEX_TAIL = 'GCCTTGGCACCCGAGAATTCCA'  # Hashimshony Additional file 4, Reagents
+
+TRUSEQ_REFERENCE = ('https://dnatech.ucdavis.edu/sites/g/files/dgvnsk15531/files/inline-files/'
+                    'illumina-adapter-sequences_1000000002694-00.pdf#page=18')
+RP1_REFERENCE = 'AATGATACGGCGACCACCGAGATCTACACGTTCAGAGTTCTACAGTCCGA'
+RPI_PREFIX = 'CAAGCAGAAGACGGCATACGAGAT'
+RPI_SPACER = 'GTGACTGGAGTT'
+RPI_CONTACT = 'CCTTGGCACCCGAGAATTCCA'
+
+
+def rpix_contact(cdna):
+    tail = cdna.strands['selected random-primed cDNA'].segs[0].top
+    if not tail.endswith(RPI_CONTACT):
+        raise ValueError('The retained cDNA must contain the common RPIX footprint')
+    contact = Scene()
+    contact.strand('conditional daughter', [Segment('copied RT-primer interval', revcomp(RPI_CONTACT), inferred=True)],
+                   label='INFERRED complement of the retained cDNA handle')
+    contact.anneal('reference RPIX', [
+        Segment('reference P7 interval', RPI_PREFIX, inferred=True),
+        Segment('unassigned 6-base index', 'N' * 6, placeholder=True),
+        Segment('reference spacer upstream of the match', RPI_SPACER, inferred=True),
+        Segment('RPIX common 3′ contact', RPI_CONTACT, inferred=True),
+    ], to='conditional daughter', pair=('RPIX common 3′ contact', 'copied RT-primer interval'),
+       unpaired=('reference P7 interval', 'unassigned 6-base index', 'reference spacer upstream of the match'))
+    return contact
 
 
 def capture_primer():
@@ -167,6 +192,12 @@ def protocol_graph():
                  (water,R.CONDITION)), (pcr_product,), source=delegate,
                 geometry=PCRGeometry.unavailable(cdna_view, reason='The delegate names the two primer families. '
                                                  'The study product and occupied contacts remain unresolved.'))
+    graph.annotate(DetailView(
+        'library_pcr', 'INFERRED — common TruSeq RPIX interval on a conditional copied handle',
+        'The vendor RPIX family can bind once the opposite daughter copies the known randomhexRT handle. '
+        'Founding RP1 occupancy and native RPIX index assignment remain open.',
+        state=rpix_contact(cdna_view),
+    ))
     recovered = pcr_product
     for repeat in (1, 2):
         cleanup_stock = graph.input(f'library_cleanup_beads_{repeat}',
@@ -228,8 +259,21 @@ def protocol_graph():
 def render_page():
     from chemdraw import panel
     from seqprimers import read_spec, read_spec_table
+    from protocol_views import render_annotations
 
     graph = protocol_graph()
+    start = graph.materials['primed_rna']
+    retained = Workflow(MolecularState(start.label, tuple(start.state.rows())), track_graph=False)
+    for key, action in (
+        ('first_strand_product', 'Copy RNA into well-barcoded cDNA'),
+        ('second_strand_product', 'Make the duplex for T7 transcription'),
+        ('ivt_product', 'Transcribe the pooled cDNA into amplified RNA'),
+        ('recovered_rna', 'Recover a fragment carrying the identifiers'),
+        ('library_cdna', 'Copy the fragment with the adapter-tailed random primer'),
+        ('library_pcr_product', 'Amplify the indexed cDNA library'),
+    ):
+        material = graph.materials[key]
+        retained.react(action, material.state.rows(), name=material.label)
     reads = (
         read_spec('Read 1', 75, 'The first eight bases identify the picked well', 'extract'),
         read_spec('Read 2', 75, 'Transcript sequence aligned to genes', 'include'),
@@ -246,16 +290,21 @@ def render_page():
         panel(graph.materials['submitted_library'].state.rows(), cls='long',
               caption='INFERRED — retained barcode-bearing duplex for the native intestinal '
                       'plate. The library arms and primer contacts remain unassigned.'),
+        read_spec_table(reads, 'GSE89379 reports nominal paired-end 75 on NextSeq 500. '
+                        'The matched deposits contain variable-length mates near 75 bases.'),
         '<h2>From the picked well to the indexed cDNA</h2>',
         '<p>The well primer copies RNA into barcoded cDNA. After pooling, transcription '
         'copies the barcode and transcript into amplified RNA. Random-primed cDNA from '
         'a retained barcode-bearing fragment supplies the library PCR.</p>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'second_strand_product')),
-        workflow_panel(workflow_from_protocol_graph(
-            graph, 'library_pcr_product', stop_steps={'separate_oil'})),
-        '<details><summary>Run metadata and primer limits</summary>',
-        read_spec_table(reads, 'GSE89379 reports nominal paired-end 75 on NextSeq 500. '
-                        'The matched deposits contain variable-length mates near 75 bases.'),
+        workflow_panel(retained),
+        '<details><summary>Plate pooling, RNA fragmentation and library preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'library_pcr_product')),
+        '</details>',
+        '<details><summary>Matched archives and the conditional RPIX contact</summary>',
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        f'<p>The Illumina reference prints RP1 as <code>{RP1_REFERENCE}</code>. '
+        f'The exact local RT leader and founding RP1 contact remain open. '
+        f'<a href="{TRUSEQ_REFERENCE}">Illumina TruSeq Small RNA oligo specification</a></p>',
         f'<p><a href="{GEO}">GSE89379</a></p>',
         '</details>',
         '<details><summary>Library recovery and quality-control aliquots</summary>',
@@ -272,4 +321,7 @@ def selftest():
     check('Reread plate route retains the source obligation', bool(graph.publication_problems()), True)
     check('Source first-strand primer precedes second-strand workup',
           graph.steps['second_strand'].inputs[0].material, 'first_strand_product')
+    reference = rpix_contact(graph.materials['library_cdna'].state)
+    check('The common RPIX 3′ interval matches the copied RT handle',
+          reference.strands['conditional daughter'].segs[0].top, revcomp(RANDOMHEX_TAIL[1:]))
     check.report()

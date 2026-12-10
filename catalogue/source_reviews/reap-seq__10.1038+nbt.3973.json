@@ -70,6 +70,16 @@
         "finding": "The article prints a poly(dT) reporter tail paired with a bead poly(dT) primer. The supplement assigns a poly(dA) reporter and poly(dT) bead primer, which explains the existing pairing; added the discrepancy to the private schematic and note."
       },
       "pass_2": null
+    },
+    {
+      "id": "geo_sra_pbmc2_mrna",
+      "role": "other",
+      "locator": "https://www.ncbi.nlm.nih.gov/sra/SRR5758365",
+      "original": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE100501",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "GSE100501 family SOFT and original SRX2958327 experiment XML",
+      "inspection_scope": "GEO sample titles and characteristics for GSM2685238 and GSM2685243; SRA run SRR5758365 platform and Run Statistics. The mRNA run on HiSeq 2500 has one fixed 98-base deposited block."
     }
   ],
   "bounded_checks": [
@@ -230,6 +240,20 @@
       ],
       "oligo_scraper": "Cached defining-bundle scraper rerun. Checked source orders and analytical roles against the originals described above.",
       "verification": "13 native checks, private build with seven open reactions, source schema and guarded oligos, visible-sequence gate and zero pairing findings."
+    },
+    {
+      "round": "16560",
+      "reviewer": "checkpoint_16560_analytical_reader",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Match the protein and transcript libraries for one PBMC preparation.",
+      "locations": "GSE100501 family SOFT sample records; original SRX2958327 XML Run Statistics; Chromium CG00026 Rev B §5.1–5.2.",
+      "findings": "GSM2685238 mRNA and GSM2685243 protein are the respective sample 2 libraries. SRR5758365 stores one fixed 98-base block. CG00026 Rev B gives the reference transcript, cell, sample and UMI read assignments. Published Table 7 remains the authority for the custom protein readout.",
+      "deferred": [
+        "Exact mRNA instrument program, native primer contacts and complete library history remain open. No new raw reads sampled."
+      ],
+      "oligo_scraper": "Cached defining bundle rerun. No new sequence orders used.",
+      "verification": "14 native checks. Both source holds remain in the private graph."
     }
   ],
   "linked_information": {

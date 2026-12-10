@@ -230,44 +230,74 @@ def protocol_graph():
          inputs=(b.cond('mrna_recovery_stock', 'Magnetic-bead recovery, exact elution conditions unresolved'),),
          product='Recovered full-length mRNA preparation', state=recovered,
          source='Published PMC4396828 JATS, oligo-dT selection before immunoprecipitation')
+    capture_source = 'Published PA-m6A-seq Supporting Materials and Methods p. S6'
     held_rna = Scene()
-    held_rna.strand("captured mRNA", mrna_parts,
-                    label="Full-length mRNA retained by anti-m6A affinity capture")
-    bound=g.product('m6a_ip_bound','Sourceanti-m6Aretainedfull-lengthRNA/antibodypreparation beforeUV',K.MOLECULAR,state=held_rna);unbound=g.product('m6a_ip_unbound','ActualIPnonretainedRNA/workupfraction',K.MOLECULAR)
-    g.react('m6a_ip','Sourcefull-lengthmRNAanti-m6AimmunoprecipitationBEFOREUV',S.AFFINITY_CAPTURE,((b.x,R.TEMPLATE),b.stock('anti_m6a','Actualsourceanti-m6ApolyclonalrabbitIgGpreparedselectionstock; support/dose/formulationunassembled',K.SELECTION,R.SELECTION),b.cond('ip_conditions','ActualIPconditionsunassembled, nofragmentationbeforeIP')),(bound,unbound));g.mark_terminal(Terminal(unbound.id,Disposition.UNRESOLVED,'Nonretainedm6AIPfractionnotsequencinginputbyassumption.'));b.x=bound
-    b.op('uv','Source365nmUVcrosslinkAFTERanti-m6AIP',S.CROSS_LINKING,(b.cond('uv_365','Source365nmUV, doseunassembled'),),product='Source4SU/antibodycrosslinkedandunreactedRNAcomplexclasses; exactsites/yieldunassigned')
-    b.op('rnase_t1','SourceRNaseT1trimmingaround30ntAFTERcrosslink',S.DIGESTION,(b.cat('t1','ActualsourceRNaseT1, dose/conditionsunassembled'),),state=protected_rna(),product='Sourcearound30ntprotectedandotherRNAfragmentclasses; peak~23ntanalysiswidthnotexactfragmentlength')
-    b.op('end_process','SourcefurtherprocessedRNA5P/3OHclass, exactenzymesunassembled',inputs=(b.stock('end_stock','Actualsourceendprocessingmolecularreagentstock; identity/orderinginternalchemistryunassembled, noinventedPNK'),),state=protected_rna(prepared_ends=True),product='Sourceend-processedRNAmixture withintended5P/3OHclass; fullsubstrates/residualendsunassembled')
+    held_rna.strand('mRNA', mrna_parts, label='Full-length mRNA in the soluble antibody mixture')
+    antibody = b.stock('anti_m6a', 'Source anti-m6A antibody')
+    ip_buffer = b.cond('ip_conditions', 'Source immunoprecipitation buffer')
+    b.op('antibody_bind', 'Bind anti-m6A antibody to full-length RNA in solution',
+         S.BINDING, (antibody, ip_buffer), state=held_rna, source=capture_source)
+    b.op('uv', 'Crosslink the antibody–RNA mixture by UV', S.CROSS_LINKING,
+         (b.cond('uv_365', 'Source UV irradiation'),),
+         product='Crosslinked and unreacted RNA classes in solution', source=capture_source)
+    b.op('rnase_t1', 'Trim RNA in the crosslinked mixture',
+         S.DIGESTION, (b.cat('t1', 'RNase T1, first treatment'),), state=protected_rna(),
+         product='Crosslinked RNA fragments and other products in solution', source=capture_source)
+    beads = b.stock('protein_a_beads', 'Source preblocked protein A beads', K.SELECTION, R.SELECTION)
+    bound = g.product('m6a_ip_bound', 'Bead-retained antibody–RNA fragments',
+                      K.MOLECULAR, state=b.x.state)
+    unbound = g.product('m6a_ip_unbound', 'Material outside the retained bead fraction', K.MOLECULAR)
+    g.react('m6a_ip', 'Capture the antibody complexes after the first RNA digestion',
+            S.AFFINITY_CAPTURE, ((b.x, R.TEMPLATE), beads), (bound, unbound), source=capture_source)
+    g.mark_terminal(Terminal(unbound.id, Disposition.UNRESOLVED, 'The unbound fraction leaves the production path.'))
+    b.x = bound
+
+    def wash(key, label):
+        kept = g.product(key + '_kept', 'Retained bead-associated RNA', K.MOLECULAR, state=b.x.state)
+        removed = g.product(key + '_removed', 'Separated wash material', K.WASTE)
+        g.react(key, label, S.CLEANUP, ((b.x, R.TEMPLATE), b.cond(key + '_buffer', label)),
+                (kept, removed), source=capture_source)
+        g.discard(removed, 'Separated wash material.')
+        b.x = kept
+
+    wash('ip_bead_wash', 'Wash the captured antibody complexes')
+    b.op('rnase_t1_second', 'Trim the retained RNA again on the beads', S.DIGESTION,
+         (b.cat('t1_second', 'RNase T1, second treatment'),), state=protected_rna(),
+         product='Protected RNA fragments and on-bead digestion companions', source=capture_source)
+    wash('high_salt_wash', 'Wash the beads after the second digestion')
+    b.op('dephosphorylate', 'Treat the retained RNA ends with Antarctic phosphatase',
+         S.DEPHOSPHORYLATION, (b.cat('phosphatase', 'Source Antarctic phosphatase'),),
+         state=protected_rna(), source=capture_source)
+    wash('phosphatase_wash', 'Wash the beads and exchange into kinase buffer')
+    b.op('end_process', 'Treat the RNA with T4 PNK before adding ATP',
+         S.END_REPAIR, (b.cat('pnk', 'Source T4 polynucleotide kinase'),
+                        b.stock('atp', 'Source ATP', K.MOLECULAR, R.NUCLEOTIDES)),
+         state=protected_rna(prepared_ends=True),
+         product='Selected RNA with ligatable 5′ phosphate and 3′ hydroxyl', source=capture_source)
     b.op('pk_digest', 'Digest RNA-associated proteins with proteinase K',
-         S.DEPROTEINIZATION, (b.cat('pk', 'Source proteinase K; dose and conditions unassigned'),),
-         product='RNA, protein digestion products and other material before extraction',
-         state=b.x.state)
-    wash_condition = g.input('post_pk_wash_buffer', 'Reported wash; exact stock and schedule unassigned',
-                             K.CONDITION, source=AUTHORITY)
-    washed = g.product('washed_rna_preparation', 'Washed RNA preparation before extraction',
-                       K.MOLECULAR, state=b.x.state)
-    wash_fractions = g.product('post_pk_washes', 'Separated wash material', K.WASTE)
-    g.react('post_pk_wash', 'Wash the RNA after proteinase K treatment', S.CLEANUP,
-            ((b.x, R.TEMPLATE), (wash_condition, R.CONDITION)), (washed, wash_fractions),
-            changes_molecule=False, source=AUTHORITY)
-    g.discard(wash_fractions, 'Separated wash material; RNA losses and remaining peptides unassigned.')
+         S.DEPROTEINIZATION, (b.cat('pk', 'Source proteinase K'),),
+         product='RNA and protein digestion products before extraction',
+         state=b.x.state, source=capture_source)
     kept = g.product('released_rna', 'RNA recovered with TRIzol; residual peptide and end '
-                     'distributions unassigned', K.MOLECULAR, state=washed.state)
+                     'distributions unassigned', K.MOLECULAR, state=b.x.state)
     residue = g.product('workup_other', 'Nonretained TRIzol extraction fractions', K.MOLECULAR)
-    g.react('pk_rna_workup', 'Extract the washed RNA with TRIzol',
-            S.CLEANUP, ((washed, R.TEMPLATE),
-                        b.stock('trizol', 'Source TRIzol extraction; recovery conditions unassigned',
-                                K.SELECTION, R.SELECTION)), (kept, residue))
+    g.react('pk_rna_workup', 'Extract the protected RNA with TRIzol',
+            S.CLEANUP, ((b.x, R.TEMPLATE), b.stock('trizol', 'Source TRIzol extraction',
+                                                   K.SELECTION, R.SELECTION)),
+            (kept, residue), source=capture_source)
     g.mark_terminal(Terminal(residue.id, Disposition.UNRESOLVED, 'Other workup fractions'))
     b.x = kept
     build_library(b)
     g.declare_reviewed_scope(
         ('source', 'four_su', 'label_conditions', 'label_4su', 'rna_extract_stock', 'extract_rna',
          'oligodt_beads', 'polya_capture', 'mrna_recovery_stock', 'mrna_recover',
-         'anti_m6a', 'ip_conditions', 'm6a_ip', 'uv_365', 'uv', 't1', 'rnase_t1',
-         'end_stock', 'end_process', 'pk', 'pk_digest', wash_condition.id, 'post_pk_wash', 'trizol', 'pk_rna_workup'),
-        'Published PA-m6A-seq pp. 1587–1588, Scheme 1 and human HeLa method, corroborated '
-        'by PMC4396828 lines 141–150. The source supplies order, intended RNA ends and kit family.',
+         'anti_m6a', 'ip_conditions', 'antibody_bind', 'uv_365', 'uv', 't1', 'rnase_t1',
+         'protein_a_beads', 'm6a_ip', 'ip_bead_wash', 'ip_bead_wash_buffer',
+         't1_second', 'rnase_t1_second', 'high_salt_wash', 'high_salt_wash_buffer',
+         'dephosphorylate', 'phosphatase', 'phosphatase_wash', 'phosphatase_wash_buffer',
+         'pnk', 'atp', 'end_process', 'pk', 'pk_digest', 'trizol', 'pk_rna_workup'),
+        'Published PA-m6A-seq pp. 1587–1588, Scheme 1 and human HeLa method, and '
+        + capture_source + '. The detailed procedure places physical bead capture after UV and the first RNase treatment.',
     )
     g.declare_reviewed_scope(('library', 'library_load'),
                              'Published experimental section, sequencing; matched SRR1168293 record')
@@ -278,10 +308,10 @@ def protocol_graph():
         KIT_GUIDE + '. Conditional kit-family process and product reference.',
     )
     g.add_source_item(SourceItem(
-        'source_limits', 'Published English issue article read from a full-text mirror. '
-        'The linked Wiley supporting information and associated PMC supplementary PDF remain inaccessible.',
-        'The published main verifies TruSeq Small RNA use and two HeLa biological replicate libraries. '
-        'Study-specific oligo, gel selection and sequencing details remain open.',
+        'source_limits', 'Study-specific TruSeq Small RNA library details',
+        'The published main verifies the named kit and both HeLa biological replicates. '
+        'Supporting Materials and Methods p. S8 assigns the printed short primers to the '
+        'separate 21-mer Sanger model. Study index, gel selection and exact occupied sequencing contacts remain open.',
     ))
     return g
 
@@ -292,7 +322,7 @@ def render_page():
     from chemdraw import MolecularState, Workflow, panel, workflow_from_protocol_graph, workflow_panel
     from page import head, info
     from protocol_views import deposited_read_layouts
-    from seqprimers import ReadContent, read_spec_table
+    from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
     title = 'PA-m6A-seq library preparation'
@@ -302,9 +332,10 @@ def render_page():
     workflow = Workflow(MolecularState('Recovered full-length poly(A) RNA', tuple(recovered.rows())),
                         track_graph=False)
     for material, step_title in (
-        ('m6a_ip_bound', 'Retain full-length mRNA by anti-m6A affinity capture'),
-        ('rnase_t1_product', 'Crosslink the retained RNA by UV, then trim it to protected fragments'),
-        ('released_rna', 'Prepare ligation-ready ends and recover the protected RNA'),
+        ('antibody_bind_product', 'Bind anti-m6A antibody to full-length mRNA'),
+        ('rnase_t1_product', 'Crosslink the RNA–antibody mixture and trim the RNA'),
+        ('rnase_t1_second_product', 'Capture the crosslinked complexes and trim the retained RNA again'),
+        ('released_rna', 'Prepare the protected RNA ends and extract the fragments'),
         ('ligate3_product', 'INFERRED — attach RA3 at the RNA 3′ end'),
         ('ligate5_product', 'INFERRED — attach RA5 at the RNA 5′ end'),
         ('reverse_transcribe_product', 'INFERRED — copy the adapted RNA'),
@@ -315,12 +346,11 @@ def render_page():
         head(title),
         '<main class="wrap"><h1>' + title + '</h1>',
         '<p><a href="01_pa-m6a-seq.html">Research notes</a></p>',
-        '<h2>Sequencing readout</h2>',
-        read_spec_table((ReadContent('Read 1', '50 bases deposited',
-                                    'Antibody-protected RNA fragment',
-                                    'Trim adapters and terminal bases, then align to the human reference.'),),
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        read_spec_table((read_spec('Read 1', '50 stored', 'Antibody-protected RNA fragment', 'include'),),
                         plan.limitation),
-        deposited_read_layouts(plan),
+        info('A T-to-C transition can locate a nearby crosslinked 4-thiouridine. The '
+             'retained, aligned fragment supports a candidate m6A region.'),
         info('The named TruSeq kit supports the conditional adapter and primer positions. '
              'The study kit revision and index sequence remain open.'),
         panel(library_view.rows(),
@@ -330,6 +360,8 @@ def render_page():
         '<details><summary>Full affinity capture, UV treatment and library preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
         '</details>',
+        '<details><summary>Matched HeLa replicate archive</summary>',
+        deposited_read_layouts(plan), '</details>',
         '<details><summary>Independent normal rabbit IgG control</summary>',
         info('Figure 1a uses a parallel rabbit IgG precipitation and the same UV step to '
              'check the antibody-associated signal. The reported sequencing route uses anti-m6A.'),
@@ -342,7 +374,12 @@ def selftest():
     from checks import Check,Source,have
     from storage import sources_root
     c=Check();g=protocol_graph()
-    c('FullmRNAIPprecedesUV',g.steps['uv'].inputs[0].material,'m6a_ip_bound')
+    c('Antibody binding in solution precedes UV',
+      g.steps['uv'].inputs[0].material, 'antibody_bind_product')
+    c('Physical bead capture follows the first RNase treatment',
+      g.steps['m6a_ip'].inputs[0].material, 'rnase_t1_product')
+    c('Second RNA trimming follows the captured bead wash',
+      g.steps['rnase_t1_second'].inputs[0].material, 'ip_bead_wash_kept')
     c('T1trimfollowsactualUVmixture',g.steps['rnase_t1'].inputs[0].material,'uv_product')
     c('EndprocessingbeforePKworkup',g.steps['pk_digest'].inputs[0].material,'end_process_product')
     c('Kit uses the recovered RNA', g.steps['ligate3'].inputs[0].material, 'released_rna')
@@ -350,7 +387,8 @@ def selftest():
       g.steps['library_pcr'].geometry.template is g.materials['reverse_transcribe_product'].state, True)
     c('Library retains the conditional copied duplex through gel recovery',
       g.materials['library'].state is g.materials['library_pcr_product'].state, True)
-    c('NoPNKinventedfromsourceends',all('pnk'not in k for k in g.materials),True)
+    c('Kinase processing receives the phosphatase-treated and washed bead material',
+      g.steps['end_process'].inputs[0].material, 'phosphatase_wash_kept')
     c('The separate IgG control remains visible outside the production workflow',
       'Independent normal rabbit IgG control' in render_page(), True)
     c('UnboundIPfractionnotreturned',g.terminals['m6a_ip_unbound'].disposition,Disposition.UNRESOLVED)

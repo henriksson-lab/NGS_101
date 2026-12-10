@@ -3,7 +3,7 @@ from dataclasses import dataclass,replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct,MolecularState,Scene,Segment,Workflow,revcomp,feature,oligo,workflow_from_protocol_graph,workflow_panel
+from chemdraw import Construct,MolecularState,Scene,Segment,Workflow,revcomp,feature,oligo,panel,workflow_from_protocol_graph,workflow_panel
 from illumina import P5, P7, TRUSEQ_SMALL_RNA_RA3, TRUSEQ_SMALL_RNA_RA5
 from page import head,info
 from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph,SourceClaim,SourceDiscrepancy,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
@@ -171,12 +171,16 @@ def render_page():
         '<p>The footprint Read 1 supplies protected RNA sequence for mapping and diagnostic '
         'T-to-C cluster calls. A separate intact RNA Read 1 supplies transcript sequence.</p>',
         read_spec_table((
-            read_spec('Read 1', 'Footprint cycles open',
+            read_spec('Read 1', '26.91 / 40.05 mean stored bases',
                       'Protected RNA insert used for mapping and diagnostic T-to-C cluster calls', 'include'),
-            read_spec('Read 1', 'Intact RNA cycles open',
+            read_spec('Read 1', '50 fixed stored bases',
                       'Transcript sequence in the separate intact RNA preparation', 'include'),
-        ), 'The matching footprint deposit contains two single-end runs with unequal deposited spans. '
-           'The exact index assignments and sequencing-primer geometry remain open.'),
+        ), 'Selected demultiplexed HiSeq 3000 deposits. Footprint GSM2989391 runs SRR6701090 and '
+           'SRR6701091 have different variable stored lengths. Intact bound RNA GSM2989387 runs '
+           'SRR6701083 and SRR6701084 each have one populated, fixed 50-base field. Physical '
+           'cycle settings, index assignments and sequencing-primer geometry remain open.'),
+        panel(graph.materials['pippin_kept'].state.rows(), cls='long',
+              caption='INFERRED — size-selected footprint library with the checked local primer contacts'),
         PlanLimitationSection('pippin_kept', 'footprints').render(graph),
         render_annotations(graph, AnnotationSlot.INTRO),
         '<h2>From the recovered footprint to its selected library</h2>',
@@ -403,10 +407,23 @@ def protocol_graph():
         ('intact_user', 'intact_open_adapter', 'intact_ligation_cleanup_condition', 'intact_ligation_cleanup',
          'intact_index_forward', 'intact_index_reverse', 'intact_index_mix', 'intact_index_pcr',
          'intact_library_condition', 'intact_library'), finishing_reference)
+    g.declare_reviewed_scope(
+        ('intact_pk', 'intact_pk_reagent', 'intact_magnet', 'intact_magnet_condition',
+         'intact_organic', 'intact_organic_condition', 'intact_ethanol',
+         'intact_ethanol_condition', 'intact_ethanol_carrier',
+         'intact_fragment_condition', 'intact_fragment'),
+        'Published Supplementary Protocol, intact RNA recovery and library preparation through step 79.',
+    )
+    g.declare_reviewed_scope(
+        ('intact_rt_primer', 'intact_rt_enzyme', 'intact_rt', 'intact_second_mix',
+         'intact_second_strand', 'intact_cdna_cleanup_condition', 'intact_cdna_cleanup',
+         'intact_end_mix', 'intact_end_prep', 'intact_ligase', 'intact_ligate'), e7530_reference,
+    )
+    g.declare_reviewed_scope((lib.id,), finishing_reference)
     g.sequence(lib, SequencingPlan(acquired_roles=('Read 1',),
         read_uses={'Read 1': 'Demultiplex with bcl2fastq and cutadapt, then align RNA-seq reads to hg19 with TopHat.'},
         limitation='Supplementary Data 2 uses separate fractionation and capture datasets. The matched bound APEX2-NES RNA sample GSM2989387 has two single-end '
-                   'HiSeq 3000 runs, both averaging 50 deposited bases per spot. The archive '
+                   'HiSeq 3000 runs SRR6701083 and SRR6701084. Each has one populated, fixed 50-base field. The archive '
                    'is demultiplexed. The Reporting Summary describes alternating barcodes '
                    'and indexes between replicates. The assignment for this library, physical '
                    'cycles, index read and occupied primer sites remain open.'))
@@ -633,10 +650,10 @@ def protocol_graph():
     g.sequence(x, SequencingPlan(acquired_roles=('Read 1',),
         read_uses={'Read 1': 'Demultiplex with bcl2fastq and cutadapt, then map footprints and call diagnostic T-to-C clusters with PARalyzer.'},
         limitation='The matched APEX2-NES footprint sample GSM2989391 has two single-end '
-                   'HiSeq 3000 runs averaging 26 and 40 deposited bases per spot. The '
+                   'HiSeq 3000 runs SRR6701090 and SRR6701091, with stored mean lengths 26.91 and 40.05 bases. The '
                    'archive is demultiplexed. These lengths leave physical cycles, '
                    'index reads and primers unresolved.'))
-    g.declare_reviewed_scope(('cells','bp_reagent','bp','uv_crosslink_reagent','uv_crosslink','harvest_condition','harvest','lysis_reagent','lysis','clarify_condition','clarify','beads','capture','bound_washes_condition','bound_washes','aliquot','rnase_t1_reagent','rnase_t1','t1_wash_condition','t1_wash','cip_reagent','cip','cip_wash_condition','cip_wash','pnk_enzyme','hot_atp','pnk_hot','cold_atp','pnk','pnk_wash_condition','pnk_wash','ligate3_adapter','ligate3_mix','ligate3_heat_condition','ligate3_heat','ligate3_enzyme','ligate3','ligate5_adapter','ligate5_mix','ligate5_heat_condition','ligate5_heat','ligate5_enzyme','ligate5','pcr_allocation','diagnostic_supplies','diagnostic_prepare','diagnostic_split','select_cycle_count','preparative_supplies','preparative_prepare','preparative_split','zymo_supplies','zymo','pippin_allocate','pippin_condition','pippin'),SOURCE)
+    g.declare_reviewed_scope(('cells','bp_reagent','bp_conditions','bp','uv_crosslink_reagent','uv_crosslink_conditions','uv_crosslink','harvest_condition','harvest','lysis_reagent','lysis','clarify_condition','clarify','beads','capture','bound_washes_condition','bound_washes','aliquot','rnase_t1_reagent','rnase_t1','t1_wash_condition','t1_wash','cip_reagent','cip','cip_wash_condition','cip_wash','pnk_enzyme','hot_atp','pnk_hot','cold_atp','pnk','pnk_wash_condition','pnk_wash','ligate3_adapter','ligate3_mix','ligate3_heat_condition','ligate3_heat','ligate3_enzyme','ligate3','ligate5_adapter','ligate5_mix','ligate5_heat_condition','ligate5_heat','ligate5_enzyme','ligate5','pcr_allocation','diagnostic_supplies','diagnostic_prepare','diagnostic_split','select_cycle_count','preparative_supplies','preparative_prepare','preparative_split','zymo_supplies','zymo','pippin_allocate','pippin_condition','pippin'),SOURCE)
     g.declare_reviewed_scope(('rt_primer', 'ssiii', 'rt_nt', 'rt', 'cdna',
                               'rt_heat', 'rt_heat_condition', 'pcr_dilution_water', 'pcr_dilution'),
                              'Published Supplementary Table 1, items 32–39, and '

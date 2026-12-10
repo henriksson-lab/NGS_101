@@ -81,6 +81,14 @@
         "finding": "The cited CEL-Seq2 original establishes overall reaction architecture. Muraro-derived local barcode widths differ from the predecessor. Sorted crypt example GSM2772974 specifies NextSeq500 and paired 75 bp but its sample status does not establish that setting for the selected proximity-cell preparations."
       },
       "pass_2": null
+    },
+    {
+      "id": "illumina_truseq_small_rna_v00",
+      "role": "vendor",
+      "availability": "read",
+      "relevance": "relevant",
+      "locator": "https://dnatech.ucdavis.edu/sites/g/files/dgvnsk15531/files/inline-files/illumina-adapter-sequences_1000000002694-00.pdf#page=18",
+      "inspection_scope": "Original Illumina Adapter Sequences #1000000002694 v00, p. 18, the RP1 and RPI1–48 family. Fixed RPI 3-prime 20-base contact on a conditional daughter copy of the CEL-Seq2 handle. Exact study stock unknown."
     }
   ],
   "bounded_checks": [
@@ -156,6 +164,20 @@
       ],
       "verification": "all 2 checks passed; visible sequence gate passes; publication marker absent",
       "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
+    },
+    {
+      "round": "16560",
+      "reviewer": "round16560_spatial",
+      "date": "2026-12-10",
+      "scope": "conditional geometry and first reading",
+      "locations": "Hashimshony CEL-Seq2 Additional file 4 Reagents and indexing PCR; original Illumina #1000000002694 v00 p. 18, TruSeq Small RNA RP1 and RNA PCR Index Primers. Existing GSE89379 matched mouse intestinal archives.",
+      "findings": "Put the well barcode and transcript mate assignments ahead of a six-step connected route. Check the 20-base common RPIX terminal match on the conditional daughter copy of the exact randomhexRT handle. Keep the vendor primer and local assignments distinct.",
+      "documents": 3,
+      "deferred": [
+        "Native founding RP1/site contact, full PCR arms, legacy study stock revision and selected RPIX member and index acquisition remain open. No reads sampled."
+      ],
+      "verification": "3 native checks passed, readout before 6 open steps, private build, audit with one graph finding and sequence present, no pairing findings, notes render.",
+      "oligo_scraper": "Mandatory cache-bundle check ran and source positions were checked in originals."
     }
   ],
   "pass_1": null,
@@ -169,7 +191,7 @@
   "independent_implementation_recheck": {
     "reviewer": "independent_dna_reader_round33",
     "date": "2026-10-30",
-    "scope": "SamepublishedNaturefinalpreview,SI1Fig1\u20138captions andSI2reportingsummaryp1samples/blinding;3originalcombinedscope.",
+    "scope": "SamepublishedNaturefinalpreview,SI1Fig1–8captions andSI2reportingsummaryp1samples/blinding;3originalcombinedscope.",
     "findings": "Independentlyconfirmedfinalsubscriptionpreview andsourceSIroles, mouthpipettingdoublets/tripletspositivecomponent only. Analysis/FISHcaptions andreportingsummary do not establish central dissociation/cellassignment/libraryrecipe. Uncollected/no-graphdisposition remainsjustified; actualSI3largesizecap retained as unreviewedrole, notabsence/accessproof. No inheritedCEL-seqrecipe or fakeabsenceclaim.",
     "verification": "Source/modelboundaryreview closed; no chemistrygraph/suite fabricated."
   }

@@ -152,6 +152,20 @@
         "Exact RADD kit format and adapter member, primer cocktail orders and actual occupied study contacts."
       ],
       "verification": "Scoped self-test, preview and pairing."
+    },
+    {
+      "round": "16560",
+      "reviewer": "checkpoint_16560_dna",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Selected human U2OS immediate oxidation-damage analytical preparation and separate archive evidence.",
+      "locations": "Published PMC8651515 RADD-seq method and Library preparation and DNA sequencing, and RADD-seq workflow Figure 2 (JATS line 141). Exact conventional archival SRR13576545 record already in the bundle, sample layout and run Statistics/Read fields.",
+      "findings": "Starts the open workflow at precleared fragments with a biotin-marked subset, then follows recovered material from anti-biotin selection to the existing shared TruSeq Nano intervals. Presents the reported 50 versus deposited 51 cycle/length distinction immediately in a structured readout.",
+      "deferred": [
+        "Exact historical kit format, oligo and primer identities, capture mark coordinates, assignment of native PCR sites and actual source-stock particulars remain open. No reads were sampled."
+      ],
+      "verification": "Twenty-six native checks and the private build pass. Structured readout precedes five visible reactions. Visible sequence passes and pairing reports zero. One graph source hold remains.",
+      "oligo_scraper": "No candidates in the defining cache. Kit arm inference continues to be explicitly regional."
     }
   ],
   "independent_implementation_recheck": {

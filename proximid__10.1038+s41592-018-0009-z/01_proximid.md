@@ -64,3 +64,13 @@ the CEL-Seq2 reagents. The PCR product carries the copied well barcode,
 UMI and transcript interval. Its newly contributed arms and occupied
 primer contacts remain open. No public reads were sampled.
 [CEL-Seq2 Additional file 4](https://pmc.ncbi.nlm.nih.gov/articles/PMC4848782/#MOESM4)
+
+## Conditional RPIX contact
+
+Illumina Adapter Sequences #1000000002694 v00 prints RP1 and the indexed
+RPI family on p. 18. The terminal 20 bases common to the RPI candidates
+are also the terminal 20 bases of the CEL-Seq2 randomhexRT handle. A
+conditional daughter that copies that handle exposes its complementary
+binding site. The preview checks this local match and leaves the founding
+RP1 occupancy, the full amplified arms, the study-specific index member,
+and any acquired index read open. [Illumina v00 original](https://dnatech.ucdavis.edu/sites/g/files/dgvnsk15531/files/inline-files/illumina-adapter-sequences_1000000002694-00.pdf#page=18)

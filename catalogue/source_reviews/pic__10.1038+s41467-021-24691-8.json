@@ -140,6 +140,20 @@
       ],
       "verification": "7 native checks passed, direct private build, structured readout ahead of 4 open reactions, visible sequence, 1 graph finding and 0 pairing findings.",
       "oligo_scraper": "Defining bundle queried. Native checks verify both final PCR primers, randomhexRT, and the original eight-cage notation against the rendered MOESM1 table."
+    },
+    {
+      "round": "16560",
+      "reviewer": "round16560_spatial",
+      "date": "2026-12-10",
+      "scope": "molecular state and first reading",
+      "locations": "Published PMC8292322 Methods lines 164–176, IVT and library preparation; Supplementary Fig. 2 and MOESM1 oligo table; existing exact SRR10867798 metadata for dorsal-lateral neural-tube replicate.",
+      "findings": "Represent IVT RNA and still-present parental DNA as separate outputs; source TURBO DNase takes the old DNA before RNA fragmentation and recovery. Show the final selected duplex next to the readout, with the inline identifier pair distinct from the PCR index.",
+      "documents": 3,
+      "deferred": [
+        "Exact aRNA ends, occupied sequencing sites, final per-run index mask, and remaining historical reagents stay open. No reads sampled."
+      ],
+      "verification": "8 native checks passed, readout before 5 open steps, private build, audit with one graph finding and sequence present, no pairing findings, notes render.",
+      "oligo_scraper": "Mandatory cache-bundle check ran and source positions were checked in originals."
     }
   ],
   "linked_information": {

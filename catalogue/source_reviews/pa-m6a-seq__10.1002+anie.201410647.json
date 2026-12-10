@@ -18,7 +18,7 @@
       "locator": "https://onlinelibrary.wiley.com/doi/10.1002/anie.201410647",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Scheme 1 and published library-kit paragraph, and Experimental Section on adapter and terminal-base removal before human genome alignment. English publisher page download was previously blocked; the typeset mirror supplied the checked sections.",
+      "inspection_scope": "Scheme 1 and published library-kit paragraph, and Experimental Section on adapter and terminal-base removal before human genome alignment. English publisher page download was previously blocked; the typeset mirror supplied the checked sections. Exact Wiley version of record cached as author_anie.201410647_published.pdf and verified at pp. 1587–1590.",
       "pass_1": null,
       "pass_2": null,
       "original": "https://static1.squarespace.com/static/5d7aa76320f74311abd0e171/t/61099107fae991252c54b85e/1628016905260/High-resolution%2BN6-methyladenosine%2B%28m6A%29%2Bmap%2Busing%2Bphoto-crosslinking-assisted%2Bm6A%2Bsequencing.pdf",
@@ -27,13 +27,19 @@
     {
       "id": "si",
       "role": "supplement",
-      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/4396828/bin/NIHMS676610-supplement-1.pdf",
-      "availability": "unavailable",
-      "reason": "ActualnamedSIstandardfetchrespectedexistingPMCchallengecooldown; originalnotread.",
+      "locator": "https://www.ebi.ac.uk/biostudies/files/S-EPMC4396828/NIHMS676610-supplement-1.pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Originalnotread; noabsenceclaim/final-equivalenceinference.",
-      "pass_1": null,
-      "pass_2": null
+      "inspection_scope": "Cover title/author identity and exact Wiley filename; Supporting Materials and Methods S6 and segregated 21-mer Sanger preparation S7–S8.",
+      "pass_1": {
+        "reviewer": "round16560-library-reader",
+        "date": "2026-12-10",
+        "locations": "Original print pp. S6–S8",
+        "finding": "S6 distinguishes soluble antibody binding, first digestion before protein A recovery, bead-associated second digestion, and sequential Antarctic phosphatase and PNK. S8 exact primers are for the 21-mer model."
+      },
+      "pass_2": null,
+      "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/4396828/bin/NIHMS676610-supplement-1.pdf",
+      "source_version": "Wiley-VCH 2015 English supporting information, exact printed filename anie_201410647_sm_miscellaneous_information.pdf"
     },
     {
       "id": "truseq_smallrna_15004197_rev_a_archive",
@@ -55,12 +61,18 @@
       "id": "wiley_si_native_english",
       "role": "linked_material",
       "locator": "https://onlinelibrary.wiley.com/action/downloadSupplement?doi=10.1002%2Fanie.201410647&file=anie_201410647_sm_miscellaneous_information.pdf",
-      "availability": "unavailable",
-      "reason": "Exact linked publisher download returned HTTP 403.",
+      "availability": "read",
       "relevance": "relevant",
       "discovered_from": "published",
-      "pass_1": null,
-      "pass_2": null
+      "pass_1": {
+        "reviewer": "round16560-library-reader",
+        "date": "2026-12-10",
+        "locations": "Original print pp. S6–S8",
+        "finding": "S6 distinguishes soluble antibody binding, first digestion before protein A recovery, bead-associated second digestion, and sequential Antarctic phosphatase and PNK. S8 exact primers are for the 21-mer model."
+      },
+      "pass_2": null,
+      "source_version": "Wiley-VCH 2015 English supporting information, exact printed filename anie_201410647_sm_miscellaneous_information.pdf",
+      "inspection_scope": "Exact file recovered via the BioStudies mirror in si; cover identifies the Wiley supplement."
     },
     {
       "id": "truseq_smallrna_15004197_rev_c_archive",
@@ -83,6 +95,33 @@
       "relevance": "relevant",
       "discovered_from": "source_0",
       "inspection_scope": "RA5 with physical U, RA3, RTP, RP1 and the indexed PCR primer with one six-base variable region. Supports the reference order and placement. Study index remains unassigned.",
+      "pass_1": null,
+      "pass_2": null
+    },
+    {
+      "id": "srr1168293_full_xml",
+      "role": "other",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR1168293&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Official NCBI SRA full package SRR1168293",
+      "pass_1": {
+        "reviewer": "round16560-library-reader",
+        "date": "2026-12-10",
+        "locations": "Experiment GSM1326565 KC2 bio rep2, Instrument and Run Statistics",
+        "finding": "Illumina Genome Analyzer, one stored read with fixed 50-base length (SD zero). Actual run program and loaded oligos remain open."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "hafner_2010_par_clip_cell_culture",
+      "role": "predecessor",
+      "locator": "https://doi.org/10.1016/j.cell.2010.03.009",
+      "availability": "unread",
+      "relevance": "relevant",
+      "discovered_from": "si",
+      "source_version": "Hafner et al., Cell 141:129–141 (2010), PMC2861495",
+      "inspection_scope": "Identity and S6 delegation checked. Cell-culture sections relevant to selected preparation are deferred. The rest of the predecessor is outside the scope of the dependency.",
       "pass_1": null,
       "pass_2": null
     }
@@ -185,6 +224,20 @@
       ],
       "oligo_scraper": "Defining cache scraped before and after the vendor originals were registered. No oligo hits in the associated PA-m6A-seq JATS text. Six hits in the vendor comparator; five modelled adapter and primer orders matched the original component table.",
       "verification": "14 native checks, direct private build, structured readout before seven reaction panels, fixed visible sequence, two graph source holds and zero pairing findings."
+    },
+    {
+      "round": "2026-12-10-publication-follow-up-16560",
+      "reviewer": "round16560-library-reader",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Bounded ordinary analytical selected library and readout. No raw reads sampled.",
+      "locations": "English Wiley version of record pp. 1587–1590, Scheme 1 and Experimental Section; matching Wiley final SI original cached via BioStudies, pp. S6/S8; exact SRA SRR1168293 full XML",
+      "findings": "Correct the old pre-UV physical capture. Represent antibody binding in solution, UV and first RNase T1, protein-A resin capture, second RNase T1, and Antarctic phosphatase/T4 PNK before proteinase K and recovery. Keep the 21-mer Sanger primer orders distinct. Clarify the T-to-C crosslink readout.",
+      "deferred": [
+        "TruSeq study revision, native index, occupied primer contacts and production gel selection remain open. The SI delegates cell culture specifically to the earlier PAR-CLIP paper. No raw read sampling."
+      ],
+      "verification": "16 native checks, private build, structured readout ahead of 8 open reactions, 2 graph findings, visible sequence, zero pairing.",
+      "oligo_scraper": "Mandatory source-bundle scan rerun after final paper and supporting PDF cache registration. Supporting p. S8 assay primers were verified and kept in the separate validation scope."
     }
   ],
   "linked_information": {

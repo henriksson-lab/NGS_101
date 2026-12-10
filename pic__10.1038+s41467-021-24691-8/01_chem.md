@@ -32,3 +32,14 @@ The published library preparation Methods describe high-sensitivity Bioanalyzer 
 The dorsolateral mouse neural-tube replicate GSM4258767 (75DL-1) has a paired HiSeq 1500 run, SRR10867798. The XML lists corresponding original R1 and R2 files and fixes their stored lengths at 15 and 45 bases. The paper’s analysis assigns the UMI and sample barcode to Read 1 and maps Read 2. The instrument index schedule and assignment of the example primer barcodes to this replicate remain open. [NCBI run](https://www.ncbi.nlm.nih.gov/sra/SRR10867798)
 
 The modeled selected cDNA carries both inline identifiers through the promoter-bearing duplex, amplified RNA and second reverse transcription. The two final PCR primer contacts are checked on that inherited interval. The full amplified RNA start and fragmentation endpoints remain open.
+
+## RNA amplification and selected fragment
+
+The published IVT method supplies nucleotide stocks and T7 polymerase
+separately. The graph retains the parental promoter-bearing DNA after
+transcription and carries it into the reported DNase treatment alongside
+new amplified RNA. Fragmentation and bead recovery select a representative
+identifier-bearing RNA interval before random-primed RT. The physical
+fragment ends and occupied sequencing-primer positions remain open.
+The final diagram distinguishes the inline RT barcode and UMI from the
+separate PCR index. [Published PIC Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC8292322/)

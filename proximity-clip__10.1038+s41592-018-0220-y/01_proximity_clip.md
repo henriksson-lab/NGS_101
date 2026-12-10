@@ -138,3 +138,15 @@ modification remain open. The visible path follows the recovered
 footprint through both ligations and library preparation. Earlier
 footprint recovery and the independent intact-RNA library are folded.
 [Supplementary Table 1, items 30–31](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41592-018-0220-y/MediaObjects/41592_2018_220_MOESM1_ESM.pdf) · [Published Supplementary Protocol](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41592-018-0220-y/MediaObjects/41592_2018_220_MOESM3_ESM.pdf)
+
+## Stored footprint and intact-RNA lengths
+
+The GSE110380 series identifies separate APEX2-NES footprint and intact
+bound-RNA libraries. Footprint GSM2989391 links to SRX3675319. Its two
+HiSeq 3000 runs store variable reads with mean 26.91 bases (SRR6701090)
+and 40.05 bases (SRR6701091). Intact bound RNA GSM2989387 links to
+SRX3675315. Its two HiSeq 3000 runs each store one populated fixed 50-base
+field (SRR6701083 and SRR6701084). The repository says the files were
+already demultiplexed. These are stored lengths. The physical acquisition
+mask, exact study barcode allocation and native occupied primer sites
+remain open. [GEO GSE110380](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE110380)
