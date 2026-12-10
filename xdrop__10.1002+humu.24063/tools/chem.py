@@ -56,7 +56,7 @@ def finish_sequencing(g, library):
     g.declare_reviewed_scope((run.id, 'load_rsii', loaded.id), SOURCE)
     g.sequence(loaded, SequencingPlan(
         acquired_roles=('Polymerase read',),
-        read_uses={'Polymerase read': 'Generate CCS for downstream analysis'},
+        read_uses={'Polymerase read': 'Copy successive insert passes around the hairpin-closed template'},
         limitation=ACQUISITION + ' The matched archive stores variable-length consensus reads. '
                    'The exact loading preparation and sequencing primer contact remain open.'))
     g.declare_reviewed_scope(REVIEWED,SOURCE)
@@ -72,7 +72,7 @@ def finish_sequencing(g, library):
     return g
 
 def render_page():
-    from seqprimers import read_spec, read_spec_table
+    from seqprimers import READ_USES, ReadContent, read_spec_table
 
     g=protocol_graph()
     endpoint = ENDPOINTS[0]
@@ -86,7 +86,8 @@ def render_page():
         ('second_release_kept', 'Recover long DNA after two droplet amplification rounds',
          'The two rounds retain an enriched long-DNA population. Detector-derived material can persist independently.'),
         ('smrtbell_repaired', 'Polish the ends of the selected long insert',
-         'The inferred Kit 1.0 reference gives a blunt sequencing fragment. The retained Jurkat interval is schematic.'),
+         'The inferred Kit 1.0 reference gives a blunt duplex with a 5′ phosphate at each end. '
+         'The retained Jurkat interval is schematic.'),
         ('smrtbell_ligated', 'Close the blunt insert with two hairpins',
          'The compatible SMRTbell topology joins both reciprocal insert strands into a continuous template.'),
         ('smrtbell_cleanup_kept', 'Recover closed templates for PacBio sequencing',
@@ -95,9 +96,12 @@ def render_page():
         output = g.materials[key]
         workflow.react(action, output.state.rows(), name=action, note=note)
     reads = read_spec_table((
-        read_spec('Sequencing output', 'Variable polymerase read',
-                  'Repeated passes across the hairpin-closed insert yield a circular consensus sequence (CCS). '
-                  'The study used TP53 CCS spanning both sites to phase the variants.', 'include'),
+        ReadContent('Polymerase read', 'Variable',
+                    g.sequencing[endpoint].read_uses['Polymerase read'],
+                    'Used to compute consensus'),
+        ReadContent('Circular consensus sequence (CCS)', 'Variable deposited',
+                    'Combine repeated insert passes. Retain aligned CCS spanning both TP53 sites for phasing.',
+                    READ_USES['include']),
     ), note=ACQUISITION)
     return '\n'.join([head(TITLE),'<main class="wrap"><h1>'+TITLE+'</h1>',
         '<p>Droplet sorting enriches long Jurkat DNA near a short TP53 detector target.</p>',
@@ -105,8 +109,9 @@ def render_page():
         reads,
         '<p>The matched <a href="https://www.ncbi.nlm.nih.gov/sra/SRR10744030">SRR10744030</a> '
         'record names the original file <code>ps_153_4_ccs.fastq</code> and describes one '
-        'variable-length read per spot. The archive reports consensus reads, distinct from '
-        'the instrument’s polymerase passes.</p>',
+        'variable-length consensus read per spot. Aligned CCS that cover both '
+        'NG_017013.2 positions 16557 and 17606 place the two reported substitutions on '
+        'different alleles. Reads covering only one site cannot establish phase.</p>',
         '<p>The reported nominal 5 kb library uses SMRTbell Kit 1.0. The inferred kit-family '
         'topology leaves the exact 5 kb checklist, adapter orders and sequencing-primer contact open.</p>',
         '<h2>From the detection droplet to the retained long-read library</h2>',
@@ -142,11 +147,14 @@ def selftest():
     c.report()
 TITLE='Xdrop — TP53 detection, sorting and droplet MDA'
 NOTE='01_xdrop.html'
-SOURCE='Published DOI10.1002/humu.24063; canonical PMCCloudPDF, Methods2.1,2.5–2.9,Results3.2/3.4; original renderedp1672 verified'
+SOURCE = ('Published DOI 10.1002/humu.24063, canonical PMC Cloud PDF, Methods §§2.1, 2.5–2.9, '
+          '2.14 and Results §§3.2, 3.5 and Fig. 3')
 SMRTBELL_GUIDE = (
     'PacBio Template Preparation and Sequencing Guide, 2015, pp. 17–28, '
     'and SMRTbell Template Prep Kit 1.0 insert PN 100-222-300 rev. 02'
 )
+SMRTBELL_END_REPAIR = ('PacBio 2014 Template Preparation, PN 100-336-800-02, slide 8, '
+                       'T4 DNA polymerase and T4 PNK end repair')
 ACQUISITION = ('The Jurkat library was sequenced on one PacBio RS II SMRT Cell with '
                'C4 chemistry, P6 polymerase and a 240-minute movie.')
 SOURCE_FILE='humu.24063_PMC7496172.pdf.txt'
@@ -278,17 +286,18 @@ def prepare_smrtbell(graph, library_input):
     repair = graph.input('smrtbell_repair_mix', 'Kit 1.0 End Repair Mix',
                          K.CATALYST, inferred=True, source=SMRTBELL_GUIDE)
     insert = library_input.state.strands['genomic'].segs
-    blunt = blunt_duplex_scene(Construct(insert), label='Representative blunt end-repaired insert')
+    blunt = blunt_duplex_scene(Construct(insert), label='Representative blunt end-repaired insert',
+                              five_prime_phosphates=(True, True))
     for strand in ('top', 'bottom'):
         blunt.ligation_end(strand, blunt.strands[strand].segs[-1].name,
                            kind='blunt', polarity='3-prime', owner='substrate')
-    blunt.note('top', 'Blunt duplex geometry follows the kit-family reference. '
-                      'The study-specific 5′ terminal chemistry remains unassigned.')
+    blunt.note('top', 'The period reference specifies phosphorylation by T4 PNK. '
+                      'The selected 5 kb workup and reagent version remain open.')
     repaired = graph.product('smrtbell_repaired', 'End-repaired template population',
                              K.MOLECULAR, state=blunt, inferred=True)
     graph.react('smrtbell_repair', 'INFERRED — polish the fragment ends for blunt ligation',
                 S.END_REPAIR, ((damage_repaired, R.TEMPLATE), (repair, R.CATALYST)),
-                (repaired,), source=SMRTBELL_GUIDE)
+                (repaired,), source=SMRTBELL_END_REPAIR)
     cleaned = cleanup(graph, 'smrtbell_repair_cleanup', repaired,
                       'Retained end-repaired library DNA', 'Kit-family bead cleanup', blunt)
     hairpin_view = Scene.duplex(
@@ -324,7 +333,7 @@ def prepare_smrtbell(graph, library_input):
     graph.declare_reviewed_scope(
         ('smrtbell_damage_mix', 'smrtbell_damage_repair', 'smrtbell_repair_mix',
          'smrtbell_repair', 'smrtbell_repair_cleanup_selection', 'smrtbell_repair_cleanup'),
-        SMRTBELL_GUIDE + '; Repair DNA Damage, Repair Ends and Purify the DNA. '
+        SMRTBELL_GUIDE + '; ' + SMRTBELL_END_REPAIR + '. '
         'Kit-family operation scope only for the study’s Jurkat 5 kb preparation.')
     graph.declare_reviewed_scope(
         ('smrtbell_hairpin', 'smrtbell_ligase', 'smrtbell_ligation', 'smrtbell_exonucleases',
@@ -358,5 +367,8 @@ def source_checks(c,g):
     chosen = g.materials['smrtbell_input_chosen'].state.strands['genomic'].segs
     c('End repair preserves the depicted long genomic interval for hairpin ligation',
       tuple(g.materials['smrtbell_repair_cleanup_kept'].state.strands['top'].segs), tuple(chosen))
+    c('The period end-repair reference gives both selected 5′ phosphates',
+      tuple(strand.mod5 for strand in g.materials['smrtbell_repaired'].state.strands.values()),
+      ('p', 'p'))
 
 REVIEWED=('dna', 'forward', 'reverse', 'detector_mix', 'detected', 'stain', 'stained', 'sorter', 'selected', 'sort_reject', 'first_release_selection', 'first_release_kept', 'first_release_waste', 'first_transfer_chosen', 'first_transfer_remainder', 'mda_mix_1', 'mda_1', 'first_mda_release_selection', 'first_mda_release_kept', 'first_mda_release_waste', 'second_transfer_chosen', 'second_transfer_remainder', 'mda_mix_2', 'mda_2', 'second_release_selection', 'second_release_kept', 'second_release_waste', 'detect', 'stain_drops', 'sort', 'first_release', 'first_transfer', 'amplify_1', 'first_mda_release', 'second_transfer', 'amplify_2', 'second_release', 'smrtbell_input')

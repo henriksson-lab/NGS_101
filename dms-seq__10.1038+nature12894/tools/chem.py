@@ -71,11 +71,12 @@ DMS_METHODS = (
 )
 
 
-def _gel(graph, identifier, template, label, retained_state, excluded_label):
+def _gel(graph, identifier, template, label, retained_state, excluded_label, *, excluded_state=None):
     gel = graph.input(identifier + "_gel", label, MaterialKind.SELECTION, source=DMS_METHODS)
     kept = graph.product(identifier + "_product", label + " retained fraction", MaterialKind.MOLECULAR,
                          state=retained_state)
-    excluded = graph.product(identifier + "_excluded", excluded_label, MaterialKind.WASTE)
+    excluded = graph.product(identifier + "_excluded", excluded_label, MaterialKind.WASTE,
+                             state=excluded_state)
     graph.react(identifier, label, StepKind.SELECTION,
                 ((template, InputRole.TEMPLATE), (gel, InputRole.SELECTION)), (kept, excluded),
                 changes_molecule=False, source=DMS_METHODS)
@@ -171,8 +172,11 @@ def protocol_graph() -> ProtocolGraph:
                            state=linker_reagent(), source=DMS_METHODS)
     ligase = graph.input("ligate_ligase", "T4 RNA ligase 2 truncated K227Q; DTT, PEG, ligase2 buffer; RT 1.5 h",
                           MaterialKind.CATALYST, source=DMS_METHODS)
-    tagged_state = molecule("linker-tagged RNA", (rna, *adapter.state.strands["adapter"].segs),
-                            junctions=(("modified RNA fragment", DMS_LINKER.name, "RNA-linker ligation"),))
+    tagged_state = Scene()
+    linker = adapter.state.strands["adapter"]
+    tagged_state.strand("tagged RNA", [rna, *linker.segs], label="RNA with DNA linker",
+                        mod3=linker.mod3)
+    tagged_state.junction("tagged RNA", rna.name, DMS_LINKER.name, "RNA-linker ligation")
     tagged = graph.product("ligate_product", "linker-ligated DMS RNA", MaterialKind.MOLECULAR, state=tagged_state)
     graph.react("ligate", "Linker-1 joins the RNA 3′ end", StepKind.LIGATION,
                 ((repaired, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL), (ligase, InputRole.CATALYST)),
@@ -209,7 +213,8 @@ def protocol_graph() -> ProtocolGraph:
                              "published linker. This local reference leaves the selected "
                              "Rouskin primer order and its extent open.", state=reference))
     short = _gel(graph, "cdna_size", cdna, "Gel selection retains cDNA 25–45 nt longer than the RT primer",
-                  cdna_state, "Template and other material outside the recovered cDNA fraction")
+                  cdna_state, "RNA–DNA-linker template and other material outside the cDNA band",
+                  excluded_state=purified.state)
     recovery = graph.input("cdna_recovery_condition", "Recovery from the selected cDNA gel band",
                            MaterialKind.SELECTION, source=DMS_METHODS)
     recovered = graph.product("recovered_stop_cdna", "Extracted truncated cDNA for circularization",
@@ -240,9 +245,9 @@ def protocol_graph() -> ProtocolGraph:
         Segment("P7-matching interval", revcomp(P7_READ_THROUGH), "p7", inferred=True),
         Segment("Linker complement", revcomp(DMS_LINKER.top), "r2"),
         stop_insert,
-        role("Stop-side sequencing arm"),
+        Segment("Stop-side sequencing arm", "XXX...XXX", placeholder=True),
     )
-    product = Scene.duplex(parts, unpaired=("Stop-side sequencing arm'",))
+    product = Scene.duplex(parts)
     library = graph.product("library_library", "DMS-seq Illumina sequencing library",
                             MaterialKind.LIBRARY, state=product)
     residual_circle = graph.product(

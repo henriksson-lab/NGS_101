@@ -30,23 +30,25 @@ def render() -> str:
         info('Reverse-transcription stops in the selected yeast library report DMS accessibility. '
              '<a href="https://doi.org/10.1038/nature12894">Rouskin et al., Nature (2014)</a>.'),
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        '<p><strong>Read 1</strong> starts at the end created by a reverse-transcription stop '
-        'and reads toward the linker. The mapped stop reports accessibility of nearby RNA '
-        'adenines and cytosines. Technical index acquisition remains unassigned.</p>',
+        '<p>In the archived in-vivo yeast replicate, a single 50-base stored read '
+        'starts at the end created by a reverse-transcription stop and reads toward the '
+        'linker. The mapped stop reports accessibility of nearby RNA adenines and cytosines. '
+        'Instrument cycles and index acquisition remain open.</p>',
         panel(graph.materials["library_submitted"].state.rows(),
               caption="INFERRED — sequenced interval in one PCR daughter"),
         '<details><summary>Deposited read lengths and linker read-through</summary>',
         read_spec_table([
             read_spec("Read 1", None, "Stop-derived sequence, followed by linker read-through on short inserts", "include"),
-        ], "In-vivo yeast replicate 1 on HiSeq 2000. All 4,096 sampled deposited reads are 50 bases."),
+        ], "The SRR815612 archive reports one fixed 50-base stored read on HiSeq 2000."),
         '<p>Read 1 follows the lower strand’s 5′→3′ sequence from the stop-derived end toward '
         'the linker. In <a href="https://www.ebi.ac.uk/ena/browser/view/SRR815612">SRR815612</a>, '
         'reads extending through the linker also show a sequence that matches part of P7.</p>',
         sequencing_limitation(plan),
         '</details>',
         '<h2>From the recovered RNA fragment to a library of cDNA stops</h2>',
-        '<p>The linker-tagged RNA is present alongside its new cDNA. Gel selection retains '
-        'the stopped cDNA for circularization and copying into the library.</p>',
+        '<p>The linker-tagged RNA and the new cDNA leave reverse transcription together. '
+        'The gel band retains the stopped cDNA. That strand closes into a circle and supplies '
+        'the stop-derived interval of the final PCR duplex.</p>',
         '<p class="caveat">The final published Methods and Figure 1a support 60–70 nt RNA '
         'and cDNA extensions 25–45 nt above the RT primer. The associated manuscript gives '
         '60–80 nt and 25–50 nt. The diagram follows the final article.</p>',
@@ -54,10 +56,10 @@ def render() -> str:
         '<details><summary>Full yeast preparation and acquisition workflow</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, "library_submitted")),
         '</details>',
-        '<details><summary>Other material outcomes</summary>',
-        '<p>The RNA–linker template is still present alongside the first-strand DNA at reverse '
-        'transcription. The selected gel band recovers the cDNA. PCR copies that circularized '
-        'template. The later fate of the original circles remains open.</p>',
+        '<details><summary>RNA outside the selected gel band and original cDNA circles</summary>',
+        panel(graph.materials["cdna_size_excluded"].state.rows(),
+              caption="RNA–DNA-linker template outside the selected cDNA fraction"),
+        '<p>PCR copies the circularized cDNA. The later fate of the original circles remains open.</p>',
         panel(graph.materials["pcr_original_circles"].state.rows(),
               caption="Possible original circles after PCR"),
         '</details>',

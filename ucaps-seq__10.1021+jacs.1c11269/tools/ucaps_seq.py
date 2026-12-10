@@ -1,4 +1,5 @@
 """Private Ucaps-seq workflow for endogenous mammalian genomic DNA."""
+from copy import deepcopy
 from pathlib import Path
 import sys
 
@@ -261,22 +262,34 @@ def protocol_graph():
                   label="Selected released extension", mod3="OH")
     copies.ligation_end("molecule", extension[-1].name, kind="splinted", polarity="3-prime",
                         owner="substrate", text="Copied strand provides the 3′ hydroxyl")
-    eluate = graph.product("extension_eluate", "Released extension products", K.MOLECULAR, state=copies)
+    probe_parts = (Segment("Variable SH bases", SH[:2], placeholder=True),
+                   Segment("Fixed SH bases", SH[2:]))
+    target_fixed, target_variable = complement_segments(probe_parts)
+    full_copy = (Segment("Unblocked extension interval", "XXXX", placeholder=True),
+                 target_fixed, target_variable)
+    released_mixture = deepcopy(copies)
+    released_mixture.strand("full-length copy", full_copy,
+                            label="INFERRED — read-through copy reaching the Adaptor 1 SH target")
+    eluate = graph.product("extension_eluate", "Released stopped and read-through copies",
+                           K.MOLECULAR, state=released_mixture)
     graph.react("release", "Release extension DNA from its bead-associated template",
                 S.STRAND_SEPARATION, ((washed, R.TEMPLATE), (alkali, R.CONDITION)), (eluate, residual))
     graph.mark_terminal(Terminal(residual.id, Disposition.UNRESOLVED,
                                  "Residual captured template and bead fate remain open."))
 
     sh = graph.input("sh", "Biotinylated SH depletion probe", K.OLIGO,
-                     state=molecule("SH depletion probe", (Segment("Variable SH bases", SH[:2], placeholder=True),
-                                                           Segment("Fixed SH bases", SH[2:]))))
+                     state=molecule("SH depletion probe", probe_parts))
     sh_buffer = graph.input("sh_buffer", "Published SH hybridization buffer", K.MOLECULAR)
+    sh_annealed = deepcopy(released_mixture)
+    sh_annealed.anneal("SH", probe_parts, to="full-length copy",
+                       pair=(probe_parts[1].name, target_fixed.name),
+                       label="Biotinylated SH probe")
     sh_mixture = graph.product("sh_mixture", "SH probe and extension DNA after annealing",
-                               K.MOLECULAR, state=copies)
+                               K.MOLECULAR, state=sh_annealed, inferred=True)
     graph.react("sh_hybridize", "Denature with SH and cool before bead capture", S.BINDING,
                 ((eluate, R.TEMPLATE), (sh, R.STRUCTURAL), (sh_buffer, R.STRUCTURAL)),
                 (sh_mixture,), changes_molecule=False,
-                source="Published uCAPS-seq Supporting Information, p. S10.")
+                source="ACS early-release article, Figure 1d and Discussion; Supporting Information pp. S10 and S27–S28.")
     sh_beads = graph.input("sh_beads", "Streptavidin 6FF for removal of SH complexes", K.SELECTION)
     after_sh = cleanup("sh_depletion", "Remove SH-bound full-length copies and collect the supernatant",
                        sh_mixture, state=copies, extra=((sh_beads, R.SELECTION),))
@@ -424,7 +437,10 @@ def render_page():
                 states["capture_adduct_product"].state.rows(), name="DNA–UdgX adduct")
     route.react("Retain the adduct on streptavidin and copy up to the block",
                 states["extend_product"].state.rows(), name="Selected extension before the original lesion")
-    route.react("Release the short copy and deplete full-length copies with SH",
+    route.react("SH binds the read-through copies that reached Adaptor 1",
+                states["sh_mixture"].state.rows(), name="Released copies before SH capture",
+                note="The stopped copy lacks the SH target and remains separate.")
+    route.react("Capture SH-bound copies and retain the supernatant",
                 states["extension_precip_kept"].state.rows(), name="Selected released extension DNA")
     route.react("Ligate Adaptor 2 at the stopped end",
                 states["ad2_ligation_product"].state.rows(), name="Selected sequencing precursor")
@@ -468,6 +484,11 @@ def selftest():
     check = Check()
     check("O3p pairs to the A-tailed and adapter-linked region", O3P, revcomp("A" + AD1_F))
     check("SH fixed region matches the first adaptor", SH[2:] in AD1_R, True)
+    mixed = graph.materials["sh_mixture"].state.strands
+    kept = graph.materials["sh_depletion_kept"].state.strands
+    check("SH pairs to the read-through copy and the supernatant carries the selected stopped copy",
+          (mixed["SH"].partner, mixed["molecule"].partner, tuple(kept)),
+          ("full-length copy", None, ("molecule",)))
     extended = graph.materials["extend_product"].state.strands["extension"].segs
     ligated = graph.materials["ad2_ligation_product"].state.strands["product"].segs
     check("Adaptor 2 joins the stopped extension without adding a copied interval",

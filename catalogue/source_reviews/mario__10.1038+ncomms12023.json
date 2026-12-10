@@ -214,6 +214,20 @@
       ],
       "oligo_scraper": "Ran the defining source bundle scraper. No additional primer order assignments.",
       "verification": "Protocol self-test, schematic build, duplex lint and scoped source oligo guard."
+    },
+    {
+      "round": "16720",
+      "reviewer": "round16720_spatial",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Ordinary mouse ES-1 analytical library, published preview and actual final DNA-pair alignment.",
+      "locations": "Published PMC4931010 Methods, RT lines 175–177, final PCR line 209 and ES-1 order lines 227–238; Supplementary Figure 1 for the final library and distinct ES-1 interval.",
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows checked originals.",
+      "findings": "Replaced the two literal RNA region labels inside the duplex with equal-width paired unknown DNA windows and anchored the inline ES-1 identifier and copied linker labels to actual segments. The first-read table now comes before the duplex and workflow. The stored rendering model has explicit partners and identical paired column spans. Sequencing geometry still carries the unknown-length insert tokens independently from the display.",
+      "deferred": [
+        "Native Read 2 primer and acquisition lengths remain open. No raw reads sampled."
+      ],
+      "verification": "18 native checks, direct compiled page, notes render, structured readout before 14 open reactions, paired standalone DOM spans 17–185 on both strands, visible sequence and 0 pairing findings under the updated shared verifier. Browser screenshot launch was blocked by the local OS sandbox."
     }
   ]
 }

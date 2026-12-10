@@ -9,7 +9,7 @@ sys.path[:0] = [str(HERE), str(HERE.parents[1] / "lib")]
 import chem as M
 import seqprimers as sp
 from batch_page import oligo_rows
-from chemdraw import panel, protocol_graph_panels
+from chemdraw import MolecularState, Workflow, panel, protocol_graph_panels, workflow_panel
 from page import head, info
 from protocol_graph import AnnotationSlot
 from protocol_views import assemble_page
@@ -22,33 +22,45 @@ def render() -> str:
     terminal = "jurkat_submitted_library"
     deposits = " and ".join(f'<a href="https://www.ebi.ac.uk/ena/browser/view/{run}">{run}</a>'
                            for run in M.JURKAT_RUN_SAMPLES)
+    start = graph.materials["first_rna"]
+    route = Workflow(MolecularState(start.label, tuple(start.state.rows())), track_graph=False)
+    for key, action, note in (
+        ("ligated3", "VRA3 joins the RNA 3′ end",
+         "The selected fragment retains its labelled run-on end. The VRA3 order follows the cited PRO-seq method."),
+        ("phosphorylated", "The RNA 5′ end gains a phosphate",
+         "The selected VRA3-bearing RNA survives another streptavidin recovery and 5′ end preparation."),
+        ("ligated5", "VRA5 joins the phosphorylated RNA 5′ end",
+         "The independent Jurkat read samples support this 5′ adapter-derived interval."),
+        ("cdna", "Reverse transcription copies the RNA and its adapter intervals",
+         "The third streptavidin recovery provides the template. The selected RT primer order remains unresolved."),
+        ("library", "Q5 amplification makes the sequencing duplex",
+         "The cDNA copy and its reciprocal strand retain both adapter-derived intervals."),
+    ):
+        output = graph.materials[key]
+        route.react(action, output.state.rows(), name=output.label, note=note)
     return assemble_page(graph, (
         head(M.TITLE), '<div class="wrap" data-protocol-complete="true">',
         f'<h1>{M.TITLE}</h1>', info(M.SOURCE),
         f'<p class="research-notes"><a href="{M.NOTES}">Research notes</a></p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        '<p>In the selected Jurkat libraries, the mapped <strong>Read 1</strong> 5′ end '
-        'marks the 3′ end of the nascent RNA. This locates the run-on signal on the genome. '
+        '<p>In the selected Jurkat libraries, <strong>Read 1</strong> covers the nascent RNA '
+        'from the VRA3 side toward VRA5. The mapped read’s 5′ end marks the nascent RNA '
+        '3′ end and locates the run-on signal on the genome. '
         'Separate index acquisition remains unassigned.</p>',
         panel(graph.materials[terminal].state.rows(), cls="long", caption=M.FINAL_CAPTION),
-        '<p>The Jurkat deposits support the VRA5-derived interval. VRA3 follows '
-        'the cited PRO-seq preparation. The outer arms and exact sequencing-primer '
-        'contact remain unassigned.</p>',
+        f'<p>The two Jurkat NextSeq 500 deposits describe one genomic read in a '
+        f'{M.JURKAT_SPOT_LENGTH}-base spot. The observed read-through supports the '
+        'VRA5-derived interval. VRA3 follows the cited PRO-seq preparation. The outer '
+        'arms, acquisition cycles and exact sequencing-primer contact remain open.</p>',
         '<h2>From the recovered RNA 3′ end to a sequencing duplex</h2>',
-        '<p>Run-on incorporates biotin close to the nascent RNA 3′ end before hydrolysis. '
-        'Streptavidin enrichment retains that labelled region through library preparation. '
-        'VRA3 joins the RNA 3′ end before 5′ end repair. VRA5 then joins the phosphorylated RNA '
-        '5′ end. The final library copies both end-adapter intervals and the intervening RNA.</p>',
-        protocol_graph_panels(graph, collapse_precursors=True, first_view=(
-            ("ligated3", "first_rna"),
-            ("phosphorylated", "second_rna"),
-            ("ligated5", "ready5"),
-            ("library", "third_rna"),
-        )),
+        '<p>The recovered fragment carries biotin incorporated near the nascent RNA 3′ end. '
+        'Streptavidin recovery keeps this labelled region in the selected material.</p>',
+        workflow_panel(route),
+        '<details><summary>Run-on, streptavidin recoveries and full library preparation</summary>',
+        protocol_graph_panels(graph, collapse_precursors=True), '</details>',
         '<details><summary>Jurkat runs and sample-specific molecule identifiers</summary>',
         sp.read_spec_table(M.READ_SPECS),
-        f'<p>The two Jurkat NextSeq 500 deposits describe one genomic read and a {M.JURKAT_SPOT_LENGTH}-base spot. '
-        f'Exact instrument cycles remain unassigned. {deposits}</p>',
+        f'<p>Jurkat runs {deposits}.</p>',
         info(graph.sequencing[terminal].limitation), AnnotationSlot.SEQUENCING, '</details>',
         '<details><summary>Predecessor oligos and alternate primer contacts</summary>',
         info(M.CAVEAT), AnnotationSlot.AFTER_WORKFLOW,

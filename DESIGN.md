@@ -1367,11 +1367,10 @@ local contact and explicitly unpaired intervals when the evidence supports
 only part of the alignment.
 
 Scene rendering separates disconnected groups, including co-present duplexes.
-The pairing linter checks declared Scene contacts in reaction workflow SVGs
-within their own state and drawing. Use the SVG's declared nucleotide
-columns so end-modification labels stay outside the pairing check.
-The legacy panel check uses the older
-adjacent-row convention where typed relationships are unavailable.
+The pairing linter checks declared Scene contacts within each standalone SVG
+and within each reaction state of a workflow SVG. The declared nucleotide
+columns include one-base contacts and exclude end-modification labels.
+Untyped legacy panels use adjacent antiparallel rows.
 
 ## 2026-12-07 — Make library preparation and sequencing the default view
 

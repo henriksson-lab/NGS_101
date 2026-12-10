@@ -93,6 +93,22 @@
       "inspection_scope": "Paragraphs 101 and 166–168. Contemporaneous description corroborates dA tailing, adapter mix and linker-mediated PCR for the Marson precedent.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "selected_sra_full",
+      "role": "other",
+      "locator": "sra-SRR675382-full.xml",
+      "original": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR675382&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "NCBI SRA full Experiment Package for SRR675382",
+      "pass_1": {
+        "reviewer": "checkpoint_16720",
+        "date": "2026-12-10",
+        "locations": "EXPERIMENT/SRX226004 and RUN/SRR675382, alias GSM1078906_r1, PLATFORM and Statistics/Read.",
+        "finding": "One fixed 40-base read per spot on HiSeq 2000. Stored acquisition and no new raw reads sampled."
+      },
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -197,6 +213,20 @@
       ],
       "oligo_scraper": "Re-ran bundle scraper after acquisition. Verified the four inferred library-building orders and the sequencing primer in the original vendor table. Oligos listed under Marson small-RNA preparation were outside the inherited ChIP-seq procedure.",
       "verification": "21 native checks, both route publication and explicit end-pair checks, scoped source guard, read-content identity, visible sequence and pairing passed."
+    },
+    {
+      "round": "16720",
+      "reviewer": "checkpoint_16720",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected human MM1.S bio-JQ1 in vivo readout and connected library preparation, with all disclosures closed and then examined individually.",
+      "locations": "Illumina legacy Genomic DNA orders; Marson published supplement p.7; exact official SRR675382 XML Statistics/Read.",
+      "findings": "One open Read 1 duplex and one open archived-read row before the route. One oligo order for the 3-prime dT adapter strand and the identical genomic Read 1 primer. The first PCR daughter-contact drawing has a separate disclosure. Known nucleotides enter tailing with their molecular input role.",
+      "deferred": [
+        "Published full Methods still inaccessible. Exact historical study stocks, instrument cycle recipe, index and adapter trimming remain open. No raw reads were sampled."
+      ],
+      "oligo_scraper": "Reran the source cache scraper. Exact four historical oligo strings verified in the vendor original.",
+      "verification": "22 native tests. Published graph has zero findings. Private build and visible sequence/readout checks pass, with zero pairing findings."
     }
   ],
   "linked_information": {

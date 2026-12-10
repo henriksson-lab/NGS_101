@@ -94,7 +94,7 @@ def oligo_input(b,key,name,label):
 def pcr_inputs(b,key,kind):
     names=('21.046G1-BC','21.081b')if kind=='cdna'else('21.077-G1','21.076BB','4E4.interf1','4E.interf2')
     stock=b.g.input(key+'_master','ONEactualprepared'+kind+'PCRstock:PlatinumTaqHiFi/200uMdNTP/2mMMgSO4/HiFibuffer/300nMprimers'+(';3.3uMblockedinterferenceoligos/5percentDMSO'if kind=='uei'else''),K.MOLECULAR);out=[];ins=[]
-    for suffix,k,r in [('enzyme',K.CATALYST,R.CATALYST),('nt',K.MOLECULAR,R.STRUCTURAL),('buffer',K.CONDITION,R.CONDITION)]:
+    for suffix,k,r in [('enzyme',K.CATALYST,R.CATALYST),('nt',K.MOLECULAR,R.NUCLEOTIDES),('buffer',K.CONDITION,R.CONDITION)]:
         x=b.g.product(key+'_'+suffix,'Copresent'+suffix+'ofSAMEphysicalPCRstock',k);out.append(x);ins.append((x,r))
     for i,name in enumerate(names):
         x=b.g.product(key+'_oligo'+str(i),('3PblockedinterferenceNOTPCRprimer 'if i>=2 else'ActualPCRprimer ')+name,K.OLIGO,state=oligo_scene(name),chemical_state={'source_ordering':SOURCE_ORDERS[name],'three_prime':parsed(name)[2]});out.append(x);ins.append((x,R.STRUCTURAL))
@@ -261,10 +261,19 @@ def protocol_graph():
         g.discard(excluded, 'Physical cleanup fractions excluded from the library')
         g.declare_reviewed_scope((key + '_beads', key), pcr_source)
         cleaned[family] = kept
-    custom=oligo_input(b,'custom_sbs3b_stock','SBS3B','Actualcustomspike-insequencingprimerstock, exactrunallocationunassembled');g.mark_terminal(Terminal(custom.id,Disposition.UNRESOLVED,'SourcecustomSBS3Baddedtosequencerrun; physicalper-library/poolallocationsoutsidepartialgraph, notinventedtwodoses.'))
     run_source = 'Published PMC12339006 Methods line 234, embryo library acquisition'
+    custom = oligo_input(b, 'custom_sbs3b_stock', 'SBS3B', 'Reported SBS3B custom spike-in stock')
     platform = g.input('embryo_nextseq_500', 'Illumina NextSeq 500', K.CONDITION,
                        source=run_source)
+    configuration = g.product('nextseq_run_context', 'Reported NextSeq 500 acquisition with SBS3B',
+                              K.CONDITION, source=run_source)
+    unallocated = g.product('sbs3b_allocation_open', 'SBS3B stock with physical run allocation open',
+                            K.OLIGO, state=custom.state, source=run_source)
+    g.react('record_sbs3b', 'Record the sequencing configuration for the reported runs',
+            S.GENERIC, ((custom, R.TEMPLATE), (platform, R.CONDITION)),
+            (configuration, unallocated), changes_molecule=False, source=run_source)
+    g.mark_terminal(Terminal(unallocated.id, Disposition.UNRESOLVED,
+                             'The paper does not assign physical primer volumes or pooling to these two libraries.'))
     for kind, stock in cleaned.items():
         b.x = stock
         b.op(kind + '_quant', 'Quantify purified library before acquisition',
@@ -273,7 +282,7 @@ def protocol_graph():
         library = g.product(kind + '_library', kind + ' sequencing library', K.LIBRARY,
                             state=b.x.state)
         g.react(kind + '_load', 'Select library for NextSeq 500', S.GENERIC,
-                ((b.x, R.TEMPLATE), (platform, R.CONDITION)), (library,),
+                ((b.x, R.TEMPLATE), (configuration, R.CONDITION)), (library,),
                 changes_molecule=False, source=run_source)
         g.declare_reviewed_scope((kind + '_quant', kind + '_load', library.id), run_source)
         g.sequence(library, SequencingPlan(
@@ -285,7 +294,7 @@ def protocol_graph():
                        'Mid and High Output v2.5 reagents. Their allocation to these libraries, '
                        'primer landing, index acquisition and pooling remain open.',
         ))
-    g.declare_reviewed_scope((platform.id,), run_source)
+    g.declare_reviewed_scope((custom.id, platform.id, 'record_sbs3b'), run_source)
     g.add_source_item(SourceItem('context_and_names','SelecteddetailedembryoRT32uMaminoallyldUTP, Summaryinitialculturedoptimization32nM, contextsnotmerged. SI1S1/S2labels24.006/007 versusTable3labels21.006/007 retained; localfactoryusesexplicitTable3Circ6/7mapping.','No wholealias/versionequivalence/publicationerrorclaim. Source3PshortTn5/adapters/T7promoter/interferenceoligos/PS preserved; RCA dU/USER releases precedeIVTdiffusion.'));return g
 PAGE_FILE = 'volumetric-dna-microscopy.html'
 
@@ -326,8 +335,9 @@ def render_page():
             for read in plan.acquired_roles
         ), 'The Methods describe a NextSeq 500 150-cycle kit, 112 and 44 acquired bases, and a custom SBS3B spike-in. '
            'Native primer placement and index cycles remain open.'),
-        '<p>cDNA amplicons supply a UMI and sequence for transcript assignment. UEI amplicons supply '
-        'two molecular UMIs and a proximity-event identifier for reconstruction.</p>',
+        '<p>The transcript library carries a type I UMI and transcript sequence. The independent '
+        'UEI library carries type I and type II UMIs plus a proximity-event identifier. '
+        'The paper leaves the exact mate span of each feature open.</p>',
         '<p>The matched zebrafish set A cDNA and UEI records each store 112 and 44 bases on NextSeq 500.</p>',
         '<h2>From the recovered cDNA to the transcript library</h2>',
         workflow_panel(retained),
@@ -365,6 +375,15 @@ def selftest():
         c(kind + ' library retains its own identifier roles', tuple(
             part.feature.role for part in parts if part.feature), roles)
     c('Pronaseexplicitphysicalsourceport',g.steps['prepare'].inputs[1].material,'pronase');c('Adapterlocalendskind',g.steps['adapters'].geometry.kind,'splinted');c('Tn5short3P',g.materials['tn5_short'].chemical_state['three_prime'],'P');c('Tn5PSpositions',g.materials['tn5_long'].chemical_state['phosphorothioate_after'],(1,2));c('CIPafterligation',g.steps['cip'].inputs[0].material,'adapter_wash_kept');c('RCAafteroncecopy',g.steps['rca'].inputs[0].material,'pre_rca_product');c('USERIVTafterUEIassembly',g.steps['ivt'].inputs[0].material,'uei_post_wash_kept');c('PostRTafterDNasecleanup',g.steps['ivt_rt_anneal'].inputs[0].material,'rna_reclean_kept');c('Actual4plus2allocations',len(g.steps['allocate_pcr_templates'].outputs),7);c('SixphysicalPCRs',sum(x.kind==S.PCR for x in g.steps.values()),6);c('OneactualPCRstock',g.steps['cdna_pcr0_components'].inputs[0].material,'cdna_pcr0_master');c('Interference3Pretained',g.materials['uei_pcr0_oligo2'].chemical_state['three_prime'],'P');c('TwoactualNGSclasses',set(g.sequencing),{'cdna_library','uei_library'})
+    c('Library branches share the reported SBS3B context with physical allocation open',
+      (tuple(g.steps[kind + '_load'].inputs[1].material for kind in ('cdna', 'uei')),
+       g.terminals['sbs3b_allocation_open'].disposition),
+      (('nextseq_run_context', 'nextseq_run_context'), Disposition.UNRESOLVED))
+    c('The six PCRs use their own nucleotide supplies',
+      tuple(tuple(port.material for port in step.inputs if port.role is R.NUCLEOTIDES)
+            for step in g.steps.values() if step.kind is S.PCR),
+      tuple((f'{kind}_pcr{index}_nt',) for kind, count in (('cdna', 4), ('uei', 2))
+            for index in range(count)))
     p=sources_root()/Path(__file__).resolve().parents[1].name/'s41587-025-02613-z_supp_41587_2025_2613_MOESM5_ESM.xlsx'
     if have(c,Source(p,'https://doi.org/10.1038/s41587-025-02613-z')):
         z=zipfile.ZipFile(p);ns={'s':'http://schemas.openxmlformats.org/spreadsheetml/2006/main'};ss=[''.join(e.itertext())for e in ET.fromstring(z.read('xl/sharedStrings.xml')).findall('s:si',ns)];actual={}

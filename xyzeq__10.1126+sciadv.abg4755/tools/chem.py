@@ -4,7 +4,7 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import MolecularState, Scene, Segment, Workflow, feature, panel, revcomp, workflow_from_protocol_graph, workflow_panel
 from page import head
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceCoverage,SourceItem
+from protocol_graph import DepositedReadLayout,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceCoverage,SourceItem
 from pcr import PCRGeometry
 from protocol_model import role
 from seqprimers import read_spec, read_spec_table
@@ -69,7 +69,7 @@ def finish(g,x,limitation):
  g.declare_reviewed_scope((platform.id, 'library_identity', lib.id), source)
  g.sequence(lib, SequencingPlan(acquired_roles=('Read 1', 'Read 2', 'Index 1 (i7)', 'Index 2 (i5)'),
                                read_lengths={'Read 1': 26, 'Read 2': 98, 'Index 1 (i7)': 8, 'Index 2 (i5)': 8},
-                               read_uses=READ_USES,
+                               read_uses=READ_USES, deposited_reads=(L20T_ARCHIVE,),
                                limitation=limitation))
  g.cover_source_item(SourceCoverage('cell_assignment', 'modelled', lib.id))
  g.add_source_item(SourceItem('pending', 'Full source-specific substrate/adapter/end/read geometry and historical kit originals',
@@ -78,6 +78,9 @@ def finish(g,x,limitation):
 
 from illumina import P5,TRUSEQ_READ1
 SOURCE='Published XYZeq main PMC8059935, Results136/Fig1A-B and Methods210–222/238; rendered original Fig1B p3. Selected tissue route; The recovered DC1 supplement contains figures and gene-analysis tables. Exact template-switch and tagmentation geometry remains open.'
+L20T_ARCHIVE = DepositedReadLayout(
+    'SRR13381654', (('Read 1', 26), ('Read 2', 79)),
+    'https://www.ncbi.nlm.nih.gov/sra/SRR13381654')
 READ_USES = {'Read 1': 'extract', 'Read 2': 'include', 'Index 1 (i7)': 'demultiplex',
              'Index 2 (i5)': 'extract_and_demultiplex'}
 def rt_primer():
@@ -155,6 +158,10 @@ def render_page():
                       'P5-side PCR-well barcode. Together with the spatial barcode it distinguishes cells.', plan.read_uses['Index 2 (i5)']),
         ), 'The tissue Methods report the cycle counts below. The diagram follows the orientation in Figure 1B. '
            'Exact occupied sequencing primers and the physical index orders remain open.'),
+        '<p>The matched mouse L20T archive stores 26 bases in Read 1 and 79 bases in Read 2 '
+        'on NovaSeq 6000. The tissue Methods report 98 cycles for Read 2. '
+        'The matched experiment leaves the reason for the shorter stored mate open. '
+        '<a href="https://www.ncbi.nlm.nih.gov/sra/SRX9804440">SRX9804440</a></p>',
         '<h2>From the spatial primer to the indexed library</h2>',
         workflow_panel(selected_route),
         '<details><summary>Conditional PCR-well primer contact</summary>',
@@ -265,13 +272,15 @@ def protocol_graph():
  ), 'Published XYZeq PMC8059935 Methods, tissue preparation line 210.')
  g.declare_reviewed_scope((
      'section', 'section_stock', 'spatial_rt_primer', 'hek293t_control', 'spatial_rt',
+     'rt1_cocktail', 'second_rt_primer', 'second_rt_catalyst',
      'release', 'release_condition', 'filter_cells', 'filter_cells_condition',
      'dapi', 'filter_dapi', 'sort_to_plate', 'rt2', 'well_index_pcr_p0',
      'well_index_pcr_mix', 'well_index_pcr_mix_inventory', 'well_index_pcr',
      'other_indexed_wells', 'pool', 'cdna_spri', 'cdna_spri_condition',
-     'tagmentation', 'final_pcr',
+     'tagmentation', 'nextera_adapter', 'nextera_catalyst', 'final_pcr_p0',
+     'final_pcr_p1', 'final_pcr_enzyme', 'well_index_pcr_p1', 'final_pcr',
  ), 'Published XYZeq PMC8059935 Figure 1A–B and Methods lines 214 and 222. '
-    'Scoped named operations and reported reagents only.')
+    'Scoped named operations and reagent roles only; unordered primer and catalyst identities remain open.')
  g.add_source_item(SourceItem(
      'cell_assignment','Published XYZeq single-cell analysis Methods',
      'The second combinatorial index demultiplexes the paired sequencing output. '
@@ -283,6 +292,7 @@ def protocol_graph():
                'landing and feature positions across complete cycles remain open.')
 
 def selftest():
+ import xml.etree.ElementTree as ET
  from checks import Check,Source,have
  from storage import sources_root
  c=Check();g=protocol_graph()
@@ -304,5 +314,14 @@ def selftest():
   t=''.join(src.path.read_text().split());c('WholeRT fixed pieces and source16bp placeholder retained',TRUSEQ_READ1[-22:]+'N'*10+'[16–basepairuniquespatialbarcode]'+'T'*18 in t,True)
   c('Wholeindexprimer source body matches importedcanonicalparts',P5+'[i5]'+TRUSEQ_READ1 in t,True)
   c('Selected read cycles source transcription','read1:26cycles;read2:98cycles;index1:8cycles;index2:8cycles'in t,True)
+ archive = Source(src.path.parent / 'sra-SRX9804440-full.xml', L20T_ARCHIVE.source_url)
+ if have(c, archive):
+  record = ET.parse(archive.path)
+  runs = record.findall('.//RUN')
+  layouts = {tuple((int(read.get('average')), float(read.get('stdev')))
+                   for read in run.findall('./Statistics/Read')) for run in runs}
+  c('Matched L20T archive stores a consistent mate layout across all 384 runs',
+    (record.findtext('.//INSTRUMENT_MODEL'), len(runs), layouts),
+    ('Illumina NovaSeq 6000', 384, {tuple((length, 0) for _, length in L20T_ARCHIVE.reads)}))
  c.report()
 if __name__=='__main__':selftest()

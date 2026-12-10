@@ -270,3 +270,17 @@ endpoint comes from the same representative Q5 product as the
 submission step, with symbolic outer arms and read-supported VRA5.
 The checked RP1 contact remains a reference for the VRA5-bearing
 template. The separate GX comparator uses its own 5′ adapter.
+
+## From the nascent RNA end to Read 1
+
+The compact route starts at the first streptavidin-recovered Jurkat fragment.
+It follows VRA3 ligation, phosphorylation, VRA5 ligation, RT copying and PCR
+as one sequence-bearing route. The order of the library transformations follows
+the published ChRO Methods and the positions of both adapter-derived regions
+remain visible on the final duplex. The inferred VRA3 uses the PRO-seq
+predecessor order. Earlier, separately documented Jurkat read evidence supports
+the VRA5-derived interval, while the actual RT and PCR primer orders and
+landing sites remain open. The matched ENA archives identify one forward
+application read in a 76-base spot. The mapped 5′ end of that read identifies
+the nascent RNA 3′ end.
+[Published Methods](https://doi.org/10.1038/s41588-018-0244-3) · [Cited PRO-seq Table 1](https://doi.org/10.1038/nprot.2016.086)

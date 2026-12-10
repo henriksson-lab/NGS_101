@@ -118,3 +118,5 @@ the copied tract through cDNA release, circle reopening and preamplification.
 The primer's unrelated 5′ arm remains unpaired. The native RNA fragment
 lengths and the RT endpoint remain open. [Published Methods, reverse
 transcription, biotin pull-down and oligonucleotide orders](https://pmc.ncbi.nlm.nih.gov/articles/PMC4931010/).
+
+The representative ES-1 amplicon is drawn as a paired DNA duplex. Both RNA-derived inserts use paired X blocks because their sequences and lengths vary. The inline identifier and copied linker use the same anchored columns on the two strands. The width of each X block is a display convention. [Published Methods and ES-1 oligo orders](https://pmc.ncbi.nlm.nih.gov/articles/PMC4931010/)

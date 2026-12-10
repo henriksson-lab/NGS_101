@@ -9,7 +9,7 @@ sys.path[:0] = [str(HERE), str(HERE.parents[1] / "lib")]
 import chem
 import seqprimers as sp
 from batch_page import oligo_rows
-from chemdraw import duplex_rows, panel, protocol_graph_panels
+from chemdraw import panel, protocol_graph_panels
 from page import head, info
 from protocol_graph import AnnotationSlot
 from protocol_views import assemble_page, sequencing_limitation
@@ -21,19 +21,14 @@ def render() -> str:
     graph = chem.protocol_graph()
     plan, = graph.sequencing.values()
     library = plan.library
-    unpaired = tuple(part.name + "'" for part in library if part.is_role_token())
     return assemble_page(graph, [
         head(chem.TITLE), '<div class="wrap" data-protocol-complete="true">',
         f'<h1>{chem.TITLE}</h1>', info(chem.SOURCE),
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        '<p><strong>Read 1</strong> starts with the copied sample index and random '
-        'bases for duplicate removal, then reads one end of the RNA chimera. '
-        '<strong>Read 2</strong> reads the opposite end. The Read 2 primer site '
-        'and the read lengths remain unassigned.</p>',
-        panel(duplex_rows(library, label="ES-1 library", unpaired=unpaired), caption=chem.FINAL_CAPTION),
-        '<details><summary>ES-1 inline barcode and read handling</summary>',
         sp.read_spec_table(chem.READ_SPECS, chem.READ_SPECS_NOTE),
-        '</details>',
+        panel(chem.sequencing_duplex(library, annotate=True).rows(),
+              caption='Representative ES-1 duplex with paired placeholders for the two '
+                      'RNA-derived intervals. Their drawn widths do not report insert lengths.'),
         AnnotationSlot.SEQUENCING,
         AnnotationSlot.INTRO,
         '<h2>From the RNA–linker junction to the selected ES-1 library</h2>',

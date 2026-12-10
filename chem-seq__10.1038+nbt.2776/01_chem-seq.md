@@ -69,8 +69,8 @@ the incoming genomic fragment remain unassigned.
 
 🟢 The submitted metadata for the matching in vivo 20-minute sample
 reports 18 PCR cycles, isolation of a 150–300 bp agarose band, and
-purification. Its HiSeq 2000 deposit has one read per spot, averaging
-40 bases. The generic ChIP extraction wording in the deposit is
+purification. Its HiSeq 2000 deposit stores one 40-base read at each spot in the exact SRR675382
+full-run record. The run lists zero read-length variance. The generic ChIP extraction wording in the deposit is
 supplementary to the article's Chem-seq capture procedure. Index
 acquisition and adapter trimming of the deposited reads remain
 unassigned. [GSM1078906](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1078906) ·

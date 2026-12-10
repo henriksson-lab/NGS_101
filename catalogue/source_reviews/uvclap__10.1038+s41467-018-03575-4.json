@@ -47,6 +47,34 @@
         "finding": "Positive selectedsourcepreparation only; complete chemistry andlinkedsource/absenceaudit unresolved."
       },
       "pass_2": null
+    },
+    {
+      "id": "gse85155_gsm2258636_flag_and_tags",
+      "role": "linked_material",
+      "discovered_from": "geo_gse85155_deposit",
+      "locator": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE85nnn/GSE85155/soft/GSE85155_family.soft.gz",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Original GSE85155 family SOFT archived for GSM2258636 F1 hDHX9 repA.",
+      "inspection_scope": "Extract_protocol, Description and Data processing. Assigns FLAG capture, TGATA condition tag and replicate RYYR core. Names König iCLIP as a delegate and gives different 10/5 mate clipping from the paper’s 5/10."
+    },
+    {
+      "id": "srx1997890_exact_run_stats",
+      "role": "other",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX1997890&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Official SRX1997890 SRA XML for selected F1 hDHX9 repA.",
+      "inspection_scope": "Exact instrument and sample identity. Each of SRR3997085, SRR3997086 and SRR3997087 stores two fixed 75-base read fields, no explicit READ_SPEC."
+    },
+    {
+      "id": "konig_iclip_2011_cited_library",
+      "role": "predecessor",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3169244/pdf/",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "König et al. JoVE 2011 article e2638, DOI 10.3791/2638.",
+      "inspection_scope": "Sections 12–13, especially cut-oligo annealing before BamHI and predecessor P5/P3 Solexa primer classes. Native uvCLAP uses distinct published ScriptSeq patterns and leaves exact cuts open."
     }
   ],
   "linked_information": {
@@ -120,6 +148,20 @@
         "The native RT/linker orders, exact restriction opening, occupied PCR and sequencing contacts and acquired instrument cycles remain open. No reads sampled."
       ],
       "verification": "10 native checks, direct build, 4 visible linked reactions after the structured readout, visible sequence and zero pairing findings. Audit retains 34 source and inventory findings."
+    },
+    {
+      "round": "16720",
+      "reviewer": "checkpoint_16720_dna",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected human HEK293 F1 hDHX9 replicate A analytical library.",
+      "locations": "Exact GSE85155 family SOFT row GSM2258636; SRX1997890 full run metadata for SRR3997085–87; directly delegated König iCLIP (DOI 10.3791/2638) §§12–13. Published uvCLAP Methods 171 and 185–201 and Supplementary Figure S1 carried from prior review.",
+      "findings": "Selects the exact FLAG/streptavidin branch and TGATA condition tag with documented Read 1 and Read 2 positions. Assigns two fixed 75-base mates across all three deposits, qualifies the replicate-tag core and exposes the published-versus-archive clipping order. Identifies predecessor BamHI/cut oligo as comparator while preserving native adaptation limits.",
+      "deferred": [
+        "Native RT/linker orders, cut and PCR contacts, PCR catalyst, actual clipping, programmed cycles and index acquisition remain open. No raw reads were sampled."
+      ],
+      "verification": "Fourteen native checks and private build pass. Structured readout precedes four connected reactions. Visible sequence and pairing pass. Two graph findings remain, the cross-source chemistry statement and missing PCR catalyst source.",
+      "oligo_scraper": "Defining bundle scrape found five candidates in three files; the exact predecessor text was separately scanned and returned no candidates. Primary source sections were used for the comparator."
     }
   ],
   "independent_implementation_recheck": {

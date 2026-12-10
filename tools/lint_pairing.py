@@ -2,8 +2,8 @@
 """
 Lint every generated page for duplex drawings whose columns do not base-pair.
 
-SVG workflows declare each Scene strand's annealed partner. Check those contacts
-within each reaction state. For older panels without explicit pairing metadata,
+SVG diagrams declare each Scene strand's annealed partner. Check those contacts
+within each panel or reaction state. For older panels without explicit pairing metadata,
 use adjacent antiparallel lines as a duplex. In both cases each overlapping
 base column must satisfy chemdraw.bases_pair.
 
@@ -25,6 +25,7 @@ from chemdraw import bases_pair  # noqa: E402
 
 SKIP = {"ref", "_data", ".cache", "_site"}   # archived exemplars, download caches, the assembled site
 SEQ_TOKEN = re.compile(r"[ACGTUNWSRYKMBDHVXIacgtunwsrykmbdhvxi.]{3,}")
+NATIVE_SEQ_TOKEN = re.compile(r"[ACGTUNWSRYKMBDHVXIacgtunwsrykmbdhvxi.]+")
 WORD = re.compile(r"[A-Za-z.]+")
 
 
@@ -54,9 +55,10 @@ def cells(line: str, span: tuple[int, int] | None = None) -> dict[int, str]:
     tails = [i for i in (line.rfind("-3'"), line.rfind("-5'")) if i >= 0]
     if tails:
         line = line[:max(tails)]
+    token = NATIVE_SEQ_TOKEN if span is not None else SEQ_TOKEN
     for m in WORD.finditer(line):
         w = m.group()
-        if SEQ_TOKEN.fullmatch(w) and not set(w) <= {"."}:
+        if token.fullmatch(w) and not set(w) <= {"."}:
             for i, ch in enumerate(m.group()):
                 out[m.start() + i] = ch
     return out
@@ -120,21 +122,19 @@ def lint_text(text: str) -> list[tuple[str, str, str, int]]:
                 lambda m: " " * len(html.unescape(re.sub(r"<[^>]+>", "", m.group(1)))),
                 row, flags=re.S)
             plain = html.unescape(re.sub(r"<[^>]+>", "", row))
-            if workflow:
-                relationship = re.search(
-                    r'data-chem-pairing-scope="(\d+)" data-chem-strand="([^"]+)" '
-                    r'data-chem-partner="([^"]*)"', attrs,
+            relationship = re.search(
+                r'data-chem-pairing-scope="(\d+)" data-chem-strand="([^"]+)" '
+                r'data-chem-partner="([^"]*)"', attrs,
+            )
+            if relationship:
+                bounds = re.search(
+                    r'data-chem-sequence-start="(\d+)" data-chem-sequence-end="(\d+)"', attrs,
                 )
-                if relationship:
-                    bounds = re.search(
-                        r'data-chem-sequence-start="(\d+)" data-chem-sequence-end="(\d+)"', attrs,
-                    )
-                    span = tuple(map(int, bounds.groups())) if bounds else None
-                    explicit.append((*relationship.groups(), plain, span))
-            lines.append(plain)
-        if workflow:
-            check_state()
-        else:
+                span = tuple(map(int, bounds.groups())) if bounds else None
+                explicit.append((*relationship.groups(), plain, span))
+            lines.append("" if relationship else plain)
+        check_state()
+        if not workflow:
             blocks.append((caption, lines))
     for block in re.findall(r"<pre>(.*?)</pre>", text, flags=re.S):
         cap = re.search(r"<i>(.*?)</i>", block, flags=re.S)

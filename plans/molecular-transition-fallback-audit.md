@@ -10019,3 +10019,23 @@ named original molecules, known bases, alignment of actual duplex
 contacts, and continuity into sequencing. Where multiple examples
 share the same chemistry and readout, open one representative
 example and keep the additional source variants in the notes.
+
+### Checkpoint 16720 standalone pairing and public readout
+
+The [round ledger](../catalogue/curation_rounds/2026-12-10-publication-followup-16720.tsv)
+records five public-page rechecks and five disabled previews. Chem-seq
+shows the fixed archived Read 1 and links directly to the inferred
+Solexa orders. MARIO shows its two unknown RNA-derived intervals as
+paired sequence of schematic width. Standalone Scene diagrams now
+preserve the same pairing metadata used by reaction states. A
+regression test checks a one-base contact across a spacer row.
+
+### Next batch revisit disabled protocols with specific source targets
+
+Review 3′T-fill, 5hmC chemical-label SMRT sequencing, aa-tRNA-seq,
+ac4C-seq, adductSeq, AP-seq, APEX-seq, Bind-n-Seq, Bubble-seq and
+CeFra-seq. These entries have recorded first passes and were outside
+the recent publication-follow-up series. Start each review from the
+named source or modeled intermediate already in its record. Recheck
+whether that evidence fixes the actual precursor, library contact or
+read assignment that blocks publication.

@@ -44,3 +44,5 @@ first product now displays the verified pairing and preserves the 3′
 phosphate on the short strand. The loading step leaves transposase occupancy
 and the downstream occupied RNA/cDNA geometry unassigned. Embryo
 permeabilization now uses its own reaction type.
+
+The cDNA and UEI libraries share the reported NextSeq acquisition context and custom SBS3B spike-in designation. The paper leaves the physical primer allocation and sequencing register open. The selected cDNA and UEI deposits separately store both 112/44 mate lengths. The model keeps each PCR nucleotide supply in its own prepared PCR stock. [Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC12339006/) [cDNA SRX27695193](https://www.ncbi.nlm.nih.gov/sra/SRX27695193) [UEI SRX27695159](https://www.ncbi.nlm.nih.gov/sra/SRX27695159)

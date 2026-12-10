@@ -57,6 +57,14 @@
         "finding": "Recovered DOI-matched published supplementary text through the institutional joint PDF. It distinguishes comparator measurements and reports analytical figures and gene results. No physical oligo order or loaded transposase identity is assigned by those sections."
       },
       "pass_2": null
+    },
+    {
+      "id": "srx9804440_l20t",
+      "role": "other",
+      "locator": "https://www.ncbi.nlm.nih.gov/sra/SRX9804440",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Original full SRA XML for mouse L20T GSM5009532. Instrument and all 384 fixed 26/79 mate storage records, no READ_SPEC or separately populated index fields."
     }
   ],
   "linked_information": {
@@ -139,12 +147,26 @@
         "Individual stored read statistics for SRX9804440, exact second RT product, native primer/adapter inventories and occupied contacts, and historical kit identities. No raw read sampling while linked method scope is open."
       ],
       "verification": "9 native checks passed, direct private build, structured readout ahead of 4 open reactions with fixed visible sequence, 10 remaining graph findings and 0 pairing findings."
+    },
+    {
+      "round": "16720",
+      "reviewer": "round16720_spatial",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Selected ordinary mouse L20T tissue transcriptome library, assay identifiers and exact archived mates.",
+      "locations": "Published PMC8059935 Methods lines 214 and 222 and Figure 1B for role descriptions; exact official SRX9804440 associated with GSM5009532, instrument and per-run Read Statistics.",
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows checked originals.",
+      "findings": "Distinguished source 26/98/8/8 cycle settings from the exact selected archive, which has 384 runs with fixed 26/79 mate lengths on NovaSeq 6000. Recorded the source-constrained roles of the second RT, tagmentation and final PCR stock contributions without assigning their exact identities. Graph findings fell from 10 to 1.",
+      "deferred": [
+        "Native second RT product, occupied adapter and PCR contacts, selected historical kit, index members and reason for shorter archived second mate remain open. No raw reads sampled."
+      ],
+      "verification": "10 native checks, direct private build and notes render, structured readout before 4 open reactions, visible sequence, 1 graph finding and 0 pairing findings."
     }
   ],
   "independent_implementation_recheck": {
     "reviewer": "independent_dna_reader_round24",
     "date": "2026-10-30",
-    "scope": "Same publishedmain136/210\u2013222 and renderedFig1A/Bp3; one original; note/graph/sevenfocusedchecks. NoSI/predecessor/fullabsenceaudit.",
+    "scope": "Same publishedmain136/210–222 and renderedFig1A/Bp3; one original; note/graph/sevenfocusedchecks. NoSI/predecessor/fullabsenceaudit.",
     "finding": "No consequential issue. Whole oligo patterns, spatial16/UMI10/PCRwelli5cell meaning, physical order and source limitations agree. Exact duplex/readbinding geometry not asserted."
   }
 }

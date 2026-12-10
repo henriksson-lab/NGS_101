@@ -104,3 +104,20 @@ shows the copied stop-cDNA interval between symbolic Illumina-compatible
 ends. The defining Methods leave the exact study primer junctions and
 the hybrid occupancy after reverse transcription unassigned.
 [Defining paper, Library Generation](https://pmc.ncbi.nlm.nih.gov/articles/PMC3966492/)
+
+## Fate of the first-strand DNA
+
+In the final Nature Methods, the modified RNA carries the 3′-blocked DNA
+linker into reverse transcription. The new first-strand DNA and the original
+RNA–DNA-linker population are shown separately in the RT output. The selected
+band contains first strands 25–45 nt longer than the primer. The original
+tagged RNA is outside that band. The selected first-strand interval is drawn
+through CircLigase closure and into the PCR duplex. The supporting disclosure
+identifies the excluded RNA and shows the possible unallocated original circles
+after amplification.
+
+Exact archive XML for SRR815612 identifies Saccharomyces cerevisiae, in-vivo
+replicate 1 (GSM1115749), and HiSeq 2000. One stored read has mean 50 bases
+with SD 0. The archive leaves the physical cycle schedule and index acquisition
+open. The earlier linker/P7 read-through result supplies the adjacent sequence
+evidence. [Final Nature reprint](https://compbio.mit.edu/publications/Rouskin_Nature_14.pdf) · [SRR815612](https://www.ncbi.nlm.nih.gov/sra/SRR815612)

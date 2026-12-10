@@ -1640,6 +1640,14 @@ check.section("every generated page: drawn duplex columns base-pair (tools/lint_
 sys.path.insert(0, str(HERE))
 import lint_pairing  # noqa: E402
 
+_one_base_duplex = Scene.duplex([Segment("contact", "A")]).rows()
+_separated_strands = panel_svg([_one_base_duplex[0], Row(), _one_base_duplex[1]])
+_wrong_base = _separated_strands.replace("</title>T</tspan>", "</title>C</tspan>", 1)
+check("standalone Scene panels verify a one-base contact across a spacer row",
+      (lint_pairing.lint_text(_separated_strands),
+       [bad for _, _, _, bad in lint_pairing.lint_text(_wrong_base)]),
+      ([], [1]))
+
 _tera_note = ROOT / "tera-seq__10.1093+nar+gkab713/01_chem.md"
 _tera_html = build_docs.build_page(_tera_note)
 check("computed note scenes preserve the intentional unpaired RTA arm",

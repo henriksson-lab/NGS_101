@@ -104,3 +104,17 @@ supports the sequenced adapter-arm intervals for GB3722. Physical stock,
 index acquisition, instrument cycles and prior trimming remain open.
 [ENA run record](https://www.ebi.ac.uk/ena/browser/view/SRR6426710) ·
 [GEO processing metadata](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2906179)
+
+## Which adapter strands are shown
+
+The open page prints both kit 1005709 vendor orders, including the 5′
+phosphate and the terminal T of the other strand. The inferred library
+retains a paired six-position index window for that reference. The deposited
+GB3722 read-through supports reference intervals adjacent to the insert.
+Assignment of the complete kit, actual study index and acquisition settings
+remains open. The published preparation follows Barski and selects 160–300 bp.
+Deposited GB3722 follows a different preparation through Jin and selects
+200–300 bp. The visible route depicts the published branch and uses the
+vendor adapter as a compatibility reference. Optional digest, recovery,
+conditional contacts and primer orders are under their own labels.
+[Published Supplementary Methods](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41586-018-0567-3/MediaObjects/41586_2018_567_MOESM1_ESM.pdf) · [Illumina oligo table](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsMultiplexOligo.htm) · [GSM2906179](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2906179)

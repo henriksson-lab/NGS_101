@@ -12,6 +12,8 @@
 
 🟢 The source hybridizes biotinylated SH to full-length extension products, captures the hybrids on streptavidin 6FF and recovers DNA from the supernatant. That fraction enters Adaptor 2 ligation. The study uses a 2% aliquot for PCR and native PAGE to check ligation and advances the rest through library PCR and cleanup.
 
+The fixed SH interval and its neighboring two variable positions occur within the ordered Ad1-R pattern. The selected full-length extension copies that original 5′ adaptor interval and therefore carries the complement of the SH probe. The stopped extension lacks that interval. The diagram shows one compatible SH hybrid separately from the stopped copy and follows the supernatant into Adaptor 2 ligation. The ACS typeset early-release copy confirms the full-length-copy distinction in Figure 1d and Discussion. Final pagination and exact historical PCR stock remain open. [ACS early-release mirror](https://pdfs.semanticscholar.org/a0a6/41d33e2b54c072508c07b706a945868f7ba2.pdf?skipShowableCheck=true) · [Published Supporting Information pp. S10, S27–28](https://ndownloader.figshare.com/files/33287658)
+
 🟡 The draft follows one selected molecule and models O3p pairing across the printed Ad1-F sequence and adjacent dA. It models the Ad2-R variable 3′ end as a splint and the selected product as joined to the ordered Ad2-F 5′ phosphate. The genomic sequence, the possible exact member of the Ad2-R pool and the complete library duplex are unresolved.
 
 ## Sequencing boundary and remaining review

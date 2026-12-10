@@ -120,6 +120,20 @@
         "Specific SBS3B spike allocation, recipe alias and upstream source inventory, and cited methods before raw read analysis."
       ],
       "verification": "43 native checks, direct private build, structured readout ahead of three open reactions, visible known sequence, 112 graph findings and 0 pairing findings."
+    },
+    {
+      "round": "16720",
+      "reviewer": "round16720_spatial",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Ordinary zebrafish stage cDNA and proximity-event sequencing products.",
+      "locations": "Published PMC12339006 Methods line 234, separate cDNA and UEI amplification and NextSeq acquisition, and original published Supplementary Figure S1 final library panel. Existing matched SRX27695193/SRX27695159 archive scope reused.",
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows checked originals.",
+      "findings": "Connected the single SBS3B stock to a shared analytical acquisition-context declaration while keeping physical stock allocation open. Declared each PCR nucleotide supply in its own mix. The readout names type I UMI and transcript cDNA separately from the UEI product with type I/II UMIs and event identifier.",
+      "deferred": [
+        "Upstream source inventories, reagent/source nomenclature, occupied PCR and sequencing contacts, individual feature spans and SBS3B physical allocation. No raw reads sampled."
+      ],
+      "verification": "45 native checks, direct private build and notes render, structured readout before 3 open reactions, visible sequence, graph findings 112 to 110 and 0 pairing findings."
     }
   ],
   "linked_information": {

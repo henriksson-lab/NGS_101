@@ -540,6 +540,20 @@
       ],
       "oligo_scraper": "Ran on the defining local source bundle. No new raw reads analyzed.",
       "verification": "Fourteen native checks including run metadata and retained construct relations. No scoped chemistry contradictions. Graph and pairing verification."
+    },
+    {
+      "round": "16720",
+      "reviewer": "checkpoint_16720_public_first_reader",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Selected ordinary cultured Jurkat chromatin. Review whether visible base evidence survives both ligations and copying.",
+      "locations": "Published Nature Genetics PDF Methods 2085–2130; original PMC5502525 PRO-seq Table 1. Earlier exact ENA descriptors and bounded read evidence reused at their established scope.",
+      "findings": "The visible route follows the first recovered fragment through 3′ adapter, 5′ phosphorylation, 5′ adapter, first-strand cDNA and final PCR duplex. The readout separates the VRA3 predecessor assignment and observed VRA5 interval, with the 76-base spot and physical read-cycle distinction.",
+      "deferred": [
+        "Whole native RT/PCR orders and occupied contacts, outer arms, exact cycles and index acquisition remain open. No new reads sampled."
+      ],
+      "oligo_scraper": "Ran the required source-bundle oligo scraper and reread the cited originals. Previous raw-read evidence remains in its bounded record.",
+      "verification": "14 native tests, direct build, 5 open reactions after structured readout, visible sequence, zero pairing or scoped chemistry contradictions. Assembled standard publication HTML and toggled each disclosure in a DOM check. A local Chrome launch was blocked by the sandbox."
     }
   ],
   "checkpoint_5200_scope": "Clarify the representative blunt Q5 duplex and preserve the separate open question of which Illumina library protocol or instructions apply.",

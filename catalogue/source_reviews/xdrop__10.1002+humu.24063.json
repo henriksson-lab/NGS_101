@@ -47,6 +47,15 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "Printed pp. 21\u201323, end repair and blunt-end ligation, figs. 9\u201310. Contemporary kit-family topology supports the projection; exact study revision and 5 kb checklist remain open."
+    },
+    {
+      "id": "pacbio_2014_phosphate_and_checklist",
+      "role": "vendor",
+      "locator": "https://www.pacb.com/wp-content/uploads/2014/04/TemplatePreparation.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Pacific Biosciences Template Preparation Overview, 2014, PN 100-336-800-02.",
+      "inspection_scope": "Slides 8 and 11–12 establish generic polishing/phosphorylation and separate primer annealing and binding. PDF p. 40 lists 5 kb Checklist distribution through Customer Portal or SampleNet. The checklist itself remains unrecovered."
     }
   ],
   "bounded_checks": [
@@ -109,6 +118,20 @@
       ],
       "verification": "Fourteen native checks and the private build pass. Structured readout precedes six visible reactions. Fixed-sequence gate passes, with known detector-primer bases on the production selection path, and pairing lint reports zero. The authoritative library source item remains open.",
       "oligo_scraper": "Eighteen reported candidate intervals in the cached published article and supplement representations. The native tests check split extraction fragments from the canonical article; prior rendered p. 1672 establishes the full order."
+    },
+    {
+      "round": "16720",
+      "reviewer": "checkpoint_16720_dna",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Published human Jurkat TP53 analytical phasing and period SMRTbell topology.",
+      "locations": "Published Madsen et al. Methods §§2.9 and 2.14 and Figure 3; PacBio Template Preparation PN 100-336-800-02 slides 8, 11–12 and checklist listing p. 40; exact SRX7419440 and SRR10744030 archive metadata.",
+      "findings": "Uses two readout rows to distinguish physical polymerase passes from computed stored CCS. CCS spanning both TP53 loci support the reported trans phase. The period end-repair reference supports inferred 5′ phosphates on the two blunt duplex ends before ligating hairpins.",
+      "deferred": [
+        "Exact manufacturer 5 kb checklist contents and study revision, native loading-primer contact, upstream dMDA formulation and exact adapter orders remain open. No raw reads were sampled."
+      ],
+      "verification": "Fifteen native checks and private build pass. Structured readout precedes six connected reactions. Visible sequence and pairing pass. One graph source hold remains.",
+      "oligo_scraper": "Defining bundle scan returned 18 candidate intervals in three files. The period vendor slides establish the end-chemistry classification without assigning a sequence."
     }
   ],
   "linked_information": {
@@ -127,6 +150,6 @@
     "scope": "Capped chemistry-source reading and bounded independent implementation spot review,not full-source/absence review.",
     "result": "Scoped local suites/sourceguard/chemistry checks pass;private/incomplete state preserved. Fullsite490builders/link clean;no new public promotion."
   },
-  "blocking_condition": "Requiredunassembled_source remains. Existing10stepgraph ends at enriched amplifiedDNA; originalSMRTbell1.0kit preparation/adapter topology, full dMDA functional inventory and input/strand/read geometry remain unassembled. Source actualnamedkitDNA-libraryproduction is positively described but cannot stand in for full existingdeclaredsource/modelscope. No unavailable-document or sequence-absence claim.",
+  "blocking_condition": "Requiredunassembled_source remains. The graph now reaches the selected RS II acquisition with period kit-family duplex and hairpin geometry. The exact legacy 5 kb checklist, native loading contact and dMDA formulation remain open.",
   "conclusion": "Bounded source/model hold; no accepted missing-information claim. Canonical published PDF remains authority."
 }

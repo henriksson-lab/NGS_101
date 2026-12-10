@@ -9,6 +9,7 @@ sys.path[:0] = [str(HERE), str(HERE.parents[1] / "lib")]
 import mario_chem as m
 import chem
 from checks import Check, Source, have
+from chemdraw import bases_pair
 from storage import sources_root
 
 c = Check()
@@ -38,4 +39,17 @@ for material, strand in (("hybrid", "cDNA"), ("cdna", "molecule"), ("linear", "m
 preamp = g.materials["preamp"].state
 c("preamp carries the embedded cDNA linker copy",
   "".join(part.top for part in preamp if part.inferred and not part.placeholder), linker_copy)
+plan, = g.sequencing.values()
+duplex = g.materials['selected_library'].state
+top, bottom = duplex.strands['top'], duplex.strands['bottom']
+c('Default ES-1 library has two paired unknown insert windows',
+  (tuple(part.name for part in top.segs if part.placeholder), bottom.partner, bottom.unpaired),
+  (('RNA1 fragment', 'RNA2 fragment'), 'top', ()))
+top_cells, bottom_cells = top.cells(), bottom.cells()
+c('Every base column in the displayed duplex pairs',
+  top_cells.keys() == bottom_cells.keys() and all(
+      bases_pair(top_cells[column][0], bottom_cells[column][0]) for column in top_cells),
+  True)
+c('Paired placeholder widths stay out of the sequencing construct',
+  [part.name for part in plan.library if part.is_role_token()], ['RNA1 fragment', 'RNA2 fragment'])
 c.report()

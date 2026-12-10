@@ -46,6 +46,15 @@
       "inspection_scope": "Endogenous DNA Library Preparation pp. S10–S11, production versus analytical PCR, and Table S1 pp. S27–S28 for local adapter names. Page S10 separates SH-containing annealing from bead capture and follows with collection of the unbound supernatant.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "acs_typeset_early_release",
+      "role": "defining",
+      "locator": "https://pdfs.semanticscholar.org/a0a6/41d33e2b54c072508c07b706a945868f7ba2.pdf?skipShowableCheck=true",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "ACS typeset early-release article DOI 10.1021/jacs.1c11269, section page lettering and XXXX citation block.",
+      "inspection_scope": "Positive Figure 1d and Discussion lines 332–347, isolated endogenous library geometry. The mirror was opened in the web source view. The complete final paginated VOR remains uncached and not substituted."
     }
   ],
   "bounded_checks": [
@@ -131,6 +140,20 @@
       ],
       "verification": "5 native checks, structured five-reaction private view, visible sequence and zero pairing findings. One source obligation remains.",
       "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence was checked against the selected originals."
+    },
+    {
+      "round": "16720",
+      "reviewer": "checkpoint_16720_dna",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Endogenous uracil mapping in the selected mock HeLa analytical library.",
+      "locations": "ACS typeset early-release copy Figure 1d and Discussion, lines 332–347; published ACS Supporting Information pp. S10–S11 and Table S1 pp. S27–S28; exact matched NovaSeq SRR14477842 metadata carried from the previous review.",
+      "findings": "Separates the stopped extension from the read-through copy entering SH depletion. The exact SH probe fits the complementary distal Adaptor 1 window of a representative unblocked extension. The selected supernatant continues into the existing checked Adaptor 2 contact.",
+      "deferred": [
+        "Final paginated article access, historical NEB multiplex stock and opposing PCR contact, ordered sample index and acquired index layout remain open. No raw reads were sampled."
+      ],
+      "verification": "Six native checks and private build pass. Structured readout precedes six connected reactions. Visible sequence and pairing pass. One graph source hold remains.",
+      "oligo_scraper": "Defining cache scrape found 43 candidates in one source text. The validated ACS Table S1 established the local oligos."
     }
   ],
   "linked_information": {

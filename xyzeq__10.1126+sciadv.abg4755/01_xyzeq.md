@@ -72,3 +72,5 @@ run. The first and second combinatorial indices enter post-acquisition
 demultiplexing and cell assignment. Their exact positions relative to
 the occupied physical sequencing primers remain open.
 [Published XYZeq methodology and single-cell analysis](https://pmc.ncbi.nlm.nih.gov/articles/PMC8059935/)
+
+The mouse L20T experiment GSM5009532/SRX9804440 contains 384 deposited NovaSeq 6000 runs with fixed 26- and 79-base mates. The tissue Methods report 98 Read 2 cycles and separately report two eight-cycle index reads. The selected archive does not resolve why the stored second mate has 79 bases. [Published tissue Methods and Figure 1B](https://pmc.ncbi.nlm.nih.gov/articles/PMC8059935/) [L20T SRA experiment](https://www.ncbi.nlm.nih.gov/sra/SRX9804440)

@@ -3,7 +3,7 @@ from pathlib import Path
 import sys
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE.parents[1]/'lib'))
-from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem,SourceCoverage
+from protocol_graph import AnnotationSlot, DepositedReadLayout, DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem,SourceCoverage
 from chemdraw import Construct, Scene, Segment, oligo, revcomp
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from adapter_ligation import AdapterLigationGeometry
@@ -19,6 +19,8 @@ MARSON_SUPPLEMENT = "https://ars.els-cdn.com/content/image/1-s2.0-S0092867408009
 OLIGO_URL = "https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsgDNA.htm"
 SOLEXA_PCR2 = "CAAGCAGAAGACGGCATACGAGCTCTTCCGATCT"
 SOLEXA_PHOSPHORYLATED = "GATCGGAAGAGCTCGTATGCCGTCTTCTGCTTG"
+DEPOSIT = DepositedReadLayout("SRR675382", (("Read 1", 40),),
+                             "https://www.ncbi.nlm.nih.gov/sra/SRR675382")
 
 
 def inferred_oligo(name, bases, tag=None):
@@ -191,7 +193,7 @@ def preparation_graph(route='in_vivo'):
                        K.MOLECULAR, inferred=True, state=dA_tailed_scene(EndPreparedDuplex(
                            insert, five_prime_phosphates=(None, None), overhang_inferred=True)))
     g.react("library_a_tail", "INFERRED — each strand gains a terminal 3′ dA",
-            S.TAILING, ((repaired, R.TEMPLATE), (tail_polymerase, R.CATALYST), (datp, R.STRUCTURAL)),
+            S.TAILING, ((repaired, R.TEMPLATE), (tail_polymerase, R.CATALYST), (datp, R.NUCLEOTIDES)),
             (tailed,), source=end_reference)
     adaptor_stock = legacy_adapter()
     finishing = g.input("ngs_finishing_inventory", "Inferred Solexa genomic DNA adapter mix",
@@ -276,9 +278,9 @@ def preparation_graph(route='in_vivo'):
         read1 = sp.custom("Read 1", "Solexa Genomic DNA sequencing primer",
                           TRUSEQ_READ1, "Inferred stock assignment from " + LIBRARY_SOURCE)
         plan = SequencingPlan(library=amplicon, primers=(read1,), acquired_roles=("Read 1",),
-                              limitation="SRR675382 reports a 40-base average for single-end "
-                                         "HiSeq 2000 reads. The drawn primer landing follows the "
-                                         "inferred Solexa library. Index acquisition is unassigned.")
+                              limitation="The historical Solexa orders support the inferred primer "
+                                         "site. Study primer stock and index acquisition remain open.",
+                              deposited_reads=(DEPOSIT,))
     else:
         plan = SequencingPlan(limitation="The selected sample's gel window, instrument, run length "
                               "and index acquisition remain open. The 26-base acquisition in Marson "
@@ -288,6 +290,7 @@ def preparation_graph(route='in_vivo'):
     return g
 
 def selftest():
+    import xml.etree.ElementTree as ET
     from checks import Check,Source,have
     from storage import sources_root
     c=Check();a=protocol_graph();v=preparation_graph('in_vitro')
@@ -312,6 +315,16 @@ def selftest():
         c('Source10percentSDSliteral','10% SDS at 65'in t,True)
         c('Sourceactual2x10power8sample','2×108 cells per sample'in t,True)
         c('Source200uMbeadloading','200 μM biotinylated drug'in t,True)
+    archive = Source(p.with_name("sra-SRR675382-full.xml"), DEPOSIT.source_url)
+    if have(c, archive, label="Matched Chem-seq archive"):
+        root = ET.parse(archive.path)
+        run = root.find(f".//RUN[@accession='{DEPOSIT.accession}']")
+        stats = run.find("Statistics")
+        read, = stats.findall("Read")
+        c("Matched archive stores one fixed-length Read 1 at every spot",
+          (run.get("alias"), stats.get("nreads"), read.get("count") == stats.get("nspots"),
+           int(read.get("average")), read.get("stdev")),
+          ("GSM1078906_r1", "1", True, DEPOSIT.reads[0][1], "0"))
     c('Reviewedin-vivopublicationinventory',a.publication_problems(),[])
     c('Reviewedin-vitropublicationinventory',v.publication_problems(),[])
     a.input('unreviewed_added_stock','Regression-only unreviewed input',K.CONDITION)
@@ -322,31 +335,30 @@ PAGE_FILE = 'chem_seq.html'
 def render_page():
     from page import head, info
     from chemdraw import protocol_graph_panels, workflow_from_protocol_graph, workflow_panel
-    from protocol_views import PrimerBindingSection, assemble_page
+    from protocol_views import assemble_page
 
     graph = protocol_graph().require_publishable()
     adapter = graph.materials["ngs_finishing_inventory"].state
     forward = graph.materials["library_forward"].state
     reverse = graph.materials["library_reverse"].state
-    read1 = inferred_oligo("Genomic DNA sequencing primer", TRUSEQ_READ1, "r1")
     plan = graph.sequencing["loaded_library"]
+    deposit, = plan.deposited_reads
+    read, bases = deposit.reads[0]
     return assemble_page(graph, [
         head("Chem-seq — bio-JQ1 chromatin capture"),
         '<div class="wrap" data-protocol-complete="true"><h1>Chem-seq</h1>',
         AnnotationSlot.INTRO,
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        '<p><strong>Read 1</strong> maps DNA recovered with bio-JQ1-associated '
-        'chromatin. The matched MM1.S library was sequenced single-end.</p>',
-        sp.diagram(plan.library, plan.primers, caption="INFERRED — Read 1 enters the captured genomic DNA"),
-        info('The adapter and primer assignments follow the historical Solexa reference. '
-             'The exact study oligos, loaded primer and index acquisition remain open.'),
-        '<details><summary>Read settings for the matched MM1.S run</summary>',
+        '<p>Bio-JQ1 captures chromatin through its associated proteins. '
+        'Read 1 maps the recovered DNA back to the genome.</p>',
+        sp.diagram(plan.library, plan.primers, caption="INFERRED — Read 1 enters the captured genomic DNA",
+                   short_labels=True),
         sp.read_spec_table(
-            [sp.read_spec("Read 1", "40 bases on average in the deposit", "Genomic DNA recovered "
+            [sp.read_spec(read, f"{bases} stored bases", "Genomic DNA recovered "
                           "with bio-JQ1-associated chromatin", "include")],
-            'The matched in vivo MM1.S sample was sequenced single-end on HiSeq 2000.'),
-        '<p><a href="https://www.ncbi.nlm.nih.gov/sra/SRR675382">Matched run SRR675382</a></p>',
-        '</details>',
+            'The matched MM1.S sample was sequenced single-end on HiSeq 2000.'),
+        f'<p>{plan.limitation} <a href="{deposit.source_url}">Matched run {deposit.accession}</a> · '
+        '<a href="#solexa-orders">Solexa oligo orders</a></p>',
         '<h2>From captured chromatin to the selected library</h2>',
         '<p>Streptavidin retains the biotinylated ligand and its associated chromatin. '
         'The retained fraction yields purified DNA after elution, crosslink reversal '
@@ -360,21 +372,20 @@ def render_page():
              '<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4189815/">Anders et al. manuscript</a>'),
         protocol_graph_panels(graph, collapse_precursors=True),
         '</details>',
-        '<details><summary>Conditional primer sites and Solexa oligo orders</summary>',
+        '<details id="solexa-orders"><summary>Solexa adapter and primer orders</summary>',
         '<p>The cited preparation repairs fragment ends, adds a single dA, and uses '
         'linker-mediated PCR before selecting a 150–300 bp band. The matched Chem-seq '
         'record agrees on the PCR cycle count and selection window. The oligo orders '
         'below are the historical Illumina reference. Their assignment to the study is inferred. '
         f'<a href="{MARSON_SUPPLEMENT}#page=7">Marson et al. Supplemental Data</a> · '
         f'<a href="{OLIGO_URL}">Illumina legacy genomic DNA orders</a></p>',
-        oligo("Adapter strand with 3′ dT", adapter.strands["long"].segs),
+        oligo("Adapter strand with 3′ dT and genomic Read 1 primer order", adapter.strands["long"].segs),
         oligo("5′-phosphorylated adapter strand", adapter.strands["short"].segs, five="5′-P-"),
         oligo(forward.name, forward.segments),
         oligo(reverse.name, reverse.segments),
-        oligo(read1.name, read1.segments),
+        '</details>',
+        '<details><summary>Primer 1.1 contact on the first PCR copy</summary>',
         AnnotationSlot.AFTER_WORKFLOW,
-        PrimerBindingSection("loaded_library", "Primer placement", "Inferred Read 1 primer landing",
-                             show_read_content=False),
         '</details>',
         '<p><a href="01_chem-seq.html">Source notes and remaining questions</a></p></div>',
     ])

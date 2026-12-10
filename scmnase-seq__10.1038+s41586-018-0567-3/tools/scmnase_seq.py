@@ -7,7 +7,6 @@ from __future__ import annotations
 from copy import deepcopy
 
 from protocol_graph import DetailView, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
-from protocol_model import role
 from pcr import PCRGeometry
 from adapter_ligation import AdapterLigationGeometry
 import illumina as il
@@ -125,7 +124,8 @@ def final_library(insert_nt: int = 44, *, genomic_interval=None, junction=None) 
         *genomic_interval,
         junction if junction is not None else inferred("dA junction", "A"),
         inferred("Index 1 / Read 2 arm", il.INDEX1_PRIMER, "r2"),
-        role("i7 reverse complement",tag="cbc",molecular_feature=feature("cell_i7","cell_barcode","unknown"),inferred=True),
+        inferred("Reference i7 reverse complement", "N" * MULTIPLEX_INDEX_NT, "cbc",
+                 placeholder=True, feature=feature("cell_i7", "cell_barcode", "unknown")),
         inferred("P7 reverse complement", il.P7_RC, "p7"),
     ], name="scMNase-seq library")
     for primer in SEQ_PRIMERS:

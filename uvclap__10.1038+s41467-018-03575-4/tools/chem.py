@@ -9,14 +9,23 @@ from chemdraw import (Construct, MolecularState, Segment, Scene, Workflow, featu
 from page import head, info
 from seqprimers import read_spec, read_spec_table
 import illumina as il
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
+from protocol_graph import (DepositedReadLayout, ProtocolGraph, MaterialKind as K, InputRole as R,
+                            StepKind as S, Terminal, Disposition, SourceItem, SequencingPlan)
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
 from circular import CircularizationGeometry
 from protocol_model import closed_circle, role
-SOURCE='PublishedPMC5861125 Results45–53/Methods171/183–201; publishedSI/MOESM1 FigS1originalp2 andTable7originalp12. Main/SI two originals; no predecessor recipe imported.'
+SOURCE = ('Published PMC5861125 Methods 171 and 183–201, MOESM1 Fig. S1 and Table 7, '
+          'and archive sample GSM2258636, F1 hDHX9 repA.')
 PAGE_FILE = 'uvclap.html'
-TAG='AGTCA'
+TAG = 'TGATA'
+GEO_SOURCE = 'GSM2258636 Extract_protocol and Description, F1 hDHX9 repA'
+ICLIP_SOURCE = 'König et al. 2011, DOI 10.3791/2638, §12; cited by GSM2258636'
+DHX9_RUNS = tuple(
+    DepositedReadLayout(run, (('Read 1', 75), ('Read 2', 75)),
+                       f'https://www.ncbi.nlm.nih.gov/sra/{run}')
+    for run in ('SRR3997085', 'SRR3997086', 'SRR3997087')
+)
 P5_PRIMER=il.TRUSEQ_P5_FULL
 P7_PATTERN=il.P7+'N'*6+il.TRUSEQ_READ2
 PCR_SAMPLE_INDEX=feature('uv_pcr_sample','sample_index','fixed')
@@ -24,7 +33,7 @@ PCR_SAMPLE_INDEX=feature('uv_pcr_sample','sample_index','fixed')
 
 @dataclass(frozen=True)
 class TagLayout:
-    """Source pattern membership; no observed library/specimen/complete oligo assignment."""
+    """Local tag geometry for the selected, source-identified library."""
     five_tag:str=TAG
     replicate_pattern:str='DRYYR'
     inferred:bool=True
@@ -53,10 +62,10 @@ def separate(g,key,x,label,*,state=None):
     g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(r,R.SELECTION)),(y,w));g.discard(w,'Source physical separation only; no perfect target/background classifier.');return y
 
 def protocol_graph():
-    g=ProtocolGraph('uvCLAP — source His/streptavidin path with jointly amplified libraries',authority=SOURCE,representation='published_instance')
-    x=g.input('cells','Source taggedRBP-expressing cells;tag installation/expression upstreamunassembled',K.BIOLOGICAL,primary=True)
+    g=ProtocolGraph('uvCLAP — hDHX9 FLAG/streptavidin RNA library',authority=SOURCE,representation='published_instance')
+    x=g.input('cells','HEK293 F1 hDHX9 repA source sample',K.BIOLOGICAL,primary=True)
     x=op(g,'uv',x,'Main UV-C~254nm printed0.15mJ/cm2; no silent unit conversion to0.15J/cm2')
-    method_source = 'Published uvCLAP procedure, PMC5861125 JATS line 171, HEK293 His path'
+    method_source = 'Published uvCLAP procedure, PMC5861125 JATS line 171, HEK293 FLAG path'
     spin = g.input('harvest_centrifugation', 'Source centrifugation before freezing',
                    K.CONDITION, source=method_source)
     pellet = g.product('crosslinked_cell_pellet', 'Pelleted UV-crosslinked HEK293 cells', K.BIOLOGICAL)
@@ -70,15 +79,15 @@ def protocol_graph():
     g.react('store_pellet','Store the crosslinked pellet before extraction',S.GENERIC,
             ((pellet,R.TEMPLATE),(storage,R.CONDITION)),(stored,),
             changes_molecule=False,source=method_source)
-    lysis = g.input('his_lysis_buffer','PBS, NaCl, Triton X-100 and Tween-20 His pulldown buffer',
+    lysis = g.input('flag_lysis_buffer','Lysis buffer for the published FLAG pulldown',
                    K.CONDITION,source=method_source)
     lysate = g.product('harvest_lysis_product','Thawed pellet lysate for His capture',K.MOLECULAR)
-    g.react('harvest_lysis','Thaw on ice, lyse in His buffer and mildly sonicate',S.EXTRACTION,
+    g.react('harvest_lysis','Thaw, lyse in the FLAG buffer and mildly sonicate',S.EXTRACTION,
             ((stored,R.TEMPLATE),(lysis,R.CONDITION)),(lysate,),source=method_source)
     g.declare_reviewed_scope((spin.id,'harvest_cells',storage.id,'store_pellet',lysis.id,'harvest_lysis'),method_source)
     x = lysate
-    x=separate(g,'his_capture',x,'SourceHisTagDynabeads10min/lysisbufferwash;FLAG1h branch unselected')
-    x=separate(g,'imidazole_release',x,'Source250mMimidazoleeluate retained; originalHisbeadmatrix separated')
+    x=separate(g,'flag_capture',x,'Retain hDHX9-associated material on anti-FLAG M2 beads')
+    x=separate(g,'flag_peptide_release',x,'Recover the FLAG-peptide eluate from the first bead matrix')
     x=separate(g,'streptavidin',x,'SourceMyONEC1 secondcapture/highstringencySDS/NaCl/LiDS/LiCl washes;proteinbiotin is not DNAUMI')
     x=op(g,'rna_trim',x,'SourceNDB/TURBODNase/RNaseI37C3min→ice',reagent='Source2ulTURBODNase plus10uldilutedRNaseI1:2000–1:8000from100Uul in1mlNDB',kind=S.DIGESTION)
     rna_part = role("Selected RNA after end dephosphorylation")
@@ -121,9 +130,9 @@ def protocol_graph():
     tags = TagLayout()
     insert = Segment('Host transcript-derived cDNA', 'XXX...XXX', placeholder=True)
     replicate = Segment(
-        'Complement of the 3′ replicate tag', 'N' * 5, placeholder=True,
+        '3′ replicate tag on the Read 1-oriented strand', tags.replicate_pattern, placeholder=True,
         inferred=True, feature=tags.replicate_meanings[0],
-        note='Read-strand family DRYYR. Within-family variation also contributes molecular identity.',
+        note='GEO identifies the RYYR core for replicate A. The 5-base DRYYR family follows the published method.',
     )
     retained_region = (*tags.five_window().segments, insert, replicate)
     circle_parts = (role('Unassigned RT-primer arm', inferred=True), *retained_region,
@@ -173,7 +182,7 @@ def protocol_graph():
     precursor.note('retained cDNA interval', 'Regional view. The complete strand, restriction '
                    'opening position and neighboring termini are unassigned.')
     x=op(g,'linearize',x,'Source restriction linearization of circularized cDNA',
-         reagent='Source restriction enzyme; identity unassigned for this route',
+         reagent='König iCLIP uses BamHI with a cut oligo. Exact uvCLAP enzyme and cut-oligo order are open.',
          kind=S.DIGESTION,state=precursor)
     f=g.input('pcr_forward','Published ScriptSeq forward primer',K.OLIGO,
               state=Construct([Segment('source ScriptSeq P5',P5_PRIMER)]))
@@ -200,6 +209,7 @@ def protocol_graph():
                                'so the diagram leaves the input primer footprints open.'))
     g.sequence(lib, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
+        deposited_reads=DHX9_RUNS,
         read_uses={
             'Read 1': 'Recover tags and the first mate endpoint. After adapter removal, '
                       'clip five bases from its 3′ end to exclude potential read-through into '
@@ -208,11 +218,29 @@ def protocol_graph():
                       'clip ten bases from its 3′ end to exclude potential read-through into '
                       'the opposite tag and UMI.',
         },
-        limitation='Paired-end sequencing is the published default. Deduplication combines both '
+        limitation='The three matched HiSeq 2000 runs store two fixed 75-base reads per spot. '
+                   'Deduplication combines both '
                    'mapped starts with the UMIs. The pair-specific clipping in Methods line 201 '
                    'is a processing boundary. Exact cycles, instrument, '
-                   'sample and index assignments, and occupied sequencing contacts remain open.'))
-    g.add_source_item(SourceItem('pending','FulloperationalRT/linker/circle/cut/PCR/run and sourcecoverage','Publishedselectedscope only; otherfiles/experiments/linkedpredecessors/vendororiginalsunread,notconfirmedabsent.'))
+                   'index assignments and occupied sequencing contacts remain open.'))
+    g.declare_reviewed_scope((
+        'cells', 'uv', 'uv_stock', 'flag_capture', 'flag_capture_selection',
+        'flag_peptide_release', 'flag_peptide_release_selection',
+        'streptavidin', 'streptavidin_selection',
+    ), GEO_SOURCE + '; published Methods line 171')
+    g.declare_reviewed_scope((
+        'rna_trim', 'rna_trim_stock', 'adapter3', 'rna_adapter', 'rna_ligase',
+        'adapter_wash', 'adapter_wash_selection', 'pk', 'pk_stock', 'column',
+        'column_selection', 'rt', 'rt_primer', 'rt_stock', 'other_cdnas', 'joint_pool',
+        'cdna_recover_from_gel_selection',
+    ), SOURCE + '; reagent classes and selected operations')
+    g.declare_reviewed_scope(('linearize', 'linearize_stock'), SOURCE + '; ' + ICLIP_SOURCE)
+    g.declare_reviewed_scope(('joint_pcr', 'pcr_forward', 'pcr_reverse', 'library'),
+                             'Published Methods lines 185–187, printed ScriptSeq oligo classes')
+    g.add_source_item(SourceItem(
+        'pending', 'Native RT/linker, circle opening, primer contacts and sample index',
+        'Selected tag placements and first capture are supported. Native RT and linker orders, exact '
+        'restriction-opening adaptation, PCR catalyst, occupied contacts and sample index remain open.'))
     return g
 
 def render_page():
@@ -231,17 +259,19 @@ def render_page():
         head('uvCLAP'), '<main class="wrap"><h1>uvCLAP</h1>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
         read_spec_table((
-            read_spec('Read 1', None, 'Condition tag, split UMI and first fragment endpoint',
+            read_spec('Read 1', '75 deposited', 'Condition tag, split UMI and first fragment endpoint',
                       'include'),
-            read_spec('Read 2', None, 'Replicate tag family, within-family variation and second endpoint',
+            read_spec('Read 2', '75 deposited', 'Replicate tag family, within-family variation and second endpoint',
                       'include'),
-        ), 'Selected human uvCLAP library class. Exact run cycles and index acquisition remain open.'),
-        info('The first read has a 3 + 5 + 2 tag window. The five central bases identify the '
-             'condition. The second read has a five-base degenerate replicate tag. '
-             'Both mapped ends and UMIs inform deduplication. The illustrated tags are '
-             'inferred from the source patterns.'),
+        ), 'Selected HEK293 F1 hDHX9 replicate A. All three archived HiSeq 2000 runs '
+           'store fixed 75-base mates. Programmed cycles and index acquisition remain open.'),
+        info('Read 1 starts with a 3 + 5 + 2 window. The five central bases TGATA identify '
+             'the hDHX9 condition. Read 2 starts with the reverse complement of the replicate '
+             'tag, whose archived core is RYYR. Both mapped ends and UMIs inform deduplication.'),
         info('A six-base index position is printed in the PCR oligo. No separate index read is '
              'assigned for the selected route.'),
+        info('The paper clips 5/10 bases from the mate ends. The selected GEO record gives 10/5. '
+             'The clipping applied to this deposit remains open.'),
         '<h2>From linker-bearing RNA to the library</h2>',
         workflow_panel(route),
         '<details><summary>Full uvCLAP preparation and library recovery</summary>',
@@ -250,12 +280,14 @@ def render_page():
         '<details><summary>Read trimming and acquisition limits</summary>',
         info(plan.read_uses['Read 1'] + ' ' + plan.read_uses['Read 2']),
         info(plan.limitation), '</details>',
-        '<p><a href="01_uvclap.html">Research notes</a></p>',
+        '<p><a href="01_uvclap.html">Research notes</a> · '
+        '<a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2258636">Matched GEO sample</a></p>',
         '</main>',
     ))
 
 
 def selftest():
+    import xml.etree.ElementTree as ET
     from checks import Check,Source,have
     from storage import sources_root
     c=Check();g=protocol_graph();layout=TagLayout();parts=layout.five_window().segments
@@ -271,5 +303,16 @@ def selftest():
     src=Source(sources_root()/'uvclap__10.1038+s41467-018-03575-4'/'s41467-018-03575-4_PMC5861125.xml.txt','get_sources --slugs uvclap__10.1038+s41467-018-03575-4;publishedMethods187')
     if have(c,src,label='PublishedMain'):
         text=''.join(src.path.read_text().split());c('BothwholepublishedPCRpatterns',P5_PRIMER in text and P7_PATTERN in text,True);c('LiteralUVunit preserved','0.15mJ/cm2'in text,True)
+    archive = Source(src.path.parent / 'sra-SRX1997890-full.xml', 'Official hDHX9 archive')
+    if have(c, archive, label='Matched hDHX9 experiment'):
+        record = ET.parse(archive.path)
+        c('Matched archive identifies human hDHX9 replicate A on HiSeq 2000',
+          (record.findtext('.//SAMPLE/TITLE'), record.findtext('.//INSTRUMENT_MODEL')),
+          ('F1 hDHX9 repA', 'Illumina HiSeq 2000'))
+        for layout in DHX9_RUNS:
+            stats = record.findall(f".//RUN[@accession='{layout.accession}']/Statistics/Read")
+            c(f'{layout.accession} stores fixed 75-base mates',
+              [(field.get('average'), field.get('stdev')) for field in stats],
+              [('75', '0'), ('75', '0')])
     c.report()
 if __name__=='__main__':selftest()

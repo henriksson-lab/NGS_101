@@ -129,6 +129,22 @@
         "finding": "Describes reference alignment and inferred length for an earlier homopolymer-tailed library. The child cites alignment, and its own final Methods specify ligated linker-1 instead."
       },
       "pass_2": null
+    },
+    {
+      "id": "sra_srr815612_exact",
+      "role": "linked_material",
+      "locator": "https://www.ncbi.nlm.nih.gov/sra/SRR815612",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "rouskin_native_vivo_rep1",
+      "source_version": "Official NCBI SRA EFetch experiment-package XML, registered as sra-SRR815612-full.xml",
+      "pass_1": {
+        "reviewer": "checkpoint_16720_public_first_reader",
+        "date": "2026-12-10",
+        "locations": "GSM1115749 Vivo rep1 title, PLATFORM and SRR815612 Statistics/Read",
+        "finding": "HiSeq 2000, one stored read with mean 50 bases and SD 0. No READ_SPEC declaration or instrument schedule."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -273,6 +289,20 @@
         "Entire historical adapter and index structure, exact ordered PCR primers, physical primer landing and cycle schedule."
       ],
       "verification": "Five native checks, direct build, closed first view visible sequence and pairing passed."
+    },
+    {
+      "round": "16720",
+      "reviewer": "checkpoint_16720_public_first_reader",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Selected in-vivo Saccharomyces cerevisiae replicate 1. Follow the first-strand DNA and the original template through the cDNA selection boundary.",
+      "locations": "Rouskin final Nature reprint Fig. 1a and Library Generation lines 1738–1749; exact official SRA SRR815612 experiment/run title, platform, Statistics/Read.",
+      "findings": "Use the linker 3′ ddC label throughout ligation and RT. The excluded RNA–DNA-linker is a physical graph output and has its own diagram together with possible original PCR circles. The retained first-strand interval passes through circularization into the PCR duplex. Archive confirms one fixed stored 50-base HiSeq 2000 read.",
+      "deferred": [
+        "Original RT/PCR and sequencing-primer orders, exact outer library arms, acquisition cycles and index acquisition remain open. No new reads sampled."
+      ],
+      "oligo_scraper": "Ran the required source-bundle oligo scraper and reread the cited originals. Previous raw-read evidence remains in its bounded record.",
+      "verification": "6 native tests, direct build, 8 open reactions after structured readout, visible sequence, zero pairing or scoped chemistry contradictions. Assembled standard publication HTML and toggled each disclosure in a DOM check. A local Chrome launch was blocked by the sandbox."
     }
   ]
 }

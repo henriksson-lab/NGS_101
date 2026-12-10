@@ -111,6 +111,18 @@ def _final() -> tuple[Construct, tuple]:
     return lib, primers
 
 
+def sequencing_duplex(library: Construct, *, annotate=False) -> Scene:
+    # Each role token represents a paired DNA interval with unassigned sequence and length.
+    # The X blocks are diagram widths and do not enter the sequencing construct.
+    parts = [replace(part, top='X' * 8) if part.is_role_token() else part for part in library]
+    scene = Scene.duplex(parts, label='ES-1 library')
+    if annotate:
+        scene.mark('top', 'random barcode part 2', 'Inline ES-1 identifier',
+                   through='random barcode part 1')
+        scene.mark('top', 'MARIO linker copy', 'Copied MARIO linker')
+    return scene
+
+
 def rt_primer_parts():
     return (_umi("part 1", 2), Segment("sample barcode", ES1_INDEX, "cbc", feature=_INDEX), _umi("part 2", 3), Segment("RT-primer body including BamHI", mc.RT_BODY))
 
@@ -528,8 +540,9 @@ def protocol_graph():
     production_polymerase = g.input("production_pcr_polymerase", "Final PCR polymerase, formulation unassigned",
                                     MaterialKind.CATALYST, source=amplification_source)
     g.declare_reviewed_scope((production_polymerase.id,), amplification_source)
+    final_duplex = sequencing_duplex(final)
     library = g.product("library", "MARIO PE-primer PCR products before size selection",
-                        MaterialKind.MOLECULAR, state=final)
+                        MaterialKind.MOLECULAR, state=final_duplex)
     g.react("final_pcr", "Amplify with full PE 1.0/2.0 primers (titrated cycles)",
             StepKind.PCR,
             ((production_template, InputRole.TEMPLATE), (pe1, InputRole.STRUCTURAL),
@@ -538,7 +551,7 @@ def protocol_graph():
             geometry=PCRGeometry.unavailable(production_template.state,
                 reason="Actual post-DSN DNA population; source primers are explicit but native surviving strand pairing/ends are unassigned, not a reconstructed pre-DSN duplex."))
     cleanup=g.input("final_selection", "1.8×SPRI and gel selection250–550bp", MaterialKind.SELECTION)
-    selected=g.product("selected_library", "size-selected ES-1 MARIO library", MaterialKind.LIBRARY,state=final)
+    selected=g.product("selected_library", "size-selected ES-1 MARIO library", MaterialKind.LIBRARY,state=library.state)
     excluded=g.product("final_excluded", "SPRI supernatants/washes and non-excised gel material", MaterialKind.WASTE)
     g.react("final_select", "Clean up and select250–550bp final products", StepKind.SELECTION,
         ((library,InputRole.TEMPLATE),(cleanup,InputRole.SELECTION)),(selected,excluded),changes_molecule=False)

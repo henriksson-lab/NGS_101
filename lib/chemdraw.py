@@ -1598,10 +1598,7 @@ def panel_svg(rows: Iterable[Row], cls: str = "long",
     columns = max([len(r.plain()) for r in rows] or [1])
     width = max(280.0, pad_x * 2 + columns * cell)
     height = max(42.0, pad_y * 2 + max(1, len(rows)) * line)
-    text_rows = []
-    for i, row in enumerate(rows):
-        text_rows.extend(_svg_row(row, x=pad_x, y=pad_y + i * line,
-                                  font=font, cell=cell))
+    text_rows, _ = _svg_rows(rows, x=pad_x, y=pad_y, font=font, line=line)
     label = html.escape(caption or "Molecular construct diagram", quote=True)
     cap = (f'<figcaption>{html.escape(caption)}</figcaption>' if caption else "")
     svg = (f'<svg class="chem-svg {html.escape(cls)}" width="{width:.0f}" '
