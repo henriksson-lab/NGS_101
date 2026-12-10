@@ -31,7 +31,7 @@ This capped pass accepts no missing-information claim. The private preview is no
 
 ## Publication readiness
 
-The MINCE-seq Results explicitly link both sequenced libraries to the fragment-recovery method of Henikoff et al. (2011). The cited *Solexa Sequencing and Analysis* section names Illumina PE-930-1001 and describes modifications to preserve short inserts. Illumina's 2015 oligo reference, document 1000000002694 v00, p. 30, supplies the legacy PE Read 1 handle. The local interval shown on both library preparation steps is inferred from that source relationship. It does not assign the complete ordered adapters, the occupied polymerase geometry, original sample indexes or a MINCE-seq-specific run mask. [Henikoff et al.](https://pmc.ncbi.nlm.nih.gov/articles/PMC3215028/) · [Illumina oligo reference](https://dnatech.ucdavis.edu/sites/g/files/gdvnsk15531/files/inline-files/illumina-adapter-sequences_1000000002694-00.pdf)
+The MINCE-seq Results explicitly link both sequenced libraries to the fragment-recovery method of Henikoff et al. (2011). The cited *Solexa Sequencing and Analysis* section names Illumina PE-930-1001 and describes modifications to preserve short inserts. Illumina's 2015 oligo reference, document 1000000002694 v00, p. 30, supplies the legacy PE Read 1 handle. The local interval shown on both library preparation steps is inferred from that source relationship. It does not assign the complete ordered adapters, the occupied polymerase geometry, original sample indexes or a MINCE-seq-specific run mask. [Henikoff et al.](https://pmc.ncbi.nlm.nih.gov/articles/PMC3215028/) · [Illumina oligo reference](https://dnatech.ucdavis.edu/sites/g/files/dgvnsk15531/files/inline-files/illumina-adapter-sequences_1000000002694-00.pdf)
 
 The source inventory now covers the reviewed S2 pulse steps and both sequencing outputs. The original MINCE-seq [Supplemental Information and Tables](https://pmc.ncbi.nlm.nih.gov/articles/instance/4855302/bin/NIHMS772603-supplement-Supp_Info_and_tables.docx) remains unread. The full Henikoff 2011 supplement, historical capture reagent instructions and exact library operations remain follow-up obligations. The local model remains a private preview.
 
@@ -64,10 +64,10 @@ to a complementary 3′ dT adapter. The private model now follows
 that local end geometry for the matched input and pull-down,
 with unassigned insert sequences and complete adapter strands.
 This is a guide-scoped reference for the cited route. The defining
-MINCE-seq Supplemental Information and Tables DOCX and the detailed
-Henikoff SI Experimental Procedures remain inaccessible in the
-checked routes. Their study-specific primer and index assignments
-remain open. No reads were sampled.
+MINCE-seq Supplemental Information and Tables DOCX remains unavailable
+through the PMC route. The published MINCE-seq supplement and the
+Henikoff SI Experimental Procedures are now available. Native
+MINCE primer and index assignments remain open. No reads were sampled.
 [Cited predecessor](https://pmc.ncbi.nlm.nih.gov/articles/PMC3215028/)
 [Illumina paired-end sample preparation guide](https://mmjggl.caltech.edu/sequencing/Paired-End_SamplePrep_Guide_1005063_B.pdf)
 
@@ -75,7 +75,7 @@ remain open. No reads were sampled.
 
 The journal-hosted Cell Volume 165 supplement is now archived. Its independent “Sequencing” subsection reports FHCRC cluster generation and 25 cycles per end on an Illumina HiSeq 2500. The private S2 pulse graph declares the two 25-base genomic reads for its independent input and streptavidin pull-down library contributions. This source gives the study sequencing configuration directly. The earlier GSE76120 chase-sample check remains specific to that chase sample. [Published Supplemental Information](https://ars.els-cdn.com/content/image/1-s2.0-S0092867416302124-mmc1.pdf)
 
-The published supplement also contains a separate tandem H3-MINCE-ChIP procedure and Tables S1–S2 for spike-in and qPCR primers. Those sequences do not establish the pulse library adapter and primer orders. The cited Henikoff 2011 main paper identifies its Illumina kit and short-fragment modifications. Its detailed SI Experimental Procedures, the selected study adapters and primer contacts, index acquisition and sample-to-lane assignments remain open. No reads were sampled.
+The published supplement also contains a separate tandem H3-MINCE-ChIP procedure and Tables S1–S2 for spike-in and qPCR primers. Those sequences do not establish the pulse library adapter and primer orders. The cited Henikoff 2011 main paper identifies its Illumina kit and short-fragment modifications. The detailed SI Experimental Procedures have since been recovered. The selected MINCE adapters and primer contacts, index acquisition and sample-to-lane assignments remain open. No reads were sampled.
 
 ## Short-fragment library PCR source
 
@@ -133,7 +133,7 @@ primer occupancy.
 
 ### Checkpoint 4360
 
-Henikoff et al. 2011 Experimental Procedures confirms the PE-930-1001 workflow and its local changes. The linked SI Experimental Procedures could not be opened. The MINCE-seq supplement separately identifies HiSeq 2500 cluster generation and paired acquisition.
+Henikoff et al. 2011 Experimental Procedures confirms the PE-930-1001 workflow and its local changes. The linked SI Experimental Procedures were unavailable in that pass. The original has since been recovered. The MINCE-seq supplement separately identifies HiSeq 2500 cluster generation and paired acquisition.
 
 The matched input runs SRR3030191 and SRR3030193 and the pull-down runs
 SRR3030194 and SRR3030195 have ENA application-read starts at bases 1
@@ -157,7 +157,17 @@ for tandem H3-MINCE-ChIP. Skene and Henikoff’s detailed X-ChIP-seq
 supplement places MNase before sonication, while the selected plain MINCE
 preparation sonicates before MNase. The X-ChIP-seq immunoprecipitation and
 short-insert selection therefore supply no steps to the plain MINCE
-library shown here. The detailed 2011 PNAS library supplement could not be
-retrieved from the publisher or PMC attachment in this pass. Its unresolved
-procedure and the native oligo and index assignments still block publication.
+library shown here. The recovered 2011 PNAS original supports the
+short-fragment library comparison. The native oligo and index assignments
+remain open.
 [Skene and Henikoff, Materials and methods](https://elifesciences.org/articles/09225) · [Supplementary file 1](https://cdn.elifesciences.org/articles/09225/elife-09225-supp1-v2.pdf) · [Henikoff 2011 supplement](https://www.pnas.org/doi/suppl/10.1073/pnas.1110731108/suppl_file/pnas.201110731SI.pdf)
+
+## Recovered library preparation reference
+
+The original Henikoff et al. Supporting Information, p. 1, names
+Illumina PE Primer 1.0 and 2.0 and gives the dNTP and Phusion
+contributions in step 5. End repair and A-tailing use distinct
+nucleotide supplies and workups. The reference PCR volume is
+10–40 µL. The MINCE-seq model now shows those legacy stocks
+as a conditional reference for both libraries. The opposite
+occupied MINCE adapter and run index geometry remain open.

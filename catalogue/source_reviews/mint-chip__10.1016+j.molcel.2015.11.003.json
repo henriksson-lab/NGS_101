@@ -280,6 +280,20 @@
       ],
       "oligo_scraper": "Reran the required defining bundle primer scraper and reviewed relevant source locations.",
       "verification": "14 native checks, direct private build, visible sequence and zero pairing findings. One source obligation identifier_scope remains."
+    },
+    {
+      "round": "16500",
+      "reviewer": "round16500_spatial",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Show when each barcode enters the retained library",
+      "locations": "Associated PMC4707994 Methods lines 148–168 and Data processing, preserved source scope; visually checked published Supplementary Figure S4A–B p. 5 and Table S2 exact order fields; official SRR2817285 matched platform and trimmed read stats.",
+      "findings": "The open molecular route now starts before T7 sample barcoding, follows template-dependent RNA copying and preserves the independent PCR assay index through the final library. Structured Read 1, i7 and Read 2 assignments sit above the route. Deposited 32/40 lengths are explicitly trimmed and demultiplexed.",
+      "deferred": [
+        "Keep disabled. The sample-specific BC05 nucleotide assignment, exact PCR index member and full occupied junction and instrument geometry remain open. No reads sampled."
+      ],
+      "verification": "15 native checks passed, private build and audit with one graph finding and sequence gate met. Structured readout precedes five open reactions, pairing is clean and the research note renders.",
+      "oligo_scraper": "Mandatory source scraper ran. Existing narrow text-matching exemptions are confined to original Table S2 interrupted primer rows and native transcription checks."
     }
   ],
   "linked_information": {

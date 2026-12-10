@@ -164,8 +164,14 @@ def render_page():
     states = graph.materials
     selected = states['h3k27me3_pool_input_selected'].state
     index = index_read_contact(selected)
-    route = Workflow(MolecularState('Recovered H3K27me3 assay RNA after transcription and DNA digestion',
-                                    tuple(states['h3k27me3_rna_kept'].state.rows())), track_graph=False)
+    route = Workflow(MolecularState('Representative MNase-fragmented chromatin before sample barcoding',
+                                    tuple(states['digest_product'].state.rows())), track_graph=False)
+    route.react('Attach the T7 adapter carrying the sample barcode',
+                states['ligation_product'].state.rows(), name='Sample-barcoded fragment',
+                note='The barcode is added before pooling and before splitting the pool across the antibody assays.')
+    route.react('Transcribe the sample barcode and the selected genomic interval',
+                states['h3k27me3_rna_kept'].state.rows(), name='Recovered H3K27me3 assay RNA',
+                note='The H3K27me3 pull-down retains tagged chromatin. T7 copies its sample barcode into RNA before DNA removal.')
     route.react('Reverse-transcribe the RNA carrying the sample barcode',
                 states['h3k27me3_rt_product'].state.rows(), name='First-strand cDNA')
     route.react('Copy both adapter-derived ends during PCR1',
@@ -179,20 +185,23 @@ def render_page():
         info('Read 1 begins with the six-base sample barcode, followed by genomic '
              'sequence. The eight-base i7 identifies the ChIP assay. Read 2 supplies '
              'the genomic mate for alignment with trimmed Read 1. The deposited '
-             'H3K27me3 reads were already demultiplexed and trimmed.'),
+             'H3K27me3 reads were already demultiplexed and trimmed. SRR2817285 stores '
+             '32 bases for Read 1 and 40 for Read 2.'),
         sp.diagram(Construct(selected.strands['top'].segs),
                    (sp.TRUSEQ['R1'], sp.TRUSEQ['I1'], sp.TRUSEQ['R2']),
                    caption='INFERRED — computed contacts on the selected H3K27me3 '
                            'reference library. The actual barcode members and loaded primers remain open.'),
-        '<h2>From the recovered H3K27me3 assay RNA to its indexed library</h2>',
-        workflow_panel(route),
-        '<details><summary>Read content and deposited mate lengths</summary>',
         read_spec_table((
             read_spec('Read 1', None, 'Six-base inline T7-adapter sample barcode, then genomic sequence',
                       'extract_then_include'),
-            read_spec('Index 1 (i7)', None, 'Eight-base PCR assay barcode on the P7 arm', 'extract'),
+            read_spec('Index 1 (i7)', None, 'Eight-base PCR assay barcode on the P7 arm', 'demultiplex'),
             read_spec('Read 2', None, 'Genomic mate for alignment with trimmed Read 1', 'include'),
-        ), plan.limitation),
+        ), 'Figure S4B shows the sample barcode and PCR assay index in separate reads. '
+           'The selected already demultiplexed archive does not establish instrument cycle counts.'),
+        '<h2>From the sample-barcoded fragment to the assay library</h2>',
+        workflow_panel(route),
+        '<details><summary>Deposited mate lengths and sample scope</summary>',
+        info(plan.limitation),
         deposited_read_layouts(plan),
         '</details>',
         '<details><summary>Full four-assay pooled preparation</summary>',
@@ -365,7 +374,7 @@ def protocol_graph():
                           '[DNA templates and reaction companions]', placeholder=True)])
         b.op(name + '_ivt', 'INFERRED transcript view — HiScribe T7 transcription',
              S.TRANSCRIPTION, (b.stock(name + '_t7', 'T7 RNA polymerase mix'),
-                               b.stock(name + '_rntp', 'Kit NTP buffer mix', K.MOLECULAR, R.STRUCTURAL)),
+                               b.stock(name + '_rntp', 'Kit NTP buffer mix', K.MOLECULAR, R.NUCLEOTIDES)),
              product='T7 RNA and residual DNA, including carrier DNA; exact occupancy remains open',
              state=transcript)
         g.declare_reviewed_scope((name + '_ivt', name + '_t7', name + '_rntp'),

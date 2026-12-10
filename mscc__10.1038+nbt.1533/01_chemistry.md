@@ -74,3 +74,17 @@ an 18–19-base genomic tag assigned to a candidate genomic CCGG site.
 The tag describes the reported insert interval. The acquired cycle count
 and mate allocation remain open for the original Genome Analyzer run.
 [Published Fig. 3 and Methods](https://arep.med.harvard.edu/pdf/Ball_09r.pdf)
+
+The MmeI comparison supports a representative cohesive two-base 3′ end.
+A matching member of the reported Adapter B 3′ NN pool can pair at that end.
+The adapter and tag bases, actual seals and their placement within the mapped
+genomic tag remain open.
+[NEB MmeI cleavage geometry](https://www.neb.com/en/products/r0637-mmei)
+
+The complete SRA008183 experiment records assign the published HpaII
+technical replicates to SRX003198 (SRR014404 and SRR014405) and SRX003202
+(SRR014406). Each stores one forward 36-base application read per spot.
+The 18–19-base genomic tag is the mapped portion of a read. Instrument
+cycle settings and occupied primer sites remain open.
+[HpaII replicate 1](https://www.ncbi.nlm.nih.gov/sra/SRX003198)
+[HpaII replicate 2](https://www.ncbi.nlm.nih.gov/sra/SRX003202)

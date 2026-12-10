@@ -4,7 +4,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import (Construct, Scene, Segment, revcomp, feature, complement_segments,
+from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, revcomp, feature, complement_segments,
                       panel, workflow_from_protocol_graph, workflow_panel)
 from page import head, info
 from dumbbell import Dumbbell
@@ -396,8 +396,10 @@ def graph_for_scope(targeted=False):
     g.react('pcr_mix_inventory', 'Identify the co-present master-mix components', S.GENERIC,
             ((mix, R.TEMPLATE),), (polymerase, nucleotides, buffer),
             source=pcr_source, changes_molecule=False)
-    forward = g.input('pcr_forward', 'Study indexing PCR forward primer; order unresolved', K.OLIGO)
-    reverse = g.input('pcr_reverse', 'Study indexing PCR reverse primer; order unresolved', K.OLIGO)
+    forward = g.input('pcr_forward', 'Study indexing PCR forward contribution; order unresolved',
+                      K.OLIGO, source=pcr_source)
+    reverse = g.input('pcr_reverse', 'Study indexing PCR reverse contribution; order unresolved',
+                      K.OLIGO, source=pcr_source)
     program = g.input('pcr_program', 'Eight study library amplification cycles',
                       K.CONDITION, source=pcr_source)
     amplified = g.product('pcr_product', 'Indexed PCR descendants and reaction remnants', K.LIBRARY,
@@ -410,7 +412,8 @@ def graph_for_scope(targeted=False):
                 x.state, reason='The indexed PCR uses separately supplied primers. Their study '
                                 'orders and contacts on the converted adapter-bearing strands '
                                 'remain open. The supplement reports eight cycles.'))
-    g.declare_reviewed_scope((mix.id, program.id, 'pcr_mix_inventory', 'pcr'), pcr_source)
+    g.declare_reviewed_scope((mix.id, forward.id, reverse.id, program.id,
+                              'pcr_mix_inventory', 'pcr'), pcr_source)
     x = amplified
     if targeted:
         x=selected(g,'target_allocation',x,'Actual200–300ngindexedlibrary contribution tosourcecapturepool')
@@ -529,6 +532,26 @@ def render_page():
     graph = protocol_graph()
     plan = graph.sequencing['submitted_library']
     title = 'Methyl-SNP-seq'
+    states = graph.materials
+    ready = states['end_repair_product']
+    route = Workflow(MolecularState('End-prepared NA12878 genomic fragment',
+                                    tuple(ready.state.rows())), track_graph=False)
+    for key, action, note in (
+        ('dumbbell_mix', 'Close the genomic fragment with hairpins',
+         'The hairpins attach to the dA-tailed duplex.'),
+        ('nick_product', 'Open the hairpin strand at the uracil site',
+         'UDG and Endonuclease IV create the incision used for copying.'),
+        ('nick_translate_product', 'Copy the genomic strand with protected cytosines',
+         'The copied strand preserves the base information from the original DNA.'),
+        ('y_adapter_product', 'Attach a methylated adapter at the opened end',
+         'The opposite end retains its hairpin. The native adapter junction remains open.'),
+        ('desulfonated_dna', 'Recover the two linked channels after bisulfite treatment',
+         'Original unprotected cytosines become uracil. The protected copy retains its C bases.'),
+        ('submitted_library', 'Copy and recover the linked library',
+         'The indexed DNA carries both channels for sequencing.'),
+    ):
+        output = states[key]
+        route.react(action, output.state.rows(), name=action, note=note)
     return "\n".join((
         head(title), f'<main class="wrap"><h1>{title}</h1>',
         '<p><a href="01_methyl_snp.html">Research notes</a></p>',
@@ -540,20 +563,16 @@ def render_page():
              sp.read_spec('Read 2', plan.read_lengths['Read 2'],
                           'Protected copy for sequence comparison and variant calls', 'include')),
             plan.limitation),
-        info('NA12878 processing trims both adapter families and removes cycle 100 from each mate. '
-             'A Read 1 T and Read 2 C at the same aligned position report an unmethylated C. '
-             'Two C calls support 5mC.'),
+        info('The NA12878 archive stores both 100-base mates. The published analysis '
+             'trims the adapter families and drops the final base from each mate. At a '
+             'shared genomic position, T on the converted original and C on the '
+             'protected copy support an unmethylated C. C on both supports 5mC.'),
         panel(graph.materials['submitted_library'].state.rows(),
               caption='INFERRED — selected indexed library topology. The hairpin links '
               'descendants of the original genomic strand and protected copy in the same '
               'library molecule. Native sequencing and index contacts remain unresolved.'),
-        '<h2>Link the original strand and protect its copy</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'dumbbell_mix',
-                                                    stop_steps={'end_repair'})),
-        workflow_panel(workflow_from_protocol_graph(graph, 'nick_translate_product',
-                                                    stop_steps={'nick_allocation'})),
-        '<h2>Recover and copy the converted library</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'pcr_product', stop_steps={'desulfonate'})),
+        '<h2>From the genomic fragment to paired methylation and sequence reads</h2>',
+        workflow_panel(route),
         info('Main Methods name NEB E7536 for the methylated adapter. Supplemental Step 5 '
              'names E7165 from E7140. The drawing follows the latter at the dA-tailed end. '
              'Main Methods name Abcam ab117127 and Supplemental Step 6 prints ab11727. '

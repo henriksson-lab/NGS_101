@@ -136,6 +136,20 @@
         "Physical junctions, exact index members, LM reciprocal footprints and historic SaferSeqS library components remain open."
       ],
       "verification": "16 checks, private page build and pairing lint."
+    },
+    {
+      "round": "2026-12-10-publication-follow-up-16500",
+      "reviewer": "round16500-library-reader",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Bounded ordinary analytical selected library and readout. No raw reads sampled.",
+      "locations": "Published PMC10104560 Methods lines 398–410 and SI Appendix Table S1; delegated SaferSeqS PMC8627329 Methods line 125 and previously reviewed Figure 1a/Supplementary Note p. 10",
+      "findings": "Account for the source-qualified first and second ligation, donor/blocker register, and first SPRI cleanup. Put pair assignments for LA and LM before the shared-UID route.",
+      "deferred": [
+        "Historical reagent details, complete second ligation and LM PCR geometry, native acquisition index mask and validation branches remain open. No controlled reads accessed."
+      ],
+      "verification": "16 native checks, private build, structured readout ahead of 4 open reactions, graph findings reduced from 13 to 1, visible sequence, zero pairing.",
+      "oligo_scraper": "Mandatory cached-bundle scan performed; only exact original evidence was used."
     }
   ],
   "independent_implementation_review": {

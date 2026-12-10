@@ -4,9 +4,9 @@ from pathlib import Path
 import sys
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
-from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, complement_segments,
+from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, complement_segments, panel,
                       workflow_from_protocol_graph, workflow_panel)
-from illumina import TRUSEQ_P5_FULL, TRUSEQ_READ1
+from illumina import PE_PCR_PRIMER_2, TRUSEQ_P5_FULL, TRUSEQ_READ1
 from protocol_model import role
 from protocol_graph import (AnnotationSlot, DepositedReadLayout, Disposition, InputRole as R,
                             MaterialKind as K, ProtocolGraph, SequencingPlan, SourceItem,
@@ -67,6 +67,8 @@ def render_page():
              '<h2>Sequencing readout</h2>', reads, info(ARCHIVE_NOTE),
              '<p>The EdU–biotin label enriches nascent DNA upstream of sequencing. '
              'The observed read pairs map the genomic insert. Exact sequencing-primer placement and index acquisition remain open.</p>',
+             panel(g.materials['output_hiseq_clusters'].state.rows(),
+                   caption='INFERRED — retained pulldown library with one compatible legacy adapter interval'),
              '<h2>From the recovered EdU-enriched DNA to its library</h2>', workflow_panel(enriched),
              '<details><summary>Save the input and recover the biotin-bound DNA</summary>',
              workflow_panel(recovery), '</details>',
@@ -134,10 +136,10 @@ MINCE_LIBRARY_SCOPE = (
     'The Results attribute the 25–500 bp library method to Henikoff 2011. The SI also cites it '
     'for base calling and processing.'
 )
-HENIKOFF_PCR = 'Henikoff et al. 2011, Solexa Sequencing and Analysis, p. 18323'
+HENIKOFF_PCR = 'Henikoff et al. 2011, SI Experimental Procedures, Modified Solexa Library Protocol, Steps 1–6'
 HENIKOFF_SI = 'https://www.pnas.org/doi/suppl/10.1073/pnas.1110731108/suppl_file/pnas.201110731SI.pdf'
 PE_GUIDE = 'Illumina Paired-End Sample Preparation Guide, PE-930-1001, 1005063 Rev. B, pp. 16–19'
-ILLUMINA_LEGACY = ('https://dnatech.ucdavis.edu/sites/g/files/gdvnsk15531/files/inline-files/'
+ILLUMINA_LEGACY = ('https://dnatech.ucdavis.edu/sites/g/files/dgvnsk15531/files/inline-files/'
                    'illumina-adapter-sequences_1000000002694-00.pdf')
 REVIEWED_SCOPE = (
     'cells', 'pulse', 'pulse_stock', 'fix_programme', 'fix', 'fix_stock',
@@ -240,9 +242,12 @@ def protocol_graph():
     reviewed = list(REVIEWED_SCOPE)
     for branch,current in (('input',inp),('output',x)):
         insert = Construct(current.state.strands['top'].segs)
+        repair_nt = g.input(branch + '_end_repair_dntps', 'Reference end-repair dNTP mix',
+                            K.MOLECULAR, inferred=True, source=HENIKOFF_PCR)
         repaired = op(g, branch+'_end_repair', 'INFERRED reference — polish the MNase fragment ends',
                       S.END_REPAIR, current, Scene.duplex(list(insert), label='Selected blunt duplex', mod5='p'),
-                      'Legacy PE end-repair enzymes', K.CATALYST, R.CATALYST)
+                      'Reference T4 DNA polymerase, Klenow fragment and T4 PNK', K.CATALYST, R.CATALYST,
+                      extra_inputs=((repair_nt, R.NUCLEOTIDES),))
         repair_extract = cleanup(
             g, branch + '_repair_extract', 'INFERRED reference — extract the end-repair mixture with phenol/chloroform',
             repaired, repaired.state)
@@ -253,11 +258,14 @@ def protocol_graph():
             g, branch + '_repair_concentrate',
             'INFERRED reference — reduce the repaired DNA eluate volume by SpeedVac',
             repair_clean, repair_clean.state)
+        tail_nt = g.input(branch + '_a_tail_datp', 'Reference dATP for A-tailing',
+                          K.MOLECULAR, inferred=True, source=HENIKOFF_PCR)
         tailed = op(g, branch+'_a_tail', 'INFERRED reference — add opposite 3′ dA overhangs',
                     S.TAILING, repair_concentrated,
                     dA_tailed_scene(repair_and_dA_tail(insert, inferred=True),
                                     label='Selected ligation-ready legacy PE duplex'),
-                    'Legacy PE Klenow exo-minus A-tailing', K.CATALYST, R.CATALYST)
+                    'Legacy PE Klenow exo-minus A-tailing', K.CATALYST, R.CATALYST,
+                    extra_inputs=((tail_nt, R.NUCLEOTIDES),))
         tail_extract = cleanup(
             g, branch + '_tail_extract', 'INFERRED reference — extract the dA-tailing mixture with phenol/chloroform',
             tailed, tailed.state)
@@ -273,16 +281,16 @@ def protocol_graph():
                   for workup in (repair_extract, repair_clean, repair_concentrated,
                                  tail_extract, tail_clean, tail_concentrated)
                   for suffix in ('_condition', '_step')),
-            HENIKOFF_PCR + '; related author procedure Teves et al. 2012 §§3.4–3.5 '
-                          'corroborates placement in the modified Solexa reference.')
+            HENIKOFF_PCR + ', Steps 1–2: extraction, S-300 cleanup and named concentration handoffs.')
         geometry = reported_adapter_end(
             'Legacy Illumina PE adapter', kind='cohesive', polarity='3-prime', terminal_sequence='T',
             substrate_scenes=(tail_concentrated.state,), inferred=True,
             statement='The cited PE-930-1001 workflow uses complementary one-base 3′ dA/dT overhangs. '
                       'This is a guide-scoped reference. The full study-specific adapter remains open.')
         g.declare_reviewed_scope(
-            (branch+'_end_repair', branch+'_end_repair_stock', branch+'_a_tail', branch+'_a_tail_stock'),
-            PE_GUIDE)
+            (branch+'_end_repair', branch+'_end_repair_stock', repair_nt.id,
+             branch+'_a_tail', branch+'_a_tail_stock', tail_nt.id),
+            HENIKOFF_PCR)
         adapter = g.input('kit_'+branch, 'Legacy Illumina PE adapter stock with reference 3′ dT',
                           K.ADAPTER, state=geometry.scenes[0], inferred=True, source=PE_GUIDE)
         ligase = g.input(branch+'_library_ligase', 'Library adapter ligase; study stock unassigned', K.CATALYST)
@@ -300,8 +308,15 @@ def protocol_graph():
         fwd = g.input(branch+'_forward', 'Compatible legacy PE forward primer reference',
                       K.OLIGO, state=primer, inferred=True,
                       source='Illumina Adapter Sequences 1000000002694 v00, Paired End DNA')
-        rev = g.input(branch+'_reverse', 'Legacy reverse primer; study order unassigned', K.OLIGO)
-        pol = g.input(branch+'_polymerase', 'Library PCR polymerase; study stock unassigned', K.CATALYST)
+        reverse_primer = Construct((Segment('PE PCR Primer 2.0', PE_PCR_PRIMER_2, inferred=True),),
+                                   name='Legacy Illumina PE PCR Primer 2.0')
+        rev = g.input(branch+'_reverse', 'Compatible legacy PE reverse primer reference',
+                      K.OLIGO, state=reverse_primer, inferred=True,
+                      source='Illumina Adapter Sequences 1000000002694 v00, Paired End DNA')
+        pol = g.input(branch+'_polymerase', 'Reference Phusion polymerase; study stock unassigned',
+                      K.CATALYST, inferred=True, source=HENIKOFF_PCR)
+        pcr_nt = g.input(branch + '_library_pcr_dntps', 'Reference PCR dNTP mix', K.MOLECULAR,
+                         inferred=True, source=HENIKOFF_PCR)
         geometry = StrandPCRGeometry(
             clean.state, (
                 PCRStrandContact('local complementary PE window', fwd.id, primer, len(TRUSEQ_READ1)),
@@ -322,13 +337,13 @@ def protocol_graph():
         pcr_id = branch+'_library_pcr'
         pcr_conditions = g.input(
             branch+'_library_pcr_conditions',
-            'Reference Henikoff PCR: 60 °C extension and 10–25 µL reactions. '
+            'Reference Henikoff SI PCR: Phusion buffer, 60 °C extension and 10–40 µL reactions. '
             'The selected MINCE-seq programme and volume remain unassigned.',
             K.CONDITION, inferred=True, source=HENIKOFF_PCR)
-        g.declare_reviewed_scope((pcr_conditions.id,), HENIKOFF_PCR)
+        g.declare_reviewed_scope((pcr_conditions.id, pcr_nt.id), HENIKOFF_PCR)
         g.react(pcr_id, 'INFERRED reference — amplify the adapter-ligated preparation', S.PCR,
                 ((clean,R.TEMPLATE),(fwd,R.STRUCTURAL),(rev,R.STRUCTURAL),(pol,R.CATALYST),
-                 (pcr_conditions,R.CONDITION)),(amplified,), source=HENIKOFF_PCR,
+                 (pcr_nt,R.NUCLEOTIDES), (pcr_conditions,R.CONDITION)),(amplified,), source=HENIKOFF_PCR,
                 geometry=geometry)
         cleaned = cleanup(g, branch+'_post_pcr', 'INFERRED reference — AMPure recovery after PCR removes excess primers',
                           amplified, amplicon)
@@ -365,10 +380,10 @@ def protocol_graph():
                                  'cycles explicitly. The Results cite Henikoff 2011 for the 25–500 bp library method. '
                                  'Henikoff’s main Experimental Procedures identifies Illumina PE-930-1001 '
                                  'and the deviations used for short fragments, including AMPure cleanup '
-                                 'after ligation and PCR. The 2011 SI Experimental Procedures (' + HENIKOFF_SI
-                                 + ') and the exact PMC3215028 associated file 1110731108_pnas.201110731SI.pdf '
-                                 'remain unavailable. Exact study adapter and primer orders, occupied '
-                                 'contacts and index assignments remain open.'))
+                                 'after ligation and PCR. Recovered 2011 SI Experimental Procedures (' + HENIKOFF_SI
+                                 + ') give the separate end-repair, tailing and PCR reagent classes and identify '
+                                 'Illumina Primer 1.0 and Primer 2.0 in the precedent. Exact MINCE study '
+                                 'adapter and primer orders, native contacts, cycling and index assignments remain open.'))
     return g
 
 def selftest():
@@ -410,6 +425,19 @@ def selftest():
     c('Inputandpulldownareseparatesequencinglibraries',set(g.sequencing),{'input_hiseq_clusters','output_hiseq_clusters'})
     c('RNAcleavageprecedessecondphysicalextraction',g.steps['organic_two_step'].inputs[0].material,'rnase_product')
     c('PKdoesnotitselfdisposeofcapturemixture',g.steps['release'].outputs,('release_product',))
+    reference_directory = sources_root() / HERE.parent.name
+    predecessor = Source(reference_directory / '1110731108_pnas.201110731SI.pdf.txt',
+                         'Henikoff et al. 2011 Supporting Information')
+    if have(c, predecessor, label='Original delegated library procedure'):
+        procedure = predecessor.path.read_text()
+        c('The original library protocol names both PE primer species and the reference PCR range',
+          all(term in procedure for term in ('Illumina Primer 1.0', 'Illumina Primer 2.0', '10–40')), True)
+    oligos = Source(reference_directory / 'illumina_1000000002694_v00.pdf.txt',
+                    'Illumina Adapter Sequences #1000000002694 v00 p. 30')
+    if have(c, oligos, label='Original legacy PE oligo specification'):
+        text = ''.join(oligos.path.read_text().split())
+        c('Both selected reference primers match the printed legacy PE orders',
+          all(sequence in text for sequence in (TRUSEQ_P5_FULL, PE_PCR_PRIMER_2)), True)
     c('Predecessor library detail and study adapter geometry remain required',
       g.publication_problems(), ["authoritative source item 'library_geometry' is not accounted for"])
     c('Privatepreviewhasnofinishedmarker','data-protocol-complete=' not in render_page())

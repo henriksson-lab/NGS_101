@@ -57,6 +57,37 @@
       "inspection_scope": "P. 1 reagent inventory and PCR setup. The study names iProof enzyme and HF buffer with separate dNTP addition. The actual SKU remains unassigned.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "neb_mmei_r0637_cleavage",
+      "role": "vendor",
+      "locator": "https://www.neb.com/en/products/r0637-mmei",
+      "source_version": "NEB R0637 product page",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "round16500-library-reader",
+        "date": "2026-12-10",
+        "locations": "Recognition and cleavage diagram TCCRAC(20/18)",
+        "finding": "A selected cleavage event creates a two-base 3′ overhang. The vendor geometry does not assign the specimen bases, acceptance of individual degenerate members or covalent seals."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "sra008183_hpa_experiment_packages",
+      "role": "linked_material",
+      "locator": "/husky/henriksson/NGS101_papers/sources/mscc__10.1038+nbt.1533/sra-SRA008183-experiments-full.xml",
+      "source_version": "NCBI SRA008183 full experiment-package original",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "round16500-library-reader",
+        "date": "2026-12-10",
+        "locations": "Experiment/Design/READ_SPEC and Run Statistics for PGP1L HpaII replicates SRX003198 and SRX003202",
+        "finding": "SRR014404, SRR014405 and SRR014406 have one forward Application Read fixed at 36 bases (SD zero). The neighboring MspI and inverse experiment records describe different channels."
+      },
+      "pass_2": null,
+      "discovered_from": "final_nbt1533"
     }
   ],
   "linked_information": {
@@ -109,6 +140,20 @@
       ],
       "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
       "verification": "10 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
+    },
+    {
+      "round": "2026-12-10-publication-follow-up-16500",
+      "reviewer": "round16500-library-reader",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Bounded ordinary analytical selected library and readout. No raw reads sampled.",
+      "locations": "PMC3566772 Methods lines 153–167 and Figure 4a; NEB MmeI R0637 recognition and cleavage diagram; complete SRA008183 experiment-package original sra-SRA008183-experiments-full.xml, SRX003198/SRX003202",
+      "findings": "Model a selected two-base MmeI 3′ end with a matching Adapter B member. Verify one forward fixed 36-base stored read per spot for SRR014404/5/6, distinct from the 18–19-base mapped genomic tag.",
+      "deferred": [
+        "Keep the production IDT order, actual ligation seal, occupied primer sites and acquisition program open. No raw read sampling."
+      ],
+      "verification": "11 native checks, private build, structured readout ahead of 6 open reactions, 2 graph findings, visible sequence, zero pairing.",
+      "oligo_scraper": "Mandatory cached-bundle scan performed; only exact original evidence was used."
     }
   ],
   "independent_implementation_review": {

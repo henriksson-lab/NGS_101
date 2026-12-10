@@ -54,13 +54,14 @@ were sampled.
 
 ## Associated adult-liver archive
 
-The HAL adult-liver MethylSeq record (GSM1014210) links SRX002779. Its
-five single-end Illumina Genome Analyzer runs SRR013784–SRR013788 report
-28 mean deposited bases per spot, except SRR013786 at 36. The paper’s
-adult-liver HpaII figure makes this a relevant historical comparison.
+The HAL adult-liver MethylSeq record (GSM1014210) links SRX002779. The
+official record explicitly names adult-liver HpaII library #1 and declares
+single-end Illumina Genome Analyzer sequencing. SRR013784, SRR013787 and
+SRR013788 store fixed 28-base reads, and SRR013786 stores fixed 36-base
+reads. The SRR013785 record has no read-length statistics.
 The crosswalk to the original SRA008154 submission, individual acquired
 lane cycles and any processing before deposit remain open. The paper’s
 25-base alignment setting and 5′ CGG filter are downstream analysis
 parameters. No reads were sampled pending original Supplemental Protocol 1.
 [HAL record](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1014210)
-[Official RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX002779)
+[Official SRX002779 XML](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX002779&rettype=full&retmode=xml)

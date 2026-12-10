@@ -280,6 +280,20 @@
       ],
       "verification": "6 native checks, private build, structured readout, source-positive visible restriction motif and zero pairing findings. One SOLiD source obligation remains.",
       "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence was checked against the selected originals."
+    },
+    {
+      "round": "16500",
+      "reviewer": "checkpoint_16500_dna",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Ordinary human breast RE-compartment targeted mate-pair library and its released genomic tags.",
+      "locations": "Published PMC2892098 Paired-end library preparation and DNA sequencing lines 1331–1348; official SOLiD 3 Plus guide 4442697A §3.2 and Appendix D compatible mate-pair stock roles. Reused the previously registered exact SRR063392 fields.",
+      "findings": "Preserves the inferred guide-bounded two-tag PCR molecule through recovery of the 156-base band and bead-bound copying. This closes a presentation and state-continuity gap where gel recovery previously replaced the modeled arms with generic placeholders. Opens the R2/F2 read table before the connected route and retains independent archive fields.",
+      "deferred": [
+        "Exact original SOLiD revision and study CAP/T30B/P1/P2 stocks, occupied library and on-bead contacts, and correspondence of the two deposited fields to R2 and F2 remain open. No reads were sampled."
+      ],
+      "verification": "Seven native checks and the private build pass. Structured readout precedes six visible reactions. Visible sequence passes and pairing lint reports zero. The native SOLiD source hold remains.",
+      "oligo_scraper": "No oligo candidates in the defining cached text. The guide supports the referenced stock roles; this pass retained existing verified primer sequence constants."
     }
   ],
   "pending_linked_targets": [

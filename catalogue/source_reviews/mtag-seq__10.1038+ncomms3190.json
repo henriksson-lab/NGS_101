@@ -151,6 +151,20 @@
       ],
       "verification": "Fifteen native checks and the private build pass. Structured readout precedes seven visible reactions. Visible sequence passes and pairing lint reports zero. The pending source hold remains open.",
       "oligo_scraper": "Twenty-three candidates from three cached source text files. Original Supplementary Methods check distinguished the sequencing route from the independently prepared microarray DNA."
+    },
+    {
+      "round": "2026-12-10-publication-follow-up-16500",
+      "reviewer": "round16500-library-reader",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Bounded ordinary analytical selected library and readout. No raw reads sampled.",
+      "locations": "Published Nature Communications ncomms3190 Methods mTAG-seq and accession text, cached lines 897–902; original GEO GSE36305 family SOFT sample/platform fields",
+      "findings": "Lead with the paired 90-base reads and explain that deduplicated genomic placements supply regional enrichment. Keep the microarray accession and published processed browser density tracks in their own disclosure.",
+      "deferred": [
+        "Exact historical multiplex stock, native primer contacts, acquisition mask, and matching sequencing deposit are open. Published array accession is outside NGS chemistry."
+      ],
+      "verification": "15 native checks, private build, structured readout ahead of 7 open reactions, 1 graph finding, visible sequence, zero pairing.",
+      "oligo_scraper": "Mandatory cached-bundle scan performed; only exact original evidence was used."
     }
   ],
   "checkpoint_5040_scope": "Checked parent kit and paper-specific conditions; current private proof of representative local contacts leaves selected index and construction/acquisition scope open.",

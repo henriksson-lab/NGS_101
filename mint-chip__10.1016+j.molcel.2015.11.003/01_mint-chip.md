@@ -204,3 +204,15 @@ The native H3K27me3 archive material is already demultiplexed and
 trimmed. No reads were sampled.
 [Published Table S2 and Figure S4B](https://ars.els-cdn.com/content/image/1-s2.0-S1097276515008631-mmc1.pdf)
 [Selected archive sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1918596)
+
+## The two indexes in the retained assay library
+
+Published Figure S4B identifies the T7 adapter barcode at the start
+of Read 1 and the PCR assay barcode in a separate Illumina index read.
+Table S2 supplies example adapter and indexing orders. The private
+view now follows the six-base sample barcode from its attachment to
+chromatin through transcription and reverse transcription. The
+PCR2 product shows the independent eight-base assay index. The
+matched H3K27me3 archive sample already has demultiplexed, trimmed
+mates. Its deposited lengths and label do not assign the barcode
+sequences or physical cycle masks for the selected preparation.

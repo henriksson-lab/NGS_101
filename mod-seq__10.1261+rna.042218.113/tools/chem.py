@@ -5,7 +5,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, revcomp,
-                      feature, workflow_from_protocol_graph, workflow_panel)
+                      feature, panel, workflow_from_protocol_graph, workflow_panel)
 from protocol_graph import (AnnotationSlot, DetailView, ProtocolGraph, MaterialKind as K,
                             DepositedReadLayout, InputRole as R, StepKind as S, SourceItem, SequencingPlan)
 from protocol_views import render_annotations
@@ -230,15 +230,36 @@ def graph_for_control(control='dms'):
                      K.MOLECULAR,state=x.state)
     heated_adapter=g.product('lig3_heated_adapter','Same copresent3prime linker after heating; not a fresh addition',K.ADAPTER,state=a.state)
     g.react('lig3_coheat','Source heats RNA and3prime linker together',S.THERMAL_TREATMENT,((x,R.TEMPLATE),(a,R.STRUCTURAL),(heat,R.CONDITION)),(warmed,heated_adapter))
-    cat=g.input('rnl2','SourceT4RNAligase2truncated16°Covernight',K.CATALYST);y=g.product('lig3_mix','3prime-adapter-ligated RNA plus unligated RNA/adapter/enzyme remnants',K.MOLECULAR,state=edited_rna(three_ligated=True))
-    g.react('lig3','Source3prime adapterligation after80°C2min/ice',S.LIGATION,((warmed,R.TEMPLATE),(heated_adapter,R.STRUCTURAL),(cat,R.CATALYST)),(y,),geometry=named_ligation(warmed.state))
+    ligation_source = 'Published Mod-seq library preparation, PMC3988572 JATS lines 106–108'
+    cat = g.input('rnl2', 'Truncated T4 RNA ligase 2', K.CATALYST, source=ligation_source)
+    lig3_conditions = g.input('lig3_conditions', 'Source PEG, DMSO and T4 RNA ligase reaction buffer',
+                              K.CONDITION, source=ligation_source)
+    lig3_inhibitor = g.input('lig3_inhibitor', 'SUPERase-In for the 3′ linker reaction',
+                             K.MOLECULAR, source=ligation_source)
+    y = g.product('lig3_mix', '3′ adapter-ligated RNA and possible reaction companions',
+                  K.MOLECULAR, state=edited_rna(three_ligated=True))
+    g.react('lig3', 'Attach the 3′ cloning linker after heating and cooling',
+            S.LIGATION, ((warmed,R.TEMPLATE),(heated_adapter,R.STRUCTURAL),(cat,R.CATALYST),
+                         (lig3_conditions,R.CONDITION),(lig3_inhibitor,R.STRUCTURAL)),
+            (y,), geometry=named_ligation(warmed.state), source=ligation_source)
     x=clean(g,'lig3_clean',y,'SourceZymo>200ntprotocol',drawing=y.state)
     a=g.input('five_adapter','Source mixed-sugar5primeEndAcceptor17.93R',K.ADAPTER,state=MixedLinker().scene(),chemical_state=MixedLinker())
     heat=g.input('lig5_heat','Source5prime linker alone70C2min thenice, before RNA addition',K.CONDITION)
     heated_adapter=g.product('lig5_heated_adapter','Same source mixed-sugar linker after separate heating',K.ADAPTER,state=a.state,chemical_state=a.chemical_state)
     g.react('lig5_linker_heat','Source heats5prime linker separately',S.THERMAL_TREATMENT,((a,R.TEMPLATE),(heat,R.CONDITION)),(heated_adapter,))
-    cat=g.input('rnl1','SourceT4RNAligase1/QuickLigasebuffer22°Covernight',K.CATALYST);y=g.product('lig5_mix','5prime-linkered RNA population plus unligated material and source reaction remnants',K.MOLECULAR,state=edited_rna(three_ligated=True,five_ligated=True))
-    g.react('lig5','Source5prime linkerligation afterlinker70°C2min/ice',S.LIGATION,((x,R.TEMPLATE),(heated_adapter,R.STRUCTURAL),(cat,R.CATALYST)),(y,),geometry=named_ligation(x.state,to_five_prime=True))
+    cat = g.input('rnl1', 'T4 RNA ligase 1', K.CATALYST, source=ligation_source)
+    lig5_conditions = g.input('lig5_conditions', 'Source DMSO and Quick Ligase Buffer',
+                              K.CONDITION, source=ligation_source)
+    lig5_inhibitor = g.input('lig5_inhibitor', 'SUPERase-In for the 5′ linker reaction',
+                             K.MOLECULAR, source=ligation_source)
+    y = g.product('lig5_mix', '5′ linker-bearing RNA and possible reaction companions',
+                  K.MOLECULAR, state=edited_rna(three_ligated=True,five_ligated=True))
+    g.react('lig5', 'Attach the separately heated 5′ linker',
+            S.LIGATION, ((x,R.TEMPLATE),(heated_adapter,R.STRUCTURAL),(cat,R.CATALYST),
+                         (lig5_conditions,R.CONDITION),(lig5_inhibitor,R.STRUCTURAL)),
+            (y,), geometry=named_ligation(x.state,to_five_prime=True), source=ligation_source)
+    g.declare_reviewed_scope((lig3_conditions.id, lig3_inhibitor.id,
+                             lig5_conditions.id, lig5_inhibitor.id), ligation_source)
     x=clean(g,'lig5_clean',y,'SourceZymo>200ntprotocol',drawing=y.state)
     probe=g.input('rna_capture_probe','Source5-TTTCAGGTGCCTACGAT-3-BiotinTEG',K.OLIGO,state=oligo_scene('rna_probe',MixedLinker().capture_probe(),mod3='Biotin-TEG'))
     anneal=g.input('rna_probe_conditions','Source RNA+0.67uMprobe90C90sec in1.3xSSC then37C→RT3C/min',K.CONDITION)
@@ -389,11 +410,28 @@ def graph_for_control(control='dms'):
             ((pool,R.TEMPLATE),(hiseq,R.CONDITION)),(loaded,),
             changes_molecule=False,source=acquisition_source)
     g.declare_reviewed_scope(('allocate_library_qc','tapestation','assess_library_qc','other_libraries',
-                              'pool_libraries','hiseq','load_pool'),acquisition_source)
+                              'pool_libraries','hiseq','load_pool',loaded.id),acquisition_source)
     archived = ({'dms': (WT_DMS_READS,), 'none': (WT_CONTROL_READS,)}.get(control, ()))
     g.sequence(loaded, SequencingPlan(acquisition='unspecified', deposited_reads=archived,
         limitation='The published Methods identify HiSeq 2000. Acquired cycles and primer geometry remain open.'))
     g.declare_reviewed_scope(('end_rnase_inhibitor','dephosphorylate_reagent','dephosphorylate','end_atp','end_supplement','phosphorylate_reagent','phosphorylate','three_adapter','lig3_heat','lig3_coheat','rnl2','lig3','five_adapter','lig5_heat','lig5_linker_heat','rnl1','lig5','rna_capture_probe','rna_probe_conditions','rna_probe_anneal','capture_beads','rna_capture'),'Published archived main PMC3988572 Methods106–112. Literal inspected end-preparation, heating and capture scope only; whole junctions and historical/predecessor obligations not fulfilled.')
+    g.declare_reviewed_scope((
+        'cells', 'quench', 'quench_reagent', 'quench_conditions', 'harvest', 'harvest_condition',
+        'rna_recovery_condition',
+    ), harvest_source)
+    if control == 'dms':
+        g.declare_reviewed_scope(('probe', 'probe_reagent', 'probe_conditions'), harvest_source)
+    if control == 'stop':
+        g.declare_reviewed_scope(('postquench_dms', 'postquench_dms_reagent', 'postquench_dms_conditions'),
+                                 harvest_source)
+    g.declare_reviewed_scope((
+        'fragment', 'fragment_reagent', 'fragment_cleanup_condition', 'fragment_cleanup',
+        'end_cleanup', 'end_cleanup_condition', 'lig3_clean', 'lig3_clean_condition',
+        'lig5_clean', 'lig5_clean_condition', 'elution', 'rna_elute', 'ssii', 'rt_primer', 'rt',
+        'cdna_precipitate', 'cdna_precipitate_condition', 'cdna_size_gel', 'cdna_size_select',
+        'cdna_size_condition', 'cdna_size',
+    ), 'Published Mod-seq Materials and Methods, Library preparation, PMC3988572 JATS lines 106–112; '
+       'directly named reactions, recovery and RT steps with native kit details still open.')
     g.add_source_item(SourceItem('pending','Publisher supplemental package and unresolved historic kit chemistry',
         'The package is cited for Mod-seeker analysis, and the Europe PMC archive exposes only figure aliases. '
         'The publisher archive and exact historical chemistry remain unresolved. The separate corrigendum was read.'))
@@ -448,6 +486,8 @@ def render_page():
         'carries a six-base sample barcode. Its acquisition and exact sequencing-primer placement remain open.</p>',
         '<p>The selected PCR view uses the reverse primer from the <a href="https://doi.org/10.1261/rna.072405.119">'
         'published correction</a>.</p>',
+        panel(graph.materials['loaded_library_pool'].state.rows(),
+              caption='INFERRED — conditional retained duplex with RNA-derived interval and six-base sample barcode'),
         '<h2>From probed RNA to an indexed copy of its stop position</h2>',
         workflow_panel(retained),
         '<details><summary>Full yeast RNA and library preparation</summary>',
@@ -473,6 +513,9 @@ def selftest():
     c=Check();link=MixedLinker();circle=rt_primer().extend().close()
     g=protocol_graph()
     c('3prime ligation carries the copresent heated adapter',g.producer_of(g.steps['lig3'].inputs[1].material).id,'lig3_coheat')
+    c('Ligation inhibitors are two separately reported stock additions',
+      tuple(g.steps[step].inputs[-1].material for step in ('lig3', 'lig5')),
+      ('lig3_inhibitor', 'lig5_inhibitor'))
     c('5prime heating has only the adapter as molecular template',tuple(g.materials[p.material].kind for p in g.steps['lig5_linker_heat'].inputs if p.role is R.TEMPLATE),(K.ADAPTER,))
     c('Capture receives actual annealed RNA/probe mixture without a fresh probe dose',(g.producer_of(g.steps['rna_capture'].inputs[0].material).kind,any(p.role is R.STRUCTURAL for p in g.steps['rna_capture'].inputs)),(S.HYBRIDIZATION,False))
     c('mixedsugarRNAacceptor yields complementaryDNAcaptureprobe',link.capture_probe(),'TTTCAGGTGCCTACGAT')

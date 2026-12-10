@@ -79,8 +79,27 @@ separate 5mC preparation SRR32914307 reports 166,089,466 paired spots and
 56,138,239,508 bases, a mean of 338 bases per spot. This is compatible
 with the Methods’ two 169-base mates across the NA12878 group. The
 existing bounded 5mC motif observation therefore remains specific to that
-preparation. The default molecular view follows conditional adapter
-attachment, linked copy generation, conversion and PCR. The full method
-and independent QC are folded. No new read analysis was done.
+preparation. The default molecular view starts with the linked copies and
+follows protection, strand separation, conversion and PCR. The full method
+and independent QC are folded.
 [Published article](https://pmc.ncbi.nlm.nih.gov/articles/PMC12135180/)
 [Official RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=PRJNA1243995)
+
+## What the two mates report
+
+The published Methods and Supplementary Figure S1C call cytosine methylation
+from the aligned overlap. Product 1 has protected Read 1 and converted Read 2.
+A protected C is called unmethylated when the aligned converted base is T and
+methylated when it is C. Product 2 swaps mate roles. In the aligned comparison,
+the complementary G/A and G/G pairs report the same two outcomes for the
+other original strand. The Methods require the supporting base calls to meet
+Q30 and omit the terminal 12 bases. A T/T pair in product 1 preserves an
+original thymine call. The Discussion states that 5mC and 5hmC share the
+same methylated call.
+
+The pre-conversion view follows one unmodified native C in each orientation.
+It preserves the adapter and the linked protected copy as the native C becomes
+U. The same-polarity amplified descendant carries T at the selected site.
+The drawings represent conditional strand classes from Figure S1A. Exact
+commercial primer boundaries and the full adapter fold remain open.
+[Published article and supplement](https://pmc.ncbi.nlm.nih.gov/articles/PMC12135180/)

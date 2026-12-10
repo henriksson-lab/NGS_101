@@ -13,13 +13,20 @@ from endprep import dA_tailed_scene, repair_and_dA_tail
 from page import head, info
 from pcr import PCRGeometry
 from protocol_graph import (
-    InputRole as R, MaterialKind as K, ProtocolGraph, SequencingPlan, SourceItem,
+    DepositedReadLayout, InputRole as R, MaterialKind as K, ProtocolGraph, SequencingPlan, SourceItem,
     StepKind as S, Disposition, Terminal,
 )
+from protocol_views import deposited_read_layouts
 
 PAGE_FILE = "methyl-seq.html"
 SOURCE = "Brunner et al. doi:10.1101/gr.088773.108, Methyl-seq and meDIPSeq library construction"
 RESTRICTION_SITE = "CCGG"
+LIVER_EXPERIMENT = 'https://www.ncbi.nlm.nih.gov/sra/SRX002779'
+LIVER_DEPOSITS = tuple(
+    DepositedReadLayout(run, (('Read 1', length),), LIVER_EXPERIMENT)
+    for run, length in (('SRR013784', 28), ('SRR013786', 36),
+                        ('SRR013787', 28), ('SRR013788', 28))
+)
 RESTRICTION_CUT = 1
 
 
@@ -162,6 +169,11 @@ def protocol_graph(enzyme="HpaII"):
                 (recovered,), source=SOURCE)
     amplified = amplify(graph, recovered, "second_pcr", "Amplify the recovered gel fraction", K.LIBRARY)
     graph.declare_reviewed_scope(("adapter", "ligase", "ligation", "initial_pcr", "second_pcr"), SOURCE)
+    graph.declare_reviewed_scope(
+        tuple(step + suffix for step in ('initial_pcr', 'second_pcr')
+              for suffix in ('_fwd', '_rev', '_enzyme')),
+        SOURCE + '; the reported amplification stages require primers and polymerase. '
+        'The original Supplemental Protocol 1 remains necessary for exact stocks and contacts.')
     run_source = "Brunner et al., Illumina sequencing and primary analysis"
     instrument = graph.input("genome_analyzer", "Illumina 1G Genome Analyzer", K.CONDITION,
                              source=run_source)
@@ -173,14 +185,16 @@ def protocol_graph(enzyme="HpaII"):
     graph.declare_reviewed_scope(("gel", "select_gel", "gel_extraction", "recover_gel"), SOURCE)
     graph.declare_reviewed_scope((instrument.id, "submit_library", library.id), run_source)
     archive_note = (
-        " The associated HAL adult-liver archive (SRX002779) has five single-end runs with "
-        "mean deposited lengths of 28 or 36 bases. Exact lane attribution to the paper remains open."
+        " The matched adult-liver HpaII experiment SRX002779 has five single-end runs. "
+        "Four have fixed deposited lengths. SRR013785 has no read-length statistics."
         if enzyme == "HpaII" else ""
     )
     graph.sequence(library, SequencingPlan(
         limitation="Illumina 1G Genome Analyzer. The 25-base alignment setting describes "
                    "downstream processing. Native run cycles and primer geometry remain open."
-                   + archive_note))
+                   + archive_note,
+        acquired_roles=('Read 1',) if enzyme == 'HpaII' else (),
+        deposited_reads=LIVER_DEPOSITS if enzyme == 'HpaII' else ()))
     graph.add_source_item(SourceItem(
         "supplement", "Original Supplemental Protocol 1 and historical Illumina kit",
         "Supplemental Protocol 1 covers the HpaII/MspI route. Supplemental Protocol 2 belongs to "
@@ -202,7 +216,7 @@ def render_page():
         '<p>A genomic tag maps one end of a fragment cut at a CCGG site. The separate '
         'MspI library shows which sites can be measured. HpaII tags at those sites '
         'report cleavage of unmethylated DNA.</p>',
-        sp.read_spec_table((sp.read_spec('Sequencing output', None,
+        sp.read_spec_table((sp.read_spec('Read 1', None,
                                         'Locate a restriction fragment end. HpaII tags retained '
                                         'for analysis start with the 5′ CGG cut signature.',
                                         'include'),), plan.limitation),
@@ -212,6 +226,11 @@ def render_page():
         '<h2>From the HpaII restriction fragment to the selected library</h2>',
         workflow_panel(workflow_from_protocol_graph(graph, 'sequencing_library',
                                                     stop_steps={'allocate_digest_input'})),
+        '<details><summary>Matched adult-liver sequencing archive</summary>',
+        deposited_read_layouts(plan),
+        f'<p>The matched experiment declares single-end acquisition. '
+        f'<a href="{LIVER_EXPERIMENT}">SRX002779 adult-liver HpaII</a></p>',
+        '</details>',
         '<details><summary>Separate MspI digest library</summary>',
         workflow_panel(workflow_from_protocol_graph(protocol_graph('MspI'), 'sequencing_library')),
         '</details>',

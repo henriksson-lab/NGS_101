@@ -15,7 +15,8 @@ TITLE='MethylSaferSeqS selected paired LA/LM WGS preparation'
 AUTHORITY='PublishedPMC10104560 main244/250–274/398–410;published SI Table S1 (prior pass); cited SaferSeqS Methods and Supplementary Table 7 for the first adapter boundary.'
 INITIAL='Source cfDNA molecular preparation; extraction/sourcecohort identityunassigned; originalcytosinemethylationretained'
 READOUT='SourceNovaSeq6000PE100 WGS. LMandLA arephysicallydifferent libraries fromsharedoriginalUIDs; nativeLMbisulfiteconvertschemicalCtoU thenPCRreportsT, whilecopiedLAhasunmodifiedCs. No quantitativeperfectduplexyield/strandpartition/conversionguarantee.'
-DEFERRED='HistoricalSaferSeqSpreligation/fullligation/primerlandinggeometry andvendororiginals;sourcePanel48/hemi-nestedvalidationbranchesnotassembled. SelectedWGSbothbranchesretained,notmistakenforoneconcatenatedmolecule.'
+DEFERRED = ('Historical SaferSeqS reagent details, complete ligation and LM PCR geometry, '
+            'and validation branches outside the selected WGS preparation')
 
 from illumina import P5,P7,TRUSEQ_READ1,TRUSEQ_READ2,NEBNEXT_ARM_READ2
 from chemdraw import feature
@@ -108,12 +109,16 @@ def render_page():
         head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
         '<p><a href="01_methylsaferseqs.html">Research notes</a></p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        '<p>Read 1 and Read 2 each cover 100 bases in each of two separately '
-        'sequenced NovaSeq 6000 libraries. LA reads report copied strands and are '
+        '<p>The two libraries are sequenced separately on NovaSeq 6000. '
+        'LA reads report copied strands and are '
         'grouped into duplex families for mutation analysis. LM reads report '
         'bisulfite-treated original strands and are aligned to a converted reference '
         'for methylation analysis. A shared molecule identifier ties the two '
         'libraries to the same original duplex.</p>',
+        read_spec_table((
+            read_spec('Read 1', 100, 'One end of the LA or LM library fragment', 'include'),
+            read_spec('Read 2', 100, 'Opposite end of the same library fragment', 'include'),
+        )),
         panel(graph.materials['la_sequencing_stock'].state.rows(), cls='long',
               caption='INFERRED — representative LA WGS amplicon with primer-derived arms'),
         '<p>The pictured arms are a conditional LA product. Complete LM primer '
@@ -384,6 +389,17 @@ def protocol_graph():
         '(PMC10104560 lines 406–410)')
 
     methods = 'Published MethylSaferSeqS, Library Preparation (PMC10104560)'
+    g.declare_reviewed_scope(
+        ('base_preligation', 'base_preligation_stock', 'base_ligate_oligo_0',
+         'blunt_adapter_blocker', 'assemble_blunt_adapter', 'blunt_ligase',
+         'base_ligate', 'first_ligation_cleanup', 'first_ligation_cleanup_condition',
+         'base_finish_ligation', 'base_finish_ligation_stock', 'base_finish_ligation_oligo_0'),
+        methods + '; line 400 and SI Appendix Table S1 establish the methylated adapter '
+        'orders and explicitly delegate the remaining ligation procedure to SaferSeqS. '
+        'SaferSeqS Methods line 125, Figure 1a and Supplementary Note p. 10 cover the selected orientation, '
+        'first cleanup and coupled second ligation, with the original blocker used only '
+        'as a reference and the complete MethylSaferSeqS geometry open.',
+    )
     g.declare_reviewed_scope(
         ('input', 'copy', 'copy_oligo_0', 'copy_stock', 'capture', 'capture_beads',
          'heat1', 'heat2', 'heat_water', 'pool_originals'),

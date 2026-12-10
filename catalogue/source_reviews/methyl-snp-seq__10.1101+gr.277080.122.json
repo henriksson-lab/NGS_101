@@ -417,6 +417,20 @@
       "deferred": [
         "Historical Abcam and NEB kit assignment, occupied contacts and optional Twist branch remain bounded."
       ]
+    },
+    {
+      "round": "16500",
+      "reviewer": "checkpoint_16500_dna",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Ordinary human NA12878 whole-genome protected-copy and original-strand analysis, independent of the targeted route.",
+      "locations": "Published PMC9808626 sequencing and Analysis Methods; exact published Supplemental Materials Step 7, original Supplemental Protocol and fixed archived paired NA12878 SRR19719032. Previously reviewed NEB M0597 preparation role qualified in source inventory.",
+      "findings": "Accounts for the two reported indexing PCR contributions alongside the separately supplied M0597 mix. The open graph-derived route follows the same selected fragment through hairpin closure, incision, protected copying and linked conversion. The readout retains the fixed 100-base archived mates and distinguishes trimming and base-call interpretation.",
+      "deferred": [
+        "Exact historical kit revisions, native adapter and primer contacts, incision reagent wording and actual index orientation remain open. Targeted Twist finishing remains independent. No reads were sampled."
+      ],
+      "verification": "Fifteen native checks and the private build pass. Structured readout precedes six visible reactions. Visible sequence passes and pairing lint reports zero. The audit drops from three graph findings to one historical assembly hold.",
+      "oligo_scraper": "Four candidates in three defining-bundle text files. Original primer stock roles were checked without assigning new exact PCR oligo orders."
     }
   ],
   "checkpoint_5800_scope": "Verified the exact scope of the Q5U procedure. The later target capture PCR uses different stock and remains outside this assignment."

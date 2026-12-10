@@ -249,11 +249,10 @@ def protocol_graph():
     graph.discard(pool_waste, "Removed during recovery of the pooled PCR DNA.")
     page = graph.input("page_selection", "Preparative 6% DNA retardation PAGE",
                        MaterialKind.SELECTION, source=band_source)
-    interior_with_ends = (Segment("Bead-side adapter interval", "X" * 8, placeholder=True), *interior,
-                          Segment("Opposite adapter interval", "X" * 8, placeholder=True))
-    band_view = Scene.duplex(interior_with_ends, on=internal.name,
-                             label='Selected amplified mate-pair DNA duplex')
-    band_view.note("top", "Retained schematic order from the 156-base band. Exact adapter sequences remain open.")
+    band_view = deepcopy(recovered_pool.state)
+    band_view.note("top", "The 156-base band retains the guide-bounded reference PCR product. "
+                         "The actual study adapter orders and occupied contacts remain open.")
+    interior_with_ends = band_view.strands["top"].segs
     gel_slice = graph.product("selected_gel_slice", "Shredded gel slice containing the 156-base band",
                               MaterialKind.MOLECULAR, state=band_view)
     waste = graph.product("gel_remainder", "DNA and gel outside the recovered fraction",
@@ -455,15 +454,15 @@ def render_page():
         head("Methyl-MAPS"), '<main class="wrap"><h1>Methyl-MAPS</h1>',
         '<p><a href="01_source_access.html">Research notes</a></p>', info(SOURCE),
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        info("SOLiD R2 and F2 each report a 25-base color-space tag from one end of the same "
-             "genomic fragment. Mapping reconstructs the pair. The two 25-base intervals in the "
-             "matched breast deposit have open R2 or F2 assignments."),
-        '<h2>From the CAP-bearing human DNA circle to bead-bound sequencing DNA</h2>',
-        workflow_panel(route),
-        '<details><summary>Read assignments, archive encoding and source scope</summary>',
         '<h3>Read content and handling</h3>',
         table(("SOLiD tag", "Reported bases", "Processing"),
               [(tag, str(plan.read_lengths[tag]), plan.read_uses[tag]) for tag in plan.acquired_roles]),
+        info("Mapping reconstructs the pair from two color-space tags on the same "
+             "genomic fragment. The matched breast deposit stores two fixed 25-base "
+             "fields. Their assignment to R2 and F2 remains open."),
+        '<h2>From the CAP-bearing human DNA circle to bead-bound sequencing DNA</h2>',
+        workflow_panel(route),
+        '<details><summary>Read assignments, archive encoding and source scope</summary>',
         deposited_read_layouts(plan),
         info(plan.limitation), '</details>',
         '<details><summary>Full mate-pair preparation, test PCR and bead handling</summary>',
@@ -493,6 +492,9 @@ def selftest():
           ("CAGCAG", "release_mate_pair"))
     check("The test PCR product remains a separate analytical fraction",
           graph.terminals["test_assessed"].disposition, Disposition.QC)
+    check("Gel recovery retains the same conditional PCR sequence",
+          graph.materials["selected_band"].state.strands["top"].segs,
+          graph.materials["production_pcr_product"].state.strands["top"].segs)
     check("Bead-bound copies preserve the internal adapter between their two mate tags",
           tuple(p.name for p in graph.materials["solid_sequencing_slide"].state.strands[
               "Bead-bound source reference"].segs[1:4]),

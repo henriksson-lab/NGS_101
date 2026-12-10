@@ -108,6 +108,15 @@
         "finding": "The cited Brunner Supplemental Protocol 1 original remains gated at its identified DC1 link. The contemporary RRBS comparison explicitly uses MspI and two gel size windows. Those are different source-specific stages and cannot fill either native Brunner PCR primer assignment or its adapter geometry."
       },
       "pass_2": null
+    },
+    {
+      "id": "srx002779_hal_original",
+      "role": "other",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX002779&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Official SRX002779 experiment XML.",
+      "inspection_scope": "Adult-liver HpaII library #1 title, Illumina Genome Analyzer, SINGLE layout and all five individual Statistics/Read fields. SRR013785 has no read-length statistics."
     }
   ],
   "linked_information": {
@@ -218,6 +227,20 @@
       "deferred": [
         "The six-base ranking remains zero. Exact preligation treatment and library assembly from the original protocol supplement remain unresolved."
       ]
+    },
+    {
+      "round": "16500",
+      "reviewer": "checkpoint_16500_dna",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Ordinary adult-liver HpaII restriction library with the independent MspI comparison preserved.",
+      "locations": "Published PMC2694474 Methods, Methyl-seq and MeDIPSeq library construction, Illumina sequencing and primary analysis, and restriction-site analysis lines 1387–1395; newly cached official SRX002779 experiment archive metadata.",
+      "findings": "Assigns the archive to adult-liver HpaII library #1 and single-end Genome Analyzer acquisition. Stores fixed 28-base fields for SRR013784/787/788 and fixed 36 for SRR013786. Leaves SRR013785 unassigned because its exact XML has no read-length statistics. Accounts for six generic PCR inputs from the two locally stated amplification stages.",
+      "deferred": [
+        "Supplemental Protocol 1 remains gated behind the dated publisher index. Exact stock orders, pre-ligation workup, lane and cycle assignments, and whole SRA008154 crosswalk remain open. No reads were sampled."
+      ],
+      "verification": "Ten native checks and the private build pass. Structured readout precedes nine visible reactions. Visible sequence passes, notes expand and pairing lint reports zero. The audit drops from seven graph findings to one genuine source hold.",
+      "oligo_scraper": "No candidates in the cached defining text. There is no new assay or vendor oligo assignment."
     }
   ],
   "checkpoint_6020_publication_check": {

@@ -299,7 +299,8 @@ def protocol_graph():
     g.sequence(library, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
         read_lengths={'Read 1': 90, 'Read 2': 90},
-        read_uses={'Read 1': 'include', 'Read 2': 'include'},
+        read_uses={mate: 'Map an end of the enriched genomic fragment for regional density.'
+                   for mate in ('Read 1', 'Read 2')},
         limitation='The published Methods specify paired 90-base HiSeq reads. '
                    'Align the fragments to hg19 and deduplicate matching genomic placements '
                    'before calculating enrichment density. The study index, acquisition '
@@ -347,20 +348,26 @@ def render_page():
         '<p><a href="01_mtag_seq.html">Research notes</a></p>',
         info('Private preview of the enriched human brain DNA library. Inferred local adapter '
              'and primer contacts use the historical kit reference.'),
-        '<h2>Sequencing readout</h2>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        sp.read_spec_table(
+            (sp.read_spec(role, plan.read_lengths[role], plan.read_uses[role], 'include')
+             for role in plan.acquired_roles), plan.limitation),
+        info('The two mates locate an enriched fragment. The paper uses regional density '
+             'of deduplicated fragments to map regions enriched for unmethylated CpGs. '
+             'The tag selects the fragment before sequencing. The HiSeq reads report '
+             'genomic sequence across the fragment.'),
         sp.diagram(graph.materials['sequencing_library'].state, primers,
                    caption='INFERRED — paired genomic read entry from the kit-family reference'),
-        sp.read_spec_table(
-            (sp.read_spec(role, plan.read_lengths[role],
-                          'One end of an enriched genomic DNA fragment', plan.read_uses[role])
-             for role in plan.acquired_roles), plan.limitation),
-        info('GSE36305 contains the study’s microarray data. The matching human-brain '
-             'sequencing deposit remains open.'),
         '<h2>From the selected CpG to the genomic sequencing library</h2>',
         workflow_panel(route),
         '<details><summary>Full selected enrichment and library preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'sequencing_library')), '</details>',
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
+        '<details><summary>Published microarray and sequencing outputs</summary>',
+        info('GSE36305 contains the study’s microarray data. The Methods identify processed '
+             'sequencing density tracks at the UCSC and Washington University Genome '
+             'Browsers. The matching human-brain sequencing deposit remains open.'),
+        '</details>',
         '</main>',
     ))
 

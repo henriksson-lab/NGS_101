@@ -183,6 +183,20 @@
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "Private build, graph self-test and product-state verification"
+    },
+    {
+      "round": "16500",
+      "reviewer": "bounded_publication_followup",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected NA12878 hydroxy-dCTP strand classes and their paired sequencing interpretation.",
+      "locations": "PMC12135180 Methods, Sequencing and Methyl-CODEC analysis workflow, lines 99–113, and Discussion line 191. Original Supplementary Fig. S1 A/C/E, rendered PDF p. 2 and Table S1. SRX28189273 / SRR32914310 current full XML.",
+      "findings": "The linked single-strand views carry the same adapter segments and bridge UMI across illustrative C-to-U conversion and same-polarity T after PCR. The open readout states which protected/converted base pairs support methylated and unmethylated calls in the two product orientations and states that 5mC and 5hmC share one call. The exact hydroxy-dCTP archive still reports zero run-set spots and bases and no per-read statistics.",
+      "deferred": [
+        "Native quadruplex and USER products, separate conversion-elution and PCR input volumes, occupied amplification and instrument primers. No new reads sampled."
+      ],
+      "oligo_scraper": "Full cached source bundle scan yielded five entries. Relevant source assignments checked in original figure and Table S1. No oligo transcription changed.",
+      "verification": "Eight native checks pass. Four open reactions follow the readout, visible sequence passes and pairing lint reports zero. One source obligation holds publication."
     }
   ],
   "independent_implementation_review": {

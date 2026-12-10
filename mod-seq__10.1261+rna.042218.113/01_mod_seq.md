@@ -121,3 +121,17 @@ the preceding modification site. The instrument index mask and physical
 sequencing-primer contacts remain open.
 [DMS-treated run](https://www.ncbi.nlm.nih.gov/sra/SRR955864) ·
 [Untreated run](https://www.ncbi.nlm.nih.gov/sra/SRR955862)
+
+## Directly supported library steps and the final copy
+
+The original Library preparation Methods document separate
+additions of SUPERase-In in the 3′ and 5′ linker reactions.
+The model records each preparation's buffer and inhibitor.
+The readout shows the retained copied interval and the
+six-base sample-index window. The RNA adduct affects the
+endpoint of reverse transcription. The sequenced molecule
+contains the copied DNA interval, and the original RNA
+retains the adduct. The corrected reverse-primer
+order supports a conditional PCR copy without crossing
+either spacer. Native amplicon and instrument geometry
+remain open.

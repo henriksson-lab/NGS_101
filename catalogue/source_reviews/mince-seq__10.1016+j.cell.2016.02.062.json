@@ -40,20 +40,27 @@
     {
       "id": "illumina_legacy_oligos",
       "role": "vendor",
-      "locator": "https://dnatech.ucdavis.edu/sites/g/files/gdvnsk15531/files/inline-files/illumina-adapter-sequences_1000000002694-00.pdf",
+      "locator": "https://dnatech.ucdavis.edu/sites/g/files/dgvnsk15531/files/inline-files/illumina-adapter-sequences_1000000002694-00.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Illumina 1000000002694 v00, October 2015, p. 30, Oligonucleotide Sequences for Paired End DNA, PE Adapters and PE Read 1 Sequencing Primer. Local interval applies to the reported predecessor family only and supports an explicitly inferred MINCE library interval."
+      "inspection_scope": "Illumina 1000000002694 v00, October 2015, p. 30, Oligonucleotide Sequences for Paired End DNA, PE Adapters and PE Read 1 Sequencing Primer. Local interval applies to the reported predecessor family only and supports an explicitly inferred MINCE library interval. The recovered exact original was also checked at p. 30 for both printed PE PCR Primer 1.0 and 2.0 orders."
     },
     {
       "id": "henikoff_2011_si_experimental_procedures",
       "role": "supplement",
-      "locator": "https://www.pnas.org/doi/suppl/10.1073/pnas.1110731108/suppl_file/pnas.201110731SI.pdf",
+      "locator": "https://www.ebi.ac.uk/biostudies/files/S-EPMC3215028/1110731108_pnas.201110731SI.pdf",
       "additional_original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/3215028/bin/1110731108_pnas.201110731SI.pdf",
       "discovered_from": "henikoff_2011",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "The 2011 PNAS parent paper identifies these SI Experimental Procedures as the detailed short-fragment library procedure. The publisher PDF and linked PMC attachment did not expose the original on this pass."
+      "publisher_original": "https://www.pnas.org/doi/suppl/10.1073/pnas.1110731108/suppl_file/pnas.201110731SI.pdf",
+      "retrieval_history": "The 2011 PNAS parent paper identifies these SI Experimental Procedures as the detailed short-fragment library procedure. The publisher PDF and linked PMC attachment did not expose the original on this pass.",
+      "pass_1": {
+        "reviewer": "round16500_spatial",
+        "date": "2026-12-10",
+        "locations": "DOI on the first page, SI Experimental Procedures steps 1–6.",
+        "finding": "The precedent establishes the separate end-repair, tailing and PCR nucleotide contributions and both legacy PCR primer species. Exact MINCE-use oligo junctions and run configuration remain open."
+      }
     },
     {
       "id": "mince_2018_author_protocol",
@@ -262,6 +269,20 @@
       ],
       "verification": "Seventeen native checks and the private build pass. Structured readout precedes six visible reactions. Visible fixed sequence passes and pairing lint reports zero. One authoritative graph hold remains open.",
       "oligo_scraper": "Eight candidates in the published supplement representation. Legacy PE orders remain scoped to previously reviewed vendor and cited library originals."
+    },
+    {
+      "round": "16500",
+      "reviewer": "round16500_spatial",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Recovered exact precedent for the legacy paired-end chemistry",
+      "locations": "Published MINCE-seq Supplemental Experimental Procedures, Sequencing; recovered original Henikoff 2011 SI p. 1, Modified Solexa Library Protocol Sections 1–6; original Illumina #1000000002694 v00 p. 30, obsolete PE oligomers. Previously matched input and output archive stats retained.",
+      "findings": "The original precedent establishes separate end-repair, dA and PCR nucleotide contributions, the 10–40 µL reference PCR range and both PE primer species. Both exact legacy reference orders are transcribed and checked. The pulldown's retained library interval is visible at the readout.",
+      "deferred": [
+        "Keep disabled. Actual MINCE adapter, reverse-primer occupancy and sequencing contact geometry, run indexes and sample-to-lane settings remain unassigned. No reads sampled."
+      ],
+      "verification": "19 native checks passed, private build and audit with one graph finding and sequence gate met. Structured readout precedes six open reactions, pairing is clean and the research note renders.",
+      "oligo_scraper": "Mandatory source scraper reran on the two recovered originals. Native exact checks compare the study-scoped reference against the printed p. 30 orders."
     }
   ],
   "checkpoint_6980_library_evidence": {

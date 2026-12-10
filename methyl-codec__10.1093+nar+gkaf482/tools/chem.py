@@ -59,8 +59,10 @@ def render_page():
     for key, action, note in (
         ('protect_product', 'Protect the copies and modified cytosines',
          'Each carried molecule still links a native strand to the reverse copy of the other strand.'),
-        ('converted_pcr_template', 'Convert and recover the native intervals',
-         'The two source product orientations remain separate. The reported eluate and PCR input differ in volume.'),
+        ('denature_product', 'Separate the linked strands',
+         'Each single strand keeps both the native DNA and the conversion-resistant copy.'),
+        ('converted_pcr_template', 'Convert unmodified cytosine to uracil',
+         'The example follows one unmodified C in each orientation. The protected copy retains its sequence.'),
         ('library', 'Amplify and submit the retained library',
          'The displayed T is copied from template uracil. Actual amplification and sequencing-primer sites remain open.'),
     ):
@@ -74,6 +76,16 @@ def render_page():
         'In product 1, Read 1 supplies the protected sequence and Read 2 the converted '
         'sequence. Product 2 swaps those roles. Each valid pair reports opposing '
         'strands of one original duplex. The linked copies make that comparison possible.</p>',
+        '<p>The protected read supplies the base identity. In the aligned overlap, the '
+        'specific changes below identify an unmethylated cytosine. Both 5mC and 5hmC '
+        'contribute to the methylated class.</p>',
+        '<table><caption>Cytosine calls in the aligned overlap</caption><thead><tr>'
+        '<th scope="col">Product</th><th scope="col">Protected base</th>'
+        '<th scope="col">Unmethylated</th><th scope="col">Methylated</th>'
+        '</tr></thead><tbody>'
+        '<tr><th scope="row">1</th><td>C</td><td>Converted T</td><td>Converted C</td></tr>'
+        '<tr><th scope="row">2</th><td>G</td><td>Converted A</td><td>Converted G</td></tr>'
+        '</tbody></table>',
         panel(states['library'].state.rows(), cls='long',
               caption='INFERRED — two independent library product classes after amplification'),
         info("Private preview. INFERRED — the two representative product classes show U before PCR and copied T afterward. The "
@@ -113,7 +125,7 @@ def render_page():
 
 def inventory_state(label):return None
 
-def linked_strands(bridge_umis, *, annealed, protected=False):
+def linked_strands(bridge_umis, *, protected=False):
     """Selected Figure S1A strand classes after Phi29 and before APOBEC."""
     native_first = Segment("Original first strand interval", "XXXXXX", placeholder=True)
     native_second = Segment("Original second strand interval", "XXXXXX", placeholder=True)
@@ -127,25 +139,22 @@ def linked_strands(bridge_umis, *, annealed, protected=False):
     second = (native_second, bridge_umis["second"], second_link, copied_first)
     scene = Scene()
     scene.strand("first", first, label="Original first strand linked to the copy of the second")
-    if annealed:
-        scene.anneal("second", second, to="first", pair=(copied_first.name, native_first.name),
-                     unpaired=(bridge_umis["second"].name, second_link.name),
-                     label="Original second strand linked to the copy of the first")
-        scene.note("first", "The paired insert intervals follow Figure S1A. "
-                            "Bridge UMIs are shown in their source roles with their mutual pairing unresolved.")
-    else:
-        scene.strand("second", second, label="Original second strand linked to the copy of the first")
+    scene.anneal("second", second, to="first", pair=(copied_first.name, native_first.name),
+                 unpaired=(bridge_umis["second"].name, second_link.name),
+                 label="Original second strand linked to the copy of the first")
+    scene.note("first", "The paired insert intervals follow Figure S1A. "
+                        "Bridge UMIs are shown in their source roles with their mutual pairing unresolved.")
     return scene
 
 
-def conversion_products(bridge_umis):
+def separated_strands(bridge_umis, *, deaminated):
     scene = Scene()
     for native, protected, prefix, suffix in (
         ('first', 'second', P5, P7_RC), ('second', 'first', P7, P5_RC),
     ):
         regions = (
             role('native ' + native + ' strand fragment'),
-            Segment('representative deamination-derived base', 'U', inferred=True),
+            Segment('representative unmodified site', 'U' if deaminated else 'C', inferred=True),
             role('remaining native strand interval'),
             role('adapter linking native and copied intervals'),
             role('protected reverse copy of the ' + protected + ' strand'),
@@ -291,10 +300,10 @@ def protocol_graph():
         for strand in ("first", "second")
     }
     extended = g.product('copy_product', 'Selected annealed products with linked copies and native DNA',
-                         K.MOLECULAR, state=linked_strands(bridge_umis, annealed=True))
+                         K.MOLECULAR, state=linked_strands(bridge_umis))
     g.react('copy', 'Extend the linked copies with Phi29 at 30 °C for 20 min', S.EXTENSION,
             ((x, R.TEMPLATE), (phi29, R.CATALYST), (copy_buffer, R.CONDITION),
-             *((component, R.STRUCTURAL) for component in components)),
+             *((component, R.NUCLEOTIDES) for component in components)),
             (extended,), source=extension_source)
     x = extended
     clean('copy_clean','Source0.75xAMPure/elute28ul')
@@ -303,7 +312,7 @@ def protocol_graph():
     oxidation = g.input('protect_conditions', 'TET2 buffer, oxidation supplement, diluted iron(II) sulfate and DTT (printed unit unresolved), 37 °C for one hour',
                         K.CONDITION)
     protected = g.product('protect_product', 'Selected protected DNA classes within the oxidation mixture',
-                          K.MOLECULAR, state=linked_strands(bridge_umis, annealed=True, protected=True))
+                          K.MOLECULAR, state=linked_strands(bridge_umis, protected=True))
     g.react('protect', 'Oxidize and glucosylate modified cytosines in one TET2/BGT reaction',
             S.CHEMICAL_CONVERSION, ((x, R.TEMPLATE), (tet2, R.CATALYST), (bgt, R.CATALYST),
                                     (oxidation, R.CONDITION)), (protected,))
@@ -314,8 +323,8 @@ def protocol_graph():
     op('denature', 'Denature the purified DNA with formamide and heat', S.THERMAL_TREATMENT,
        '4 µL formamide added to the 16 µL oxidation eluate, 85 °C for ten minutes, then ice',
        'Two separated strand classes with covalently linked native and copy intervals',
-       state=linked_strands(bridge_umis, annealed=False, protected=True))
-    op('deaminate','Add68ulwater/10ulbuffer/1ulAPOBEC/1ulBSA;37C3h',S.CHEMICAL_CONVERSION,'SourceAPOBEC/E7125S','SourceconvertednativeDNAcontaininguracil and protectedcopyclasses; conversionfractions/offproducts unassigned',state=conversion_products(bridge_umis))
+       state=separated_strands(bridge_umis, deaminated=False))
+    op('deaminate','Add68ulwater/10ulbuffer/1ulAPOBEC/1ulBSA;37C3h',S.CHEMICAL_CONVERSION,'SourceAPOBEC/E7125S','SourceconvertednativeDNAcontaininguracil and protectedcopyclasses; conversionfractions/offproducts unassigned',state=separated_strands(bridge_umis, deaminated=True))
     clean('converted_clean', 'Purify converted DNA with 0.75× AMPure XP and elute in 16 µL')
     conversion_handoff = g.input(
         'converted_pcr_volume', 'Reported PCR input: 20 µL converted library',
@@ -356,7 +365,7 @@ def protocol_graph():
         strand = x.state.strands[name]
         daughter = [
             replace(part, top='T', name='representative thymine in an amplified descendant')
-            if part.name == 'representative deamination-derived base' else part
+            if part.name == 'representative unmodified site' else part
             for part in strand.segs
         ]
         amplified_view.strand(name, daughter,
@@ -463,6 +472,15 @@ def selftest():
     c('Phi29usesUSERproduct',g.steps['copy'].inputs[0].material,'user_product')
     c('Oxidationbeforedeamination',g.steps['denature'].inputs[0].material,'oxidation_clean_kept')
     c('PCRusesconvertedDNA',g.steps['pcr'].inputs[0].material,'converted_pcr_template')
+    for name in ('first', 'second'):
+        separated = g.materials['denature_product'].state.strands[name].segs
+        converted = g.materials['converted_pcr_template'].state.strands[name].segs
+        amplified = g.materials['library'].state.strands[name].segs
+        c(f'Only the representative native site changes from C to U to T in {name}',
+          [(before.top, after.top, daughter.top)
+           for before, after, daughter in zip(separated, converted, amplified)
+           if before.top != after.top or after.top != daughter.top],
+          [('C', 'U', 'T')])
     c('QCisindependent',g.terminals['agilent_assay'].disposition,Disposition.QC)
     c('Private partial model cannot be publicly promoted',bool(g.publication_problems()),True)
     c.report()

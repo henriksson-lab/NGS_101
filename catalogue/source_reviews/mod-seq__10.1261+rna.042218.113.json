@@ -131,7 +131,7 @@
       "source_version": "Publisher supplemental package linked from publisher article PDF download cover page",
       "pass_1": null,
       "pass_2": null,
-      "reason": "The publisher link is printed on the download cover page. Opening the linked page in the web tool returned an access failure. File identities and chemistry contents await retrieval."
+      "reason": "The publisher link is printed on the download cover page. Opening the linked page in the web tool returned an access failure. File identities and chemistry contents await retrieval. A new checked publisher route met a challenge and host cooldown. The official Europe PMC ZIP still supplies only main-article figure aliases."
     },
     {
       "id": "lau_2001_published",
@@ -318,6 +318,20 @@
       ],
       "verification": "13 native checks, direct private build, structured readout ahead of 6 open reactions, visible sequence, 33 graph findings and 0 pairing findings.",
       "oligo_scraper": "Defining bundle searched; native tests check both C18 blocks, the 3′ amino block and mixed 5′ linker notation. Source guard retains the existing exception for the source-verified corrected reverse order."
+    },
+    {
+      "round": "16500",
+      "reviewer": "round16500_spatial",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Complete positive source inventory and show the retained sequencing interval",
+      "locations": "Published PMC3988572 Methods lines 98 and 106–116, directly inspected RNA preparation, ligations, RT and final sequencing. Corrected reverse order confirmed in previously reviewed original DOI 10.1261/rna.072405.119. Selected exact WT archive lengths retained. Publisher DC1 retry challenged.",
+      "findings": "The source-reported enrichment and recovery inventory is now registered. The graph records independent buffer and inhibitor contributions for the two ligations. The open readout includes the inferred retained DNA reporter and distinct six-base sample tag while preserving source uncertainty about native acquisition.",
+      "deferred": [
+        "Keep disabled. Publisher Supplemental DC1 remains unrecovered. Entire native circular product, exact native primer/cycle geometry and degraded or selected material fractions remain open. No reads sampled."
+      ],
+      "verification": "14 native checks passed, private build and audit with one graph finding reduced from 33. Structured readout precedes six open reactions, sequence gate met, pairing is clean and the research note renders.",
+      "oligo_scraper": "Mandatory scraper ran. The existing corrected-primer text-matching exception remains narrowly scoped to the corrected order absent in the archived pre-correction main text."
     }
   ],
   "checkpoint_5700_scope": "Native laboratory yeast scope. Preserved original sequencing limits and distinguished the measurement from the pool material."

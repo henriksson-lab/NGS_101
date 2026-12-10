@@ -9779,3 +9779,23 @@ Check the source that establishes strand assignment and where each
 sequencing signal originates. Trace enrichment, physical fragment
 boundaries and chemical conversion independently. Apply study-specific
 adapter or read evidence only to the preparation it describes.
+
+### Checkpoint 16500 matched historical runs and read interpretation
+
+The [round ledger](../catalogue/curation_rounds/2026-12-10-publication-followup-16500.tsv)
+tracks ten disabled candidates. The original Henikoff supplement and
+Illumina sequence table establish a conditional PCR comparison for
+MINCE-seq. Brunner's adult-liver and MSCC's forward HpaII run records
+resolve which libraries the archived statistics describe. Methyl-CODEC
+now follows the native C-to-U-to-T transition and shows how the protected
+and converted mates support cytosine methylation calls. Archive metadata
+for the selected hydroxy-dCTP sample still leave the deposited cycles
+open. Native molecular and source holds remain.
+
+### Next batch resolve read direction and identifier assignment
+
+Review MULTI-seq, NAD captureSeq, NAIL-seq, nanoNOMe, NanoStrand-seq,
+NEAT-seq, NICHE-seq, Nm-Mut-seq, NOIR sequencing and NOMe-seq (bulk).
+Verify which library or channel carries the identifier or chemical
+signal before assigning its read position. Check actual substrate and
+read direction when the source reports multiple preparations.
