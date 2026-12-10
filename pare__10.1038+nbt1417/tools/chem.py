@@ -359,7 +359,8 @@ def protocol_graph():
         limitation='Published Supplementary Figure 1 describes sequencing by synthesis. '
                    'The matched wild-type record GSM280226 names the Illumina Genome Analyzer '
                    'and provides processed tag counts. GEO records that the raw data were '
-                   'requested but not supplied, and has no SRA run for this sample. '
+                   'requested but not supplied. Its linked BioSample SAMN02195358 confirms '
+                   'the specimen and names project PRJNA106973. A native run has not been matched. '
                    'Supplementary Figure 2 removes adapter '
                    'sequence before matching tags to the genome or cDNA. The subsequent '
                    '30-base target signature incorporates reference-derived flanks. Exact run '
@@ -425,12 +426,15 @@ def render_page():
         head("PARE"), '<main class="wrap"><h1>PARE</h1>',
         '<p><a href="01_chem.html">Research notes</a></p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        '<p>A processed 20-base PARE tag maps the native RNA 5′ end. The later '
-        '30-base target signature includes reference-derived bases for comparison with small RNA. '
-        'The wild-type inflorescence record identifies the Genome Analyzer and provides processed counts.</p>',
+        '<p>The processed 20-base PARE tag maps the native 5′ end of a polyadenylated '
+        'transcript fragment. An abundant mapped end can support a candidate cleavage site. '
+        'The analysis adds reference flanks to make the 30-base target signature used to '
+        'compare with separate small-RNA sequences.</p>',
         read_spec_table((read_spec('Sequencing output', 'Instrument cycles open',
                                    'Representative 20-base RNA-end tag after adapter trimming', 'include'),),
-                        'Supplementary Figure 2 identifies the processed tag. Exact instrument primer and index placement remain open.'),
+                        'The wild-type inflorescence record names a Genome Analyzer and '
+                        'provides processed counts. The underlying run and physical primer and index '
+                        'positions remain open.'),
         '<h2>From the native RNA 5′ end to the PARE tag</h2>',
         retained_tag_route(graph),
         '<details><summary>Full Arabidopsis preparation</summary>',

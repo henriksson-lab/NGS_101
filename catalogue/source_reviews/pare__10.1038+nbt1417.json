@@ -72,6 +72,37 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "Li et al. 2019 Methods comparison items 4–6 and cited prior PARE reference 18. The study reports a complete custom primer for later HiSeq PARE. Its tested contact applies to compatible 5′ geometry only; no donor or run details inherited."
+    },
+    {
+      "id": "wild_type_samn02195358_biosample",
+      "role": "linked_material",
+      "discovered_from": "native_wild_type_gsm280226",
+      "locator": "https://www.ncbi.nlm.nih.gov/biosample/SAMN02195358",
+      "source_version": "NCBI public BioSample XML SAMN02195358",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "round16540-library-reader",
+        "date": "2026-12-10",
+        "locations": "Identifiers, Description, Organism, Attributes and Links",
+        "finding": "Exact GSM280226 cross-link and Arabidopsis thaliana wild-type inflorescence identity. Links PRJNA106973. No matching raw run, assay cycle or primer assignment established."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "published_aop_construction_methods",
+      "role": "defining",
+      "locator": "https://www.academia.edu/13772754/Global_identification_of_microRNA_target_RNA_pairs_by_parallel_analysis_of_RNA_ends",
+      "source_version": "Publisher-formatted 2008 advance-online publication, DOI 10.1038/nbt1417",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "round16540-library-reader",
+        "date": "2026-12-10",
+        "locations": "Construction of libraries, advance-online pp. 5–6; browser text lines 60–64",
+        "finding": "Verified the exact existing RNA adapter, dT(18)V primer, short-PCR primer pair and DNA adapter top order. Only the source guard lacks local text. The actual final PCR primer orders and native read configuration remain open."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -250,6 +281,20 @@
         "Exact 2008 final PCR primer stocks, native occupied contacts and sequencing mask. The defining final-version Methods remain inaccessible and GSM280226 has no matched raw reads."
       ],
       "verification": "Twelve native checks, six open molecular reactions, structured readout, visible sequence and zero pairing findings. One source hold remains. Five previously declared oligo orders still lack their cached original, so the local source-text guard fails those five comparisons."
+    },
+    {
+      "round": "2026-12-10-publication-follow-up-16540",
+      "reviewer": "round16540-library-reader",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Bounded ordinary analytical selected library and readout. No raw reads sampled.",
+      "locations": "Published Supplementary Figures 1 and 2, original MOESM9 PDF; GEO GSM280226 self brief; official BioSample SAMN02195358 XML Publisher-formatted 2008 advance-online Methods “Construction of libraries,” printed pp. 5–6, browser extract lines 60–64; prior supplementary-figure reading retained as context.",
+      "findings": "Join wild-type Arabidopsis inflorescence specimen evidence to the exact BioSample and its BioProject. Clarify what the processed 20-base tag maps and how a separately computed 30-base target signature is used.",
+      "deferred": [
+        "Final 2008 published Methods not verified, exact PDF endpoint did not return valid PDF. GEO and BioSample do not identify a matching native run, and historical stocks, occupied contacts and run geometry remain open. The browser-verified advance-online Methods remain uncached, so local transcription-guard verification is incomplete."
+      ],
+      "verification": "12 native checks, private build, structured readout ahead of 6 open reactions, 1 graph finding, visible sequence, zero pairing. Source oligo guard flags five pre-existing cache omissions. The advance-online original displayed in the browser independently confirms the 5′ RNA adapter, anchored dT(18)V RT primer, both short-PCR primers and MmeI adapter top order. The direct original download remained blocked.",
+      "oligo_scraper": "Mandatory cached-bundle scan performed. Only exact original evidence was used."
     }
   ]
 }

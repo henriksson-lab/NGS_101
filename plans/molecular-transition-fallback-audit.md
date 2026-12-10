@@ -9820,3 +9820,22 @@ Paired-Damage-seq, PAL-seq, PARE and PAT-seq. Check the cited
 source for the selected molecule's end, conversion or capture step.
 Use the corresponding preparation to distinguish a chemical event
 from the reported base, stop, tag or fragment boundary.
+
+### Checkpoint 16540 chemical and physical read boundaries
+
+The [round ledger](../catalogue/curation_rounds/2026-12-10-publication-followup-16540.tsv)
+tracks ten disabled candidates. The original PAL-seq author protocol
+identifies the sequencing primer class and the washes between tail
+extension and insert sequencing. The paired NOMe-HiC archive records
+establish which DNA and RNA mates were stored for the selected replicate.
+The exact PADD-seq archive identifies the fibroblast preparation. PARE's
+BioSample connects the wild-type tissue to the original project record.
+Its five oligo orders were checked in the advance-online Methods. The
+local text guard still needs that original in the cache.
+
+### Next batch resolve capture and measured sequence intervals
+
+Review PADSE-seq, PA-m6A-seq, PIC, Poly(A)-seq (Yu2020), ProximID,
+Proximity-CLIP, Pu-seq, RADD-seq, Rapture and REAP-seq. Trace which
+capture or conversion produces the retained library, and distinguish
+the reported read interval from the source substrate or readout proxy.

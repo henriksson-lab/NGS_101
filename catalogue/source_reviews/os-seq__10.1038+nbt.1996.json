@@ -29,6 +29,15 @@
         "locations": "Published MOESM13 Overview and Primer and adapter sequences, pages 2–3",
         "finding": "The supplement models the single-adapter genomic library separately from the downstream instrument capture substrate."
       }
+    },
+    {
+      "id": "srx092160",
+      "role": "linked_material",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX092160&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "source1",
+      "inspection_scope": "Exact NA18507 GAIIx run. One fixed 40-base forward read. Published 40-by-40 and storage remain separate."
     }
   ],
   "bounded_checks": [
@@ -75,6 +84,20 @@
       ],
       "verification": "Thirteen native checks and the private build pass. Structured readout precedes four visible reactions. Visible sequence passes and pairing lint reports zero. Thirty-eight authoritative and unaccounted source-inventory findings remain.",
       "oligo_scraper": "Thirty-two candidates from three cached source text files. The target-specific 40-base interval was checked against original Table 4 PDF layout."
+    },
+    {
+      "round": "16540",
+      "reviewer": "round16540_spatial",
+      "date": "2026-12-10",
+      "scope": "molecular geometry and first reading",
+      "locations": "Associated PMC4336783 Methods 86–98 and published MOESM13 Supplementary Methods pp. 2, 4–5, adapter, capture and bridge finalizing. Original matched SRX092160 NA18507 archive metadata retained.",
+      "findings": "Check the 12-base C contact at the right end of the actual D-linked copy, then pass that annealed intermediate into bridge extension. Account for explicitly named main and SI stages and the library PCR nucleotide and buffer contributions. Keep the 40-base stored forward read distinct from the designed 40/40 acquisition.",
+      "documents": 3,
+      "deferred": [
+        "Historical kit processing and actual instrument selection, full selected surface geometry, exact probe-panel assignment and repository retention of the probe mate remain open. No reads sampled."
+      ],
+      "verification": "15 native checks passed, readout before 5 open steps, private build, audit with one graph finding and sequence present, no pairing findings, notes render.",
+      "oligo_scraper": "Mandatory cache-bundle check ran and source positions were checked in originals."
     }
   ],
   "linked_information": {

@@ -192,6 +192,20 @@
         "Study-era SeqPlex, NEBNext and PrepX oligos, complete ends and occupied native sites. The reason for the experiment 2 archived length and reported cycle difference remains open. No raw reads were sampled."
       ],
       "verification": "Seventeen native checks, structured six-reaction first reading, exact archive checks and zero pairing findings. Native visible sequence remains below the publication gate."
+    },
+    {
+      "round": "16540",
+      "reviewer": "checkpoint_16540_dna",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Ordinary mouse WT-MEF DNA, separate experiment 1 and experiment 2 library branches.",
+      "locations": "Published PMC4381527 Illumina sequencing Methods lines 153–157 and published supplemental section VI, NEBNext and PrepX library preparation. Previously validated runs SRR1553226 and SRR1553213 retain their matched fixed archive mate lengths.",
+      "findings": "Shows the NEBNext opposed 3′ dA state as a retained experiment 1 intermediate. Separate open tables distinguish paper cycle settings of 50 and 72 from fixed 50-base archive mates in each selected run.",
+      "deferred": [
+        "Historical SeqPlex, PrepX and NEBNext study adapter or primer orders and contacts remain open. Native visible reaction has no qualifying sequence. No reads were sampled."
+      ],
+      "verification": "Seventeen native checks and the private build pass. Structured readouts precede seven visible reactions. Pairing lint has zero findings. One graph source hold and the visible-sequence gate remain.",
+      "oligo_scraper": "Twenty-seven candidates in the defining cached bundle. No legacy order or qualifying triplet was assigned from similarity."
     }
   ],
   "work_status_reason": "Follow up on the study-era library preparation kit revisions, native oligo evidence and end-labeling documentation. Both branches retain explicit publication problems."

@@ -59,6 +59,15 @@
       "inspection_scope": "Published PMC5458117 Methods line 141; manufacturer NEB E7370 manual rev. 9.1, End Prep and Adaptor Ligation.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "srx2043271",
+      "role": "linked_material",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX2043271&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "published_main",
+      "inspection_scope": "WD100BLP-1 laboratory W3110/DH5a o2n replicate 1, fixed paired 125/125 HiSeq 2500."
     }
   ],
   "linked_information": {
@@ -149,6 +158,20 @@
       ],
       "verification": "10 native checks, private build, structured readout, visible sequence and zero pairing findings. One source obligation remains.",
       "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence was checked against the selected originals."
+    },
+    {
+      "round": "16540",
+      "reviewer": "round16540_spatial",
+      "date": "2026-12-10",
+      "scope": "molecular scope and first reading",
+      "locations": "Published PMC5458117 Results 65–95, standard NGS finishing Methods line 141, data processing lines 165–172, Supplemental Figure 1 step 6, and original SRX2043271 library description and statistics.",
+      "findings": "Use only the ordinary laboratory K-12 W3110/DH5α benchmark. SRX2043271 explicitly identifies the o2n replicate and SRR4053715 stores fixed 125/125 reads on HiSeq 2500. Show the final library interior and open mate assignments.",
+      "documents": 3,
+      "deferred": [
+        "Historical NEXTflex lot, full read and primer geometry, second-strand initiation and exact library size-selection option remain open. No reads sampled."
+      ],
+      "verification": "10 native checks passed, readout before 6 open steps, private build, audit with one graph finding and sequence present, no pairing findings, notes render.",
+      "oligo_scraper": "Mandatory cache-bundle check ran and source positions were checked in originals."
     }
   ],
   "independent_implementation_review": {

@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
-from chemdraw import Scene, Segment, complement_segments, panel, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Scene, Segment, complement_segments, panel, revcomp, workflow_from_protocol_graph, workflow_panel
 from protocol_model import role, molecule
 from protocol_graph import (ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S,
                             Terminal, Disposition, SourceItem, SourceCoverage, SequencingPlan, DepositedReadLayout,
@@ -37,10 +37,11 @@ def render_page():
     parts = [head(TITLE), '<main class="wrap"><h1>' + html.escape(TITLE) + '</h1>',
              '<p><a href="' + NOTES + '">Research notes</a></p>',
              '<h2>Sequencing readout</h2>',
-             '<p><strong>Read 1 and Read 2</strong> map fragments copied from the DNA strand '
-             'released during enrichment of oxidized guanines in wild-type mouse fibroblasts. '
-             'The analysis compares regional coverage with the matched input. The paper '
-             'reports paired 125-base acquisition. Both deposited mates are also 125 bases.</p>',
+             read_spec_table(
+                 (read_spec(role, plan.read_lengths[role], 'Complement-derived mouse genomic insert',
+                            plan.read_uses[role]) for role in plan.acquired_roles),
+                 'The study reports paired 125-base acquisition and the matched run has two '
+                 'fixed 125-base mates. Regional coverage is compared with the matched input.'),
              panel(g.materials['submitted_library'].state.rows(),
                    caption='INFERRED — representative complementary-strand library with an observed telomere repeat. '
                            'Exact adapter ends, primer contacts and index cycles remain open.'),
@@ -54,11 +55,6 @@ def render_page():
                                                     omit_unchanged={'extension_cleanup_step',
                                                                     'ligation_cleanup_step'})),
         '<details><summary>Mate lengths and Adaptase tail orientation</summary>',
-        read_spec_table(
-            (read_spec(role, plan.read_lengths[role], 'Complement-derived mouse genomic insert',
-                       plan.read_uses[role]) for role in plan.acquired_roles),
-            'The supplement reports paired 125-base acquisition. Index cycles remain open.',
-        ),
         deposited_read_layouts(plan),
         info(plan.limitation),
         render_annotations(g, AnnotationSlot.AFTER_WORKFLOW),
@@ -95,7 +91,9 @@ READOUT = ('The supplement specifies paired-end 125-cycle HiSeq v4 acquisition. 
            '<a href="' + RUNINFO + '">Selected WT-MEF run metadata</a>.')
 SI_SOURCE = 'ACS Supporting Information 10.1021/jacs.6b12604.s001, pp. S2–S3'
 KIT_SOURCE = 'Swift Accel-NGS 1S Plus DNA Library Kit for Illumina, DL-IL1SP-12/48 manual pp. 5–11'
-INSERT = role('complement-derived mouse genomic interval')
+TELOMERE_REPEAT = 'TTAGGG'
+INSERT = Segment('Conditional complementary telomere repeat', revcomp(TELOMERE_REPEAT),
+                 inferred=True, note='One repeat within unspecified mouse genomic flanks')
 TAIL = role('variable Adaptase tail')
 FIRST_STUB = role('3′ truncated adapter')
 SECOND_STUB = role('5′ truncated adapter')
@@ -114,7 +112,7 @@ KIT_SCOPE = (
 
 def _extension_duplex(*, ligated=False, incoming=None):
     """Regional geometry, with symbolic lengths for the insert, tail and primer contact."""
-    window = Segment("representative paired mouse genomic interval", "X" * 18, placeholder=True)
+    window = INSERT
     tail_window = Segment("Adaptase tail window", "XXXX", placeholder=True)
     genomic_end = role("genomic 5′ boundary; exact end unassigned")
     if incoming is not None:
@@ -127,7 +125,7 @@ def _extension_duplex(*, ligated=False, incoming=None):
     scene.anneal("extension copy", (EXTENSION_PRIMER, tail_copy, genomic_copy),
                  to="recovered genomic strand", pair=(EXTENSION_PRIMER.name, EXTENSION_CONTACT.name),
                  label="Primer-derived strand copying the tail and genomic interval")
-    scene.note("extension copy", "Lengths and sequences are symbolic. The modeled primer belongs to the "
+    scene.note("extension copy", "The repeat orientation is conditional. The modeled primer belongs to the "
                "guide's extension mixture and pairs locally "
                "at the truncated 3′ adapter. The genomic 5′ register remains unassigned.")
     if ligated:
@@ -156,7 +154,7 @@ def swift_library(g, template):
     extension_template = Scene()
     extension_template.strand('recovered genomic strand', (
         role(retained_insert.name + '; 5′ boundary and sequence unassigned'),
-        Segment('representative paired mouse genomic interval', 'X' * 18, placeholder=True),
+        retained_insert,
         Segment(retained_tail.name + ' window', 'XXXX', placeholder=True),
         EXTENSION_CONTACT,
     ))
@@ -235,9 +233,11 @@ def swift_library(g, template):
             changes_molecule=False, source=KIT_SOURCE)
     # Main Results line 36 reports telomere repeat reads in the experiment.
     # This is an observed library motif, with length and fragment ends left unspecified.
-    sequenced_motif = Segment('observed telomere repeat unit', 'TTAGGG')
     genomic_original = ready.state.strands['recovered genomic strand']
     copy_original = ready.state.strands['extension copy']
+    retained_repeat = genomic_original.segs[-3]
+    sequenced_motif = Segment('Reported telomere repeat on the copied strand',
+                              revcomp(retained_repeat.top), inferred=True)
     retained_tail = genomic_original.segs[-2]
     product_parts = (
         role('full 5′ kit end'), role('insert context'), sequenced_motif,

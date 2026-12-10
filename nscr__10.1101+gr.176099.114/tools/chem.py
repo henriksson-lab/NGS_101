@@ -42,6 +42,8 @@ def retained_route(graph):
          'The recurring interval has universal primer regions in the representative amplified duplex.'),
         ('wga_trim_clean', 'Remove universal primer regions',
          'Follow the paired genomic interval. Its exact end geometry remains open.'),
+        ('chip_tailed', 'Prepare opposing 3′ dA ends',
+         'The compatible NEBNext reference conditions create acceptor ends for a dT adapter.'),
         ('library', 'Recover the NEBNext reference library',
          'The same genomic interval remains visible. Historical terminal oligo orders and contacts remain open.'),
     ):
@@ -60,17 +62,21 @@ def render_page():
              '<h2 id="sequencing-readout">Sequencing readout</h2>',
              '<p>Both mates map the copied nascent-strand DNA. Coverage describes the distribution '
              'of the selected material around replication origins.</p>',
-             info(READOUT),
-             read_spec_table(tuple(read_spec(read, '50 or 72 reported',
-                                             'Mapped mouse nascent-DNA library interval', 'include')
+             read_spec_table(tuple(read_spec(read, '50 reported', 'Mapped nascent DNA '
+                                             'after SEQX and NEBNext preparation', 'include')
                                    for read in ('Read 1', 'Read 2')),
-                             'The two experiments use separate library kits and both report paired acquisition.')]
+                             'Experiment 1. The matched wild-type run stores fixed 50-base mates.'),
+             read_spec_table(tuple(read_spec(read, '72 reported', 'Mapped nascent DNA '
+                                             'after SEQXE and PrepX preparation', 'include')
+                                   for read in ('Read 1', 'Read 2')),
+                             'Experiment 2. The matched wild-type run also stores fixed '
+                             '50-base mates. The reason for the difference remains open.')]
     parts.extend(['<h2>From the tagged RNA–DNA chain to the experiment 1 library</h2>',
                   retained_route(first)])
     parts.extend(('<details><summary>Matched wild-type archive layouts and source limits</summary>',
                   deposited_read_layouts(first.sequencing['library'], 'Experiment 1'),
                   deposited_read_layouts(second.sequencing['library'], 'Experiment 2'),
-                  info(CAVEAT), '</details>'))
+                  info(READOUT), info(CAVEAT), '</details>'))
     for experiment, graph in ((1, first), (2, second)):
         parts.extend([f'<details><summary>Full experiment {experiment} preparation and references</summary>',
                       workflow_panel(workflow_from_protocol_graph(graph, 'library')),

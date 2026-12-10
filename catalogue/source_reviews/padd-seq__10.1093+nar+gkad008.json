@@ -36,6 +36,15 @@
         "locations": "June 2024 v6.0, pp. 11–12; NEBNext i501–i508 and i701–i712 primer sequence tables.",
         "finding": "Verifies the common comparator i5 and i7 arms, phosphorothioate bond and reference 10 μM stock. The study names i5/i7 roles without assigning this later revision or specific indexes."
       }
+    },
+    {
+      "id": "srx15612919",
+      "role": "linked_material",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX15612919&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "source_0",
+      "inspection_scope": "Separate NHF1 0-hour fibroblast PADD-seq on NovaSeq 6000; fixed paired fields 150/150. Not witness to the separate detailed NVP-2 preparation."
     }
   ],
   "linked_information": {
@@ -110,6 +119,20 @@
       ],
       "oligo_scraper": "Ran the existing defining source bundle scraper. Sequence evidence follows reviewed original text; no read sampling.",
       "verification": "Twenty-one native tests, direct build, scoped notes and source review pass. Audit 21 graph findings to ad2_reference and pending, with visible sequence and zero pairing."
+    },
+    {
+      "round": "16540",
+      "reviewer": "round16540_spatial",
+      "date": "2026-12-10",
+      "scope": "molecular geometry and first reading",
+      "locations": "Published PMC10085696 Methods Genome alignment and visualization and Fig. 1/2A; published Supplementary Protocol Table S1, Ad2 ligation and Step 56; original SRX15612919 NHF1 0-hour PADD archive.",
+      "findings": "Open the paired-read assignments, distinguish the inferred lesion after alignment from the sequence, and scope the fixed 150/150 NovaSeq 6000 observation to NHF1 SRR19560854. Account for the compatible Ad2-ligated regional product as modeled while preserving the unresolved native junction and PCR geometry.",
+      "documents": 3,
+      "deferred": [
+        "Exact native Ad2 junctions, historical kit and full PCR primer geometry, index settings, printed concentration and selected depicted NVP-2 run metadata remain open. No reads sampled."
+      ],
+      "verification": "21 native checks passed, readout before 4 open steps, private build, audit with one graph finding and sequence present, no pairing findings, notes render.",
+      "oligo_scraper": "Mandatory cache-bundle check ran and source positions were checked in originals."
     }
   ],
   "independent_implementation_recheck": {

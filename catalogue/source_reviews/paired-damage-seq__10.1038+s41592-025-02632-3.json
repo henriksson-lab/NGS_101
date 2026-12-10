@@ -131,6 +131,20 @@
       ],
       "verification": "32 native checks, private build, structured readout, visible sequence and zero pairing findings. Graph obligations remain.",
       "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence was checked against the selected originals."
+    },
+    {
+      "round": "2026-12-10-publication-follow-up-16540",
+      "reviewer": "round16540-library-reader",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Bounded ordinary analytical selected library and readout. No raw reads sampled.",
+      "locations": "Associated PMC12182908 Methods lines 125–185 and 219; official batch-two DNA SRX26735444 archive statistics; prior matched HeLa RNA/DNA records and published Table 1 retained",
+      "findings": "Declare exact manuscript-scoped provenance for transposome stock, reverse transcription, combinatorial barcode plate and lysate stages. Expose both mate assignments above the connected route and retain distinct DNA and RNA endpoints.",
+      "deferred": [
+        "Final Methods equivalence, complete native ligation and index/UMI geometry remain open. No per-mate statistics are reported for SRR31361648."
+      ],
+      "verification": "32 native checks, private build, structured readout ahead of 5 open reactions, graph findings reduced from 45 to 1, visible sequence, zero pairing.",
+      "oligo_scraper": "Mandatory cached-bundle scan performed. The large Paired-Damage-seq spreadsheet exceeded the default scan ceiling and was outside this pass. Only exact original evidence was used."
     }
   ],
   "independent_implementation_recheck": {

@@ -112,3 +112,15 @@ starts with recovered lesion-bearing DNA and records physical size
 selection after PCR. The two bead cuts remain explicit.
 [Published Methods and detailed protocol](https://doi.org/10.1093/nar/gkad008)
 [Archive project](https://www.ncbi.nlm.nih.gov/bioproject/PRJNA844235)
+
+
+## Lesion inference and the deposited fibroblast example
+
+The PE150 supplementary protocol and the aligned-read lesion inference
+are distinct. Both mates read copied DNA. The analysis discards reads
+with 5′ Ad1, uses an aligned read end to infer a lesion two bases upstream,
+and compares that position with the expected genomic dinucleotide.
+The PADD-seq NHF1 0-hour fibroblast example SRX15612919 / SRR19560854
+stores paired fixed 150-base reads on NovaSeq 6000. This separate sample
+does not establish the acquisition settings of the detailed NVP-2
+preparation drawn here. [Matched SRA run](https://www.ncbi.nlm.nih.gov/sra/SRR19560854)

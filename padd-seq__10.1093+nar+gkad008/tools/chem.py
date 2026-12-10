@@ -5,7 +5,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, Workflow, panel, revcomp, workflow_from_protocol_graph, workflow_panel
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from illumina import NEBNEXT_ARM_READ2, TRUSEQ_READ1, TRUSEQ_READ2
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,DetailView,AnnotationSlot
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceCoverage,SourceItem,SequencingPlan,Terminal,Disposition,DetailView,AnnotationSlot
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PrimerExtension
 from protocol_model import role
@@ -171,21 +171,27 @@ def render_page():
         head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
         '<p><a href="01_padd-seq.html">Research notes</a></p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        '<p>Paired-end NovaSeq reads cover copied human DNA fragments recovered with '
-        'RNA polymerase II. The analysis uses an aligned read end to infer a CPD lesion '
-        'two nucleotides upstream after filtering out reads that start with Ad1. '
-        'The detailed protocol specifies PE150. '
-        'Exact mate-specific primer positions and case-specific acquisition remain open.</p>',
+        read_spec_table((
+            read_spec('Read 1', 150, 'One end of the copied DNA fragment.', 'include'),
+            read_spec('Read 2', 150, 'The opposite end of the copied DNA fragment.', 'include'),
+        ), 'PE150 is the supplementary protocol recommendation for NovaSeq. Exact '
+           'mate-specific primer positions and experiment-specific cycle masks remain open.'),
+        '<p>The analysis filters reads with 5′ Ad1 before mapping. It infers a CPD lesion '
+        'two nucleotides upstream of an aligned read end and checks the expected genomic '
+        'dinucleotide. The mapped boundary reports the lesion position.</p>',
+        '<p>The separate NHF1 0-hour fibroblast library '
+        '<a href="https://www.ncbi.nlm.nih.gov/sra/SRR19560854">SRR19560854</a> stores '
+        'paired 150-base reads on NovaSeq 6000. The drawing follows the supplementary '
+        'NVP-2 preparation.</p>',
         panel(graph.materials['library'].state.rows(), cls='long',
-              caption='INFERRED — regional model of the size-selected PADD-seq library'),
+              caption='INFERRED — retained copied interval in the size-selected PADD-seq library'),
         info('The later E7600 reference supports an i5 footprint and an internal i7 '
              'overlap. It supplies primers at 10 μM. The study supplement prints '
              '10 mM, leaving the historical working concentration open.'),
         '<h2>From the recovered lesion-bearing template to the size-selected library</h2>',
         workflow_panel(library),
         '<details><summary>Paired-read settings and computational filters</summary>',
-        read_spec_table((read_spec('Read 1', None, 'Copied DNA insert', 'include'),
-                         read_spec('Read 2', None, 'Copied DNA insert', 'include')), plan.limitation),
+        '<p>' + plan.limitation + '</p>',
         '<p>The published data-availability section lists '
         '<a href="https://www.ncbi.nlm.nih.gov/bioproject/PRJNA844235">PRJNA844235</a>.</p>',
         '</details>',
@@ -418,8 +424,14 @@ def protocol_graph():
         'production PCR and two-stage size selection. The printed primer concentration '
         'and native PCR occupancy remain unresolved.',
     )
-    g.add_source_item(SourceItem('ad2_reference','The inferred Ad2 view tracks one compatible O3P product. The five terminal bases, splint member, product populations and complete PCR geometry remain unassigned.',AUTHORITY))
-    g.add_source_item(SourceItem('pending','Full historicalkit/UDI/readgeometry, antibodymass/volume stockbridge and suspiciousliteral10mMprimerunitsunassembled.','Source-positive selectedscope; no confirmedabsence/fullreactionreview.'));return g
+    g.add_source_item(SourceItem(
+        'ad2_reference', 'One compatible Ad2-ligated O3P product shown in the inferred regional view',
+        'Published Table S1 and supplementary Protocol. The five terminal bases, splint '
+        'members, product populations and whole geometry remain unassigned.',
+    ))
+    g.cover_source_item(SourceCoverage('ad2_reference', 'modelled', 'ligate2',
+                                       'Scope is the local splinted geometry and selected product.'))
+    g.add_source_item(SourceItem('pending','Full historical kit and UDI/read geometry, exact native Ad2 junctions, antibody stock and printed 10 mM primer units remain unresolved.','Source-positive selectedscope; no confirmedabsence/fullreactionreview.'));return g
 def selftest():
     from checks import Check,Source,have
     from storage import sources_root

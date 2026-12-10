@@ -71,13 +71,15 @@ def finish(g, lib, limitation):
         'tail copying. The native cluster substrate and study kit stock remain unresolved.'))
     g.add_source_item(SourceItem(
         'native_tail_and_insert_primer', 'Native tail-copy and sequencing primer occupancy',
-        'Figure 1a and PAL-seq Methods establish consecutive tail extension and 36-cycle '
-        'insert acquisition on the same flow cell. The compatible legacy primer contact '
-        'shown in the reference does not identify the occupied native primer.'))
+        'Figure 1a and the February 2014 author protocol identify the same Illumina gDNA '
+        'primer for tail extension and insert acquisition. The exact ordered primer '
+        'and native occupied contact remain open.'))
     return g
 
 SOURCE = ('Published Nature 508, 66–71 (2014), Methods “PAL-seq” and Figure 1a; '
           'operative passages and oligos checked against PMC4086860 author manuscript.')
+AUTHOR_PROTOCOL = 'https://bartellab.wi.mit.edu/protocols/PAL-seq%20Protocol.pdf'
+AUTHOR_FLOW_SOURCE = 'Subtelny, Bartel lab PAL-seq protocol (February 2014), Steps 8–10.'
 
 from illumina import INDEX2_PRIMER_RC,P5,TRUSEQ_READ1
 CAPTURE = INDEX2_PRIMER_RC + 'AGACACATAC'
@@ -402,12 +404,13 @@ def protocol_graph():
     g.react('block_clusters', 'INFERRED — block exposed 3′ ends before sequencing-primer annealing',
             S.CHEMICAL_CONVERSION, ((linearized, R.TEMPLATE), (blocker, R.CONDITION)), (blocked,),
             source=cbot)
-    primer = g.input('cluster_sequencing_primer', 'Source cBot sequencing-primer contribution',
-                     K.OLIGO, inferred=True)
+    primer = g.input('cluster_sequencing_primer', 'Author-protocol Illumina gDNA sequencing primer',
+                     K.OLIGO, source=AUTHOR_FLOW_SOURCE)
     x = g.product('cluster_product', 'Primer-hybridized clustered PAL-seq flow cell',
                   K.MOLECULAR, state=conditional_flowcell_contact(), inferred=True)
     g.react('anneal_cluster_primer', 'INFERRED — anneal sequencing primer on the prepared flow cell',
-            S.HYBRIDIZATION, ((blocked, R.TEMPLATE), (primer, R.STRUCTURAL)), (x,), source=cbot)
+            S.HYBRIDIZATION, ((blocked, R.TEMPLATE), (primer, R.STRUCTURAL)), (x,),
+            source=AUTHOR_FLOW_SOURCE)
     g.declare_reviewed_scope(('cluster_catalyst', 'cluster', 'cluster_linearization',
                               'linearize_clusters', 'cluster_blocker', 'block_clusters',
                               'cluster_sequencing_primer', 'anneal_cluster_primer'), cbot)
@@ -443,14 +446,35 @@ def protocol_graph():
          dtp.id, biotin_dutp.id,
          'tail_extension_components', 'tail_extension_flow_in', 'tail_extension'),
         'Published PAL-seq Methods and Fig. 1a; compatible legacy Read 1 from Illumina 1000000002694 v01')
+    ht2 = g.input('tail_extension_stop_buffer', 'HT2 supplemented with EDTA',
+                  K.CONDITION, source=AUTHOR_FLOW_SOURCE)
+    stopped = g.product('tail_extension_stopped', 'Tail-extended flow cell after the HT2 stop',
+                        K.MOLECULAR, state=x.state, inferred=True)
+    spent_extension = g.product('tail_extension_effluent', 'Displaced tail-extension mixture',
+                                K.WASTE)
+    g.react('stop_tail_extension', 'Stop tail extension with the EDTA-containing wash',
+            S.QUENCHING, ((x, R.TEMPLATE), (ht2, R.CONDITION)), (stopped, spent_extension),
+            changes_molecule=False, source=AUTHOR_FLOW_SOURCE)
+    g.discard(spent_extension, 'The stop solution displaces the prior reagent flow.')
+    ht1 = g.input('tail_extension_handoff_buffer', 'HT1 buffer exchanged before sequencing',
+                  K.CONDITION, source=AUTHOR_FLOW_SOURCE)
+    conditioned = g.product('tail_extension_conditioned', 'Same extended primer after HT1 exchange',
+                             K.MOLECULAR, state=stopped.state, inferred=True)
+    spent_stop = g.product('tail_stop_effluent', 'Displaced stop solution', K.WASTE)
+    g.react('condition_tail_flowcell', 'Exchange into HT1 before the sequencing transfer',
+            S.CLEANUP, ((stopped, R.TEMPLATE), (ht1, R.CONDITION)), (conditioned, spent_stop),
+            changes_molecule=False, source=AUTHOR_FLOW_SOURCE)
+    g.discard(spent_stop, 'The HT1 exchange displaces the stop solution.')
+    g.declare_reviewed_scope((ht2.id, 'stop_tail_extension', ht1.id, 'condition_tail_flowcell'),
+                             AUTHOR_FLOW_SOURCE)
     tail_measurement_source = ('Published PAL-seq Figure 1a, original MOESM6 artwork, and '
                                'associated PMC4086860 PAL-seq Methods, lines 463–480')
     optics = g.input('insert_sbs', 'Genome Analyzer II for sequencing by synthesis',
                      K.CONDITION, source=tail_measurement_source)
     acquired = g.product('genome_analyzer_flowcell', 'Extended PAL-seq flow cell on the Genome Analyzer II',
-                         K.MOLECULAR, state=x.state, inferred=True)
+                         K.MOLECULAR, state=conditioned.state, inferred=True)
     g.react('transfer_to_sequencer', 'Transfer the tail-extended flow cell for sequencing by synthesis',
-            S.GENERIC, ((x, R.TEMPLATE), (optics, R.CONDITION)), (acquired,),
+            S.GENERIC, ((conditioned, R.TEMPLATE), (optics, R.CONDITION)), (acquired,),
             changes_molecule=False, source=tail_measurement_source)
     g.declare_reviewed_scope(('flowcell_loading_conditions', 'load_cbot'), run_source)
     g.declare_reviewed_scope(('transfer_to_sequencer',), tail_measurement_source)
@@ -473,7 +497,7 @@ def protocol_graph():
                           K.MOLECULAR, state=sbs_view, inferred=True)
     g.react('sequence_insert', 'Acquire the insert read by sequencing by synthesis',
             S.EXTENSION, ((acquired, R.TEMPLATE), (optics, R.CONDITION),
-                          (sbs_polymerase, R.CATALYST), (sbs_nucleotides, R.STRUCTURAL)),
+                          (sbs_polymerase, R.CATALYST), (sbs_nucleotides, R.NUCLEOTIDES)),
             (sequenced,),
             source=tail_measurement_source)
     cleavage_source = ('PMC4086860 PAL-seq Methods and Bartel lab PAL-seq protocol, '
@@ -530,13 +554,25 @@ PAGE_FILE = 'pal-seq.html'
 
 
 def render_page():
-    from chemdraw import panel, workflow_from_protocol_graph, workflow_panel
+    from chemdraw import MolecularState, Workflow, panel, workflow_from_protocol_graph, workflow_panel
     from page import head, info, table
     from protocol_views import sequencing_limitation
     from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
     plan = graph.sequencing['library']
+    start = graph.materials['cluster_station_flowcell']
+    route = Workflow(MolecularState(start.label, tuple(start.state.rows())), track_graph=False)
+    for key, title, caption in (
+        ('tail_extension_product', 'Copy the poly(A) tail and incorporate biotin',
+         'The gDNA sequencing primer extends through the tail using dTTP and biotin-dUTP. '
+         'The drawing leaves individual biotin positions open.'),
+        ('flowcell_after_sbs', 'Continue from the same primer into the insert',
+         'Base acquisition starts after the tail extension. Relative to the starting RNA, '
+         'the insert is read from the 3′ end toward the 5′ end.'),
+    ):
+        output = graph.materials[key]
+        route.react(title, output.state.rows(), name=output.label, note=caption)
     return ''.join((
         head('PAL-seq — library preparation and tail profiling'),
         '<main class="wrap"><h1>PAL-seq — library preparation and tail profiling</h1>',
@@ -554,8 +590,10 @@ def render_page():
              'a compatible legacy Read 1 primer and symbolic tail copying. Exact occupied '
              'flow-cell primer layouts remain unresolved.'),
         '<h2>Copy the tail and read the insert</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'library', stop_steps={'transfer_flowcell'})),
+        workflow_panel(route),
         '<details><summary>Full library and flow-cell preparation</summary>',
+        f'<p>The <a href="{AUTHOR_PROTOCOL}">February 2014 author protocol</a> identifies '
+        'the primer, fluid exchanges and separate streptavidin measurement.</p>',
         workflow_panel(workflow_from_protocol_graph(graph, 'library')), '</details>',
         '<details><summary>Conditional first-strand adapter copy</summary>',
         panel(conditional_full_first_strand().rows(),
@@ -577,6 +615,11 @@ def selftest():
       g.steps['transfer_flowcell'].inputs[0].material, 'cluster_product')
     c('Primer extension uses the transferred flow cell',
       g.steps['tail_extension'].inputs[0].material, 'cluster_station_flowcell')
+    tail_priming = g.materials['tail_extension_product'].state.strands['priming strand'].segs
+    insert_priming = g.materials['flowcell_after_sbs'].state.strands['priming strand'].segs
+    c('Insert SBS continues the same tail-extended primer after the two fluid exchanges',
+      (g.steps['transfer_to_sequencer'].inputs[0].material, insert_priming[:-1]),
+      ('tail_extension_conditioned', tail_priming))
     c('FragmentationdoesnotdiscardRNAbyitself',g.steps['t1'].outputs,('t1_product',))
     c('Partialgraphcannotpublish',bool(g.publication_problems()),True)
     src=Source(sources_root()/'pal-seq__10.1038+nature13007'/'nature13007_PMC4086860.xml.txt','get_sources --slugs pal-seq__10.1038+nature13007')

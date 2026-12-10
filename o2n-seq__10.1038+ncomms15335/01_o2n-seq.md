@@ -23,16 +23,16 @@ The internalU is DNA deoxyuridine, retained as a nicking substrate. Equimolar st
 
 🟢 Standard NGS finishing is another endprep/ligation:18.5µlDNA+2.17µlbuffer+1µlenzyme20°C30min/65°C30min, then5µlligasemix+0.33µlenhancer+0.17µlNEXTflex514102barcodeadapter20°C30min;0.8×AMPure.50µlPCR contains24µlDNA,1µlNEXTflexPrimerMix,25µlKAPAHiFiHotStartReadyMix.98°C45s;5–11cycles98°C15s/65°C30s/72°C1min;72°C4min/4°Chold. Twice0.8×AMPure or2%gel size selection precedes optional capture/sequencing. Source o2n acquisition is HiSeq2500PE125; comparatorCir-seqPE250 and validationAmpliSeqPE150 are separate. Computational first5base/internaladapter trimming and PE-copy consensus do not remove physical DNA.
 
-## Human tumor DNA capture
+## Selected laboratory K-12 library
 
-The Methods section “Targeted capture” applies the Roche NimbleGen panel to
-human tumor genomic loci. It prints the custom capture blocker as
-`5′-AGATCAGTCGTACGTGCTTACTCTCAATAGCAGCTTGTGGGCAGTCGGTGAACGACTGATCT-3′`.
-This oligo belongs to the separate human capture branch and is used during
-target capture. The actual capture kit instructions and blocker contact on
-the host library remain open, as do the second-strand primer and historical
-NEXTflex adapter and index geometry.
-[Published o2n-seq Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC5458117/)
+The private workflow represents the ordinary W3110 and DH5α laboratory
+K-12 benchmark prepared by o2n-seq. SRX2043271 identifies WD100BLP-1 as
+an o2n replicate of those strains. Run SRR4053715 stores two fixed
+125-base reads per spot on HiSeq 2500. The figure-derived interior shows two
+copies of one original strand separated by the intervening adapter.
+The archive does not assign the true NEXTflex index, occupied read-primer
+contacts or the particular size-selection option.
+[Matched SRA run](https://www.ncbi.nlm.nih.gov/sra/SRR4053715)
 
 ## First adapter and original-strand closure
 

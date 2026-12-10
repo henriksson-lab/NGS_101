@@ -183,3 +183,10 @@ The detailed supplemental protocol specifies a Bio-EE preparation with dNTPs and
 ### Checkpoint 3860 source follow-up
 
 The detailed supplementary workflow supplies PNK in a single master mix containing ligase buffer with ATP. The graph exposes the ATP contribution as the phosphate donor, with a follow-on heat stop before the bead wash. The recovered selected RNA retains its new 5′ phosphate into the splinted ligation. [Published Supplemental Methods, Step 3](https://pmc.ncbi.nlm.nih.gov/articles/PMC4509939/)
+
+Tail-Tools aligns the clipped insert and extends the alignment through
+matching reference A bases. The remaining observed A bases inform the tail
+estimate. Reads with an in-phase 3′ anchor can represent a complete tail.
+The main paper describes partial tail coverage for other reads in the
+100-base experiment.
+[Published Data processing and Results](https://pmc.ncbi.nlm.nih.gov/articles/PMC4509939/)

@@ -242,6 +242,14 @@
         "finding": "The cytoplasmically enriched HeLa sample independently confirms Genome Analyzer II and provides distinct raw and normalized fluorescence-intensity file descriptions. The model now connects this sample-level evidence to the already separated base acquisition and tail imaging."
       },
       "pass_2": null
+    },
+    {
+      "id": "author_2014_pal_flowcell",
+      "role": "other",
+      "locator": "https://bartellab.wi.mit.edu/protocols/PAL-seq%20Protocol.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Printed author and date, overview of sequencing direction, and Steps 8–10 on cBot primer hybridization, Cluster Station extension and the GAII handoff. Exact author PDF read via browser. Local scripted download failed normal server certificate validation."
     }
   ],
   "linked_information": {
@@ -444,6 +452,20 @@
         "The physical library interface and historical flow-cell primer and substrate geometry still block publication."
       ],
       "verification": "Eleven cached checks passed, eight empty-source checks with one expected skipped group, schematic and pairing passed. Three graph publication issues remain."
+    },
+    {
+      "round": "16540",
+      "reviewer": "bounded_publication_followup",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected mammalian PAL-seq library, flow-cell tail extension and contiguous insert sequencing.",
+      "locations": "Original author protocol overview and Steps 8–10; Nature version of record PAL-seq Methods and Figure 1a; existing official SRR1146560 XML.",
+      "findings": "The author names the Illumina gDNA primer and describes the stop and exchange before the same flow cell continues to insert SBS. The conditioning holds the representative priming strand and modeled tail unchanged. The open view shows two molecular changes and explains independent optical quantitation. The 36 reported SBS cycles and 40 stored bases remain distinct.",
+      "deferred": [
+        "Exact ordered primer, native occupied surface and cluster kit stock. The cited instrument scripts remain unchecked. No reads sampled."
+      ],
+      "oligo_scraper": "Full cached source bundle scan yielded 30 entries across three sources. No new oligo transcription.",
+      "verification": "12 native checks, direct private build, structured readout ahead of two retained steps, visible sequence and no pairing findings. Two publication holds."
     }
   ],
   "implementation_review": {

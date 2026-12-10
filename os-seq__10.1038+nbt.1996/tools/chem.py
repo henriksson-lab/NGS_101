@@ -35,6 +35,8 @@ def library_pcr(g, template, adapter):
     state=oligo_scene('Ad_top', adapter.top, mod3='PS bond before terminal T'),
  )
  catalyst = g.input('library_pcr_enzyme', 'Phusion Hot Start', K.CATALYST)
+ dntps = g.input('library_pcr_dntps', 'Four PCR dNTPs, 200 µM each', K.MOLECULAR)
+ buffer = g.input('library_pcr_buffer', 'Phusion HF buffer', K.CONDITION)
  product = g.product(
     'library_pcr_product', 'Amplified duplexes with reaction companions remaining',
     K.MOLECULAR, state=template.state,
@@ -45,7 +47,8 @@ def library_pcr(g, template, adapter):
  )
  g.react(
     'library_pcr', 'Single-primer PCR with 1 µM Ad_top, 20–22 cycles at 98/65/72°C for 10/30/30 s', S.PCR,
-    ((template, R.TEMPLATE), (primer, R.STRUCTURAL), (catalyst, R.CATALYST)),
+    ((template, R.TEMPLATE), (primer, R.STRUCTURAL), (catalyst, R.CATALYST),
+     (dntps, R.NUCLEOTIDES), (buffer, R.CONDITION)),
     (product,), geometry=geometry,
  )
  return product
@@ -74,7 +77,7 @@ def finish(g,x,limitation):
  return g
 
 from dataclasses import dataclass
-from illumina import P5_RC, P7, TRUSEQ_READ1
+from illumina import P5, P5_RC, P7, TRUSEQ_READ1
 COMMON='CGAGATCT'+TRUSEQ_READ1
 READ1=TRUSEQ_READ1
 READ2='CGGTCTCGGCATTCCTGCTGAACCGCTCTTCCGATCT'
@@ -116,6 +119,20 @@ class SourceAdapter:
   sc.strand('top',top,mod3='PS bond before terminal T')
   sc.anneal('bottom',bottom,to='top',pair=('pairedbottom','pairedtop'),mod5='P');sc.overhang('top','source3T',polarity='3-prime',text='Source 3primeT cohesive end');return sc
 
+def bridge_template_contact(surface_copy):
+ parts = surface_copy.strands['surface copy'].segs
+ last = parts[-1].top
+ footprint = Segment('12-base captured DNA contact', last[-12:])
+ contact = Scene()
+ contact.strand('captured DNA', (*parts[:-1], Segment('upstream adapter', last[:-12]), footprint),
+                mod5='surface')
+ contact.anneal('immobilized C primer',
+                (Segment('C primer 5′ region', P5[:-12]), Segment('C primer 3′ contact', P5[-12:])),
+                to='captured DNA', pair=('C primer 3′ contact', footprint.name),
+                unpaired=('C primer 5′ region',), mod5='surface')
+ return contact
+
+
 def protocol_graph():
  g=ProtocolGraph('OS-Seq — originalunindexedcolumn-probe capture case',authority=SOURCE,representation='published_instance')
  x=g.input('genomic','Selected unindexed NA18507 genomic DNA library',K.MOLECULAR,primary=True)
@@ -139,6 +156,16 @@ def protocol_graph():
  ad=g.input('adapter','Sourceunindexedadapterduplex,topterminalPSbond/bottom5phosphate',K.ADAPTER,state=inv.scene(),chemical_state=inv);e=g.input('ligase','2000UT4DNAligase/ATPbuffer25C1h;sourceadapterannealing85→20Cthen4Cseparatestockconditioning',K.CATALYST);y=g.product('ligated','Source adapter-ended DNA with companion ligation products',K.MOLECULAR,state=library);g.react('ligation','Sourcesingle-adapterligation',S.LIGATION,((x,R.TEMPLATE),(ad,R.STRUCTURAL),(e,R.CATALYST)),(y,),geometry=reported_adapter_end('OSadapter',kind='cohesive',polarity='3-prime',terminal_sequence='T',substrate_scenes=(x.state,ad.state),statement='PublishedSITableactualterminalPS-T/bottom5P andmain3A-tailedDNA;fullselectedgenomicjunctionunassembled.'))
  x=cleanup(g,'postlig_cleanup',y,'SourceFermentasPCRpurification');x=library_pcr(g,x,inv)
  x=cleanup(g,'postpcr_cleanup',x,'SourceFermentasPCRpurification');x=assay(g,'library_quant',x,'Sourceconcentrationassay;method/amountunassigned')
+ g.declare_reviewed_scope(
+  ('genomic', 'fragment_stock', 'fragment', 'end_repair_stock', 'end_repair',
+   'tail_stock', 'tail', 'prelig_cleanup_condition', 'prelig_cleanup',
+   'adapter', 'ligase', 'ligation', 'postlig_cleanup_condition', 'postlig_cleanup',
+   'library_pcr_primer', 'library_pcr_enzyme', 'library_pcr_dntps', 'library_pcr_buffer',
+   'library_pcr', 'postpcr_cleanup_condition', 'postpcr_cleanup', 'library_quant'),
+  'Associated PMC4336783 Methods lines 86–90, Sequencing library preparation; '
+  'published Supplementary Methods pp. 2 and 4 for the checked adapter and PCR primer. '
+  'The genomics branch is the explicitly reported NA18507 singleplex example.',
+ )
  surface_source = 'Associated PMC4336783 Methods line 84, flow-cell primer modification'
  lawn = g.input('flowcell', 'GAIIx flow cell with immobilized C and D primers',
                 K.MOLECULAR, primary=True, source=surface_source)
@@ -227,8 +254,10 @@ def protocol_graph():
                       K.MOLECULAR, state=modified.state)
  target = g.product('capture_target_component', 'Genomic DNA component on the loaded flow cell',
                     K.MOLECULAR, state=diluted.state)
+ c_primer = g.product('capture_c_primer', 'Unextended C primer on the same loaded flow cell',
+                     K.OLIGO, state=oligo_scene('flow-cell C primer', P5, mod5='surface'))
  g.react('loaded_capture_components', 'Identify the co-present genomic and immobilized DNA components',
-         S.GENERIC, ((mix, R.TEMPLATE),), (target, occupied), changes_molecule=False)
+         S.GENERIC, ((mix, R.TEMPLATE),), (target, occupied, c_primer), changes_molecule=False)
  g.react('target_hybridize', 'Hybridize genomic strands to the surface probes', S.HYBRIDIZATION,
          ((target, R.TEMPLATE), (occupied, R.STRUCTURAL), (incubation, R.CONDITION)), (hybrid,))
  copied = Scene()
@@ -238,11 +267,30 @@ def protocol_graph():
  x = op(g, 'target_capture', hybrid, 'Extend the occupied immobilized primers', S.EXTENSION,
         'Historical Illumina v4 extension reagents', state=copied)
  x=cleanup(g,'template_wash',x,'SourcepostextensiondenatureandwashremovesoriginalgenomictemplateDNA')
+ capture_source = ('Associated PMC4336783 Methods, Capture of targets using primer probes, '
+                   'lines 92–94, and published Supplementary Methods p. 4, Capture.')
+ g.declare_reviewed_scope(
+  ('capture_input', 'capture_heat', 'capture_denature', 'capture_diluent', 'capture_dilute',
+   'load_capture', 'loaded_capture_components', 'target_hybridization_conditions',
+   'target_hybridize', 'target_capture_stock', 'target_capture', 'template_wash_condition',
+   'template_wash'), capture_source,
+ )
+ bridge_source = ('Associated PMC4336783 Methods lines 96–98 and published Supplementary '
+                  'Methods p. 5, Adapter finalizing and Cluster generation.')
+ bridge_conditions = g.input('bridge_conditions', 'Source low-temperature bridge hybridization',
+                             K.CONDITION, source=bridge_source)
+ bridge_annealed = g.product('bridge_annealed', 'Surface-tethered captured DNA paired to the C primer',
+                             K.MOLECULAR, state=bridge_template_contact(x.state))
+ g.react('bridge_hybridize', 'Pair captured DNA with the immobilized C primer', S.HYBRIDIZATION,
+         ((x, R.TEMPLATE), (c_primer, R.STRUCTURAL), (bridge_conditions, R.CONDITION)),
+         (bridge_annealed,), source=bridge_source)
  reference = surface_readout_reference(copied_genomic)
- x=op(g,'bridge',x,'Extend the captured fragment and the opposite surface primer',S.EXTENSION,
+ x=op(g,'bridge',bridge_annealed,'Extend the captured fragment and the opposite surface primer',S.EXTENSION,
       'Historical Illumina v4 extension reagents', state=reference)
  x=op(g,'cluster_processing',x,'Amplify and process the captured material on the flow cell',
       state=reference)
+ g.declare_reviewed_scope(('bridge_conditions', 'bridge_hybridize', 'bridge_stock', 'bridge',
+                           'cluster_processing', 'cluster_processing_stock'), bridge_source)
  return finish(g,x,'The article reports paired 40-base reads for OS-Seq-366. '
                'The matched NA18507 archive run SRR331904 records one fixed 40-base forward read. '
                'Retention of the reported probe-identifying Read 2 in that deposit remains open. '
@@ -253,7 +301,8 @@ PAGE_FILE = 'os-seq.html'
 def render_page():
     import seqprimers as sp
     from chemdraw import workflow_from_protocol_graph, workflow_panel
-    from page import head, info
+    from page import head
+    from protocol_views import deposited_read_layouts
 
     graph = protocol_graph()
     title = 'OS-Seq'
@@ -266,6 +315,8 @@ def render_page():
          'The CDKN2A_1 candidate uses a printed OS-Seq-366 target-specific interval.'),
         ('target_capture_product', 'Copying links probe identity and adjacent genomic sequence',
          'The extended D primer retains the 40-base probe interval and gains the adjoining genomic DNA.'),
+        ('bridge_annealed', 'The copied DNA pairs to the C primer',
+         'A checked 12-base 3′ contact links the copied adapter end to the opposite immobilized arm.'),
         ('bridge_product', 'INFERRED — the captured template acquires both cluster primer sites',
          'Extension through the C contact supplies the opposite arm. Historical modified-primer processing remains open.'),
         ('library', 'The processed cluster presents two different read entries',
@@ -281,13 +332,14 @@ def render_page():
     return '\n'.join((
         head(title), '<main class="wrap">', '<h1>'+title+'</h1>',
         '<p><a href="01_chem.html">Research notes</a></p>',
-        '<h2>Sequencing readout</h2>',
+        '<p>The immobilized probe captures genomic DNA and records which probe supplied each read pair.</p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
         sp.diagram(reference, primers, caption='INFERRED — supplementary molecular model for one OS-Seq-366 probe'),
         sp.read_spec_table((
             sp.read_spec('Read 1', 40, 'Genomic target sequence for variant analysis.', 'include'),
             sp.read_spec('Read 2', 40, 'Synthetic probe sequence identifying the captured target.', 'extract'),
         ), plan.limitation),
-        info('<a href="https://www.ncbi.nlm.nih.gov/sra/SRX092160">Matched NA18507 archive record</a>.'),
+        deposited_read_layouts(plan),
         '<h2>From the immobilized probe to both sequencing read entries</h2>',
         workflow_panel(route),
         '<details><summary>Full capture, copying and cluster preparation</summary>',
@@ -309,5 +361,7 @@ def selftest():
  src=Source(sources_root()/'os-seq__10.1038+nbt.1996'/'nbt.1996_41587_2011_BFnbt1996_MOESM13_ESM.pdf.txt','PublishedSIprimerTablep2;renderoriginalmodifications')
  if have(c,src,label='PublishedSI'):
   t=''.join(src.path.read_text().split());c('Wholemodifiedunindexedtopandbottom',COMMON[:-1]+'xT' in t and 'p-'+SourceAdapter().bottom in t,True);c('Wholeindexedtopandphosphatebottom',all((COMMON+i+'xT') in t and ('p-'+SourceAdapter(i).bottom) in t for i in ('AACCTG','TGCTAA','AGGTCA')),True)
+ c('Bridge extension consumes the physical C-primer contact', g.steps['bridge'].inputs[0].material, 'bridge_annealed')
+ c('The source C-primer contact is 12 bases', g.materials['bridge_annealed'].state.strands['immobilized C primer'].segs[-1].top, P5[-12:])
  c.report()
 if __name__=='__main__':selftest()

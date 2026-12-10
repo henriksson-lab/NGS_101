@@ -55,3 +55,16 @@ Read 2 for OS-Seq-366. The matching unindexed NA18507 experiment SRX092160
 lists run SRR331904 with one fixed 40-base forward read. The archive
 record leaves retention of the reported Read 2 open.
 [Matched archive record](https://www.ncbi.nlm.nih.gov/sra/SRX092160)
+
+
+## From captured DNA to the opposite flow-cell primer
+
+In the original Supplementary Methods p. 5, the captured DNA pairs to C
+through 12 bases at its adapter-derived 3′ end. The model now checks that
+contact on the output of the D-linked genomic copy and passes the paired
+intermediate into bridge extension. The initial lane and retained
+cluster identify different read entries. The published paired layout
+assigns genomic sequence to Read 1 and probe identity to Read 2. The
+matched NA18507 archive SRR331904 records only one 40-base forward read,
+so the availability of the probe-identifying mate in that deposit remains
+open. [Original supplement](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnbt.1996/MediaObjects/41587_2011_BFnbt1996_MOESM13_ESM.pdf)

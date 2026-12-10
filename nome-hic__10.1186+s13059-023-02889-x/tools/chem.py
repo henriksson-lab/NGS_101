@@ -21,7 +21,11 @@ DNA_IMR90_DEPOSIT = DepositedReadLayout(
 )
 RNA_IMR90_DEPOSIT = DepositedReadLayout(
     'SRR16978255', (('Read 1', 150), ('Read 2', 150)),
-    'https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX13169044&rettype=full&retmode=xml',
+    'https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR16978255&rettype=full&retmode=xml',
+)
+MAGMAX_REFERENCE = (
+    'Thermo Fisher MagMAX FFPE DNA/RNA Ultra Kit A31881, MAN0015877 Rev. D.0, '
+    'manual RNA isolation and Tables 1, 7–9'
 )
 
 def scene(name,text):
@@ -270,7 +274,8 @@ def protocol_graph():
     g.sequence(rna,SequencingPlan(acquired_roles=('Read 1','Read 2'),
                                 deposited_reads=(RNA_IMR90_DEPOSIT,),
                                 limitation='The published RNA analysis uses paired-end reads. IMR90 replicate 1 '
-                                           '(GSM5695532, SRR16978255) stores two fixed 150-base mates. '
+                                           '(GSM5695532, SRR16978255) stores two fixed 150-base mates '
+                                           'from a paired HiSeq X Ten run. '
                                            'RNA acquisition cycles, primer contacts and sample indexes remain open. '
                                            +ALLOCATION))
     dna=op(g,'dna_decrosslink',dna,'SourcePK/SDS55C30min thenNaCl68C4h',S.DEPROTEINIZATION,reagent='SourceproteinaseK/SDS/NaCl',product='DNAbranchDNA plusRNA/protein/crosslinkreactionproducts untilprecipitation')
@@ -561,7 +566,8 @@ def protocol_graph():
         deposited_reads=(DNA_IMR90_DEPOSIT,),
         limitation='HiSeq X Ten or NovaSeq S6000. The sample-specific balancing library choice, '
                    'index reads, and original primer and adapter contacts remain unassigned. IMR90 '
-                   'replicate 1 (GSM5695527, SRR16978250) stores two fixed 150-base mates. '
+                   'replicate 1 (GSM5695527, SRR16978250) stores two fixed 150-base mates '
+                   'from its own paired HiSeq X Ten run. '
                    + ALLOCATION,
     ))
     g.declare_reviewed_scope(('cells','crosslink_reagent','crosslink_conditions','crosslink','quench_reagent','quench_conditions','quench','sam','mcvi','footprint_buffer','footprint_first','sam_second','mcvi_second','footprint_second_conditions','footprint','stop_footprint_reagent','stop_footprint_conditions','stop_footprint','split_branches','rna_digestion_buffer','rna_decrosslink_reagent','rna_decrosslink','rna_library_allocation'),'Published main preparativeMethods and published SI text73–104. Literal inspected subset only; internal kit recipes, whole products and source allocation discrepancy remain unresolved.')
@@ -578,7 +584,10 @@ def protocol_graph():
         'rna_dnase_reagent', 'rna_dnase', 'rna_recapture_binding_conditions', 'rna_recapture',
         'dna_decrosslink_reagent', 'dna_decrosslink', 'dna_precipitate_condition', 'dna_precipitate',
         'sonicate_reagent', 'sonicate', 'size_cleanup_condition', 'size_cleanup',
-    ), 'Published Additional file 1, Nuclei RNA isolation and DNA recovery through sonication')
+    ), 'Published Additional file 1, Nuclei RNA isolation and DNA recovery through sonication. '
+       + MAGMAX_REFERENCE + ' corroborates the local RNA-binding, DNase and rebinding '
+       'reagent roles. The study begins from crosslinked nuclei with its own extraction '
+       'and Silane bead handling.')
     g.declare_reviewed_scope((
         'lambda', 'spike', 'bisulfite_reagent', 'bisulfite', 'converted_recover_condition',
         'converted_recover', 'index_pcr_primer_f', 'index_pcr_primer_r', 'index_pcr_reagent',
@@ -590,8 +599,8 @@ def protocol_graph():
         'NGS-10178-QR 11/2019 supports the Stubby ligation family. Zymo D5006 v2.1.5 '
         'supports the conversion cleanup context, with bead release governed by the study. '
         'The exact methylated Stubby and truncated TruSeq-compatible primer orders, native '
-        'DNA/RNA contacts and acquisition geometry remain open. The study-era MagMAX '
-        'procedural scope also remains open.'))
+        'DNA/RNA contacts and acquisition geometry remain open. The original MagMAX '
+        'kit guide corroborates the component roles. The applied study revision remains open.'))
     return g
 
 def render_page():
@@ -619,8 +628,9 @@ def render_page():
                       'and adds indexed ends whose occupied primer and index positions remain open.'),
         '<h3>RNA library</h3>',
         sp.read_spec_table(
-            (sp.read_spec(role, None, 'One end of a transcript-derived cDNA fragment', 'include')
-             for role in rna.acquired_roles), rna.limitation),
+            (sp.read_spec(role, f'{length} deposited',
+                          'One end of a transcript-derived cDNA fragment', 'include')
+             for role, length in RNA_IMR90_DEPOSIT.reads), rna.limitation),
         panel(graph.materials[rna_id].state.rows(),
               caption='INFERRED — separate RNA-derived library duplex. The read pair supports '
                       'transcript abundance estimates. Oligo sequences and exact contacts remain open.'),
@@ -643,6 +653,11 @@ def render_page():
             graph, 'converted_dna_profile', stop_steps={'allocate_converted_dna_qc'}), reference=True),
         '</details>',
         '<details><summary>Separate RNA library preparation</summary>',
+        info('The historical MagMAX guide corroborates RNA binding, DNase processing '
+             'and rebinding reagent roles. The study applies these to its separately '
+             'allocated nuclei and retains the same Silane beads for recapture. '
+             '<a href="https://documents.thermofisher.com/TFS-Assets/LSG/manuals/'
+             'MAN0015877_MagMAX_FFPE_DNA_RNA_Ultra_UG.pdf">MagMAX guide, Rev. D.0</a>.'),
         workflow_panel(workflow_from_protocol_graph(graph, rna_id, stop_steps={'split_branches'})),
         '</details>',
         '</main>',

@@ -133,3 +133,20 @@ remains open. The archive comparison does not assign extra bases to
 cleavage or imaging. No reads were sampled.
 [GEO HeLa PAL-only sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1316812) ·
 [Official SRA archive XML](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR1146560&rettype=full&retmode=xml)
+
+## The same primer copies the tail and reads the insert
+
+The February 2014 author protocol names an Illumina gDNA sequencing primer
+on the clustered template. Its extension introduces biotin into the tail
+copy. The author protocol then specifies an EDTA-containing HT2 wash to
+stop extension and an HT1 exchange before the Genome Analyzer transfer.
+The selected flow-cell template and tail-extended primer persist through
+both exchanges. Insert base acquisition continues from that primer,
+reading toward the original RNA's 5′ end. The exact ordered primer
+sequence and occupied surface strands remain open.
+
+Sequencing identifies the genomic location. After the sequencing dyes
+are cleared, fluorescence at the same cluster provides the tail
+measurement. The analysis subtracts background and calibrates the signal
+against tail-length standards.
+[February 2014 author protocol](https://bartellab.wi.mit.edu/protocols/PAL-seq%20Protocol.pdf)

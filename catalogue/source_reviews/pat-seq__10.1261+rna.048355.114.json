@@ -452,6 +452,20 @@
         "No archive reads sampled."
       ],
       "verification": "13 native checks, direct private build, structured readout ahead of 5 open reactions, visible sequence, 3 graph findings and 0 pairing findings."
+    },
+    {
+      "round": "2026-12-10-publication-follow-up-16540",
+      "reviewer": "round16540-library-reader",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Bounded ordinary analytical selected library and readout. No raw reads sampled.",
+      "locations": "Published PMC4509939 Results and Data processing lines 92–94, 134, 138–140; Supplemental Methods Step 6 and final sequencing discussion; official SRX395575 WT SRR1054315 statistics",
+      "findings": "Clarify reference-A accounting after clipped insert alignment and the difference between sequenced partial tail and complete tail supported by the in-phase 3′ anchor. Preserve the published 100 and matched 101 stored bases as distinct scopes.",
+      "deferred": [
+        "Protocol Exchange 1889 gel reagent original, printed Splint A rT chemical identity, and selected ScriptSeq primer/index contacts remain open. No raw read sampling."
+      ],
+      "verification": "13 native checks, private build, structured readout ahead of 5 open reactions, 3 graph findings, visible sequence, zero pairing.",
+      "oligo_scraper": "Mandatory cached-bundle scan performed. Only exact original evidence was used."
     }
   ],
   "implementation_review": {

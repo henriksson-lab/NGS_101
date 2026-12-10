@@ -456,7 +456,8 @@ def protocol_graph():
         acquired_roles=('Read 1',), read_lengths={'Read 1': 100},
         deposited_reads=(ARCHIVE,),
         read_uses={'Read 1': 'Read in RNA-sense orientation from the fragment 5′ end toward the native poly(A) tail. '
-                             'Estimate the tail from observed non-templated A bases, then align the clipped insert.'},
+                             'Align the clipped insert and extend the alignment through reference-matching A bases. '
+                             'Count the remaining observed A bases toward the tail.'},
         limitation='The main Methods report HiSeq 1500 single-end 100-base acquisition. '
                    'The matched wild-type yeast SRR1054315 archive stores a fixed 101-base read. The supplemental '
                    'workflow also describes a 150-base example. Exact primer and '
@@ -537,7 +538,8 @@ def render_page():
         head('PAT-seq'), '<main class="wrap"><h1>PAT-seq</h1>',
         '<p><a href="01_chem.html">Research notes</a></p>',
         '<p>PAT-seq uses the RNA-sense insert and its adjacent poly(A) tract to locate '
-        'adenylation sites and estimate the part of the tail covered by sequencing.</p>',
+        'adenylation sites. Reads that reach the in-phase 3′ adapter anchor can '
+        'support a complete-tail estimate. Other reads report the observed part of the tail.</p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
         sp.read_spec_table((sp.read_spec('Read 1', plan.read_lengths['Read 1'],
                                        plan.read_uses['Read 1'], 'include'),),

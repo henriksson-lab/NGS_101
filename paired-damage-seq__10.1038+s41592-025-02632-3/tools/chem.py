@@ -344,6 +344,29 @@ def protocol_graph():
     # The manuscript supports these operational classes on the selected HeLa route.
     # This coverage does not resolve equivalence to the publisher's final Methods.
     g.declare_reviewed_scope(
+        ('nuclei',), 'Associated PMC12182908 Methods, HeLa sample preparation and '
+                     'Cell fixation and nucleosome depletion.')
+    g.declare_reviewed_scope(
+        ('dna_adapter', 'pments', 'anneal_condition', 'anneal', 'unloaded_patn5',
+         'load_condition', 'load_tn5', 'loaded_split'),
+        'Associated PMC12182908 Methods line 129, Assembly of transposomes, and '
+        'published Supplementary Table 1, conditional adapter ordering and stock classes.')
+    g.declare_reviewed_scope(
+        ('rt_t', 'rt_n', 'tso', 'maxima', 'rt_nts', 'rt', 'other_r01',
+         'pool_r01', 'r01_pool_spin', 'r01_pool_spin_condition'),
+        'Associated PMC12182908 Methods lines 169 and 173, reverse transcription and '
+        'pooling. The graph preserves the selected R01 branch and a parallel remainder.')
+    g.declare_reviewed_scope(
+        ('r02_plate', 'r03_plate',
+         'ligate_r02', 'ligase_r02', 'ligation_buffer_r02', 'ligation_bsa_r02',
+         'blocker_r02', 'block_condition2', 'block_r02', 'pool_r02_condition', 'pool_r02',
+         'ligate_r03', 'ligase_r03', 'ligation_buffer_r03', 'ligation_bsa_r03',
+         'blocker_r03', 'block_condition3', 'block_r03', 'pool_r03_condition', 'pool_r03',
+         'sublibrary', 'pk_enzyme', 'pk', 'lysate_clean', 'lysate_clean_condition'),
+        'Associated PMC12182908 Methods lines 125 and 173, R02 and R03 barcoding '
+        'and blocking, sublibrary allocation and lysate recovery. Full native plate '
+        'membership, the complete seals and final Methods equivalence remain open.')
+    g.declare_reviewed_scope(
         ('fix', 'fix_condition', 'fix_wash', 'fix_wash_condition', 'nucleosome_deplete',
          'deplete_condition', 'deplete_wash', 'deplete_wash_condition'),
         'Associated PMC12182908 Methods line 157, Cell fixation and nucleosome depletion')
@@ -393,12 +416,15 @@ def render_page():
     parts = ['<!doctype html><html lang="en">', head(title),
              '<main class="wrap">', f'<h1>{title}</h1>', info('The two analytical library branches use the published Supplementary Table 1 orders where assigned. The defining final Methods comparison and exact native read contacts remain open.')]
     parts.extend(('<h2 id="sequencing-readout">Sequencing readout</h2>',
-                  '<p>Both HeLa libraries use Read 2 to identify the three cell barcodes '
-                  'by their linkers. Read 1 supplies the genomic damage-library fragment '
-                  'in the DNA branch and the transcript-derived fragment in the RNA branch. '
-                  'Matched NovaSeq 6000 records store 100-base mates in batch one and '
-                  '150-base mates in the available batch-two statistics. The HeLa index '
-                  'cycle mask remains open.</p>'))
+                  read_spec_table((
+                      read_spec('Read 1', '100 or 150 stored', 'Genomic damage-library insert or transcript-derived insert', 'include'),
+                      read_spec('Read 2', '100 or 150 stored', 'R01, R02 and R03 cell barcode regions in both libraries', 'extract'),
+                  ), 'The matched HeLa NovaSeq 6000 records store 100-base mates in batch one '
+                       'and 150-base mates in batch-two records that report lengths. '
+                       'The HeLa index cycle mask remains open.'),
+                  '<p>Read 1 maps the genomic or transcript-derived fragment. '
+                  'The linkers in Read 2 locate the three barcodes that associate the '
+                  'independent library reads with the same nucleus.</p>'))
     first = graph.materials['tag_product']
     retained = Workflow(MolecularState(first.label, tuple(first.state.rows())), track_graph=False)
     for key, title, note in (
@@ -428,13 +454,10 @@ def render_page():
                       f'<details><summary>Full {label.lower()} preparation</summary>',
                       workflow_panel(workflow_from_protocol_graph(graph, endpoint)),
                       '</details>'))
-    parts.extend(('<details><summary>Read assignments, archive records and index limits</summary>',
-                  read_spec_table((
-                      read_spec('Read 1', '100 or 150 deposited', 'Genomic or transcript-derived insert', 'include'),
-                      read_spec('Read 2', '100 or 150 deposited', 'R01, R02 and R03 cellular barcodes', 'extract'),
-                  ), 'The associated Methods place the first bases of BC1, BC2 and BC3 near '
+    parts.extend(('<details><summary>Barcode positions, matched runs and index limits</summary>',
+                  info('The associated Methods place the first bases of BC1, BC2 and BC3 near '
                        'Read 2 cycles 84–87, 47–50 and 10–13 respectively. '
-                       'Exact barcode starts are obtained by matching linkers.'),
+                       'The read analysis identifies exact barcode starts by matching linkers.'),
                   sequencing_limitation(graph.sequencing['dna_library']),
                   deposited_read_layouts(graph.sequencing['dna_library'], 'HeLa DNA'),
                   deposited_read_layouts(graph.sequencing['rna_library'], 'HeLa RNA'),

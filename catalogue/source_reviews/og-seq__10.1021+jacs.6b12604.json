@@ -218,6 +218,20 @@
       "deferred": [
         "The vendor’s alternate index stocks do not identify the selected stock, occupied primer region, or assembled library contact."
       ]
+    },
+    {
+      "round": "16540",
+      "reviewer": "checkpoint_16540_dna",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Ordinary WT mouse embryonic fibroblast OG-enriched DNA, following a complementary genomic strand to the sequenced library.",
+      "locations": "Published PMC5440228 Results line 36 telomere repeat observation, ACS supplement 10.1021/jacs.6b12604.s001 pp. S2–S3; Swift Accel-NGS 1S Plus DL-IL1SP-12/48 publication 16-0853 pp. 5–11. Previously validated SRR5140161 and the prior bounded tail orientation comparison are retained.",
+      "findings": "Carries the reverse complement of the reported telomere repeat through the retained strand in the Adaptase, extension and ligation views, and computes the displayed PCR repeat from that same segment. The paired 125-base readout and archive-guide tail-orientation discrepancy precede the route.",
+      "deferred": [
+        "Exact historical Swift indexing format and primer occupancy, physical native mate orientation, lesion position and genomic sequence outside the motif remain open. No additional reads were sampled."
+      ],
+      "verification": "Two native checks and the private build pass. Structured readout precedes nine visible reactions. Qualifying visible sequence passes and pairing lint reports zero. Two graph source holds remain.",
+      "oligo_scraper": "Six candidates in the defining cached bundle. The six-base repeat derives from published Results and does not assign a kit oligo."
     }
   ],
   "pending_linked_targets": [

@@ -13,16 +13,15 @@ from pcr import PCRGeometry
 from circular import CircularizationGeometry, circularize_ssdna
 
 TITLE='o2n-seq — nick-controlled single-strand circle copying'
-AUTHORITY=('Published PMC5458117 Methods lines 121–151, Results lines 65–101 and '
-           'analysis lines 165–172; published Supplementary Figure 1, original step 6.')
-INITIAL='Human HCC tumour T1 genomic DNA entering the published o2n library route'
-READOUT=('The human T1 library was targeted after NEXTflex preparation. Matched SRR4063361 '
-         'has fixed 125-base mates on HiSeq 2500. The analysis trims the first five bases '
-         'and the internal adapter from both mates, then aligns the mates to each other '
-         'to obtain a consensus for copies derived from one original DNA strand.')
-DEFERRED=('Exact circle-copy primer contact, historical NEXTflex 514102 stocks and '
-          'occupied primer and index geometry. The exact Roche capture-kit revision '
-          'and blocking oligo order remain open.')
+AUTHORITY=('Published PMC5458117 Methods lines 121–141, Results lines 65–95 for the '
+           'laboratory K-12 comparison, and analysis lines 165–172; Supplementary Fig. 1 step 6.')
+INITIAL='Laboratory E. coli K-12 benchmark DNA entering the published o2n library route'
+READOUT=('Laboratory K-12 benchmark run SRR4053715 stores fixed 125-base mates on '
+         'HiSeq 2500. The analysis trims the first five bases and internal adapter '
+         'from both mates, then aligns them for a consensus of the two copies '
+         'derived from one original DNA strand.')
+DEFERRED=('Exact circle-copy primer contact, historical NEXTflex 514102 stocks, '
+          'occupied primer and index geometry, and the library-specific size selection.')
 
 NEXTFLEX_COMPARATOR = (
     'Bioo Scientific NEXTflex DNA Sequencing Kit 5140-02, Appendix A and related products'
@@ -224,7 +223,7 @@ def protocol_graph():
         'input', 'shear', 'shear_stock', 'size', 'size_condition', 'endprep', 'endprep_stock',
         'adapter', 'adapter_oligo_0', 'adapter_oligo_1', 'adapter_stock', 'lig_clean',
         'lig_clean_condition', 'dsquant',
-    ), 'Published PMC5458117 Methods lines 121–131; human input from Results line 101')
+    ), 'Published PMC5458117 Methods lines 121–131; laboratory K-12 input from Results lines 81–89')
     g.declare_reviewed_scope((
         'denature', 'denature_stock', 'circle', 'circle_stock', 'linear_digest',
         'linear_digest_stock', 'circle_clean', 'circle_clean_condition', 'ssquant',
@@ -328,28 +327,13 @@ def protocol_graph():
         'final_clean_first_condition', 'final_clean_first', 'final_clean_second_condition',
         'final_clean_second',
     ), pcr_source)
-    capture_source = 'Published PMC5458117 Results line 101 and Targeted capture Methods lines 147–151'
-    panel_stock = g.input('hcc_capture_panel', 'Roche NimbleGen HCC target-probe panel',
-                          K.SELECTION, source=capture_source)
-    blocker = g.input('hcc_capture_blocker', 'Study-specific o2n blocking oligo; exact order open',
-                      K.OLIGO, source=capture_source)
-    captured = g.product('hcc_capture_retained', 'Selected targeted-library molecules for human HCC T1',
-                         K.MOLECULAR, state=x.state, source=capture_source)
-    nonselected = g.product('hcc_capture_other', 'Material outside the retained target-capture output',
-                            K.MOLECULAR)
-    g.react('hcc_capture', 'Enrich the human HCC library on the target panel',
-            S.AFFINITY_CAPTURE,
-            ((x,R.TEMPLATE), (panel_stock,R.SELECTION), (blocker,R.STRUCTURAL)),
-            (captured,nonselected), source=capture_source)
-    g.mark_terminal(Terminal(nonselected.id, Disposition.UNRESOLVED,
-                             'Exact recovery and downstream disposition are open.'))
-    g.declare_reviewed_scope((panel_stock.id, blocker.id, 'hcc_capture'), capture_source)
-    sequencing_source = 'Published PMC5458117 Results lines 67 and 101; SRX2052439 / SRR4063361 human HCC15-T1'
+    sequencing_source = ('Published PMC5458117 Results lines 67 and 81–89; '
+                         'standard NGS finishing Methods line 141; K-12 SRX2043271 / SRR4053715')
     platform = g.input('hiseq2500', 'Illumina HiSeq 2500', K.CONDITION, source=sequencing_source)
     library=g.product('library','Source sequencing preparation; exact full-library geometry remains unassembled',
-                      K.LIBRARY,state=captured.state)
+                      K.LIBRARY,state=x.state)
     g.react('loading','Submit the recovered bead-cleaned library for sequencing',S.GENERIC,
-            ((captured,R.TEMPLATE),(platform,R.CONDITION)),(library,),changes_molecule=False,source=sequencing_source)
+            ((x,R.TEMPLATE),(platform,R.CONDITION)),(library,),changes_molecule=False,source=sequencing_source)
     g.declare_reviewed_scope((platform.id, 'loading', library.id), sequencing_source)
     pair_processing = ('Trim adapters and filter low-quality pairs, then align mates to '
                        'each other for consensus before reference alignment.')
@@ -357,8 +341,8 @@ def protocol_graph():
                                      read_lengths={'Read 1': 125, 'Read 2': 125},
                                      read_uses={'Read 1': pair_processing, 'Read 2': pair_processing},
                                      deposited_reads=(DepositedReadLayout(
-                                         'SRR4063361', (('Read 1', 125), ('Read 2', 125)),
-                                         'https://www.ncbi.nlm.nih.gov/sra/SRR4063361',
+                                         'SRR4053715', (('Read 1', 125), ('Read 2', 125)),
+                                         'https://www.ncbi.nlm.nih.gov/sra/SRR4053715',
                                      ),),
                                      limitation=READOUT))
     g.add_source_item(SourceItem('pending',DEFERRED,'Selected original sections read; linked-source/whole molecular geometry review incomplete. No accepted absence claim.'))
@@ -369,8 +353,8 @@ PAGE_FILE = 'o2n-seq.html'
 
 
 def render_page():
-    from chemdraw import workflow_from_protocol_graph, workflow_panel
-    from page import head, info
+    from chemdraw import panel, workflow_from_protocol_graph, workflow_panel
+    from page import head
     from protocol_views import deposited_read_layouts, render_annotations
     from seqprimers import read_spec, read_spec_table
 
@@ -390,8 +374,8 @@ def render_page():
          'USER leaves a nicked template for displacement.'),
         ('displace_product', 'Displace DNA with tandem copies of the original strand',
          'Supplementary Figure 1 shows two genomic copies joined through a 62-base adapter interval.'),
-        ('library', 'Add sequencing adapters, amplify and capture the human target library',
-         'The two copied genomic intervals persist in the selected library.'),
+        ('library', 'Add sequencing adapters and amplify the K-12 benchmark library',
+         'The two original-strand copies persist. The model shows their supported interior.'),
     ):
         output = graph.materials[key]
         retained.react(title, output.state.rows(), name=output.label, note=note)
@@ -399,14 +383,15 @@ def render_page():
         head('o2n-seq'), '<main class="wrap"><h1>o2n-seq</h1>',
         '<p><a href="01_o2n-seq.html">Research notes</a></p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        info(READOUT),
-        '<h2>From the nickable circle to the human HCC library</h2>',
-        workflow_panel(retained),
-        '<details><summary>Read assignments and matched human archive</summary>',
-        read_spec_table(tuple(read_spec(role, '125 deposited', plan.read_uses[role], 'include')
+        read_spec_table(tuple(read_spec(role, 125, plan.read_uses[role], 'include')
                               for role in plan.acquired_roles), plan.limitation),
+        panel(graph.materials['library'].state.rows(), cls='long',
+              caption='INFERRED — selected library interior with two copies of one original'),
+        '<h2>From the nickable circle to the K-12 benchmark library</h2>',
+        workflow_panel(retained),
+        '<details><summary>Matched laboratory K-12 archive</summary>',
         deposited_read_layouts(plan), '</details>',
-        '<details><summary>Full circle preparation, library recovery and target capture</summary>',
+        '<details><summary>Full circle preparation and library recovery</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, terminal)),
         '</details>',
         '<details><summary>Historical NEXTflex guide reference</summary>',
@@ -422,7 +407,7 @@ def selftest():
     c('Second strand follows annealing',g.steps['second_strand'].inputs[0].material,'primer_anneal_product')
     c('USER nicking precedes strand displacement',g.steps['displace'].inputs[0].material,'nick_clean_kept')
     c('Historical second adapter separate from first',g.steps['adapter2'].inputs[0].material,'endprep2_product')
-    c('The captured human library retains the two displayed genomic copies',
+    c('The recovered K-12 library retains the two displayed genomic copies',
       tuple(part.name for part in g.materials['library'].state.strands['top'].segs),
       ('First-adapter-derived 5′ fragment illustrated in step 6',
        'First copy of selected original-strand genomic interval', 'Intervening first-adapter-derived interval',
@@ -430,8 +415,8 @@ def selftest():
        'First-adapter-derived 3′ fragment illustrated in step 6'))
     c('The adapter copy agrees with the 62-base region in Supplementary Figure 1 step 6',
       TANDEM_ADAPTER, 'AGATCAGTCGTTCACCGACTGCCCACAAGCTGCTATTGAGAGTAAGCACGTACGACTGATCT')
-    c('The matched human run follows physical target capture', g.steps['loading'].inputs[0].material,
-      'hcc_capture_retained')
+    c('The selected library runs after the final bead recovery in the modeled route',
+      g.steps['loading'].inputs[0].material, 'final_clean_second_kept')
     c('First adapter source DNA sequence',FIRST_ADAPTER[0],'GATCAGTCGTACGTGCTTACTCTCAATAGCAGCTT')
     c('Nicking arm retains DNA uracil',FIRST_ADAPTER[1],'GTGGGCAGTCGGTGAACGACTGAUCT')
     c('Private partial model cannot be publicly promoted',bool(g.publication_problems()),True)

@@ -161,6 +161,24 @@
         "finding": "The official manual matches named D5006 and qualifies column binding and desulphonation. Study-specific release from streptavidin beads after CT conversion remains controlled by Additional file 1."
       },
       "pass_2": null
+    },
+    {
+      "id": "nome_hic_srr16978255_run_xml",
+      "role": "other",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR16978255&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Official SRA SRR16978255, GSM5695532, IMR90 replicate 1 RNA fraction.",
+      "inspection_scope": "Sample title, paired HiSeq X Ten library and Statistics/Read show two fixed 150-base mates. The archive describes stored length and does not establish original recipe acquisition settings."
+    },
+    {
+      "id": "magmax_man0015877_d0",
+      "role": "vendor",
+      "locator": "https://documents.thermofisher.com/TFS-Assets/LSG/manuals/MAN0015877_MagMAX_FFPE_DNA_RNA_Ultra_UG.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Thermo Fisher MagMAX FFPE DNA/RNA Ultra Kit A31881, MAN0015877 Rev. D.0, 19 April 2021.",
+      "inspection_scope": "Cover and product numbers, manual RNA isolation and Tables 1, 7–9 support the local component roles. The guide starts from FFPE material, while the defining study uses isolated nuclei and its own bead handling. Study guide revision and exact stock provenance remain open."
     }
   ],
   "linked_information": {
@@ -321,6 +339,20 @@
       "deferred": [
         "Exact methylated Stubby, TruSeq-compatible index primers and historical library stock scopes remain open."
       ]
+    },
+    {
+      "round": "16540",
+      "reviewer": "checkpoint_16540_dna",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Ordinary human IMR90 replicate 1, with separate DNA and RNA library routes.",
+      "locations": "Published Additional file 1, Nuclei RNA Isolation pp. 2–3; Thermo Fisher MagMAX MAN0015877 Rev. D.0, manual RNA branch and Tables 1, 7–9; official SRR16978255 XML, sample identity, platform, paired layout and Statistics/Read fields. The already modeled SRR16978250 DNA archive scope is retained.",
+      "findings": "Both structured readouts now identify the selected IMR90 replicate 1 archives and two fixed 150-base mates on HiSeq X Ten. The guide supports the RNA binding, DNase and rebinding component roles; the study-specific nuclei and bead handling retain the published supplement as authority.",
+      "deferred": [
+        "Exact methylated Stubby and TruSeq-compatible end and index contacts, actual MagMAX revision, and historical study stock identities remain open. No reads were sampled."
+      ],
+      "verification": "Thirteen native checks and the private build pass. Structured readouts precede nine visible molecular reactions, with qualifying sequence and zero pairing findings. One graph source hold remains.",
+      "oligo_scraper": "Six defining-bundle candidates and no hits in the MagMAX guide. No study-specific full order is asserted from these outputs."
     }
   ]
 }

@@ -124,3 +124,9 @@ primer has a full conditional contact on the first-strand copy of the
 RNA adapter. Native final primer occupancy remains open.
 [Published article and supplement](https://doi.org/10.1038/nbt1417) ·
 [MmeI cleavage geometry](https://doi.org/10.1093/nar/gkn711)
+
+BioSample SAMN02195358 links the GEO specimen to BioProject PRJNA106973
+and confirms wild-type Arabidopsis inflorescence. These records establish
+sample identity and the deposited processed-tag scope. A matching raw run
+remains unverified.
+[NCBI BioSample SAMN02195358](https://www.ncbi.nlm.nih.gov/biosample/SAMN02195358)
