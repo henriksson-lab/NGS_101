@@ -13,16 +13,21 @@ from pcr import PCRGeometry
 
 TITLE='sci-L3-WGS selected cultured-cell DNA route'
 AUTHORITY = (
-    'Associated manuscript PMC6874760 and version-of-record Molecular Cell STAR Methods, '
-    'pp. e4 and e7, doi:10.1016/j.molcel.2019.08.002. Table S5 remains open.'
+    'Published Molecular Cell STAR Methods and Table S5, doi:10.1016/j.molcel.2019.08.002.'
 )
 INITIAL='Cultured mouse and human cell preparation for the published species-mixing WGS proof of concept'
 READOUT='SourceIlluminaWGS library with threecellbarcode rounds; third-roundUMI tags individualIVTtranscripts ratherthanoriginalgenomicmolecules. SourcepairedendadapterorientationcanreverseP5/P7duetosymmetricligation; exactrunlengths/primerlandingunassembled. Transcript/germlineanalysisneverphysicalDNAremoval.'
 DEFERRED = (
-    'Table S5 barcode members and historical kit finish. RNA primer/foldback RT and '
+    'Study well and archive barcode assignments and historical kit finish. RNA primer/foldback RT and '
     'one- versus two-sided ligation remain explicit unassembled substrate classes.'
 )
 BC1_WIDTH = 8  # Version-of-record STAR Methods, design and read processing.
+TABLE_S5 = 'https://ars.els-cdn.com/content/image/1-s2.0-S1097276519306185-mmc4.xls'
+BARCODE_EXAMPLES = (
+    ('First round', 'lianti_v2_bc1_1', 'TGATATTG'),
+    ('Second round', 'lianti_v2_bc2_1', 'GCCACCT'),
+    ('Third round', 'liantSSS_bc1', 'ACGCGA'),
+)
 
 def inventory_state(label):return None
 def inventory_chemistry(label):return None
@@ -208,6 +213,8 @@ def protocol_graph():
     bc2_geometry, bc2_joined = bc2_ligation_views()
     op('bc2_ligate','0.8ul1.5uMhairpin/1.18ulligasemix20C30min',S.LIGATION,'Source0.6ul10xligasebuffer/0.48ulPEG4000/0.1ulT4ligase','Sourcebc2-hairpinligatedDNAclasses;one-sided/two-sided/unligatedclassesremain',('Sourcebc2hairpin T7loop inventory',),
        geometry=bc2_geometry, state=bc2_joined)
+    g.declare_reviewed_scope(('bc2_ligate_oligo_0', 'bc2_ligate_stock', 'bc2_ligate'),
+                             'Published sci-L3-WGS STAR Methods, p. e5, and Table S5')
     op('stop2','Add4ulstopsolution',S.QUENCHING,'SourceEDTA/spermidine','Stoppedligationpreparation',state=x.state)
     x = pool_round('pool2', 'Pool the stopped second-round wells in a new trough')
     stain = g.input('dapi', 'DAPI for nuclear sorting', K.CONDITION)
@@ -239,7 +246,7 @@ def protocol_graph():
     sp2 = hairpin.strands['hairpin'].segs[-2]
     transcript_interval = [
         sp2, *local_join[:3], Segment('Mosaic end', ME),
-        Segment('Selected mouse genomic interval', 'X' * 16, placeholder=True),
+        Segment('Selected cultured-cell genomic interval', 'X' * 16, placeholder=True),
     ]
     rna = Scene()
     rna.strand('T7 RNA copy', [
@@ -284,6 +291,8 @@ def protocol_graph():
                          'to the selected successful copy. Its occupied native start site remains open.')
     op('sss','SourceQ5secondstrandsynthesis; programmeunassignedinselectedmain',S.EXTENSION,'27ulwater/20ul5xQ5buffer/20ulGCenhancer/1ulQ5/1ulSSSprimer','Sourcebc3/UMI-taggeddsDNAclassesandRNA/reagentremnants',('SourceSSSprimer N4UMI N6bc3 sp2',),state=double_stranded)
     clean('sss_clean','SourceDCC5')
+    g.declare_reviewed_scope(('sss_oligo_0', 'sss_stock', 'sss', 'sss_clean_condition', 'sss_clean'),
+                             'Published sci-L3-WGS STAR Methods, p. e6, and Table S5')
     representative = Construct(x.state.strands['top'].segs)
     tailed = dA_tailed_scene(EndPreparedDuplex(representative, five_prime_phosphate=None),
                             label='INFERRED — compatible WGS duplex with opposed 3′ dA ends')
@@ -304,7 +313,7 @@ def protocol_graph():
         label='Paired genomic-copy interval; adapter arms unassigned')
     ligated.note('selected library strand', 'Figure 1B retains the duplex and permits either P5/P7 '
                                            'orientation. The adapter strands and junctions remain open.')
-    wgs_source = 'Associated STAR Methods PMC6874760 line 296 and published Fig. 1B'
+    wgs_source = 'Published STAR Methods p. e6 and Fig. 1B'
     adapter = g.input('wgs_adapter', 'WGS sequencing adapter class',
                       K.ADAPTER, state=adapter_stock, source=wgs_source)
     ligase = g.input('wgs_ligase', 'Source WGS ligation mix; actual kit formulation unresolved', K.CATALYST)
@@ -319,6 +328,7 @@ def protocol_graph():
                 'third barcode and UMI. Figure 1B supports symmetric attachment after A-tailing. '
                 'The Methods give NEBNext Ultra II as an example. The exact study stock and '
                 'sealed junctions remain open.', x.state, adapter.state), source=wgs_source)
+    g.declare_reviewed_scope(('wgs_adapter', 'library_kit'), wgs_source)
     x = precursor
     pcr_duplex = deepcopy(ligated)
     pcr_duplex.note('selected library strand', 'The copied interval retains all three barcodes and the IVT UMI. '
@@ -369,6 +379,8 @@ def render_page():
                 states['rna_digest_product'].state.rows(), name='Selected cDNA template window')
     route.react('Add the third barcode and transcript UMI during second-strand synthesis',
                 states['sss_product'].state.rows(), name='Selected three-barcode DNA window')
+    route.react('INFERRED — add opposing 3′ dA tails before adapter ligation',
+                states['library_tail_product'].state.rows(), name='Representative dA-tailed library precursor')
     route.react('Attach sequencing adapters and recover the amplified WGS library',
                 states[terminal].state.rows(), name='Selected regional WGS amplicon',
                 note='A-tailing and adapter ligation can place P5 or P7 at either end. '
@@ -379,7 +391,8 @@ def render_page():
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
         read_spec_table((
             ReadContent('Processed Read 1', 'Run-dependent',
-                        'Three cell barcodes, a transcript UMI and genomic sequence',
+                        'Three cell barcodes (8, 7 and 6 bases by round), a four-base transcript UMI '
+                        'and genomic sequence',
                         'Extract identifiers, trim technical sequence and align genomic bases'),
             ReadContent('Processed Read 2', 'Run-dependent',
                         'Genomic sequence from the opposite end',
@@ -393,6 +406,12 @@ def render_page():
              'processed Read 1 name does not indicate the instrument-side mate.'),
         '<h2>Retained molecular route</h2>',
         workflow_panel(route, cls='long'),
+        '<details><summary>Published barcode examples by round</summary>',
+        '<p>Table S5 supplies these examples in their listed oligo orientation. The archived '
+        'sample and well assignments remain open.</p>',
+        '<ul>' + ''.join(f'<li>{round_name}, <code>{oligo}</code> contains <code>{bases}</code>.</li>'
+                         for round_name, oligo, bases in BARCODE_EXAMPLES) + '</ul>',
+        f'<p><a href="{TABLE_S5}">Published Table S5</a></p></details>',
         '<details><summary>Archived sequencing run examples</summary>',
         *(info(f'<a href="{run.source_url}">{run.accession}</a>: fixed archived field lengths '
                f'{", ".join(str(length) for _, length in run.reads)} bases on NextSeq 550. '
@@ -407,7 +426,20 @@ def render_page():
 
 def selftest():
     from checks import Check
+    from storage import sources_root
+
     c=Check();g=protocol_graph()
+    oligo_table = (sources_root() / Path(__file__).resolve().parents[1].name
+                   / '1-s2.0-S1097276519306185-mmc4.xls.txt')
+    if oligo_table.is_file():
+        orders = {name: order.split() for name, order, *_ in (
+            line.split('\t') for line in oligo_table.read_text().splitlines() if '\t' in line
+        )}
+        bc1, bc2, bc3 = (orders[name] for _, name, _ in BARCODE_EXAMPLES)
+        c('Displayed WGS barcode examples occupy the published oligo windows',
+          (bc1[1], bc2[-1], bc3[1]), tuple(bases for _, _, bases in BARCODE_EXAMPLES))
+    else:
+        c.skip('Published Table S5 barcode examples', 'External original absent')
     c('Hairpinligation followsactualredistribution',g.steps['bc2_ligate'].inputs[0].material,'redistribute_product')
     c('IVTafterBstgapextension',g.steps['ivt'].inputs[0].material,'gap_product')
     promoter = g.materials['gap_product'].state

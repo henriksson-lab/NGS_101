@@ -47,6 +47,24 @@
       "inspection_scope": "Published scGR-seq Methods, Single-cell RNA sequencing; TOYOBO RMD-101 Components and Protocol §§3.4–3.7",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "srx8454229",
+      "role": "linked_material",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "published_main",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX8454229&rettype=full&retmode=xml",
+      "inspection_scope": "GSM4587397 iPS A03, RNA RamDA, SRR11907647 fixed 151/151 on NovaSeq 6000."
+    },
+    {
+      "id": "srx8454230",
+      "role": "linked_material",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "published_main",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX8454230&rettype=full&retmode=xml",
+      "inspection_scope": "GSM4587398 iPS A04, RNA RamDA, SRR11907648 fixed 151/151 on NovaSeq 6000."
     }
   ],
   "bounded_checks": [
@@ -136,6 +154,20 @@
       ],
       "oligo_scraper": "Cached defining-bundle scraper rerun. Checked source orders and analytical roles against the stated originals.",
       "verification": "17 native checks, direct private build with three visible reactions, source schema and guarded oligos, visible sequence and zero pairing findings."
+    },
+    {
+      "round": "16620",
+      "reviewer": "round16620_spatial",
+      "date": "2026-12-10",
+      "scope": "source inventory and first reading",
+      "locations": "Published PMC8349903 STAR Methods 338–350, prior original Tables S1/S15, checked Toyobo RMD-101 202011 intervals, and exact original SRX8454229/30 fields for iPS A03/A04 RamDA.",
+      "findings": "Identify cited conditional RNA-kit inputs, workup and separate qPCR references. Expose the retained indexed rPVL reporter library at the readout and record both matched RNA runs as fixed 151/151 rather than just aggregate 302.",
+      "documents": 3,
+      "deferred": [
+        "Photocleavage remnant, exact native historical RNA and glycan kit contacts, acquired index roles and native tag read ends remain open. No reads sampled."
+      ],
+      "verification": "17 native checks passed, readout before 3 open steps, private build, audit with one graph finding and sequence present, no pairing findings, notes render.",
+      "oligo_scraper": "Mandatory cache-bundle check ran and source positions were checked in originals."
     }
   ],
   "linked_information": {

@@ -120,6 +120,20 @@
       ],
       "verification": "10 native checks passed, direct private build, structured readout, 12 graph findings from existing molecular model, visible sequence absent and 0 pairing findings. Research note markup expanded.",
       "oligo_scraper": "Mandatory scraper ran. No molecular or recorder sequence added to this view. The optional 16 MB MOESM9 spreadsheet exceeded default scraper scope."
+    },
+    {
+      "round": "16620",
+      "reviewer": "checkpoint_16620_dna",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Completed zebrafish R1 forebrain transcriptome and scar readouts only.",
+      "locations": "Published Nature 556 PDF, Transcriptome analysis lines 1429–1434 and Scar analysis lines 1451–1461; exact SRX3171454/SRX3171455 archives, sample titles and paired Statistics/Read.",
+      "findings": "Distinguishes the transcript abundance role of RNA UMIs from clone assignment by existing scar patterns. Makes the published handling of incomplete or ambiguous patterns explicit and preserves the two independent archive layouts.",
+      "deferred": [
+        "Native complete library, delegated downstream methods and study-specific primer/index geometry remain open. No recorder or targeting design reviewed, no raw reads sampled."
+      ],
+      "verification": "Ten native checks and the private readout build pass. Both readout tables are open. No operational molecular route or qualifying visible sequence is rendered. Twelve graph findings and zero pairing findings.",
+      "oligo_scraper": "Mandatory cached bundle scan ran. No molecular or recorder sequence assigned. One 16 MB spreadsheet exceeded the default scope."
     }
   ],
   "linked_information": {

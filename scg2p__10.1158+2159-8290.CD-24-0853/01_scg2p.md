@@ -63,9 +63,20 @@ sequences, cell barcode placement and index-primer contacts remain open.
 The separate genomic DNA library comes from the capture supernatant.
 [Associated author manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC12874418/)
 
-The final published Methods and supplemental primer workbook remain
+The final published Methods remain
 unverified. The EGA study lists controlled sequencing datasets. Those
 records do not yield an open, matched estimate of the stored mate lengths
 for the illustrated cell-line mixture. The preview uses the associated
 manuscript’s reported 150 bases per mate on NovaSeq 6000.
 [EGA study](https://www.ega-archive.org/studies/EGAS50000001429)
+
+## Recovered NIHMS supplementary workbook
+
+The associated NIHMS2135808 workbook contains 14 numbered tables.
+Table 1 reports DNA panel coordinates, Table 3 gives RNA primer intervals
+and names, and Table 6 records RNA cell-line mixing metadata. The
+private view continues to use the printed common handles from the
+manuscript for its local amplicon and capture contact. The coordinate
+tables leave the full ordered reagent bodies and occupied native read
+contacts open. This record remains scoped to the associated manuscript.
+[Original NIHMS workbook](https://www.ebi.ac.uk/biostudies/files/S-EPMC12874418/NIHMS2135808-supplement-1.xlsx)

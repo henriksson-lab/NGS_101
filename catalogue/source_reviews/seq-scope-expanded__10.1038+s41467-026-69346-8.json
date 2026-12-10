@@ -37,6 +37,15 @@
       "inspection_scope": "Publisher PDF p. 15 Standard procedure and library preparation; cached PMC13000175.1 text, same RNA Methods subsection.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "srx31843185",
+      "role": "linked_material",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "source1",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX31843185&rettype=full&retmode=xml",
+      "inspection_scope": "GSM9460488 mouse liver NovaSeq X. SRR36871373 40/90, SRR36871374 32/86, SRR36871375 32/98, SRR36871376 32/86. Fixed stored fields independently verified, no physical acquisition-mask inference."
     }
   ],
   "bounded_checks": [
@@ -138,6 +147,20 @@
       ],
       "oligo_scraper": "Required bundle and delegated guide scrapers run. Ordered Randomer and WTA oligo pointers checked against the cited protocol text.",
       "verification": "11 native checks, direct private build, source review schema, visible fixed sequence and 0 pairing findings; 36 source-inventory findings remain."
+    },
+    {
+      "round": "16620",
+      "reviewer": "round16620_spatial",
+      "date": "2026-12-10",
+      "scope": "source inventory and library read acquisition",
+      "locations": "Published PMC13000175, Methods Tissue Sectioning through Probe Release and Capture and transcriptome reference 15, reviewed Seq-Scope Part 3; exact SRX31843185 four paired stored fields.",
+      "findings": "Account for source-positive liver RNA capture/transfer and delegated library stages. Show the retained strand with spatial and molecule identifiers at the readout. Distinguish the four fixed paired NovaSeq X archive observations and the prior guide’s analytical HDMI layout.",
+      "documents": 3,
+      "deferred": [
+        "Native Randomer endpoints, optional T-Stopper, full PCR and primer/read geometry, exact acquired index reads and later publisher version scope remain open. No reads sampled."
+      ],
+      "verification": "11 native checks passed, readout before 4 open steps, private build, audit with one graph finding and sequence present, no pairing findings, notes render.",
+      "oligo_scraper": "Mandatory cache-bundle check ran and source positions were checked in originals."
     }
   ],
   "linked_information": {

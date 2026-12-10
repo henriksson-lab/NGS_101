@@ -2,13 +2,14 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import MolecularState, Scene, Segment, Workflow, revcomp,feature, workflow_from_protocol_graph, workflow_panel
+from chemdraw import MolecularState, Scene, Segment, Workflow, panel, revcomp,feature, workflow_from_protocol_graph, workflow_panel
 from page import head, info
 from seqprimers import read_spec, read_spec_table
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,DepositedReadLayout,SourceItem
 from pcr import PCRGeometry
 from adapter_ligation import AdapterLigationGeometry,reported_adapter_end
 from protocol_model import role
+from protocol_views import deposited_read_layouts
 
 def unknown(label):
  s=Scene();s.strand('preparation',[Segment('unassembled','['+label+']',placeholder=True)]);return s
@@ -54,31 +55,39 @@ def pcr(g, key, template, label, primers, *, mix_ul, water_ul):
 def oligo_scene(name,seq,mod5='',mod3=''):
  s=Scene();s.strand(name,[Segment(name,seq)],mod5=mod5,mod3=mod3);return s
 
-def finish(g, x, limitation, *, acquisition_source=None):
+def finish(g, x, limitation, *, acquisition_source=None, archives=()):
     inputs = [(x, R.TEMPLATE)]
-    label = 'Source recovered sequencing library'
+    label = 'Submit the recovered library for sequencing'
     if acquisition_source:
         instrument = g.input('novaseq_x', 'Illumina NovaSeq X', K.CONDITION,
                              source=acquisition_source)
         inputs.append((instrument, R.CONDITION))
-        label = 'Submit the size-selected antibody-tag library to the NovaSeq X'
+        label = 'Submit the size-selected library to NovaSeq X'
     lib = g.product('library', 'Source recovered sequencing preparation', K.LIBRARY,
                     state=x.state or unknown('Study-specific endpoint geometry unassigned'))
     g.react('library_identity', label, S.GENERIC, inputs, (lib,),
             changes_molecule=False, source=acquisition_source)
     if acquisition_source:
-        g.declare_reviewed_scope((instrument.id, 'library_identity'), acquisition_source)
-    g.sequence(lib, SequencingPlan(limitation=limitation))
+        g.declare_reviewed_scope((instrument.id, 'library_identity', lib.id), acquisition_source)
+    g.sequence(lib, SequencingPlan(
+        acquired_roles=('Read 1', 'Read 2') if archives else (),
+        deposited_reads=archives, limitation=limitation,
+    ))
     g.add_source_item(SourceItem(
         'pending', 'Full source-specific substrate/adapter/end/read geometry and historical kit originals',
         'Selected original scope only; ordinary unresolved work is not confirmed source absence.'))
     return g
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from illumina import P5,P7,TRUSEQ_READ1,TRUSEQ_READ2,TRUSEQ_SMALL_RNA_RA3
 SOURCE = ('Published Nature Communications 17:2564 (10 February 2026), publisher PDF p. 15 '
           'and PMC13000175.1 Methods; selected RNA handoff checked in both. '
           'Potential subsequent revision equivalence remains open.')
+LIVER_ARCHIVES = tuple(
+    DepositedReadLayout(run, (('Read 1', r1), ('Read 2', r2)), 'https://www.ncbi.nlm.nih.gov/sra/' + run)
+    for run, r1, r2 in (('SRR36871373', 40, 90), ('SRR36871374', 32, 86),
+                        ('SRR36871375', 32, 98), ('SRR36871376', 32, 86))
+)
 ANCHOR_WRITTEN='/5Acryd/TT+TT+TT+TT+TT+TT+TT+T/3ATTO590N/'
 @dataclass(frozen=True)
 class SourceAnchor:
@@ -207,7 +216,7 @@ def graph_for_assay(assay):
               feature=feature('seqscopex_randomer', 'umi', 'degenerate')),
   ]
   primer_view = Scene()
-  primer_view.strand('Randomer supply', [role('Randomer v2 fixed arm'), randomer[1]],
+  primer_view.strand('Randomer supply', [replace(randomer[0], inferred=True), randomer[1]],
                      label='Delegated Randomer v2 primer class')
   primer = g.input('rna_randomer', 'Cited-protocol Randomer v2', K.OLIGO,
                    state=primer_view, source=delegate)
@@ -258,10 +267,24 @@ def graph_for_assay(assay):
   x=op(g, 'cited_library', clean, 'Amplify and size-select the recovered secondary cDNA using the cited Seq-Scope protocol',
        reagent='Kim et al. 2024, DOI 10.1038/s41596-024-01065-0, Part 3 library amplification and indexing/gel selection; '
                'pre-amplification and indexing stocks described in Part 3; native assignment open', state=indexed)
+  g.declare_reviewed_scope(
+      ('section', 'fix_stock', 'fix', 'anchor', 'anchor_conditions', 'anchor_hybridize',
+       'anchor_wash_condition', 'anchor_wash', 'embed_stock', 'embed', 'clear_tissue_stock',
+       'clear_tissue', 'clear_wash_condition', 'clear_wash', 'expand_stock', 'expand',
+       'chip', 'sandwich', 'transfer_hold', 'partner_switch', 'remove_gel'),
+      'Published Seq-Scope-X PMC13000175, Methods, Tissue Sectioning through Probe Release and Capture.',
+  )
+  g.declare_reviewed_scope(
+      ('rna_rt_enzyme', 'rna_rt', 'rna_chip_wash', 'rna_chip_wash_condition', 'rna_klenow',
+       'rna_ss_mix', 'rna_randomer', 'rna_sss', 'rna_ss_clean', 'rna_ss_clean_condition',
+       'cited_library', 'cited_library_stock'), delegate,
+  )
   return finish(g,x,'The spatial RNA library carries a transcript interval, Randomer-derived UMI and array HDMI. '
                 'Native complete library ends and liver-run index positions remain open. The cited RNA route '
                 'starts with reverse transcription on the recovered chip and omits the cited Proteinase K '
-                'tissue digestion step. Earlier clearing belongs to the expansion gel.')
+                'tissue digestion step. Earlier clearing belongs to the expansion gel.',
+                acquisition_source='GSM9460488 mouse liver original SRX31843185 XML; published PMC13000175 Methods.',
+                archives=LIVER_ARCHIVES)
  x=op(g,'adt_copy',x,'SourceRTenzymeDNA-polymeraseactivity extendsADTDNAprimerfrompolyAtail usingCHIPDNAtemplate encodingoligodT/HDMI/TR1;notRNA reverse-transcriptionorordinarybeadprimerdirection',S.EXTENSION,'SourcealreadydeclaredSeqScopeRTenzyme/buffer;actualhistoricalidentity/geometryunassembled')
  x=cleanup(g,'adt_elute',x,'Source2x30ul0.1NNaOH5minelutions(total60ul),neutralize30ul3MKOAcpH5.5;OligoCleanConcentrator40uleluent. Sourcearrayretainedphysicalfractionnotperfecttargetrelease',
            state=unknown('Recovered primary antibody-tag DNA with native ends unresolved'))
@@ -308,10 +331,14 @@ def render_page():
             read_spec('Read 2', 'Native cycles open', 'Extract the Randomer-derived molecule identifier '
                       'and align the transcript interval to the mouse genome.', 'extract_then_include'),
             read_spec('Index 1 (i7)', '8 in cited guide, if multiplexed', 'Read the separate sample index.', 'demultiplex'),
-        ), 'Read roles follow the delegated Seq-Scope guide. The four paired NovaSeq X deposits for '
-           'GSM9460488 (SRR36871373–SRR36871376) confirm paired acquisition. Native run cycles '
-           'and the selected sample index remain open.'),
+        ), 'Read roles follow the delegated Seq-Scope guide. Mouse liver GSM9460488 has four '
+           'paired NovaSeq X deposits. The first mate stores 32 or 40 bases across runs and the '
+           'second 86 to 98. The physical cycle mask and selected sample index remain open.'),
+        panel(graph.materials['library'].state.rows(), cls='long',
+              caption='INFERRED — retained informative strand with spatial and molecule identifiers'),
         '<h2>From the expanded gel to the indexed cDNA</h2>', workflow_panel(retained),
+        '<details><summary>Matched stored read lengths for the mouse liver sample</summary>',
+        deposited_read_layouts(graph.sequencing['library']), '</details>',
         '<details><summary>Expanded RNA preparation and separate material fractions</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
         '</details></main>',

@@ -16,23 +16,20 @@
     {
       "id": "table_s5",
       "role": "supplement",
-      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/6874760/bin/NIHMS1537467-supplement-5.xls",
-      "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/6874760/bin/NIHMS1537467-supplement-5.xls",
-      "availability": "unavailable",
-      "reason": "Standardfetcher PMC download gate/hostcooldown; notavailableinTDMCloudbucket.",
+      "locator": "https://ars.els-cdn.com/content/image/1-s2.0-S1097276519306185-mmc4.xls",
+      "availability": "read",
       "relevance": "relevant",
-      "source_version": "Associatedmain explicitTableS5 oligos; actualworkbookunread",
-      "pass_1": null,
-      "pass_2": null
+      "source_version": "Published Molecular Cell Table S5, exact mmc4 XLS.",
+      "inspection_scope": "Workbook TableS5 title, Lianti WGS first- and second-round orders and liantSSS third-round examples. The associated NIHMS1537467 supplement-5 XLS has a different checksum and identical cell export. Cell mmc5 is Table S6."
     },
     {
       "id": "molecular_cell_star_methods_final",
       "role": "defining",
-      "locator": "https://shendure-web.gs.washington.edu/documents/yin_mol_cell_2019.pdf",
+      "locator": "https://allen-lineage.org/documents/yin_molecular%20cell_2019.pdf",
       "availability": "read",
       "relevance": "relevant",
       "source_version": "Molecular Cell 76:676–690.e10 (2019), author-mirrored typeset version of record doi:10.1016/j.molcel.2019.08.002",
-      "inspection_scope": "Associated PMC6874760 lines 282 and 340; version-of-record STAR Methods pp. e4/e7, transposome design and WGS read processing. Restore the first-round barcode as an eight-base placeholder in the native cultured-cell WGS graph. The version of record prints eight positions in the reagent and independently specifies 8 nt during demultiplexing. Exact barcode members remain unresolved.",
+      "inspection_scope": "Associated PMC6874760 lines 282 and 340; version-of-record STAR Methods pp. e4/e7, transposome design and WGS read processing. Restore the first-round barcode as an eight-base placeholder in the native cultured-cell WGS graph. The version of record prints eight positions in the reagent and independently specifies 8 nt during demultiplexing. Table S5 now supplies named examples. Native archive-to-well assignments remain unresolved.",
       "pass_1": null,
       "pass_2": null
     }
@@ -128,6 +125,20 @@
       ],
       "verification": "21 native checks, structured five-reaction private view, visible sequence and zero pairing findings. Graph audit has 67 remaining findings.",
       "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence was checked against the selected originals."
+    },
+    {
+      "round": "16620",
+      "reviewer": "checkpoint_16620_dna",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Cultured-cell ordinary WGS analytical library. Targeted method and co-assay excluded.",
+      "locations": "Published Molecular Cell final STAR Methods pp. e5–e7 and Figures 1B/2; exact published mmc4 Table S5, representative WGS first/second/third barcode rows. Official SRR8369762 and SRR8369763 archive fields remain scoped as stored, without native role assignment.",
+      "findings": "Shows independently named examples of all three barcode rounds from published Table S5 and retains the actual archive assignments as open. Adds the published dA tail handoff to the compact route, names the 8/7/6-base barcode widths and four-base transcript UMI in processed Read 1, and source-covers ten graph inventory nodes.",
+      "deferred": [
+        "Individual archived barcodes, native full copy/ligation and primer geometry, historical WGS kit and instrument-side read and index order remain open. No reads were sampled."
+      ],
+      "verification": "Twenty-two native checks, private build and updated private note pass. Structured readout precedes six visible reactions. Visible sequence passes, pairing has zero findings and graph findings fell from 67 to 57.",
+      "oligo_scraper": "Thirty-three candidates in three cached file representations after recovery. Whole workbook title and selected barcode intervals independently checked from original orders."
     }
   ],
   "independent_implementation_review": {

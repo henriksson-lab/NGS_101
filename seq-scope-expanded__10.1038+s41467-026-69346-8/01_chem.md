@@ -37,3 +37,14 @@ endpoints, optional T-Stopper use and later PCR and sequencing
 geometry remain open.
 [Expanded Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC13000175/)
 · [Cited 2024 Seq-Scope protocol, oligonucleotides and Part 3](https://pmc.ncbi.nlm.nih.gov/articles/PMC11896753/)
+
+## Matched mouse liver reads
+
+The original SRX31843185 XML identifies four NovaSeq X runs for liver
+GSM9460488. The fixed stored pairs are 40/90, 32/86, 32/98 and 32/86 for
+SRR36871373 through SRR36871376 respectively. These measurements do
+not assign the instrument cycle mask. The delegated guide uses the
+32-base array HDMI interval and assigns the opposite read to the
+Randomer-derived UMI and transcript. The informative-strand view shows
+those identifiers and keeps the separate sample index region open.
+[Exact SRA experiment](https://www.ncbi.nlm.nih.gov/sra/SRX31843185)

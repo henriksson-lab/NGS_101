@@ -141,9 +141,15 @@ def render_page():
             read_spec('Read 2', 75, 'Scar sequence and reverse primer sequence', 'include'),
         ), 'Published 75-base mates. NextSeq 500 archives SRR6020305 and SRR6020306 store '
            'variable-length mates averaging 75.98/75.83 and 75.99/75.89 bases, respectively.'),
+        '<h3>How the two libraries are interpreted</h3>',
+        '<p>In the transcriptome library, the barcode assigns the transcript read to a well '
+        'and the UMI helps count RNA molecules. In the scar library, the barcode assigns the '
+        'scar read to a well and the scar pattern supports clone assignment. '
+        'The published analysis treats incomplete or ambiguous patterns separately.</p>',
+        '<details><summary>R1 forebrain archive records</summary>',
         '<p><a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2776950">Forebrain '
         'transcriptome archive record</a> and <a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2776949">'
-        'forebrain scar archive record</a>.</p>',
+        'forebrain scar archive record</a>.</p></details>',
         '</main>',
     ))
 

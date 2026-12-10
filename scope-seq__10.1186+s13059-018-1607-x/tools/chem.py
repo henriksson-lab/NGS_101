@@ -131,16 +131,49 @@ def regional_p5_contact():
     return view
 
 
+def bead_capture_segments():
+    return (
+        Segment('bead-linked capture handle', '[PCR handle]', placeholder=True),
+        *bead_identifiers(),
+        Segment('capture oligo(dT)', 'TTTTTT', inferred=True,
+                note='Representative contact window. The full oligo(dT) extent is unassigned.'),
+    )
+
+
+def bead_capture_view():
+    scene = Scene()
+    bead_strand = bead_capture_segments()
+    scene.strand('bead', bead_strand, label='Bead-linked capture primer')
+    scene.anneal('captured RNA', (
+        Segment('RNA transcript', '[RNA]', placeholder=True),
+        Segment('RNA poly(A) window', revcomp(bead_strand[-1].top), inferred=True),
+    ), to='bead', pair=('RNA poly(A) window', bead_strand[-1].name),
+        unpaired=('RNA transcript',), label='Selected polyadenylated cellular RNA')
+    return scene
+
+
 def bead_cdna():
     scene = Scene()
     scene.strand('cdna', (
-        Segment('bead-linked capture handle', '[PCR handle]', placeholder=True),
-        *bead_identifiers(),
-        Segment('capture oligo(dT)', '[oligo(dT)]', placeholder=True),
+        *bead_capture_segments(),
         Segment('copied transcript', '[cDNA]', placeholder=True),
         Segment('template-switch-derived end', '[switch-derived end]', placeholder=True),
     ), label='Representative bead-bound first strand')
     scene.note('cdna', 'Full capture oligo, template-switch junction and SMRT primer registers remain unassigned.')
+    return scene
+
+
+def regional_read1_contact(library_state):
+    segments = library_state.strands['selected cellular library class'].segs
+    p5_end, barcode, umi = segments[:3]
+    if not p5_end.top.endswith(READ1):
+        raise ValueError('Custom Read 1 must match the selected P5-derived tract')
+    footprint = Segment('Complementary Read 1 site', revcomp(READ1), inferred=True)
+    scene = Scene()
+    scene.strand('conditional read template', (*complement_segments((barcode, umi)), footprint),
+                 label='INFERRED — complementary strand of the selected cellular library')
+    scene.anneal('custom Read 1', (Segment('printed Read 1 primer', READ1),),
+                 to='conditional read template', pair=('printed Read 1 primer', footprint.name))
     return scene
 
 
@@ -291,7 +324,7 @@ def protocol_graph():
     b.op('lysis_capture', 'Capture released RNA on the beads in the sealed device',
          S.BINDING, ((loaded_beads, R.STRUCTURAL), b.cond('capture_hold', '25 °C for 90 min')),
          product='Co-present captured and free RNA in the oil-isolated microwells; '
-                 'complete occupied capture geometry unassigned')
+                 'complete occupied capture geometry unassigned', state=bead_capture_view())
     b.clean('unseal_wash', 'Flush with RNase-inhibitor wash buffer to unseal and remove uncaptured RNA')
     t=g.product('retained_rna','Co-retainedRNAtemplatecomponent',K.MOLECULAR);primer=g.product('retained_bead_primer','Samephysicallyretainedbead-boundpolyTprimercomponent; fullcommercialsequenceunassembled',K.OLIGO);g.react('capture_components','RepresentcopresentRNAandbeadprimer, nofreshcaptureprimer/intramolecularSELFclaim',S.GENERIC,((b.x,R.TEMPLATE),),(t,primer),changes_molecule=False);b.x=t
     tso=g.input('tso','Source2.5uMTSO; wholeorderingunassembled, noDropseqinheritance',K.OLIGO)
@@ -405,6 +438,10 @@ def protocol_graph():
     g.annotate(DetailView('regional_index_pcr', 'INFERRED — regional universal P5 contact',
         'The footprint uses a conditional retained complementary bead tract. Actual primer occupancy and the regional i7 member remain open.',
         state=regional_p5_contact()))
+    g.annotate(DetailView('regional_index_pcr', 'INFERRED — custom Read 1 on the indexed cellular library',
+        'The printed Read 1 primer pairs to the complement of the retained P5-derived end. '
+        'On this selected molecule, copying proceeds toward the barcode and UMI.',
+        state=regional_read1_contact(regional_product)))
     b.clean('index_spri1','SourceSPRI.6:1');b.clean('index_spri2','SourceSPRI1:1');b.split('regional_load','SourcequalifiedregionalRNA-libraryaliquotforpool',[('selected','Selectedregionlibraryaliquot',None),('rest','Untransferredregionlibrarystock',Disposition.UNRESOLVED)])
     otherlib=g.product('other_region_aliquots','Sourceother9separatelypreparedqualifiedRNA-libraryaliquotsforpool',K.MOLECULAR);otherrest=g.product('other_region_remainders','Untransferredotherregionpreparedlibrary/cDNAstocksandphysicalworkupfractions',K.MOLECULAR)
     g.react('other_region_libraries','Other9physicalregionlibraries:beadextraction/2PCR12cycles/0.6ngXT/universalP5+i7/2SPRI; per-regionwholeproductsunassembled',S.MAGIC,((otherregions,R.TEMPLATE),b.stock('other_region_preparation','ActualotherregionseparateRNA-libraryreagentpreparations',K.MOLECULAR,R.STRUCTURAL)),(otherlib,otherrest),reason='Sourceparallelregionpreparationpositive; nocrossregionDNAtemplatepoolinvented.');g.mark_terminal(Terminal(otherrest.id,Disposition.UNRESOLVED,'Otherregionstocks/workupfractions.'))
@@ -502,9 +539,13 @@ def render_page():
     from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
-    start = graph.materials['region_two_pcr_one']
-    retained = Workflow(MolecularState(start.label, tuple(start.state.rows())), track_graph=False)
+    start = graph.materials['unseal_wash_kept']
+    retained = Workflow(MolecularState('Cellular RNA paired to the bead-linked capture primer',
+                                       tuple(start.state.rows())), track_graph=False)
     for key, action, note in (
+        ('rt_product', 'Copy the captured RNA from the bead primer',
+         'Reverse transcription preserves the primer’s barcode and UMI on the new cDNA. '
+         'The selected strand includes an unresolved template-switch-derived end.'),
         ('region_pcr0_product', 'Copy the bead-bound regional cDNA',
          'Follow the selected copy from one of the two aliquots. Both independent PCR products feed the region pool.'),
         ('tagment_product', 'Tag a fragment that retains the bead identifiers',
@@ -542,7 +583,7 @@ def render_page():
         info('Private preview of the 2018 preparation. The regional RNA library follows '
              'the source universal P5 and region i7 design. The inferred kit steps '
              'use the historical reference, with actual primer contacts unresolved.'),
-        '<h2>From the selected region to the regional RNA library</h2>',
+        '<h2>From captured RNA to the regional library</h2>',
         workflow_panel(retained),
         '<details><summary>Full cellular RNA preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'rna_library')),
@@ -595,6 +636,15 @@ def selftest():
        [part.feature.role for part in regional_strand if part.feature]),
       (['sample_index', 'umi', 'cell_barcode'], ['cell_barcode', 'umi', 'sample_index']))
     c('Regional library carries the printed universal P5 sequence', regional_strand[0].top, UNIVERSAL)
+    capture_primer = g.materials['unseal_wash_kept'].state.strands['bead'].segs
+    copied_cdna = g.materials['rt_product'].state.strands['cdna'].segs
+    c('RT carries the bead-derived region from RNA capture into cDNA',
+      copied_cdna[:len(capture_primer)], capture_primer)
+    read_template = regional_read1_contact(regional_product).strands['conditional read template']
+    c('Read 1 template keeps the barcode proximal to the primer contact',
+      (read_template.segs[-1].top, read_template.segs[-2].feature.role,
+       read_template.segs[-3].feature.role),
+      (revcomp(READ1), 'cell_barcode', 'umi'))
     p=sources_root()/Path(__file__).resolve().parents[1].name/'s13059-018-1607-x_supp_13059_2018_1607_MOESM4_ESM.xlsx.txt'
     if have(c,Source(p,'https://doi.org/10.1186/s13059-018-1607-x')):
         text=re.sub(r'\s+','',p.read_text())

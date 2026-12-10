@@ -588,8 +588,20 @@
       "inspection_scope": "Targeted cDNA multiplex and individual/tiling PCR, and downstream end-prep, ligation and barcoding in the DOI-matched PMC8825242 associated manuscript methods excerpt. These are linear, target-specific amplicon routes. SHARC-exo starts its library PCR from heat-stopped CircLigase products. The citation supplies no scope-qualified analogue for the native SHARC primers, cycling or acquisition.",
       "pass_1": null,
       "pass_2": null,
-      "reason": "Publisher Methods route and direct PMC full-text access remain blocked. Search-indexed original Methods excerpts permit the limited substrate comparison, not a complete procedural original review. This retry reached the publisher subscription boundary and the PMC browser challenge.",
+      "reason": "Final published version still gated. The separate DOI-matched associated-manuscript JATS is now available and supports the narrow late cDNA comparison.",
       "additional_original": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8825242/"
+    },
+    {
+      "id": "byeon_library_pcr_associated",
+      "role": "predecessor",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=8825242&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": [
+        "source_9"
+      ],
+      "source_version": "Associated Byeon et al. author manuscript PMC8825242, NIHMS1678408, DOI 10.1038/s41588-021-00830-1",
+      "inspection_scope": "In-cell DMS probing following ATP depletion and multiplexed mutational profiling, lines 179–182. This late targeted cDNA library input is linear. Applicability to the SHARC closed-cDNA library PCR and final published neighbour remain open."
     }
   ],
   "linked_information": {
@@ -782,6 +794,21 @@
       "deferred": [
         "Full Byeon original applicable library section and evidence assigning native SHARC PCR contacts."
       ]
+    },
+    {
+      "round": "16620",
+      "reviewer": "checkpoint-16620-library-reader",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected ordinary analytical library and its read interpretation.",
+      "locations": "Published PMC8854666 Methods circularization/library generation line 217 and mapping/classification lines 225–231; official SRX10181459 XML read statistics; exact Byeon associated PMC8825242, In-cell DMS probing following ATP depletion and multiplexed mutational profiling, lines 179–182.",
+      "findings": "Scoped the archived single-end read to the RNase R-trimmed HeLa branch, moved the structured readout ahead of the retained route, and showed the amplified duplex with symbolic paired intervals. The Byeon comparator uses linear targeted cDNA and leaves closed-cDNA PCR geometry open.",
+      "deferred": [
+        "Authoritative final Byeon procedural match, exact SHARC extraction and RNA ligation delegates, barcoded RT primer, native closed-cDNA PCR contacts and instrument cycles.",
+        "No raw reads sampled."
+      ],
+      "oligo_scraper": "Mandatory source-cache scraper rerun at /tmp/round16620-sharc-exo-oligos.txt. Relevant hits checked in originals where applicable. No absence claim.",
+      "verification": "20 native checks, private build, structured readout ahead of 6 visible reactions, visible sequence present, 1 graph findings and 0 pairing findings. Scoped source-oligo guard and research-note rendering passed."
     }
   ],
   "unlinked_page_adjudication": {

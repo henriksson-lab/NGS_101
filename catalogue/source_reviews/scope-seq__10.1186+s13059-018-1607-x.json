@@ -174,12 +174,26 @@
       ],
       "oligo_scraper": "Cached defining-bundle scraper rerun. Checked source orders and analytical roles against the originals described above.",
       "verification": "51 native checks, private build with three open reactions, source schema and guarded oligos, visible-sequence gate and zero pairing findings."
+    },
+    {
+      "round": "16620",
+      "reviewer": "checkpoint-16620-capture-read1",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected U87/3T3 cellular RNA capture and Read 1 on an inferred indexed library.",
+      "locations": "Published Fig. 1b; Additional File 1 lines 6–8; Additional File 4 Table S2 universal P5 and custom Read 1.",
+      "findings": "A representative RNA poly(A)/bead dT contact carries the same identifier features into first-strand cDNA. The printed custom Read 1 primer matches the end of the universal P5 primer. The conditional complementary strand places the bead barcode adjacent to its checked local Read 1 footprint.",
+      "deferred": [
+        "Complete commercial capture order, exact native UMI width, remaining procedural-source scope, switch and index members and occupied native library sites. No reads sampled."
+      ],
+      "oligo_scraper": "Defining cache scanned and the printed Table S2 orders rechecked.",
+      "verification": "53 native checks; private build; four open reactions; one authoritative graph hold; visible sequence and zero pairing findings."
     }
   ],
   "independent_implementation_recheck": {
     "reviewer": "targeted_round31",
     "date": "2026-10-30",
-    "scope": "Same three published 2018 originals: main39\u201361, AdditionalFile1 SupplementaryMethods3\u20138/97/99 and original AdditionalFile4 TableS2 whole12OBO/Cy5/selected primers. No new originals.",
-    "finding": "Selected critical source/model review closed after gel-run\u2192SYBRGold stain\u2192band extraction fix and unassigned full unlabeled-protection bodies. Factory separated supernatant plates, per-well5/4/5 aliquots and other127 indexed pool; retained-bead cellularRNA, 12 optical cycles,10 regions/twoPCRs/.6ngXT/P5 replacingi5 and physical40vs20PhiX verified. All46checks independently rerunPASS; no whole-chemistry/final products/absence audit or SCOPE2/vendor inheritance."
+    "scope": "Same three published 2018 originals: main39–61, AdditionalFile1 SupplementaryMethods3–8/97/99 and original AdditionalFile4 TableS2 whole12OBO/Cy5/selected primers. No new originals.",
+    "finding": "Selected critical source/model review closed after gel-run→SYBRGold stain→band extraction fix and unassigned full unlabeled-protection bodies. Factory separated supernatant plates, per-well5/4/5 aliquots and other127 indexed pool; retained-bead cellularRNA, 12 optical cycles,10 regions/twoPCRs/.6ngXT/P5 replacingi5 and physical40vs20PhiX verified. All46checks independently rerunPASS; no whole-chemistry/final products/absence audit or SCOPE2/vendor inheritance."
   }
 }

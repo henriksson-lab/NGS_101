@@ -8,7 +8,7 @@
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC3375920.1/PMC3375920.1.xml",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Associated author manuscript Approach58\u201360/Methods132\u2013142/Fig1caption384\u2013390; actual initialIVT/DNase/GeneJET,selection/RTaliquot/roundsampling/libraryQC/HiSeq scope"
+      "inspection_scope": "Associated author manuscript Approach58–60/Methods132–142/Fig1caption384–390; actual initialIVT/DNase/GeneJET,selection/RTaliquot/roundsampling/libraryQC/HiSeq scope"
     },
     {
       "id": "blocked1",
@@ -27,7 +27,7 @@
       "date": "2026-10-29",
       "documents": 1,
       "scope": "Capped published-first original reading;associated manuscript explicit,actual source blockers unresolved,private source-local graphs only",
-      "locations": "Associated author manuscript Approach58\u201360/Methods132\u2013142/Fig1caption384\u2013390; actual initialIVT/DNase/GeneJET,selection/RTaliquot/roundsampling/libraryQC/HiSeq scope",
+      "locations": "Associated author manuscript Approach58–60/Methods132–142/Fig1caption384–390; actual initialIVT/DNase/GeneJET,selection/RTaliquot/roundsampling/libraryQC/HiSeq scope",
       "findings": "Initial-library DNase/GeneJET applies only to initial input;later T7 regeneration workup remains opaque. Unassigned elution/final/batch remainders are UNRESOLVED. Physical aliquots/QC and uncertain batch membership retained. Independent critical review identified these two source-scope issues and recheck confirmed both corrections.",
       "deferred": [
         "Actual named supplement1PDF/TableS1 (gated): completeDNA/RNA/T7/RT/PCR/index/custom sequencing primer polymers and molecular geometry",
@@ -51,6 +51,21 @@
       ],
       "oligo_scraper": "Mandatory full cache scan /tmp/seqrs__10.1016+j.celrep.2012.04.003-16000-oligos.txt. Relevant hits checked in source scope. No sequence-absence conclusion.",
       "verification": "14 native checks; private build; structured readout ahead of 3 retained reactions; 22 graph findings; visible sequence missing; 0 pairing findings."
+    },
+    {
+      "round": "16620",
+      "reviewer": "checkpoint-16620-library-reader",
+      "date": "2026-12-10",
+      "documents": 1,
+      "scope": "Selected ordinary analytical library and its read interpretation.",
+      "locations": "Associated PMC3375920 FBF-2 Results lines 66–74, Methods lines 134–142 and Fig. 1A–B lines 384–390. Candidate Cell Reports CDN S2211124712001167-mmc1.pdf returned HTTP 404.",
+      "findings": "Narrowed the first reading to finished sampled DNA and its indexed library in the benign FBF-2 comparison. The displayed product now carries symbolic added library arms instead of reusing the precursor drawing; the readout distinguishes the measured 20-mer from the six-base sample barcode.",
+      "deferred": [
+        "Exact published chemistry supplement and VOR Methods, native adapter and custom sequencing primer orders, per-library barcode identity/location and acquired read layout. Visible sequence gate still fails.",
+        "No raw reads sampled."
+      ],
+      "oligo_scraper": "Mandatory source-cache scraper rerun at /tmp/round16620-seqrs-oligos.txt. Relevant hits checked in originals where applicable. No absence claim.",
+      "verification": "14 native checks, private build, structured readout ahead of 1 visible reactions, visible sequence absent, 22 graph findings and 0 pairing findings. Scoped source-oligo guard and research-note rendering passed."
     }
   ],
   "linked_information": {

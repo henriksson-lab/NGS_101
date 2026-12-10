@@ -85,3 +85,21 @@ replicate, SRR13290897, stores two variable-length reads with means
 144.35 and 148.92 bases. The cassette orders, instrument cycle mask,
 native primer geometry and index acquisition remain open.
 [Selected SRA experiment](https://www.ncbi.nlm.nih.gov/sra/SRR13290897)
+
+### Adapter stages and read interpretation
+
+The published JuMP Methods specify an adapter-bearing primer pair for the
+first PCR and TruSeq sample barcoding in the second. Reference 52, the Smola
+et al. associated manuscript’s Small RNA Workflow and Table 1, shows how
+the two adapter-adding steps are separated and gives a six-base barcode for
+its own UniFwd primer. The P546 model leaves the actual primer orders and
+arm lengths unassigned. The first- and second-stage drawings show these
+ends symbolically. The RT primer in the graph comes from the existing
+annealed preparation.
+
+The selected P546 archive has two variable stored reads. The analysis uses
+trimmed cDNA sequence to call deletions against the RNA reference. Such a
+deletion is an observation in the cDNA alignment. Background deletion is
+possible in control libraries.
+[Published JuMP Methods, pp. 1978–1979](https://weekslab.org/wp-content/uploads/sites/4127/2021/09/2021_tc_bch.pdf) ·
+[Cited Smola et al. workflow and Table 1](https://pmc.ncbi.nlm.nih.gov/articles/PMC4900152/)

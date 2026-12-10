@@ -84,3 +84,19 @@ the sequenced bead barcode with the optical code observed over the
 fluorescence cycles. The compact library diagrams show regional RNA
 preparation and the Klenow copying used by the independent lookup.
 [Published article and Additional file 1](https://doi.org/10.1186/s13059-018-1607-x)
+
+## From bead capture to cellular Read 1
+
+The cellular route starts with a representative contact between
+polyadenylated RNA and the bead-linked capture primer. The displayed
+A/T window illustrates the contact. Its full occupied span stays
+open. First-strand cDNA retains the same bead barcode and UMI as the
+capture primer. The optical lookup continues as a separate DNA
+library from the released bead material.
+
+Table S2's custom Read 1 primer matches the end of the printed
+universal P5 order. On the inferred regional library retaining that
+primer-derived region, the custom primer pairs to the complementary
+strand and points toward the bead barcode and UMI. The exact native
+landing, UMI width and opposite read geometry remain open.
+[Published article and Additional files 1 and 4](https://doi.org/10.1186/s13059-018-1607-x)

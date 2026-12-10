@@ -8,17 +8,17 @@
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC12874418.1/PMC12874418.1.xml",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Associated NIHMS2135808/PMC12874418.1 Methods189\u2013217/Results97/105; author-manuscript identity explicitly retained, final-body equivalence unverified.",
+      "inspection_scope": "Associated NIHMS2135808/PMC12874418.1 Methods189–217/Results97/105; author-manuscript identity explicitly retained, final-body equivalence unverified.",
       "cached_original": "2159-8290.CD-24-0853_PMC12874418.xml"
     },
     {
       "id": "supplement_workbook",
       "role": "supplement",
-      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/12874418/bin/NIHMS2135808-supplement-1.xlsx",
-      "availability": "unavailable",
-      "reason": "Standard acquisition: PMC download gate; workbook not in PMC Cloud TDM object set.",
+      "locator": "https://www.ebi.ac.uk/biostudies/files/S-EPMC12874418/NIHMS2135808-supplement-1.xlsx",
+      "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Original workbook not opened; actual referenced supplementaryTable1/3 assignments cannot be verified from the generic label1."
+      "inspection_scope": "Exact associated NIHMS workbook, 14 numbered tables. Table 1 locates DNA targets; Table 3 lists RNA primer coordinates, primer names and gene names; Table 6 lists RNA cell-line mixing metadata. Full physical contacts and custom ordered oligos remain open.",
+      "retrieval_history": "Standard acquisition: PMC download gate; workbook not in PMC Cloud TDM object set."
     },
     {
       "id": "final_aacr_preview",
@@ -47,7 +47,7 @@
       "date": "2026-10-30",
       "documents": 1,
       "scope": "Associated author manuscript only; targeted RNA-derived cDNA and genomic-DNA amplicons, not companion Visium/whole-transcriptome/PTA assays. No final published-body equivalence.",
-      "locations": "Associated NIHMS2135808/PMC12874418.1 Methods189\u2013217/Results97/105; author-manuscript identity explicitly retained, final-body equivalence unverified.",
+      "locations": "Associated NIHMS2135808/PMC12874418.1 Methods189–217/Results97/105; author-manuscript identity explicitly retained, final-body equivalence unverified.",
       "findings": "Associated-manuscript scG2P double-emulsion targeted RNA reverse transcription and DNA amplification, shared cell barcoding, post-PCR biotin-handle separation and separate entire-fraction index libraries.",
       "deferred": [
         "Full final published body unverified; associated author manuscript is the current recipe authority, not automatically equivalent.",
@@ -64,13 +64,27 @@
       "date": "2026-12-10",
       "documents": 3,
       "scope": "First reading and RNA-derived DNA library of the cell-line mixture",
-      "locations": "Associated PMC12874418 Methods 189\u2013217, RNA Sequencing Reads Filtering and cell-line analysis, Data Availability line 365. Final AACR publisher preview restricted, EGA study metadata for EGAS50000001429.",
+      "locations": "Associated PMC12874418 Methods 189–217, RNA Sequencing Reads Filtering and cell-line analysis, Data Availability line 365. Final AACR publisher preview restricted, EGA study metadata for EGAS50000001429.",
       "findings": "RNA-derived duplex retains the printed forward and copied reverse handles. The inferred capture contact pairs the modified probe to the recovered amplicon strand. Separate genomics library uses the supernatant. Associated Methods report paired 150-base reads on NovaSeq 6000; either RNA mate may supply splice-junction evidence.",
       "deferred": [
         "Final Methods beyond publisher preview, linked Supplementary Table 3 workbook (PMC gate), study-era Mission Bio v2 procedures, cell-barcode and index register and occupied contacts. Controlled EGA data, no usable open matched cell-line archive mate statistics and no reads sampled."
       ],
       "verification": "11 native checks passed, direct private build, structured readout ahead of 3 open reactions, visible sequence present, 12 graph findings and 0 pairing findings. Research note markup expanded.",
       "oligo_scraper": "Mandatory scraper pointed to the forward handle, reverse handle and modified probe in the associated manuscript, verified in Methods."
+    },
+    {
+      "round": "16620",
+      "reviewer": "round16620_spatial",
+      "date": "2026-12-10",
+      "scope": "source recovery and first reading",
+      "locations": "Associated PMC12874418 Methods 191–217 and RNA Sequencing Reads Filtering; exact recovered NIHMS2135808 workbook Tables 1, 3 and 6; controlled EGA study metadata retained.",
+      "findings": "Account for original first and second emulsion setup and type RT nucleotide input. Show the final local RNA-origin handle interval. Identify recovered supplemental coordinates and cell-line count metadata. Keep RNA-junction filtering after sequencing, as a computational criterion.",
+      "documents": 3,
+      "deferred": [
+        "Exact final AACR Methods equivalence, custom full orders, actual cell-barcode and acquired index roles, and native read contacts remain open. No open matched EGA reads were sampled."
+      ],
+      "verification": "11 native checks passed, readout before 3 open steps, private build, audit with one graph finding and sequence present, no pairing findings, notes render.",
+      "oligo_scraper": "Mandatory cache-bundle check ran and source positions were checked in originals."
     }
   ],
   "linked_information": {
@@ -82,7 +96,8 @@
   "independent_implementation_recheck": {
     "reviewer": "dna_round32",
     "date": "2026-10-30",
-    "scope": "Same associated NIHMS2135808 main189\u2013217; whole modified capture ordering in215, no final/AM equivalence or additional original.",
+    "scope": "Same associated NIHMS2135808 main189–217; whole modified capture ordering in215, no final/AM equivalence or additional original.",
     "finding": "Selected source/model critical review closed after source stock was clarified to include co-present1%BSA/DPBS/RNaseinhibitor/DTT, with no fresh BSA addition. Actual firstRT/secondbarcoding emulsion, duplicate205/207 not repeated, same-emulsionPCR stocks, exact5BioTinTEG/reversehandle/3C6 capture, boundRNA-origin DNA vs supernatantDNA fractions, entire-fraction indexPCR andPE150 match. Literal10MTris not repaired.9checks independently rerunPASS. No extra originals, fullsource/wholegeometry validation or absence audit claimed."
-  }
+  },
+  "conclusion": "The exact associated NIHMS workbook resolves its target-inventory and metadata scope. Full native ordered reagents, actual primer contacts, selected index roles and full final published equivalence remain unresolved."
 }

@@ -1,11 +1,11 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import (MolecularState, Scene, Segment, Workflow, revcomp,
+from chemdraw import (MolecularState, Scene, Segment, Workflow, panel, revcomp,
                       workflow_from_protocol_graph, workflow_panel)
 from page import head, info
 from seqprimers import read_spec, read_spec_table
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceCoverage,SourceItem,SequencingPlan,Terminal,Disposition
 
 def unknown_scene(label='Unassembled whole molecular product'):
     sc=Scene();sc.strand('unassembled',[Segment('unassembled','[unassembled]',placeholder=True)]);return sc
@@ -58,7 +58,7 @@ def capture_pair(amplicon=None):
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=AUTHORITY,representation='published_instance')
     stock=g.input('cell_stock','Source cells/nuclei in wash buffer already containing1percentBSA,1xDPBS,ProtectorRNaseinhibitor and1mMDTT;1000–3000perul,min35ul; sample unassigned',K.BIOLOGICAL,primary=True,chemical_state={'stock_BSA':'Source1percentBSA co-present in original cell/nucleus wash stock; no new addition','source_analytes':'Cells/nuclei carry RNA and genomicDNA; whole construct unassembled'})
-    x=opaque(g,'emulsion_rt','Source first Tapestri v2 encapsulation; lysis and targeted RT50C60min/80C10min',stock,(add(g,'rna_reverse_pool','Source14.6uM RNA reverse-primer pool, each5prime '+REVERSE_HANDLE+' plus target-specific3prime arm; whole pool/orderings unassembled',K.OLIGO),add(g,'ssiv','Source10U/ul SuperScriptIV',K.CATALYST,R.CATALYST),add(g,'rt_nt','Source0.5mM EACH dNTP',K.MOLECULAR,R.STRUCTURAL),add(g,'proteinase','Source0.04mg/ml ProteinaseK,added immediately before loading; concurrent proteolysis/RT compatibility not proven here',K.CATALYST,R.CATALYST),condition(g,'rt_buffer','Source DTT/buffer/RNaseinhibitor/1percentNP40 and encapsulation oil; excess oil removal part of compound boundary')))
+    x=opaque(g,'emulsion_rt','Source first Tapestri v2 encapsulation; lysis and targeted RT50C60min/80C10min',stock,(add(g,'rna_reverse_pool','Source14.6uM RNA reverse-primer pool, each5prime '+REVERSE_HANDLE+' plus target-specific3prime arm; whole pool/orderings unassembled',K.OLIGO),add(g,'ssiv','Source10U/ul SuperScriptIV',K.CATALYST,R.CATALYST),add(g,'rt_nt','Source0.5mM EACH dNTP',K.MOLECULAR,R.NUCLEOTIDES),add(g,'proteinase','Source0.04mg/ml ProteinaseK,added immediately before loading; concurrent proteolysis/RT compatibility not proven here',K.CATALYST,R.CATALYST),condition(g,'rt_buffer','Source DTT/buffer/RNaseinhibitor/1percentNP40 and encapsulation oil; excess oil removal part of compound boundary')))
     x=opaque(g,'second_emulsion','Source second encapsulation,293.8ul BarcodingMasterMixv2 and UVrelease of bead-bound barcoded forward primers; repeated description205/207 is one operation',x,(add(g,'barcoding_stock','Source barcoding master mix, DNA forward0.21uM/reverse2.1uM,RNA forward0.42uM and barcode beads; whole components/barcodes unassembled'),condition(g,'barcoding_oil','Source barcoding oil/excess oil removed')))
     x=opaque(g,'target_pcr','Source targeted PCR:10 cycles72/61C regime then12 cycles72/51C regime; same-emulsion primer/enzyme/nucleotide components retained',x,state=rna_amplicon())
     x=cleanup(g,'break_emulsion','Source15ul extraction agent then cleanup buffer/enzyme37C60min350rpm',x);x=cleanup(g,'ampure1','Source0.72xAMPureXP first cleanup',x);x=cleanup(g,'ampure2','Source0.72xAMPureXP second cleanup',x)
@@ -101,7 +101,9 @@ def protocol_graph():
             limitation='Associated author manuscript NovaSeq 6000 paired-end sequencing. '
             'Complete index primers, sample indices and read landing sites remain unassigned.'))
     g.declare_reviewed_scope(
-        ('target_pcr', 'break_emulsion', 'break_emulsion_condition', 'ampure1',
+        ('cell_stock', 'rna_reverse_pool', 'ssiv', 'rt_nt', 'proteinase', 'rt_buffer',
+         'emulsion_rt', 'barcoding_stock', 'barcoding_oil', 'second_emulsion',
+         'target_pcr', 'break_emulsion', 'break_emulsion_condition', 'ampure1',
          'ampure1_condition', 'ampure2', 'ampure2_condition', 'biotin_capture_oligo',
          'capture_hybridize', 'm270', 'capture_buffer', 'magnetic_capture', 'dna_cleanup',
          'dna_cleanup_condition', 'rna_index_pcr', 'rna_index_stock', 'rna_library_mix',
@@ -113,7 +115,12 @@ def protocol_graph():
         'Either acquired RNA mate may supply exon–exon junction evidence during computational '
         'counting. This analysis does not select molecules entering the sequencer.',
     ))
-    g.add_source_item(SourceItem('unassembled','Actual linked supplementary workbook gated by PMC/TDM; full final article ordinary unverified. Complete source-linked vendor v2 components unassembled.','No absence/full-source review.'));return g
+    g.cover_source_item(SourceCoverage(
+        'rna_pair_handling', 'excluded',
+        reason='The rule assigns evidence from sequenced reads to transcript alignments. '
+               'It belongs in the sequencing readout and does not change library material.',
+    ))
+    g.add_source_item(SourceItem('unassembled','Recovered NIHMS workbook establishes targeted panel coordinates and metadata. Exact native custom orders, occupied contacts, historical Tapestri v2 components and full final-version equivalence remain unresolved.','No absence/full-source review.'));return g
 
 def render_page():
     graph = protocol_graph()
@@ -144,6 +151,10 @@ def render_page():
             read_spec('Read 2', 150, 'RNA-derived target; either mate can support a splice junction', 'include'),
         ), 'Paired-end 150 bp on NovaSeq 6000 in the associated manuscript. The paired genomic library '
            'supplies genotype data. Native index acquisitions, cell-barcode register and read landing sites are open.'),
+        panel(graph.materials['rna_library'].state.rows(), cls='long',
+              caption='INFERRED — retained RNA-derived amplicon interval between the reported handles'),
+        '<p>The recovered Supplementary Tables 1 and 3 give panel coordinates. Complete '
+        'custom indexing primers and native read contacts remain open.</p>',
         '<h2>From the recovered mixed amplicons to the RNA-derived library</h2>',
         workflow_panel(route),
         '<details><summary>RNA-derived amplicon preparation and capture</summary>',
@@ -160,7 +171,7 @@ def selftest():
     from storage import sources_root
     c=Check();g=protocol_graph();c('Two source-origin library endpoints',len(g.sequencing),2)
     c('Second encapsulation recorded once',sum(s.id=='second_emulsion'for s in g.steps.values()),1)
-    c('Explicit RT nucleotide contribution',any(p.material=='rt_nt'and p.role==R.STRUCTURAL for p in g.steps['emulsion_rt'].inputs),True)
+    c('Explicit RT nucleotide contribution',any(p.material=='rt_nt'and p.role==R.NUCLEOTIDES for p in g.steps['emulsion_rt'].inputs),True)
     c('Post-PCR capture operates on mixed DNA products',list(g.steps).index('target_pcr')<list(g.steps).index('magnetic_capture'),True)
     c('Capture pair candidate remains inferred',capture_pair().strands['rna_derived_amplicon'].segs[-1].inferred,True)
     c('Probe scene retains the recovered amplicon strand',

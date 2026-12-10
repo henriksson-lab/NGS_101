@@ -28,9 +28,9 @@ def oligo_scene(name,sequence,*,mod5='',mod3='',placeholder=False):
 def first_pcr_product(body):
     """Draw the adapter-tailed product class described for the first PCR."""
     scene = Scene.duplex([
-        Segment('First Illumina primer-derived end', 'N' * 8, placeholder=True),
+        Segment('First Illumina primer-derived end', 'XXXX...XXXX', placeholder=True),
         body,
-        Segment('Opposite Illumina primer-derived end', 'N' * 8, placeholder=True),
+        Segment('Opposite Illumina primer-derived end', 'XXXX...XXXX', placeholder=True),
     ], label='Selected first-stage amplicon with primer-derived ends')
     scene.strand('other', [Segment('Other reaction species', '[templates and PCR companions]', placeholder=True)])
     return scene
@@ -86,7 +86,11 @@ def graph_for_control(control='tbia',target='rnase_p'):
     primed=g.product('primed_rna','Source RNA/primer annealing mixture; full duplex/occupancy unassembled',
                      K.MOLECULAR,state=x.state)
     anneal_condition=g.input('primer_anneal_conditions','Actual95C1min thenice before RT components',K.CONDITION)
-    g.react('primer_anneal','Source10pmol cassetteprimer annealing to selected RNA',S.HYBRIDIZATION,((x,R.TEMPLATE),(primer,R.STRUCTURAL),(anneal_condition,R.CONDITION)),(primed,))
+    carried_primer = g.product('carried_rt_primer', 'Cassette primer component of the already primed RNA preparation',
+                               K.OLIGO)
+    g.react('primer_anneal', 'Anneal the source cassette primer to the selected RNA',
+            S.HYBRIDIZATION, ((x,R.TEMPLATE),(primer,R.STRUCTURAL),(anneal_condition,R.CONDITION)),
+            (primed, carried_primer))
     x=primed
     rt_nt=g.input('rt_nt','Actual200uM dNTP contribution for RT-C8',K.MOLECULAR)
     rt_buffer=g.input('rt_buffer','Actual20mMTris8.8/10mM(NH4)2SO4/10mMKCl/2mMMgCl2/.1percentTriton RT buffer; source packaging unassembled',K.CONDITION)
@@ -100,7 +104,7 @@ def graph_for_control(control='tbia',target='rnase_p'):
     rt_view.strand('new cDNA', (body,), label='INFERRED — P5b interval on one representative first copy'
                    if target == 'p546' else 'Selected cDNA interval')
     y=g.product('copy','RNA templates with intact nucleotide inventory plus '+('conditional crosslink-jump/background-deletion cDNA' if control=='tbia' else 'control cDNA with possible background deletions/mutations')+' and reaction remnants',K.MOLECULAR,state=rt_view)
-    g.react('rt_jump','Source RT-C8 reverse transcription of '+('TBIA-treated RNA; selected crosslink-jump and background copying classes' if control=='tbia' else control+' control RNA; background deletion/mutation copying class'),S.REVERSE_TRANSCRIPTION,((x,R.TEMPLATE),(rt,R.CATALYST),(rt_nt,R.STRUCTURAL),(rt_buffer,R.CONDITION)),(y,))
+    g.react('rt_jump','Source RT-C8 reverse transcription of '+('TBIA-treated RNA; selected crosslink-jump and background copying classes' if control=='tbia' else control+' control RNA; background deletion/mutation copying class'),S.REVERSE_TRANSCRIPTION,((x,R.TEMPLATE),(rt,R.CATALYST),(carried_primer,R.STRUCTURAL),(rt_nt,R.NUCLEOTIDES),(rt_buffer,R.CONDITION)),(y,))
     x=clean(g,'post_rt',y,'Source post-RT G50 desalting; no RNA destruction imported from separate Marathon screen')
     for stage,cycles in ((1,25),(2,10)):
         if stage==2:x=op(g,'dilute',x,'Source dilute firstPCR to0.5ng/µl',S.GENERIC,reagent='source dilution conditions',changes_molecule=False)
@@ -117,15 +121,19 @@ def graph_for_control(control='tbia',target='rnase_p'):
         else:
             body = x.state.strands['top'].segs[1]
             pcr_state = Scene.duplex([
-                Segment('Unassigned indexed library arm A', 'N' * 8, placeholder=True),
+                Segment('Unassigned library arm A', 'XXXX...XXXX', placeholder=True),
                 body,
-                Segment('Unassigned indexed library arm B', 'N' * 8, placeholder=True),
+                Segment('Unassigned library arm B', 'XXXX...XXXX', placeholder=True),
             ], label='Selected indexed amplicon class')
             pcr_state.strand('other', [Segment('Other reaction species',
                 '[templates and PCR companions]', placeholder=True)])
         amp=g.product('pcr'+str(stage)+'_mix','Amplified cDNA population plus original templates and PCR remnants',
                       K.LIBRARY if stage==2 else K.MOLECULAR, state=pcr_state)
-        g.react('pcr'+str(stage),'Source'+str(cycles)+'cyclePCR'+('12µl of50µl RTreaction into50µlPCR' if stage==1 else ' with TruSeq barcoding; index placement unresolved'),S.PCR,((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(cat,R.CATALYST),(nts,R.STRUCTURAL),(buffer,R.CONDITION)),(amp,),geometry=PCRGeometry.unavailable(x.state,reason='Study-specific cassette, primer and index geometry remains unresolved. The cited two-step approach does not by itself assign the study’s index-bearing primer.'))
+        g.react('pcr'+str(stage),'Source'+str(cycles)+'cyclePCR'+('12µl of50µl RTreaction into50µlPCR' if stage==1 else ' with TruSeq barcoding; index placement unresolved'),S.PCR,((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(cat,R.CATALYST),(nts,R.NUCLEOTIDES),(buffer,R.CONDITION)),(amp,),geometry=PCRGeometry.unavailable(x.state,reason='Study-specific cassette, primer and index geometry remains unresolved. The cited two-step approach does not by itself assign the study’s index-bearing primer.'))
+        g.declare_reviewed_scope((f.id, r.id, nts.id, buffer.id),
+                                 'Christy et al., published JuMP Methods, pp. 1978–1979. '
+                                 'Functional PCR contributions; exact orders and buffer '
+                                 'composition remain open.')
         x=clean(g,'pcr'+str(stage)+'_clean',amp,'Source1:1Ampure cleanup removes'+(' excessprimers' if stage==1 else ' shortproducts'))
     acquisition_source = 'Christy et al., published Sequencing and Data Analysis, p. 1979'
     device = g.input('miseq', 'Illumina MiSeq, kit length selected by RNA target', K.CONDITION,
@@ -158,8 +166,9 @@ def graph_for_control(control='tbia',target='rnase_p'):
         'pending', 'Cited cassette and library sequences, native primer contacts and read cycles',
         'The published Methods refer cassette design to reference 5 and library PCR '
         'to reference 52. Published Table S1 reports structure-model RMSD values. '
-        'The exact cassette and primer sequences for the selected RNA, occupied '
-        'PCR sites and acquired read cycles remain open.',
+        'The cited Small RNA Workflow (Smola et al., Table 1) defines standard '
+        'two-stage adapter and six-base barcode roles. The selected RNA cassette, '
+        'actual primer orders and occupied PCR sites remain open.',
     ))
     return g
 
@@ -206,6 +215,9 @@ def render_page():
         read_spec_table(tuple(read_spec(role, 'Unassigned',
                                        'cDNA sequence aligned to the RNA reference for deletion calling',
                                        'include') for role in plan.acquired_roles), plan.limitation),
+        '<p>The analysis calls internal deletions from trimmed, aligned cDNA sequence. '
+        'The TruSeq barcode identifies the sample. The matched archive stores both mates '
+        'with variable lengths and leaves the index acquisition setting open.</p>',
         '<h2>From the probed RNA to the indexed cDNA library</h2>', retained_route(graph),
         '<details><summary>Full P546 preparation</summary>',
         info(SOURCE), workflow_panel(workflow_from_protocol_graph(graph, endpoint)), '</details>',
@@ -232,7 +244,7 @@ def selftest():
     c('copying path cannot reverse or duplicate template traversal',bad,True)
     g=protocol_graph()
     c('Actual NTPs are not hidden in T7 catalyst',g.materials['transcription_ntp'].kind,K.MOLECULAR)
-    c('RT consumes already primed preparation with no fresh primer addition',tuple(p.material for p in g.steps['rt_jump'].inputs),('primed_rna','rt_c8','rt_nt','rt_buffer'))
+    c('RT consumes already primed preparation with no fresh primer addition',tuple(p.material for p in g.steps['rt_jump'].inputs),('primed_rna','rt_c8','carried_rt_primer','rt_nt','rt_buffer'))
     c('Probe enters selected5pmol RNA preparation',g.steps['probe'].inputs[0].material,'probe_5pmol')
     c('No-reagent control does not claim covalent transformation',graph_for_control('none').steps['probe'].changes_molecule,False)
     c('PCR dilution does not claim new covalent DNA',g.steps['dilute'].changes_molecule,False)

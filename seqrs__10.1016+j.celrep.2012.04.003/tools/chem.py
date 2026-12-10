@@ -38,20 +38,15 @@ def join(g,key,inputs,label,*,state=None):
 
 def render_page():
     graph = protocol_graph()
-    start = graph.materials['round1_rt_input']
-    route = Workflow(MolecularState('Recovered selected RNA with its representative primer B contact',
+    start = graph.materials['round1_library_input']
+    route = Workflow(MolecularState('Sampled double-stranded DNA from a completed FBF-2 comparison round',
                                     tuple(start.state.rows())), track_graph=False)
-    for key, title, caption in (
-        ('round1_rt_product', 'Copy the selected RNA into first-strand DNA',
-         'The representative first strand carries a copy of the 20-base binding interval.'),
-        ('round1_library_input', 'Sample amplified DNA from the completed round',
-         'One fraction supplies the library. DNA kept for the next round remains a separate material.'),
-        ('round1_quantified_production', 'Recover a sample-barcoded library',
-         'The study assigns a six-base barcode to the library. Its exact bases, position and '
-         'acquired read role remain open.'),
-    ):
-        output = graph.materials[key]
-        route.react(title, output.state.rows(), name=title, note=caption)
+    library = graph.materials['round1_quantified_production']
+    route.react('Recover a sample-barcoded library', library.state.rows(),
+                name='Recovered library with a copied 20-base binding interval',
+                note='The two primer-derived ends flank the retained DNA. Figure 1A assigns '
+                     'a six-base sample barcode to this library class. Its order, physical '
+                     'side and acquired read role remain open.')
     return '\n'.join((
         head(TITLE), '<main class="wrap"><h1>SEQRS</h1>',
         '<p><a href="01_chem.html">Research notes</a></p>',
@@ -59,9 +54,10 @@ def render_page():
         read_spec_table((read_spec('Sequencing output', 'unassigned',
                                    'Copied 20-base binding interval from a selected RNA molecule.', 'include'),),
                         'The reported HiSeq 2000 acquisition uses a custom primer. Counts compare '
-                        'sequences recovered from different selection rounds. The sample barcode '
-                        'assigns a library. Primer bases and actual cycle and barcode placement remain open.'),
-        '<h2>From the recovered RNA to its sampled sequencing library</h2>',
+                        'sequence composition across the C. elegans FBF-2 comparison. Figure 1B '
+                        'bins captured 20-mers by sample barcode. Primer bases, cycles and '
+                        'barcode placement remain open.'),
+        '<h2>From sampled DNA to a barcoded library</h2>',
         workflow_panel(route),
         '<details><summary>Full selection rounds, analytical samples and library pooling</summary>',
         info(LIMIT), workflow_panel(workflow_from_protocol_graph(graph, ENDPOINT)), '</details></main>',
@@ -148,8 +144,15 @@ def protocol_graph():
         g.react(k+'_sample','Source round sampling for sequencing versus continued selection',S.SPLIT,((x,R.TEMPLATE),),(sample,onward))
         af = g.input(k+'_adapter_forward', 'Forward member of the sequencing adapter primer pair', K.OLIGO)
         ar = g.input(k+'_adapter_reverse', 'Reverse member of the sequencing adapter primer pair', K.OLIGO)
+        adapted_duplex = Scene.duplex([
+            Segment('First primer-derived library end', 'XXXX...XXXX', placeholder=True),
+            *sample.state.strands['top'].segs,
+            Segment('Second primer-derived library end', 'XXXX...XXXX', placeholder=True),
+        ], label='INFERRED — library copy of the sampled DNA interval')
+        adapted_duplex.note('top', 'The six-base sample barcode lies in the added library '
+                             'sequence. Its side and exact position remain open.')
         lib = g.product(k+'_library_pcr_product', 'Adapter-amplified DNA with a 6-base sample barcode',
-                        K.MOLECULAR, state=sample.state)
+                        K.MOLECULAR, state=adapted_duplex)
         g.react(k+'_library_pcr', 'Amplify the sampled double-stranded DNA with sequencing adapter primers',
                 S.PCR, ((sample, R.TEMPLATE), (af, R.STRUCTURAL), (ar, R.STRUCTURAL)), (lib,),
                 geometry=PCRGeometry.unavailable(

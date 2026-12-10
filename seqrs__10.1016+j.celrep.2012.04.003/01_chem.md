@@ -50,3 +50,15 @@ Table S1 and verification against the final published preparation.
 [Associated author manuscript, Fig. 1A](https://pmc.ncbi.nlm.nih.gov/articles/PMC3375920/)
 
 The associated manuscript’s sequencing Methods identify Quant-iT PicoGreen measurements of the individually cleaned libraries as the basis for pooling. The graph follows the analytical sample and its concentration result separately from the production library. Specific round-to-lane assignments and the custom primer order remain open.
+
+### Sampled DNA and readout
+
+The private preview follows the benign C. elegans FBF-2 comparison from
+completed round DNA to its library. Figure 1A explicitly shows a six-base
+sample barcode added with the library adapter step. Figure 1B bins the
+copied 20-base analyte by sample barcode for comparison across libraries.
+The barcode’s actual sequence, physical side, acquired read role and cycles
+remain open. The two adapted library arms are drawn with unknown sequence
+and length. The publisher CDN candidate returned HTTP 404 and the exact
+chemistry supplement remains unverified.
+[Associated manuscript, Results and Figure 1](https://pmc.ncbi.nlm.nih.gov/articles/PMC3375920/)

@@ -343,19 +343,18 @@ def graph_for_branch(branch='vivo',trim=True):
     g.react('pcr_components','Expose actual functional PCR supplies; not a documented master stock',S.GENERIC,((supplies,R.STRUCTURAL),),(pf,pr,pe,pn,pb),changes_molecule=False)
     _, retained_cdna = stopped.chemical_state.linear
     amplified_duplex = Scene.duplex([
-        Segment('First unassigned library interval', 'X' * 8, placeholder=True),
-        retained_cdna,
-        Segment('Second unassigned library interval', 'X' * 8, placeholder=True),
-    ], label='Amplified copy of the retained cDNA interval',
-       unpaired=(retained_cdna.name + "'",))
+        Segment('First unassigned library interval', 'XXXX...XXXX', placeholder=True),
+        replace(retained_cdna, top='XXXX...XXXX'),
+        Segment('Second unassigned library interval', 'XXXX...XXXX', placeholder=True),
+    ], label='INFERRED — duplex copy of the retained cDNA interval')
     amplified_duplex.note("top", "The insert derives from the closed cDNA class. Its native PCR "
                           "primer contacts, copy boundaries and ligation-junction placement remain open.")
     library=g.product('pcr_product','Actual source amplified DNA library and reaction companions; complete assembly unreviewed',
                       K.LIBRARY,state=amplified_duplex)
-    g.react('pcr_boundary','Source library PCR on circularized cDNA',S.PCR,((stopped,R.TEMPLATE),(pf,R.STRUCTURAL),(pr,R.STRUCTURAL),(pe,R.CATALYST),(pn,R.STRUCTURAL),(pb,R.CONDITION)),(library,),geometry=PCRGeometry.unavailable(stopped.state, reason='The heat-stopped circularization mixture enters PCR directly. The selected closed cDNA and '
+    g.react('pcr_boundary','Source library PCR on circularized cDNA',S.PCR,((stopped,R.TEMPLATE),(pf,R.STRUCTURAL),(pr,R.STRUCTURAL),(pe,R.CATALYST),(pn,R.NUCLEOTIDES),(pb,R.CONDITION)),(library,),geometry=PCRGeometry.unavailable(stopped.state, reason='The heat-stopped circularization mixture enters PCR directly. The selected closed cDNA and '
                     'any linear carryover have unresolved primer sites. The cited targeted PCR does not identify this library pair.'),
             source='Published SHARC-exo Methods, cDNA circularization and library generation')
-    g.declare_reviewed_scope(('pcr_boundary',), 'Published SHARC-exo Methods, cDNA '
+    g.declare_reviewed_scope((supplies.id, 'pcr_components', 'pcr_boundary'), 'Published SHARC-exo Methods, cDNA '
                              'circularization and library generation (PMC8854666 JATS '
                              'line 217), direct use of the heat-stopped circularization '
                              'product. Reagents and contacts remain open.')
@@ -391,8 +390,9 @@ def graph_for_branch(branch='vivo',trim=True):
         g.sequence(submitted, SequencingPlan(acquired_roles=('Read 1',),
             limitation=f'Matched P4–P6 run {run} reports single-end MiSeq sequencing and a mean '
                        f'of {mean} deposited bases per spot. Exact cycle mask and primer remain open.'))
-    else:
-        g.sequence(x, SequencingPlan(acquisition='unspecified',
+    elif trim:
+        g.sequence(x, SequencingPlan(acquired_roles=('Read 1',),
+            read_uses={'Read 1': 'Map the library insert to identify continuous reads or joined RNA intervals.'},
             limitation='The deposited HeLa runs are single-end NovaSeq 6000. GEO '
                        'GSM5112821/SRX10181459 identifies one RNase R-trimmed HeLa library. '
                        'Its run SRR13797235 reports one populated read per spot with a mean '
@@ -403,6 +403,10 @@ def graph_for_branch(branch='vivo',trim=True):
                        'steps leave the physical read and primer geometry unresolved. '
                        'Published Supplementary Table 1 counts reads at least 20 bases long '
                        'after preprocessing, separate from the instrument cycle setting.'))
+    else:
+        g.sequence(x, SequencingPlan(acquisition='unspecified',
+            limitation='This HeLa preparation omits RNase R trimming. Its matched run, '
+                       'instrument cycles and sequencing primer remain unassigned here.'))
     g.declare_reviewed_scope((
         'barcoded_rt', 'ssiv', 'rt_nt', 'prime_condition', 'primer_anneal', 'rt_buffer', 'rt_dtt',
         'rt_inhibitor', 'rt', 'rt_heat_stop', 'stop_rt', 'rna_digest_reagent', 'rna_digest_rnase_at1', 'rna_digest', 'dna_cleanup_condition', 'dna_cleanup',
@@ -411,10 +415,10 @@ def graph_for_branch(branch='vivo',trim=True):
     g.add_source_item(SourceItem('pending','Actualspecificextraction/ligation/librarypredecessors andbarcodedRTprimeroriginal','Published Methods lines 181 and 201 point to references 1 and 2, which resolve to broad '
                                  'reviews. These locators leave the specific delegated extraction and ligation '
                                  'procedures unidentified. The barcoded RT primer specification remains open; '
-                                 'the library PCR paragraph cites Byeon et al. 2021. Its visible Methods excerpts use '
-                                 'linear target-specific amplicons, while SHARC uses heat-stopped CircLigase products. '
-                                 'The substrate difference leaves exact first contacts and cycling assignment '
-                                 'open. The complete delegated original remains inaccessible.'))
+                                 'the library PCR paragraph cites Byeon et al. 2021. The recovered associated manuscript '
+                                 'Methods use linear target-specific amplicons. SHARC uses heat-stopped '
+                                 'CircLigase products. The final-version comparison, native primer '
+                                 'contacts and cycling assignment remain open.'))
     return g
 
 def circular_cdna_reference():
@@ -456,21 +460,22 @@ def retained_library_walkthrough(graph):
 
 def render_page():
     graph = protocol_graph()
+    plan = graph.sequencing['size_kept']
+    read, = plan.acquired_roles
     return '\n'.join((
         head('SHARC-exo'),
         '<main class="wrap"><h1>SHARC-exo</h1>',
         '<p><a href="01_sharc_exo.html">Research notes</a></p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        '<p><strong>Read 1</strong> in the matched single-end HeLa example can span '
-        'two RNA fragments joined in the library. A split alignment identifies the '
-        'two source intervals. The analysis removes the 3′ adapter and 5′ header. '
-        'The native RT barcode order, PCR primer sites and cycle setting remain open.</p>',
+        read_spec_table((read_spec(read, None, plan.read_uses[read], 'include'),),
+                        'Selected RNase R-trimmed HeLa library; one deposited read per spot.'),
+        '<p>After adapter and header removal, continuous alignments cover one RNA interval. '
+        'Filtered split alignments identify candidate RNA contacts from joined intervals. '
+        'The physical RT barcode order, PCR primer sites and cycle setting remain open.</p>',
         '<h2>From gel-selected crosslinked RNA to the selected library</h2>',
         workflow_panel(retained_library_walkthrough(graph)),
         '<details><summary>HeLa deposit and read processing</summary>',
-        read_spec_table((read_spec('Read 1', None, 'Library insert containing one or more RNA intervals',
-                                   'include'),),
-                        graph.sequencing['size_kept'].limitation),
+        info(plan.limitation),
         '</details>',
         '<details><summary>Full in vivo preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'size_kept')),
@@ -509,6 +514,10 @@ def selftest():
       g.steps['pcr_boundary'].inputs[0].material, 'stopped_circles')
     c('PCR functional components derive from source supply inventory',g.producer_of('pcr_forward').id,'pcr_components')
     c('RNaseRnegativecontrolnotgivenexotrim','rnaser' not in graph_for_branch(trim=False).steps,True)
+    c('The trimmed archive read assignment is scoped to the trimmed HeLa branch',
+      (g.sequencing['size_kept'].acquired_roles,
+       graph_for_branch(trim=False).sequencing['size_kept'].acquired_roles),
+      (('Read 1',), ()))
     c('all source branches preserve geometry/source limits',all(graph_for_branch(b,t).publication_problems() for b in ('vivo','p4p6') for t in (True,False)),True)
     c('P4P6pairedfraction is physically retained separately',graph_for_branch('p4p6').terminals['p4p6_companion_fraction'].disposition,Disposition.UNRESOLVED)
     p=Source(sources_root()/'sharc-exo__10.1038+s41467-022-28602-3'/'s41467-022-28602-3_PMC8854666.xml.txt','get_sources --slugs sharc-exo__10.1038+s41467-022-28602-3;publishedMethods209/213')

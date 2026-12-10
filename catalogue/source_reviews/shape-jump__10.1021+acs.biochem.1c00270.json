@@ -68,6 +68,18 @@
         "locations": "bi1c00270_si_001.pdf title page and Table S1, repository MD5 verified",
         "finding": "Table S1 lists model RMSD values for different stages of RNA structure refinement. It is not the cassette or primer ordering table. The deposited copy provides access independent of the still-gated PMC author-manuscript attachment."
       }
+    },
+    {
+      "id": "smola_small_rna_workflow_associated",
+      "role": "predecessor",
+      "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC4900152.1/PMC4900152.1.xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": [
+        "published_acs_article"
+      ],
+      "source_version": "Smola et al. associated author manuscript PMC4900152 for doi:10.1038/nprot.2015.103, cited reference 52",
+      "inspection_scope": "Small RNA Workflow pp. corresponding to lines 267–271 and Table 1 lines 1305–1318. The comparator has two adapter-adding PCR stages and a six-base sample identifier; exact P546 primer arms and barcode acquisition remain open."
     }
   ],
   "linked_information": {
@@ -144,6 +156,21 @@
         "No raw read analysis."
       ],
       "verification": "15 native checks, direct private build, qualifying visible sequence, nine graph findings and zero pairing findings."
+    },
+    {
+      "round": "16620",
+      "reviewer": "checkpoint-16620-library-reader",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected ordinary analytical library and its read interpretation.",
+      "locations": "Christy published author-hosted PDF pp. 1978–1979; Smola associated PMC4900152 Small RNA Workflow and Table 1, lines 267–271 and 1305–1318; SRA SRX9719891 statistics/read layout.",
+      "findings": "Resolved functional PCR-source coverage and represented the cassette RT primer as carried from the annealed preparation. Both PCR stages use symbolic arm lengths; paired stored reads, sample barcode and the internal deletion signal are distinct.",
+      "deferred": [
+        "Exact P546 structure cassette, first and second PCR orders and occupancies, assigned index and instrument cycles remain open.",
+        "No raw reads sampled."
+      ],
+      "oligo_scraper": "Mandatory source-cache scraper rerun at /tmp/round16620-shape-jump-oligos.txt. Relevant hits checked in originals where applicable. No absence claim.",
+      "verification": "15 native checks, private build, structured readout ahead of 4 visible reactions, visible sequence present, 1 graph findings and 0 pairing findings. Scoped source-oligo guard and research-note rendering passed."
     }
   ],
   "unlinked_page_adjudication": {

@@ -9903,3 +9903,26 @@ Seq-Scope-eXpanded, SHAPE-JuMP, SHARC-exo and SEQRS. Check which
 template, identifier or contact survives the production workflow.
 Keep the analytical interpretation and any separate comparison
 or control library scoped to the source that establishes it.
+
+### Checkpoint 16620 molecule, locus and read assignments
+
+The [round ledger](../catalogue/curation_rounds/2026-12-10-publication-followup-16620.tsv)
+records the ten repairs. SCOPE-Seq traces the bead identifier from
+captured RNA into cDNA and checks the custom Read 1 contact on an
+inferred library strand. The sci-L3-WGS work now uses the published
+article and Table S5 original. The recovered scG2P workbook identifies
+target coordinates and sample metadata. scGR-seq and Seq-Scope-eXpanded
+now distinguish the selected preparations' published structure from
+their exact archived mate lengths.
+
+### Next batch follow molecular identity through cleanup and readout
+
+Review SiMSen-Seq, Single-cell TCR/phenotype sequencing (Han),
+Single-molecule nucleosome decoding with on-surface DNA sequencing,
+SISSOR, SLIC-CAGE, Slic-seq, SMAC-seq, SMAdd-seq, Smart-seq-total
+and SMASH. Trace the selected source's molecule after each split,
+cleanup or amplification. Check how the resulting sequence or
+identifier is assigned to the analytical output.
+Start the fallback review with SISSOR, SLIC-CAGE and SMASH. Each has
+four explicit unavailable-geometry or unspecified reaction calls in
+its model.

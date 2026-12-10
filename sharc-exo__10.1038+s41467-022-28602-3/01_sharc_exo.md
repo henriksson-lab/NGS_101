@@ -127,3 +127,22 @@ reagents and the occupied RT, PCR and sequencing contacts remain open.
 [Published data analysis](https://pmc.ncbi.nlm.nih.gov/articles/PMC8854666/) ·
 [HeLa GEO sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM5112821) ·
 [SRA run statistics](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX10181459&rettype=full&retmode=xml)
+
+### Trimmed HeLa read and comparison scope
+
+The visible single-end assignment applies to the matched RNase R-trimmed
+HeLa example. The comparison without RNase R has a separate graph branch
+and no assigned run here. In the published analysis, continuous alignments
+cover one RNA interval and filtered split alignments identify candidate
+contacts between RNA intervals. The analysis removes adapter and header
+sequence before mapping.
+
+The recovered Byeon et al. associated manuscript identifies the targeted
+linear multiplex setting in its in-cell DMS and mutational profiling
+Methods. SHARC-exo instead passes a CircLigase-treated preparation directly
+to PCR. The two inputs support no transfer of native primer contacts. The
+full published predecessor and the study-specific closed-cDNA PCR geometry
+remain open. The drawn PCR product is an inferred duplex with unassigned
+sequence intervals and arm lengths.
+[Published SHARC-exo Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC8854666/) ·
+[Cited Byeon et al. associated manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC8825242/)

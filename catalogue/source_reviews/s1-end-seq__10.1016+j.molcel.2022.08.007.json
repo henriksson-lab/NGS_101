@@ -198,6 +198,20 @@
       "reviewer": "checkpoint_13700_source_reader",
       "date": "2026-12-08",
       "oligo_scraper": "Mandatory defining-bundle scraper run and original locations reviewed at the recorded scope."
+    },
+    {
+      "round": "16620",
+      "reviewer": "checkpoint_16620_dna",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Completed downstream human RKO analytical library and its matched archive only.",
+      "locations": "Associated defining PMC9547894 Figure 1A, sequencing Methods and Key Resources; exact SRR19364489 archive, GSM6180989 title, layout, instrument and Statistics/Read fields. Earlier published Fig. S2 comparison scope retained.",
+      "findings": "Places the fixed single read and its processed-end role before the molecular route. Shows the first tagged AD1-bearing state before the captured fragment, then follows the retained material through opening and amplification.",
+      "deferred": [
+        "Published full Methods, native RKO occupied contacts and sequencing primer/index geometry remain open. No reads were sampled."
+      ],
+      "verification": "Twenty native checks and the private build pass. Structured readout precedes seven visible reactions. Visible sequence passes and pairing has zero findings. One source obligation remains.",
+      "oligo_scraper": "Four candidates in the defining cached bundle. No new oligo or non-analytical method reviewed."
     }
   ],
   "independent_implementation_recheck": {

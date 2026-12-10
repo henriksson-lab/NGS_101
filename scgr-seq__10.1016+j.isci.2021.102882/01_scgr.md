@@ -88,3 +88,12 @@ AMPure purification, separate MultiNA allocation and MiSeq submission.
 The model leaves exact well assignments and acquired index roles open.
 The separate RNA preparation is still bounded by the historical
 GenNext RamDA kit and its occupied contacts.
+
+## Matched RamDA read fields
+
+Original SRA XML for iPS A03/A04 (SRX8454229/30) confirms each mate
+stores exactly 151 bases in SRR11907647/8. This applies only to the
+same-cell transcript branch. The early readout separately shows the
+representative rPVL reporter library and the physically distinct i5/i7
+well indexes. Historical primer contacts and physical index cycles
+remain open. [A03 run](https://www.ncbi.nlm.nih.gov/sra/SRR11907647) · [A04 run](https://www.ncbi.nlm.nih.gov/sra/SRR11907648)

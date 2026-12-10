@@ -1,8 +1,8 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, feature, workflow_from_protocol_graph, workflow_panel
-from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan, DetailView, AnnotationSlot
+from chemdraw import Construct, Scene, Segment, feature, panel, workflow_from_protocol_graph, workflow_panel
+from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan, DepositedReadLayout, DetailView, AnnotationSlot
 from page import head,info
 from pcr import PCRGeometry, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_views import render_annotations
@@ -95,7 +95,7 @@ def rna_library_qc(g, library):
     reaction = g.product('rna_qa_mixture', 'Amplified analytical aliquot with SYBR Green', K.MOLECULAR)
     g.react('rna_qa', 'Amplify the separate library aliquot for quantification', S.PCR,
             ((aliquot, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
-             (enzyme, R.CATALYST), (nts, R.STRUCTURAL), (buffer, R.CONDITION), (dye, R.STRUCTURAL)),
+             (enzyme, R.CATALYST), (nts, R.NUCLEOTIDES), (buffer, R.CONDITION), (dye, R.STRUCTURAL)),
             (reaction,), source=source,
             geometry=PCRGeometry.unavailable(
                 aliquot.state, reason='The source names the assay and master mix. Exact primers and occupied sites remain open.'))
@@ -114,6 +114,10 @@ def rna_library_qc(g, library):
             S.GENERIC, ((reaction, R.ANALYTE), (reference, R.CONDITION)), (readout, quantification),
             changes_molecule=False, source=source)
     g.mark_terminal(Terminal(readout.id, Disposition.QC, 'Analytical material is not loaded for production sequencing.'))
+    g.declare_reviewed_scope(
+        ('rna_qa_allocation', 'powerup_stock', 'powerup_components', forward.id, reverse.id,
+         'rna_qa', standard.id, 'dna_standard_calibration', 'rna_qa_measure'), source,
+    )
     return production, quantification
 
 RAMDA_GUIDE = 'TOYOBO GenNext RamDA-seq RMD-101 instructions 202011, sections 3.1–3.6'
@@ -221,7 +225,7 @@ def ramda_library(g, pellet, clean):
                          K.MOLECULAR, state=daughter, inferred=True, source=RAMDA_GUIDE)
     g.react('ramda_index', 'INFERRED — amplify the RNA-derived library with separate indexing primers',
             S.PCR, ((neutralized,R.TEMPLATE), (forward,R.STRUCTURAL), (reverse,R.STRUCTURAL),
-                    (enzyme,R.CATALYST), (dntps,R.STRUCTURAL), (buffer,R.CONDITION),
+                    (enzyme,R.CATALYST), (dntps,R.NUCLEOTIDES), (buffer,R.CONDITION),
                     (program,R.CONDITION)), (enriched,),
             geometry=PCRGeometry.unavailable(
                 neutralized.state, reason='The native RNA branch names the GenNext RamDA kit. '
@@ -230,9 +234,20 @@ def ramda_library(g, pellet, clean):
             source=RAMDA_GUIDE)
     g.declare_reviewed_scope((forward.id, reverse.id, npm.id, program.id,
                               'ramda_index_inventory', 'ramda_index'), pcr_source)
-    return clean('ramda_library_cleanup', enriched,
+    ready = clean('ramda_library_cleanup', enriched,
                  'INFERRED — recover the purified RNA-derived sequencing library',
                  kind=K.LIBRARY)
+    g.declare_reviewed_scope(
+        ('rna_prepare', 'rna_prepare_buffer', 'rna_denature', 'rna_denature_programme',
+         'rna_gdna_digest', 'rna_gdna_digest_enzyme', 'ramda_rt', 'ramda_rt_primer',
+         'ramda_rt_enzyme', 'ramda_second_strand', 'ramda_second_strand_primer',
+         'ramda_second_strand_enzyme', 'ramda_cdna_cleanup', 'ramda_cdna_cleanup_selection',
+         'ramda_cdna_elution', 'ramda_td', 'ramda_elution_water', 'ramda_atm',
+         'ramda_atm_components', 'ramda_tagment', 'ramda_neutralize',
+         'ramda_neutralize_buffer', 'ramda_library_cleanup', 'ramda_library_cleanup_selection'),
+        RAMDA_GUIDE + '; inferred kit-family operations selected by the Methods handoff.',
+    )
+    return ready
 
 
 def protocol_graph():
@@ -358,7 +373,7 @@ def protocol_graph():
     g.react('rna_submit_library', 'Submit the selected RNA-derived library to NovaSeq',
             S.GENERIC, ((rna,R.TEMPLATE),(nova,R.CONDITION)), (submitted,),
             changes_molecule=False, source=source)
-    g.declare_reviewed_scope((nova.id, 'rna_submit_library', submitted.id), source)
+    g.declare_reviewed_scope((nova.id, 'rna_loading_allocation', 'rna_submit_library', submitted.id), source)
     g.sequence(submitted, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
         read_lengths={'Read 1': 151, 'Read 2': 151},
@@ -366,10 +381,12 @@ def protocol_graph():
             'Read 1': 'Trim and align RNA-derived reads to GRCh38',
             'Read 2': 'Trim and align RNA-derived reads to GRCh38',
         },
+        deposited_reads=tuple(DepositedReadLayout(
+            run, (('Read 1', 151), ('Read 2', 151)), 'https://www.ncbi.nlm.nih.gov/sra/' + run,
+        ) for run in ('SRR11907647', 'SRR11907648')),
         limitation='The Methods report NovaSeq 6000 S4 paired-end 151. The matched iPS A03 '
-                   'and A04 RamDA samples GSM4587397 and GSM4587398 each have a deposit '
-                   'averaging 302 bases per paired spot. The source of the individual 151-base '
-                   'read settings is the published Methods. Historical library oligos, primer '
+                   'and A04 RamDA samples GSM4587397 and GSM4587398 each have fixed 151/151 stored '
+                   'bases per spot. Historical library oligos, primer '
                    'contacts and physical index acquisition remain open.'))
     return incomplete(g)
 def render_page():
@@ -398,7 +415,9 @@ def render_page():
         sp.read_spec_table(tuple(
             sp.read_spec(role, rna.read_lengths[role], 'Transcript-derived DNA', 'include')
             for role in rna.acquired_roles
-        ), 'The Methods report paired 151-base RNA reads.'),
+        ), 'The Methods report paired 151-base RNA reads. The iPS A03/A04 archives each store 151/151.'),
+        panel(g.materials['barcode_at_acquisition'].state.rows(), cls='long',
+              caption='INFERRED — representative indexed rPVL reporter library'),
         '<h2>Recovered lectin tags to the barcode library</h2>',
         info('The Results specify a photocleavable linker and the Methods abbreviate the '
              'reagent as DBCO-NHS. The released tag has an unresolved 5′ remnant.'),

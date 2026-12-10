@@ -259,11 +259,13 @@ def render_page():
     graph = protocol_graph()
     terminal, = graph.sequencing
     recovered = graph.materials['end_polish_product']
-    workflow = Workflow(MolecularState('Inferred blunt recipient end after S1 cleavage and polishing',
+    plan = graph.sequencing[terminal]
+    workflow = Workflow(MolecularState('INFERRED — polished end of the selected RKO genomic fragment',
                                        tuple(recovered.state.rows())),track_graph=False)
     for material, title in (
         ('end_frontend_product','INFERRED — add a 3′ dA to the selected end'),
-        ('streptavidin_bound','Attach the first hairpin and recover biotin-bearing fragments after shearing'),
+        ('ligation1_product','INFERRED — attach the biotinylated hairpin at the processed end'),
+        ('streptavidin_bound','Retain the tagged fragment by biotin capture after shearing'),
         ('tail_sheared_end_product','INFERRED — polish and tail the opposite sheared end'),
         ('ligation2_product','INFERRED — attach the second hairpin'),
         ('open_hairpins_product','Open both dU-bearing loops with USER'),
@@ -275,18 +277,16 @@ def render_page():
         '<main class="wrap"><h1>' + PREVIEW_TITLE + '</h1>',
         '<p><a href="01_s1-end-seq.html">Research notes</a></p>',
         '<h2>Sequencing readout</h2>',
-        '<p>Read 1 maps the processed end of the captured fragment to the human genome reference. '
-        'The selected RKO run deposited one 75-base read per spot.</p>',
-        info(graph.sequencing[terminal].limitation),
+        read_spec_table((read_spec('Read 1', '75 deposited',
+                                   'Map the AD1-side processed end of the recovered human genomic fragment.',
+                                   'include'),),
+                        'The selected untreated RKO run, SRR19364489, stores one fixed '
+                        '75-base read per spot on NextSeq 550.'),
+        info(plan.limitation),
         panel(graph.materials['end_finish_product'].state.rows(),
               caption='INFERRED — selected END-seq copy with the fixed AD1-side interval'),
         '<h2>From the selected DNA end to the sequenced library</h2>',
         workflow_panel(workflow),
-        '<details><summary>Read 1 and the selected RKO sequencing run</summary>',
-        read_spec_table((read_spec('Read 1', 75, 'Map the captured end to the human genome.',
-                                   'include'),),
-                        'SRR19364489 deposited one fixed 75-base read per spot on the NextSeq 550.'),
-        '</details>',
         '<details><summary>Full S1 and END-seq preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, terminal)), '</details>',
         '<details><summary>Conditional adapter folds</summary>',
