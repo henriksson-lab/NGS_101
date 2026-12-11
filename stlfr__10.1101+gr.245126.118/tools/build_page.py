@@ -20,12 +20,10 @@ OUT = HERE.parent / "stlfr.html"
 def render() -> str:
     graph = chem.protocol_graph()
     tag_contact, bead_contact = graph.materials["captured"].state.strands["bridge"].segs
-    capture = workflow_from_protocol_graph(
-        graph, "barcoded", stop_steps=frozenset({"tagment"}),
-    )
-    finish = workflow_from_protocol_graph(
-        graph, "library", stop_steps=frozenset({"bind_ssb"}),
+    retained = workflow_from_protocol_graph(
+        graph, "library", stop_steps=frozenset({"tagment"}),
         omit_unchanged=frozenset({
+            "wash_capture", "wash_sds", "udg_high_salt", "wash_udg",
             "branch_magnetic_recovery", "branch_high_salt", "wash_branch", "pcr_cleanup",
         }),
     )
@@ -51,11 +49,7 @@ def render() -> str:
         f'<p>The workbook RNA bridge pairs with {len(bead_contact)} bases of the bead adapter and '
         f'{len(tag_contact)} bases of the transferred transposon tag, aligning the two DNA ends '
         'at the nick that ligation seals.</p>',
-        workflow_panel(capture, caption="Tagged genomic DNA gains a bead co-barcode"),
-        '<p>After adapter digestion and bead recovery, the retained fragments '
-        'gain the second PCR handle by branch ligation. The amplified copies are '
-        'circularized and their rolling-circle products are loaded as nanoballs.</p>',
-        workflow_panel(finish, caption="Barcoded fragments to loaded DNA nanoballs"),
+        workflow_panel(retained, caption="Tagged genomic DNA to loaded DNA nanoballs"),
         render_annotations(graph, AnnotationSlot.INTRO),
         '<details><summary>Full bead processing and nanoball preparation</summary>',
         protocol_graph_panels(graph),

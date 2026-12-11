@@ -10,7 +10,8 @@ from types import SimpleNamespace
 
 import illumina as il
 import seqprimers as sp
-from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
+from chemdraw import (Construct, Scene, Segment, complement_segments, feature,
+                      revcomp, workflow_from_protocol_graph)
 from adapter_ligation import AdapterLigationGeometry, cohesive_duplex
 from endprep import EndPreparedDuplex, blunt_duplex_scene, dA_tailed_scene
 from pcr import PCRGeometry
@@ -18,7 +19,7 @@ from restriction import RestrictionEnzyme
 from protocol_graph import (AnnotationSlot, DetailView, DepositedReadLayout, Disposition, Terminal,
                             InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceClaim,
                             SourceDiscrepancy, StepKind)
-from protocol_model import chain, molecule, role
+from protocol_model import molecule, role
 
 GENOME_V2_GUIDE = 'https://assets.ctfassets.net/an68im79xiti/1Jw6vQfW1GOGuO0AsS2gM8/9dd2a091194693dd9dc11a1cd7768c17/CG00043_GenomeReagentKitv2UserGuide_RevA.pdf'
 
@@ -53,32 +54,20 @@ def bead_identifier_intervals():
     )
 
 
-def grouped_fragments(label: str, *, copied: bool = False, bead_parts=None, templates=None) -> Scene:
-    """Draw independent duplex templates or their individually barcoded strand copies."""
-    sc = Scene()
-    for n in range(1, 4):
-        parts = []
-        if copied:
-            intervals = bead_identifier_intervals() if bead_parts is None else bead_parts
-            parts.extend(replace(interval, name=f"{interval.name} {n}") for interval in intervals)
-        template = (_seg(f"genomic fragment {n}", "XXX...XXX", placeholder=True)
-                    if templates is None else templates.strands[f"fragment {n}"].segs[0])
-        parts.append(template)
-        name = f"fragment {n}"
-        sc.strand(name, parts, label=f"{label}, {name}" if n == 1 else name)
-        if not copied:
-            mate, = complement_segments([template])
-            sc.anneal(name + " complement", [mate], to=name, pair=(mate.name, template.name),
-                      label=f"{name} complement")
-        if copied:
-            if bead_parts is not None:
-                sc.junction(f"fragment {n}", f"Read 1 arm {n}", f"GEM barcode {n}",
-                            "Inferred upstream end of the GEM barcode")
-            sc.junction(f"fragment {n}", f"GEM barcode {n}",
-                        f"random 8-mer / UMI {n}", "barcode-primer synthesis")
-            sc.junction(f"fragment {n}", f"random 8-mer / UMI {n}",
-                        f"genomic fragment {n}", "random-primer extension")
-    return sc
+def representative_fragment(fragment: Segment, label: str, *, bead_parts=()) -> Scene:
+    """Draw one member of the chromatin or copied DNA population."""
+    scene = Scene()
+    scene.strand("fragment", [*bead_parts, fragment], label=label)
+    if bead_parts:
+        arm, barcode, umi = bead_parts
+        scene.junction("fragment", arm.name, barcode.name, "Inferred upstream end of the GEM barcode")
+        scene.junction("fragment", barcode.name, umi.name, "barcode-primer synthesis")
+        scene.junction("fragment", umi.name, fragment.name, "random-primer extension")
+    else:
+        mate, = complement_segments([fragment])
+        scene.anneal("fragment complement", [mate], to="fragment", pair=(mate.name, fragment.name),
+                     label="complement")
+    return scene
 
 
 def chia_drop_library():
@@ -107,31 +96,16 @@ def chia_drop_library():
     return lib, primers
 
 
-def chia_drop_workflow():
-    initial = molecule("formaldehyde-crosslinked nucleus", (
-        role("chromatin complex containing spatially associated DNA segments"),))
-    return chain(initial, (
-        ("Permeabilize nuclei and digest chromatin with HindIII in situ",
-         grouped_fragments("restriction-fragmented crosslinked complex"),
-         "The defining implementation compared MboI, HindIII and sonication; longer HindIII/sonicated templates gave more mappable reads. Crosslinks preserve association, and there is no fill-in or proximity ligation."),
-        ("Release intact crosslinked chromatin complexes by sonication",
-         grouped_fragments("released multi-fragment chromatin complex"),
-         "Sonication opens nuclei and brings chromatin to roughly 3–6-kb template lengths without de-crosslinking or purifying free DNA."),
-        ("Partition about 0.5 ng into Chromium Genome v2 GEMs",
-         grouped_fragments("one physical complex in one GEM"),
-         "A gel bead supplies many copies of one 16-nt GemCode. A GEM is intended to contain one chromatin complex, but collisions can place more than one complex in a partition."),
-        ("Random-prime overnight isothermal linear amplification at 30 degrees C",
-         grouped_fragments("independent copies sharing one GEM barcode", copied=True),
-         "Each accessible DNA template anneals to a bead oligo containing P5, a Read 1 site, the common 16-nt barcode and a random 8-mer. Products remain separate molecules: shared barcode, not ligation, records co-partitioning."),
-        ("Break GEMs, pool products and complete the Illumina library",
-         molecule("representative amplified fragment", (
-             role("P5 and Read 1 arm", inferred=True),
-             role("16-nt GEM complex barcode", length_bp=16, molecular_feature=CHIA_COMPLEX),
-             role("8-nt random-primer UMI", length_bp=8, molecular_feature=CHIA_UMI),
-             role("one genomic fragment copy"),
-             role("Read 2, sample-index and P7 arm", inferred=True))),
-         "The source states end repair, A-tailing, adapter ligation, Sample Index PCR and size selection around 600 bp. Exact commercial oligos remain unresolved here; final arms are inferred."),
-    ))
+def chia_drop_workflow(graph=None):
+    """Follow one fragment through the retained library, with workups in the full graph."""
+    graph = protocol_graph() if graph is None else graph
+    return workflow_from_protocol_graph(
+        graph, "selected", stop_steps=frozenset({"neutralize_nuclear_sds"}),
+        omit_unchanged=frozenset({
+            "add_bsa", "reserve_chromatin_qc", "normalize_chromatin", "prepare_gem_load",
+            "post_ligation_cleanup", "wash_post_ligation_beads", "elute_post_ligation_dna",
+        }),
+    )
 
 
 def _finish_pcr(graph, template, spec, prefix, reviewed, label):
@@ -219,11 +193,14 @@ def _chia_graph(spec):
                 (digest_input,), changes_molecule=False)
     nuclease = graph.input("restriction_enzyme", "HindIII (selected published restriction branch)",
                            MaterialKind.CATALYST)
+    digest_condition = graph.input("digest_condition", "37 °C overnight", MaterialKind.CONDITION)
+    fragment = _seg("genomic fragment", "XXX...XXX", placeholder=True)
     digested = graph.product("digested", "restriction-fragmented cross-linked complexes",
-                             MaterialKind.MOLECULAR, state=grouped_fragments("digested complexes"))
-    graph.react("digest", "Digest chromatin with HindIII at 37 °C overnight; no proximity ligation",
-                StepKind.DIGESTION,
-                ((digest_input, InputRole.TEMPLATE), (nuclease, InputRole.CATALYST)),
+                             MaterialKind.MOLECULAR,
+                             state=representative_fragment(fragment, "DNA fragment in crosslinked chromatin"))
+    graph.react("digest", "Digest chromatin with HindIII", StepKind.DIGESTION,
+                ((digest_input, InputRole.TEMPLATE), (nuclease, InputRole.CATALYST),
+                 (digest_condition, InputRole.CONDITION)),
                 (digested,))
     enzyme = RestrictionEnzyme("HindIII", "AAGCTT", 1, 5)
     left = cohesive_duplex("HindIII left end", enzyme.site[:enzyme.top_cut],
@@ -240,7 +217,8 @@ def _chia_graph(spec):
     sonication = graph.input("sonication", "complex-release sonication condition",
                              MaterialKind.CONDITION)
     released = graph.product("released", "released multi-fragment chromatin complexes",
-                             MaterialKind.MOLECULAR, state=grouped_fragments("released complexes"))
+                             MaterialKind.MOLECULAR,
+                             state=representative_fragment(fragment, "DNA fragment in a released complex"))
     graph.react("release", "Release intact complexes by sonication",
                 StepKind.FRAGMENTATION,
                 ((digested, InputRole.TEMPLATE), (sonication, InputRole.CONDITION)),
@@ -276,14 +254,17 @@ def _chia_graph(spec):
         MaterialKind.MOLECULAR)
     loaded = graph.product("gem_load_mix", "Crosslinked chromatin in the Sample Master Mix",
                            MaterialKind.MOLECULAR, state=normalized.state)
-    graph.react("prepare_gem_load", "Mix 0.5 ng of chromatin with Sample Master Mix",
+    load_amount = graph.input("gem_load_amount", "0.5 ng of chromatin", MaterialKind.CONDITION)
+    graph.react("prepare_gem_load", "Prepare chromatin for GEM loading",
                 StepKind.GENERIC,
-                ((normalized, InputRole.TEMPLATE), (master_mix, InputRole.STRUCTURAL)),
+                ((normalized, InputRole.TEMPLATE), (master_mix, InputRole.STRUCTURAL),
+                 (load_amount, InputRole.CONDITION)),
                 (loaded,), changes_molecule=False)
     gem = graph.input("gem_condition", "Chromium Genome Chip PN-120257 and controller",
                       MaterialKind.CONDITION)
     partitioned = graph.product("partitioned", "complex-bearing GEMs, including possible collisions",
-                                MaterialKind.MOLECULAR, state=released.state)
+                                MaterialKind.MOLECULAR,
+                                state=representative_fragment(fragment, "DNA fragment in a GEM"))
     no_template = graph.product("no_template_gems", "candidate GEMs lacking accessible chromatin template",
                                 MaterialKind.MOLECULAR, inferred=True)
     graph.react("partition", "Partition chromatin complexes into GEMs",
@@ -304,20 +285,23 @@ def _chia_graph(spec):
                              source=source + "; study Figure 1a and matched SRR7722052/SRR7722053")
     polymerase = graph.input("isothermal_polymerase", "isothermal extension polymerase",
                              MaterialKind.CATALYST)
+    incubation = graph.input("isothermal_incubation", "30 °C overnight", MaterialKind.CONDITION)
     copied = graph.product("copied", "independent copies sharing one GEM barcode",
                            MaterialKind.MOLECULAR,
-                           state=grouped_fragments("barcoded copies", copied=True,
-                                                   bead_parts=bead_oligo.state.strands["bead oligo"].segs,
-                                                   templates=partitioned.state))
-    graph.react("amplify", "INFERRED Read 1 arm — random-prime independent fragment copies",
+                           state=representative_fragment(
+                               partitioned.state.strands["fragment"].segs[0], "One barcoded fragment copy",
+                               bead_parts=bead_oligo.state.strands["bead oligo"].segs))
+    graph.react("amplify", "Copy the fragment from its barcoded random primer",
                 StepKind.EXTENSION,
                 ((partitioned, InputRole.TEMPLATE), (bead_oligo, InputRole.STRUCTURAL),
-                 (polymerase, InputRole.CATALYST)), (copied,))
+                 (polymerase, InputRole.CATALYST), (incubation, InputRole.CONDITION)), (copied,))
     reviewed = ["chromatin", "nuclear_sds", "permeabilize_nuclei",
-                "nuclear_triton", "neutralize_nuclear_sds", "restriction_enzyme", "digest", "sonication", "release",
+                "nuclear_triton", "neutralize_nuclear_sds", "restriction_enzyme", digest_condition.id,
+                "digest", "sonication", "release",
                 "chromatin_bsa", "add_bsa", "reserve_chromatin_qc", "chromatin_qc_workup",
                 "prepare_chromatin_qc", "chromatin_concentration_adjustment", "normalize_chromatin",
-                "gem_master_mix", "prepare_gem_load", "gem_condition", "partition", "bead_oligo", "isothermal_polymerase",
+                "gem_master_mix", load_amount.id, "prepare_gem_load", "gem_condition", "partition",
+                "bead_oligo", "isothermal_polymerase", incubation.id,
                 "amplify"]
     recovery_guide = "10x Chromium Genome Reagent Kits v2 CG00043 Rev A §3.1 comparator"
     recovery = graph.input("gem_recovery", "Guide Recovery Agent; study-specific formulation unassigned",
@@ -348,7 +332,7 @@ def _chia_graph(spec):
                              MaterialKind.CATALYST, inferred=True, source=end_source)
     end_buffer = graph.input("end_repair_buffer", "Reference v2 End Repair and A-tailing Buffer",
                              MaterialKind.CONDITION, inferred=True, source=end_source)
-    represented_copy = recovered.state.strands["fragment 1"]
+    represented_copy = recovered.state.strands["fragment"]
     insert = Construct(represented_copy.segs,
                        name="Representative barcoded duplex with unknown genomic insert")
     duplex = EndPreparedDuplex(insert, five_prime_phosphate=None)
@@ -438,7 +422,7 @@ def _chia_graph(spec):
                                     MaterialKind.MOLECULAR, state=bound_ligation.state, inferred=True)
     separated_washes = graph.product("post_ligation_washes", "Removed ethanol washes",
                                      MaterialKind.WASTE)
-    graph.react("wash_post_ligation_beads", "INFERRED — wash the retained pellet twice",
+    graph.react("wash_post_ligation_beads", "INFERRED — wash the bead-retained DNA",
                 StepKind.CLEANUP, ((bound_ligation, InputRole.TEMPLATE),
                                    (cleanup_ethanol, InputRole.CONDITION)),
                 (washed_ligation, separated_washes), changes_molecule=False, source=cleanup_guide)
@@ -449,7 +433,7 @@ def _chia_graph(spec):
                                        MaterialKind.MOLECULAR, state=washed_ligation.state, inferred=True)
     spent_beads = graph.product("post_ligation_spent_beads", "Beads left after eluate transfer",
                                MaterialKind.WASTE)
-    graph.react("elute_post_ligation_dna", "INFERRED — elute the retained ligation product into EB",
+    graph.react("elute_post_ligation_dna", "INFERRED — elute the retained ligation product",
                 StepKind.CLEANUP, ((washed_ligation, InputRole.TEMPLATE),
                                    (cleanup_eb, InputRole.CONDITION)),
                 (recovered_ligation, spent_beads), changes_molecule=False, source=cleanup_guide)
@@ -462,7 +446,7 @@ def _chia_graph(spec):
     selected = graph.product("selected", "size-selected ChIA-Drop library around 600 bp",
                              MaterialKind.LIBRARY, state=amplified.state)
     excluded = graph.product("size_excluded", "material outside the recovered size fraction", MaterialKind.WASTE)
-    graph.react("size_select", "Size-select PCR products around 600 bp", StepKind.SELECTION,
+    graph.react("size_select", "Select the retained library by size", StepKind.SELECTION,
                 ((amplified, InputRole.TEMPLATE), (size_condition, InputRole.SELECTION)),
                 (selected, excluded), changes_molecule=False)
     graph.discard(excluded, "Excluded by the stated post-PCR size selection around 600 bp; precise cutoffs and composition remain unresolved.")

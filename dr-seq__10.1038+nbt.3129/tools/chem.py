@@ -371,11 +371,13 @@ def protocol_graph():
         + ". Those positions are outside the verified contact. First-cycle extension "
           "and all native template occupancy remain open.",
         symmetric_species=True)
+    p3_program = g.input("p3_program", "80 ng input, four cycles at 46 °C and nine cycles at 59 °C",
+                         MaterialKind.CONDITION, source=dna_methods)
     g.react(
-        "p3_pcr", "Re-amplify 80 ng with 5′-biotin P3 (4 cycles 46 °C, 9 cycles 59 °C)",
+        "p3_pcr", "Re-amplify the genomic DNA with 5′-biotin P3",
         StepKind.PCR,
         ((p3_input, InputRole.TEMPLATE), (p3, InputRole.STRUCTURAL),
-         (p2_polymerase, InputRole.CATALYST)), (p3_product,),
+         (p2_polymerase, InputRole.CATALYST), (p3_program, InputRole.CONDITION)), (p3_product,),
         geometry=p3_contacts)
     shear = g.input("shearing", "Bioruptor low, 15 one-minute cycles with cooling", MaterialKind.CONDITION)
     fragmented = g.product("fragmented_dna", "sonicated genome amplicons",
@@ -676,7 +678,7 @@ def protocol_graph():
         "cell_lysate", "ad1", "rt", "reverse_transcribe", "ad2",
         "strand_polymerase", "random_prime", "quasilinear_cycles", "split",
         "p2_forward", "p2_polymerase", "p2_pcr", "p3_biotin",
-        "p3_pcr", "shearing", "sonicate", "streptavidin",
+        "p3_program", "p3_pcr", "shearing", "sonicate", "streptavidin",
         "deplete_ad2", "dna_library_prep", "dna_library", "p1", "second_polymerase",
         "second_strand", "t7_polymerase", "ivt", "cel_adapter", "cel_ligase", "adapt_rna",
         "rna_ligated", "rna_rt_primer", "rna_library_rt_enzyme", "rna_library_rt",

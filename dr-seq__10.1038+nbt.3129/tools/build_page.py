@@ -46,15 +46,16 @@ def render() -> str:
              "read allocation for that barcode remains unassigned."),
         panel(M.arna_rows(), cls="long",
               caption="Barcoded antisense RNA intermediate, before the final sequencing adapters."),
-        '<h2>Co-amplify genomic DNA and transcript-derived cDNA before splitting</h2>',
+        '<h2>From the shared amplification to the indexed genome library</h2>',
         info("The main text gives eight random bases in Ad-2. The supplement specifies "
              "a terminal GGG or TTT. The modeled variable region retains eight positions."),
-        workflow_panel(workflow_from_protocol_graph(graph, "dna_branch"), cls="long"),
-        '<h2>Recover DNA from the depletion step and index the genome library</h2>',
         info("The biotinylated P3 and P2 orders differ as printed. The genome route retains "
              "the saved supernatant and bead washes after magnetic depletion."),
         workflow_panel(workflow_from_protocol_graph(
-            graph, "dna_library", stop_steps={"pool_depletion_liquids"}), cls="long"),
+            graph, "dna_library", omit_unchanged={
+                "p2_assay_allocation", "p2_cleanup", "p3_allocation", "sheared_cleanup",
+                "sheared_dna_assay_allocation", "depletion_cleanup", "dna_preindex_recovery",
+            }), cls="long", caption="Cell lysate to the indexed genome library"),
         '<details><summary>Independent CEL-Seq-derived transcriptome finishing</summary>',
         workflow_panel(workflow_from_protocol_graph(
             graph, "rna_library", stop_steps={"split"}), cls="long"), '</details>',

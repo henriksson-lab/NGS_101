@@ -290,20 +290,28 @@ def protocol_graph():
     preamp = g.product("preamp", "pre-amplified ATAC and cDNA products",
                         MaterialKind.MOLECULAR, state=mixed_population(
                             "pre-amplified products", "ATAC DNA", "barcoded cDNA"))
-    g.react("preamp_pcr", "Amplify both modalities in the same program for seven cycles",
+    g.react("preamp_pcr", "Co-amplify barcoded cDNA and tagged ATAC DNA",
             StepKind.PCR, ((filled, InputRole.TEMPLATE), *remaining, (preamp_program, InputRole.CONDITION)), (preamp,),
             geometry=PCRGeometry.unavailable(filled.state,
                 reason="The filled ATAC and cDNA molecules share one reaction. Rev G identifies "
                        "one carried PN-2000271 stock; branch-specific primer identities and sites remain open."),
             source="CG000338 Rev G §4.1, Pre-amplification PCR")
-    atac=g.product("atac_branch","40 µl pre-amplified aliquot for ATAC",MaterialKind.MOLECULAR,state=preamp.state)
-    rna=g.product("rna_branch","35 µl pre-amplified aliquot for cDNA amplification",MaterialKind.MOLECULAR,state=preamp.state)
+    atac = g.product("atac_branch", "Mixed preamplification products allocated to the ATAC library",
+                     MaterialKind.MOLECULAR, state=preamp.state)
+    rna = g.product("rna_branch", "Mixed preamplification products allocated to cDNA amplification",
+                    MaterialKind.MOLECULAR, state=preamp.state)
     split_source = "CG000338 Rev G Step 4 overview and §§5.1 and 6.1"
-    preamp_reserve = g.product("preamp_reserve", "Remaining pre-amplified product stored at −20 °C",
+    split_conditions = g.input(
+        "preamp_split_conditions", "Allocate 40 µL for ATAC and 35 µL for cDNA amplification. Store the remainder at −20 °C.",
+        MaterialKind.CONDITION, source=split_source,
+    )
+    preamp_reserve = g.product("preamp_reserve", "Remaining preamplification product for storage",
                                MaterialKind.MOLECULAR, state=preamp.state)
     g.react("split", "Allocate separate ATAC, cDNA and stored pre-amplification fractions",
-            StepKind.SPLIT, ((preamp, InputRole.TEMPLATE),), (atac, rna, preamp_reserve),
+            StepKind.SPLIT, ((preamp, InputRole.TEMPLATE), (split_conditions, InputRole.CONDITION)),
+            (atac, rna, preamp_reserve),
             changes_molecule=False, source=split_source)
+    g.declare_reviewed_scope((split_conditions.id,), split_source)
     g.mark_terminal(Terminal(preamp_reserve.id, Disposition.STORED,
                              "Reserved for potential additional libraries."))
     cf, cr = primer_stock("cdna_primer_stock", "cDNA Primers PN-2000089",
@@ -428,9 +436,9 @@ def protocol_graph():
         return retained
 
     cdna_cleanup_source = "CG000338 Rev G §§6.2–6.3 and §7.1"
-    cdna_beads = g.input("cdna_cleanup_beads", "0.6× SPRIselect for amplified cDNA cleanup",
+    cdna_beads = g.input("cdna_cleanup_beads", "0.6× SPRIselect for amplified cDNA cleanup with 40 µL recovery",
                          MaterialKind.SELECTION, source=cdna_cleanup_source)
-    cdna_eluate = g.product("cdna_eluate", "40 µL recovered amplified cDNA",
+    cdna_eluate = g.product("cdna_eluate", "Recovered amplified cDNA",
                             MaterialKind.MOLECULAR, state=cdna.state)
     cdna_waste = g.product("cdna_cleanup_waste", "Amplified cDNA cleanup supernatant and washes",
                            MaterialKind.WASTE)
@@ -438,14 +446,19 @@ def protocol_graph():
             StepKind.CLEANUP, ((cdna, InputRole.TEMPLATE), (cdna_beads, InputRole.SELECTION)),
             (cdna_eluate, cdna_waste), changes_molecule=False, source=cdna_cleanup_source)
     g.discard(cdna_waste, "Removed while purifying the amplified cDNA.")
-    gex_input = g.product("gex_fragmentation_input", "10 µL of the cDNA eluate for GEX construction",
+    gex_input = g.product("gex_fragmentation_input", "cDNA aliquot for the gene-expression library",
                           MaterialKind.MOLECULAR, state=cdna_eluate.state)
     cdna_remaining = g.product("cdna_remaining", "Remaining cDNA outside the GEX input",
                                MaterialKind.MOLECULAR, state=cdna_eluate.state)
-    cdna_sample = g.product("cdna_qc_sample", "1 µL amplified cDNA for Bioanalyzer quantification",
+    cdna_sample = g.product("cdna_qc_sample", "Amplified cDNA aliquot for Bioanalyzer quantification",
                             MaterialKind.MOLECULAR, state=cdna_eluate.state)
+    gex_allocation = g.input(
+        "gex_cdna_allocation", "Allocate 10 µL to gene-expression library construction and 1 µL to Bioanalyzer quantification.",
+        MaterialKind.CONDITION, source=cdna_cleanup_source,
+    )
     g.react("allocate_gex_cdna", "Separate the GEX input, analytical sample and remaining cDNA",
-            StepKind.SPLIT, ((cdna_eluate, InputRole.TEMPLATE),), (gex_input, cdna_sample, cdna_remaining),
+            StepKind.SPLIT, ((cdna_eluate, InputRole.TEMPLATE), (gex_allocation, InputRole.CONDITION)),
+            (gex_input, cdna_sample, cdna_remaining),
             changes_molecule=False, source=cdna_cleanup_source)
     g.mark_terminal(Terminal(cdna_remaining.id, Disposition.UNRESOLVED,
                              "The guide permits storage. Actual use of remaining cDNA is unassigned."))
@@ -458,7 +471,7 @@ def protocol_graph():
             StepKind.GENERIC, ((cdna_sample, InputRole.TEMPLATE), (cdna_chip, InputRole.CONDITION)),
             (measured_cdna, gex_cycles), changes_molecule=False, source=cdna_cleanup_source)
     g.mark_terminal(Terminal(measured_cdna.id, Disposition.QC, "Independent analytical cDNA sample."))
-    g.declare_reviewed_scope((cdna_beads.id, "clean_cdna", "allocate_gex_cdna", cdna_chip.id,
+    g.declare_reviewed_scope((cdna_beads.id, "clean_cdna", gex_allocation.id, "allocate_gex_cdna", cdna_chip.id,
                               "assess_cdna_yield"), cdna_cleanup_source)
     fragmentation_source = "CG000338 Rev G §7.1, GEX fragmentation and end preparation"
     frag = g.input("fragmentase", "Fragmentation Enzyme PN-2000090/2000104",

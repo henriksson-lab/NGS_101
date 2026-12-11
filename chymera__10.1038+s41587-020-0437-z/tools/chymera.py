@@ -289,10 +289,11 @@ def render_page():
              '<a href="https://doi.org/10.1038/s41596-021-00595-1">Recipe modelled here: Aregger et al., detailed protocol (2021)</a>.'),
         info("This graph models the 2021 pooled two-round construction and nested-PCR readout. The 2020 Table14 independently matches the named primer rows; the now-reviewed 2020 main Methods independently describe two rounds but do not establish an identical recipe. In particular the2020 read lengths differ from2021; the versions remain separate. Focused-cloning alternatives and higher-order arrays are outside this graph. Recipient, scaffold-donor and genomic maps remain unassigned."),
         info("INFERRED: intended scaffold-side junctions and downstream cassette context are marked. Spacer windows retain their distinct Cas9 and Cas12a identities; no target is selected. Downstream delivery and the cellular assay are an explicit unmodelled boundary. No sequence check establishes genotype, editing, functional effect, balance or experimental coverage."),
-        WorkflowSection("Two assemblies and downstream readout", paths=(("recipient_ready", ()),
+        WorkflowSection("Sequencing library from the prepared plasmid pool", paths=(("recipient_ready", ()),
             ("first_insert", ()), ("scaffold_insert", ()),
             ("plasmids", ("recipient_ready_step", "cut_pool", "release_scaffold")),
-            ("sequencing_library", ("plasmids_step",)))),
+            ("sequencing_library", ("plasmids_step",))),
+            first_view=(("sequencing_library", "plasmids"),)),
         OligoSection("Source primers used in this example", (
             OligoEntry("TKO_F1", (bp("pool forward", TKO_F),)), OligoEntry("TKO_R1", (bp("pool reverse", TKO_R),)),
             OligoEntry("PCR1_Hybrid_Outer_F2", (bp("outer forward", OUTER_F),)),

@@ -332,28 +332,30 @@ def protocol_graph():
             ((exo,R.TEMPLATE),(fractionator,R.SELECTION)),(rna,protein))
     p1=g.input('pe1','PE1 with six-base sample/library index',K.OLIGO,state=pe1())
     p2=g.input('pe2','PE2 primer',K.OLIGO,state=Construct([Segment('PE2',PE2)]))
-    sss_buffer=g.input('rna_sss_buffer','Actualsource2uL10xSSSbuffer plus17uLsample; exact buffer composition unassembled',K.CONDITION)
-    ds=_one(g,'rna_sss','RNA-branch second-strand synthesis:16°C1.5h,65°C20min',S.EXTENSION,rna,'Actualsource1uLNEBNextSSSenzyme; molecular formulation unassembled',R.CATALYST,extra=((sss_buffer,R.CONDITION),))
+    sss_buffer=g.input('rna_sss_buffer','2 µL of 10× second-strand buffer with 17 µL sample, '
+                       'held at 16 °C for 1.5 h and then 65 °C for 20 min; exact buffer composition unassembled',
+                       K.CONDITION)
+    ds=_one(g,'rna_sss','Synthesize the second DNA strand',S.EXTENSION,rna,'Actualsource1uLNEBNextSSSenzyme; molecular formulation unassembled',R.CATALYST,extra=((sss_buffer,R.CONDITION),))
     rna_t7,rna_nt,rna_buf=_inventory(g,'rna_ivt_reagent','Actual60uL RNAbranchHiScribeT7IVTmixture',(
-        ('enzyme','Source10xdilutedT7RNApolymerasemix',K.CATALYST),('nt','SourceATP/CTP/GTP/UTP,10mM each',K.MOLECULAR),('buffer','Source1xIVTreactionbuffer',K.CONDITION)))
+        ('enzyme','Source10xdilutedT7RNApolymerasemix',K.CATALYST),('nt','SourceATP/CTP/GTP/UTP,10mM each',K.MOLECULAR),('buffer','Source 1× IVT reaction buffer; 37 °C for 15 h',K.CONDITION)))
     rna_ivt=g.product('rna_ivt_product','RNAbranch IVTproduct; wholepromoter/template unassembled',K.MOLECULAR)
-    g.react('rna_ivt','RNAbranch T7IVT37C15h',S.TRANSCRIPTION,((ds,R.TEMPLATE),(rna_t7,R.CATALYST),(rna_nt,R.STRUCTURAL),(rna_buf,R.CONDITION)),(rna_ivt,))
+    g.react('rna_ivt','Transcribe the double-stranded DNA with T7 polymerase',S.TRANSCRIPTION,((ds,R.TEMPLATE),(rna_t7,R.CATALYST),(rna_nt,R.STRUCTURAL),(rna_buf,R.CONDITION)),(rna_ivt,))
     rna_clean=_cleanup(g,'rna_ivt_cleanup',rna_ivt,'1.3× AMPure XP')
-    fragmented = _one(g, 'rna_fragment', 'Fragment amplified RNA at 70 °C for 3 min',
-                      S.FRAGMENTATION, rna_clean, '10× RNA Fragmentation Reagent', R.CONDITION)
+    fragmented = _one(g, 'rna_fragment', 'Fragment the amplified RNA',
+                      S.FRAGMENTATION, rna_clean, '10× RNA Fragmentation Reagent; 70 °C for 3 min', R.CONDITION)
     stop_solution, stop_beads = _inventory(
         g, 'rna_fragment_stop_mix', 'Source STOP mix containing water, STOP solution and AMPure XP',
-        (('solution', 'STOP solution in the cleanup mixture', K.CONDITION),
+        (('solution', 'STOP solution in the cleanup mixture; cool on ice before addition', K.CONDITION),
          ('beads', 'AMPure XP in the same STOP mixture', K.SELECTION)))
     stopped = g.product('rna_fragment_stopped', 'Quenched RNA fragments with the STOP mixture added',
                         K.MOLECULAR)
-    g.react('rna_fragment_stop', 'Cool on ice and add the STOP mix', S.QUENCHING,
+    g.react('rna_fragment_stop', 'Quench RNA fragmentation', S.QUENCHING,
             ((fragmented, R.TEMPLATE), (stop_solution, R.CONDITION)), (stopped,))
-    rna_fragment_clean = g.product('rna_fragment_cleanup_kept',
-                                   'Fragmented RNA eluted in 8 µL nuclease-free water', K.MOLECULAR)
+    rna_fragment_clean = g.product('rna_fragment_cleanup_kept', 'Recovered RNA fragments', K.MOLECULAR)
+    elution = g.input('rna_fragment_elution', 'Elute in 8 µL nuclease-free water', K.CONDITION)
     fragment_waste = g.product('rna_fragment_cleanup_waste', 'Excluded bead cleanup fractions', K.WASTE)
     g.react('rna_fragment_cleanup', 'Recover fragmented RNA using the AMPure XP in the STOP mix',
-            S.CLEANUP, ((stopped, R.TEMPLATE), (stop_beads, R.SELECTION)),
+            S.CLEANUP, ((stopped, R.TEMPLATE), (stop_beads, R.SELECTION), (elution, R.CONDITION)),
             (rna_fragment_clean, fragment_waste))
     g.discard(fragment_waste, 'Removed during source-declared RNA recovery')
     random=g.input('pe2_n6','PE2-N6 as printed; effective N count unresolved',K.OLIGO,state=random_primer())
@@ -369,7 +371,7 @@ def protocol_graph():
     rna_heated_primer = g.product('rna_heated_primer', 'PE2-N6 already in the RT preparation',
                                    K.OLIGO, state=random.state)
     rna_heated_nt = g.product('rna_heated_nt', 'dNTPs already in the RT preparation', K.MOLECULAR)
-    g.react('rna_preheat_rt', 'Heat the assembled RNA primer mixture and cool it on ice',
+    g.react('rna_preheat_rt', 'Prepare the RNA and primer mixture for reverse transcription',
             S.THERMAL_TREATMENT,
             ((rna_fragment_clean, R.TEMPLATE), (random, R.STRUCTURAL),
              (prime_nt, R.STRUCTURAL), (preheat, R.CONDITION)), (rna_priming, rna_heated_primer, rna_heated_nt),
@@ -446,7 +448,7 @@ def protocol_graph():
         'rna_fragment_reagent','rna_fragment_product','rna_fragment','rna_fragment_stop_mix',
         'rna_fragment_stop_mix_components','rna_fragment_stop_mix_solution','rna_fragment_stop_mix_beads',
         'rna_fragment_stopped','rna_fragment_stop',
-        'rna_fragment_cleanup_kept','rna_fragment_cleanup_waste','rna_fragment_cleanup','pe2_n6',
+        'rna_fragment_cleanup_kept','rna_fragment_cleanup_waste','rna_fragment_cleanup','rna_fragment_elution','pe2_n6',
         'rna_cdna','rna_rt','rna_rt_cleanup_beads','rna_rt_cleanup_kept','rna_rt_cleanup_waste','rna_rt_cleanup',
         'rna_pcr_input','rna_qpcr','rna_qpcr_split','rna_amplified','rna_pcr','rna_final_beads',
         'rna_library','rna_final_waste','rna_final_cleanup','protein_ivt_reagent','protein_ivt_product','protein_ivt',
@@ -496,16 +498,15 @@ def render_page():
         'barcode in Read 1. Its processing entry describes an 8-base sequence retained for '
         'counting. The exact raw-read barcode coordinates remain open.</p>',
         '<h2>Shared droplet barcoding and separate library branches</h2>',
-        workflow_panel(workflow_from_protocol_graph(
-            graph, 'barcoded_mix', stop_steps={'reduce'}),
-            caption='The same bead-primer supply copies mRNA and antibody-tag DNA'),
         '<p>Size selection retains the long RNA-derived fraction on beads and the short '
         'antibody-tag fraction in the supernatant. Both branches use T7 amplification '
         'and go into separate reverse transcription and PCR. Their selected libraries '
         'join for sequencing as separate molecules.</p>',
         workflow_panel(workflow_from_protocol_graph(
-            graph, 'rna_cdna', stop_steps={'rna_preheat_rt'}),
-            caption='The retained RNA-library cDNA region'),
+            graph, 'loading_aliquot', stop_steps={'reduce'},
+            omit_unchanged={'break_emulsion', 'recover_aqueous', 'recover',
+                            'rna_rt_cleanup', 'rna_qpcr_split'}),
+            caption='Barcoded droplet material through the RNA route to the sequencing pool'),
         AnnotationSlot.BEFORE_WORKFLOW,
         '<details><summary>Reporter library from the short DNA-tag fraction</summary>',
         workflow_panel(workflow_from_protocol_graph(

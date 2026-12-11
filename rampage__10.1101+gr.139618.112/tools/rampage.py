@@ -255,11 +255,11 @@ def protocol_graph():
     graph.declare_reviewed_scope((other_samples.id, "pool_rt_products", mixed.id, pooling.id, "pool"), pool_source)
     cap_source = "Batut & Gingeras, Current Protocols Basic Protocol steps 14–21"
     periodate = graph.input("periodate", "Sodium periodate", MaterialKind.MOLECULAR)
-    acetate = graph.input("oxidation_buffer", "Sodium acetate pH 4.5", MaterialKind.CONDITION)
+    acetate = graph.input("oxidation_buffer", "Sodium acetate pH 4.5; 45 min on ice in the dark", MaterialKind.CONDITION)
     oxidized = graph.product("oxidized", "RNA:cDNA hybrids with oxidized RNA riboses",
                              MaterialKind.MOLECULAR,
                              state=cap_tag_view("Cap ribose aldehydes", "Terminal ribose aldehydes"))
-    graph.react("oxidize", "Oxidize cap and terminal ribose diols for 45 min on ice in the dark",
+    graph.react("oxidize", "Oxidize cap and terminal ribose diols",
                 StepKind.CHEMICAL_CONVERSION,
                 ((pooled, InputRole.TEMPLATE), (periodate, InputRole.STRUCTURAL),
                  (acetate, InputRole.CONDITION)), (oxidized,), source=cap_source)
@@ -284,11 +284,11 @@ def protocol_graph():
                 (cleaned_oxidized, oxidation_waste), source=cap_source)
     graph.discard(oxidation_waste, "The cleanup supernatant and wash fractions leave the preparation.")
     biotin = graph.input("biotin_hydrazide", "Long-arm biotin hydrazide", MaterialKind.MOLECULAR)
-    citrate = graph.input("biotinylation_buffer", "Sodium citrate pH 6.0", MaterialKind.CONDITION)
+    citrate = graph.input("biotinylation_buffer", "Sodium citrate pH 6.0; 14–15 h at room temperature", MaterialKind.CONDITION)
     biotinylated = graph.product("biotinylated", "Hybrids with labeled RNA termini and reaction companions",
                                  MaterialKind.MOLECULAR,
                                  state=cap_tag_view("Biotinylated cap", "Biotinylated terminal ribose"))
-    graph.react("biotinylate", "Couple biotin hydrazide to the RNA ribose aldehydes for 14–15 h at room temperature",
+    graph.react("biotinylate", "Couple biotin hydrazide to the RNA ribose aldehydes",
                 StepKind.CHEMICAL_CONVERSION,
                 ((cleaned_oxidized, InputRole.TEMPLATE), (biotin, InputRole.STRUCTURAL),
                  (citrate, InputRole.CONDITION)), (biotinylated,), source=cap_source)

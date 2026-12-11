@@ -33,6 +33,10 @@ results belong in the audit ledger. Only a user review adds a manual checkoff.
 | 2026-12-10 | ReDeeM | List the biotinylated mtDNA capture probes and show an example contact. |
 | 2026-12-10 | scNOMe-seq | Move scattered reaction conditions into a section after the diagrams while keeping them tied to their step. |
 | 2026-12-10 | PLAC-seq | Try to resolve the adapter and look for unresolved adapters on other pages. |
+| 2026-12-10 | ChIA-Drop | Follow one representative fragment through a connected graphical workflow. Move reaction conditions out of the open diagram. |
+| 2026-12-11 | stLFR | Join the split workflow. The reviewer expects the page to be acceptable after this repair. |
+| 2026-12-11 | spatial-CUT&Tag-RNA-seq | Connect the open workflow and resolve more of the Nextera sequence and junction evidence. |
+| 2026-12-11 | UDA-seq | Connect the open workflow and show supported Nextera-related sequence. |
 
 scMNase-seq was on the review list. Its item received no judgment. The
 quoted “Conditional adapter junction” label was found on scMNase-seq

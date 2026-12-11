@@ -7,11 +7,15 @@ import sys
 ROOT=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(ROOT/'lib')]
 from checks import Check
-from chemdraw import Construct, MolecularState, Reaction, Scene, Segment, Workflow, workflow_panel
+from chemdraw import (
+    Construct, MolecularState, Reaction, Scene, Segment, Workflow,
+    protocol_graph_panels, workflow_from_protocol_graph, workflow_panel,
+)
 from dumbbell import Dumbbell
-from presentation_audit import has_contiguous_sequence_step,has_sequence_step,measure,priority
+from presentation_audit import has_contiguous_sequence_step,has_sequence_step,measure,priority,split_graph_flows
 from model_completeness import SIGNALS
 from lint_pairing import lint_text
+from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
 
 c=Check()
 def row(sequence='ACGTACGT'):
@@ -26,6 +30,22 @@ c('Closed workflow stays available in separate hidden metrics',measure(hidden)['
 c('Opening details makes its steps visible',measure(hidden.replace('<details>','<details open>'))['visible_steps'],3)
 c('Open inner details do not override a closed outer details',measure('<details><details open>'+visible+'</details></details>')['visible_steps'],0)
 c('Repeated display spines do not inflate unique coverage',measure(visible+visible)['visible_steps'],3)
+flow = measure(visible + '<p>Incubate for 20 min.</p>' + hidden + '<p>Transfer.</p>' +
+               workflow(label='Hold at 42 °C, step ') +
+               visible.replace('<svg ', '<svg data-chem-reference="true" '))
+c('Flow screen finds open production workflow panels and prose between them',
+  (flow['visible_workflows'], flow['visible_interleaved_prose']),
+  (2, ['Incubate for 20 min.', 'Transfer.']))
+c('Flow screen detects condition text embedded in a graphical action',
+  bool(flow['visible_diagram_condition_text']), True)
+c('Flow screen detects setting text in the open prose',
+  flow['visible_condition_prose'], ['Incubate for 20 min.'])
+c('Flow screen marks open handwritten workflows without graph identity',
+  flow['visible_untracked_workflows'], 2)
+c('Flow screen surfaces visible transposase geometry caveats without looking inside disclosures',
+  measure('<p>The Nextera adapter junction remains unresolved.</p>'
+          '<details><summary>Evidence</summary><p>Tn5 end occupancy remains unknown.</p></details>')
+  ['visible_nextera_uncertainty'], ['The Nextera adapter junction remains unresolved.'])
 c('SVG/CSS words do not masquerade as prose',measure('<style>word '*100+'</style>'+visible)['visible_words'],0)
 c('Final-state diagrams alone are not reaction steps',measure('<svg>'+row()+'</svg>')['visible_steps'],0)
 readout = '<h2>Sequencing readout</h2>'
@@ -86,6 +106,69 @@ c('Condition tooltip stays on its reaction label',
 c('Conditions no longer add an intervening figure caption', '<figcaption' in noted_step, False)
 c('Conditions leave reaction and pairing counts intact',
   (measure(noted_step)['visible_steps'], lint_text(noted_step)), (1, []))
+_settings_state = MolecularState('Template', tuple(rows))
+_settings_flow = Workflow(_settings_state, track_graph=False)
+_settings_flow.react('Extend the primer (42 °C for 20 min)', rows, note='Source condition')
+_settings_flow.react('Select 300 bp fragments', rows)
+_settings_flow.react('Recover the ribosomal fragment (16S)', rows)
+_settings_html = workflow_panel(_settings_flow)
+c('A settings-only suffix becomes a note and molecular qualifiers stay visible',
+  (measure(_settings_html)['visible_diagram_condition_text'],
+   '<title>42 °C for 20 min. Source condition</title>' in _settings_html,
+   '>Select 300 bp fragments</text>' in _settings_html,
+   '>Recover the ribosomal fragment (16S)</text>' in _settings_html),
+  ([], True, True, True))
+_settings_flow.reactions.append(Reaction('Disconnected state', _settings_state, _settings_state))
+c.raises('Workflow renderer rejects a reaction with a different previous state',
+         lambda: workflow_panel(_settings_flow))
+
+graph = ProtocolGraph('A route with an intervening change', authority='Test fixture')
+start = graph.input('start', 'Starting DNA', MaterialKind.MOLECULAR, primary=True,
+                    state=Construct([Segment('input', 'ACGT')]))
+prior = start
+for identifier, label, bases in [
+    ('first', 'Modify the first end', 'ACGTA'),
+    ('handled', 'Handle the unchanged material', 'ACGTA'),
+    ('second', 'Restore the second end', 'TACGTA'),
+    ('library', 'Add the read site', 'TACGTAGTA'),
+]:
+    same = identifier == 'handled'
+    state = prior.state if same else Construct([Segment(identifier, bases)])
+    product = graph.product(identifier, label, MaterialKind.MOLECULAR, state=state)
+    graph.react(f'{identifier}_step', label, StepKind.GENERIC,
+                ((prior, InputRole.TEMPLATE),), (product,), changes_molecule=not same)
+    prior = product
+graph.sequence(prior, SequencingPlan(limitation='Test fixture'))
+stitched = protocol_graph_panels(graph, first_view=(('first', 'start'), ('library', 'second')),
+                                 private_preview=True)
+open_route, full_route = stitched.split('<summary>Full preparation and material outcomes</summary>')
+c('Graph windows rejoin across the handoff and keep the intervening molecular change',
+  (measure(stitched)['visible_workflows'], 'Restore the second end</text>' in open_route,
+   'Handle the unchanged material</text>' in open_route,
+   'Handle the unchanged material</text>' in full_route),
+  (1, True, False, True))
+first_panel = workflow_panel(workflow_from_protocol_graph(graph, 'first'))
+last_panel = workflow_panel(workflow_from_protocol_graph(graph, 'library', stop_steps={'second_step'}))
+c('Flow report records the selected graph start and endpoint',
+  measure(last_panel)['visible_workflow_routes'],
+  [{'caption': 'Reaction workflow', 'start': 'second', 'end': 'library'}])
+with_prose = first_panel + '<p>Explanation of the omitted reaction.</p>' + last_panel
+c('Known sequence cannot hide a split graph route',
+  (has_sequence_step(with_prose), split_graph_flows(with_prose)), (True, [('first', 'library')]))
+c('Hiding supporting panels prevents a false split finding',
+  split_graph_flows(first_panel + '<details><summary>Full path</summary>' + last_panel + '</details>'), [])
+c('One connected graph workflow passes the split check', split_graph_flows(stitched), [])
+separate = graph.product('independent', 'Independent library', MaterialKind.MOLECULAR,
+                         state=start.state)
+graph.react('make_independent', 'Prepare a separate library', StepKind.GENERIC,
+            ((start, InputRole.TEMPLATE),), (separate,), changes_molecule=False)
+graph.sequence(separate, SequencingPlan(limitation='Test fixture'))
+independent = protocol_graph_panels(graph, first_view=(('library', 'start'), ('independent', 'start')),
+                                    private_preview=True)
+c('Independent library routes do not trigger the split check', split_graph_flows(independent), [])
+c('Independent routes that share a starting state stay separate and named',
+  (measure(independent)['visible_workflows'], '<h3>Independent library</h3>' in independent),
+  (2, True))
 damaged = list(rows)
 strands = list(rows[1].chunks)
 strands[1] = ('AAAAAA', strands[1][1], strands[1][2])

@@ -3,7 +3,9 @@ from pathlib import Path
 import sys
 H=Path(__file__).resolve().parent;sys.path[:0]=[str(H),str(H.parents[1]/"lib")]
 import slide_tags as M
+from build_page import render
 from checks import Check
+from presentation_audit import measure
 from protocol_graph import InputRole
 
 
@@ -41,4 +43,6 @@ for design in ("tags", "slac", "multi"):
     c(design+" GEX ligation uses checked cohesive geometry", ligation.geometry.kind, "cohesive")
     c(design+" GEX indexing inherits the ligated precursor",
       ligation.id in ancestors(g, design+"_gex_index_pcr_product"), True)
+c("one open tissue-to-RNA route with a distinct supported spatial route",
+  measure(render())["visible_workflows"],1)
 c.report()

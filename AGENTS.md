@@ -418,10 +418,34 @@ preserves the standard applied at the time.
 - **Keep reaction conditions with their steps and out of the graphical flow.**
   Put conditions on their corresponding reaction labels for hover and collect
   them in one closed section after the diagrams. Keep each distinct condition
-  and show an identical action and condition once in the section. Keep written
-  bench instructions out of the open route. Show a condition beside the
-  diagram when it is needed to interpret the molecular change or a source
-  discrepancy.
+  and show an identical action and condition once in the section. Check
+  titles, strand labels, starting-state labels, captions and surrounding
+  prose for leaked temperatures, times, amounts, buffer recipes and cycle
+  programs. Keep bench instructions in closed support. A setting that
+  determines which molecule is retained or explains a consequential
+  source discrepancy can stay with that change.
+- **Draw each retained molecular route as one connected workflow.** Use one
+  representative molecule through the relevant changes, from the named
+  starting state to the retained product. Show every change needed to
+  connect adjacent states, including handoffs and selections that determine
+  the endpoint. Fold unchanged handling with the full graph when material
+  continuity is established. Use graph material identity to check handoffs,
+  including when their drawn bases look identical. Keep companion molecules
+  where they participate in a reaction or explain the endpoint. Put other
+  copies and independent support in closed views. Give genuinely distinct
+  library routes their own names. Keep open bench text out of and between
+  workflow diagrams. Put conceptual explanations before the route or in
+  supporting material. An explanation cannot substitute for a modeled
+  reaction or handoff. Web views and movie shots use declared graph
+  materials and steps for their molecular inputs and outputs. A change of
+  panel or shot does not establish a molecular transition.
+  Screen the assembled catalogue for split flows and
+  condition text with `python3 tools/audit_protocol_presentation.py --site _site --flow`.
+  Resolve each relevant finding before accepting a page. The site build
+  rejects splits on graph-derived routes. Use the flow screen to inspect
+  manually assembled diagrams whose graph identities are unavailable.
+  Review the reported material handoffs and visible Nextera or Tn5
+  uncertainties against the study's actual adapter and sequencing sources.
 - **Show each distinct library readout once.** Use one primary diagram for each
   distinct library and readout. Put the sequenced construct and read directions
   on that diagram when the model supports them. Keep one visible label per

@@ -22,6 +22,14 @@ READOUT_HEADING = re.compile(r"^(?:sequencing\b|readout\b|read (?:structure|layo
 FIXED_RUN = re.compile(r"[ACGTU]+", re.IGNORECASE)
 CONTIGUOUS_BASES = 6
 MIN_PUBLISHED_SEQUENCE = 3
+CONDITION_CUE = re.compile(
+    r"\b(?:overnight|room temperature|on ice|pH\s*\d+(?:\.\d+)?)\b"
+    r"|(?<!\w)\d+(?:\.\d+)?(?:\s*°\s*[CF]\b|\s*(?:min(?:ute)?s?|sec(?:ond)?s?|hr|hours?|"
+    r"rpm|rcf|[µμu]l|ml|[µμu]g|ng|pg|mg|[µμu]m|cycles?)\b|\s+[hs]\b)"
+    r"|\b\d+\.\d+\s*[×x]\s*(?:AMPure|SPRI|beads?)\b", re.I)
+NEXTERA_CUE = re.compile(r"\b(?:Nextera|Tn5|transposase)\b", re.I)
+GEOMETRY_CUE = re.compile(r"\b(?:adapter|arm|end|sequence|primer|gap|junction|contact|register)s?\b", re.I)
+UNCERTAINTY_CUE = re.compile(r"\b(?:unknown|unresolved|unassigned|uncertain|unverified|proprietary|undisclosed)\b", re.I)
 
 
 def _step(label=None):
@@ -41,6 +49,8 @@ class Presentation(HTMLParser):
         self.visible_outcomes = 0
         self.visible_reaction_notes = 0
         self.visible_supplementary_headings = []
+        self.visible_prose_blocks = []
+        self.visible_diagram_condition_text = []
         self.readout_heading = ''
         self.diagrams_before_readout = None
         self.ids = Counter()
@@ -60,6 +70,9 @@ class Presentation(HTMLParser):
         if tag=='svg':
             svg={'hidden':hidden,'workflow':'chem-workflow' in classes,
                  'reference':attrs.get('data-chem-reference')=='true',
+                 'caption':attrs.get('aria-label', ''),
+                 'lineage':attrs.get('data-chem-lineage'),
+                 'start':attrs.get('data-chem-start'),
                  'groups':[_step()],
                  'width':0.0,'label_columns':0}
             try:
@@ -114,6 +127,11 @@ class Presentation(HTMLParser):
             self.visible_outcomes += 'data-graph-disposition' in attrs
             self.visible_reaction_notes += 'reaction-notes' in classes
             f['heading'] = tag in {'h2', 'h3', 'h4'} and svg is None
+            if svg is None and (tag in {'p', 'li', 'figcaption', 'pre'}
+                                or (tag == 'div' and 'caveat' in classes)):
+                f['prose_at'] = len(self.diagrams)
+            if svg and svg['workflow'] and not svg['reference'] and tag == 'text':
+                f['condition_candidate'] = True
         if tag not in VOID:self.stack.append(f)
 
     def handle_startendtag(self,tag,attrs):
@@ -136,7 +154,8 @@ class Presentation(HTMLParser):
             visible = self.stack and not self.stack[-1]['hidden']
             for frame in self.stack:
                 if (any(k in frame for k in ('reaction','bases','fold_bases','routed_base','report'))
-                        or (visible and frame.get('heading'))):
+                        or (visible and (frame.get('heading') or 'prose_at' in frame
+                                         or frame.get('condition_candidate')))):
                     frame['text'].append(data)
         if (self.stack and not any(f['hidden'] or f['tag'] in NONPROSE for f in self.stack)):
             self.words.extend(re.findall(r"[A-Za-z][A-Za-z’'-]*",data))
@@ -161,6 +180,10 @@ class Presentation(HTMLParser):
                 if strand['drawn']:
                     _record_sequence(strand)
             if 'reaction' in frame:frame['reaction']['label']=' '.join(text.split())
+            if text and 'prose_at' in frame:
+                self.visible_prose_blocks.append((frame['prose_at'], ' '.join(text.split())))
+            if frame.get('condition_candidate') and CONDITION_CUE.search(text):
+                self.visible_diagram_condition_text.append(' '.join(text.split()))
             if 'bases' in frame:
                 # A literal adapter alongside N/X insert placeholders still counts.
                 # Descriptive role tokens and tooltip lengths never become bases.
@@ -201,7 +224,34 @@ class Presentation(HTMLParser):
                 try:self.reports.append(json.loads(text))
                 except (ValueError,TypeError):self.reports.append(None)
 
+    def open_workflows(self):
+        return [(index, diagram) for index, diagram in enumerate(self.diagrams)
+                if diagram['workflow'] and not diagram['hidden'] and not diagram['reference']
+                and any(group['label'] for group in diagram['groups'])]
+
+    def split_graph_flows(self):
+        """Find separate open panels on the same retained template lineage."""
+        routes = []
+        findings = []
+        for _, diagram in self.open_workflows():
+            if not diagram['lineage']:
+                continue
+            graph, lineage = json.loads(diagram['lineage'])
+            for other_graph, other in routes:
+                if graph == other_graph and (other[-1] in lineage or lineage[-1] in other):
+                    findings.append((other[-1], lineage[-1]))
+            routes.append((graph, lineage))
+        return list(dict.fromkeys(findings))
+
     def metrics(self):
+        workflows = self.open_workflows()
+        routes = []
+        for _, diagram in workflows:
+            lineage = json.loads(diagram['lineage'])[1] if diagram['lineage'] else None
+            routes.append({'caption': diagram['caption'], 'start': diagram['start'],
+                           'end': lineage[-1] if lineage else None})
+        interleaved = [text for location, text in self.visible_prose_blocks
+                       if workflows and workflows[0][0] < location <= workflows[-1][0]]
         steps_before_readout = None
         if self.diagrams_before_readout is not None:
             steps_before_readout = len({
@@ -218,7 +268,19 @@ class Presentation(HTMLParser):
                 'visible_steps_before_readout': steps_before_readout,
                 'visible_material_outcomes': self.visible_outcomes,
                 'visible_reaction_note_lists': self.visible_reaction_notes,
-                'visible_supplementary_headings': self.visible_supplementary_headings}
+                'visible_supplementary_headings': self.visible_supplementary_headings,
+                'visible_workflows': len(workflows),
+                'split_graph_flows': self.split_graph_flows(),
+                'visible_workflow_captions': [diagram['caption'] for _, diagram in workflows],
+                'visible_workflow_routes': routes,
+                'visible_untracked_workflows': sum(route['end'] is None for route in routes),
+                'visible_interleaved_prose': list(dict.fromkeys(interleaved)),
+                'visible_condition_prose': list(dict.fromkeys(
+                    text for _, text in self.visible_prose_blocks if CONDITION_CUE.search(text))),
+                'visible_diagram_condition_text': list(dict.fromkeys(self.visible_diagram_condition_text)),
+                'visible_nextera_uncertainty': list(dict.fromkeys(
+                    text for _, text in self.visible_prose_blocks
+                    if all(pattern.search(text) for pattern in (NEXTERA_CUE, GEOMETRY_CUE, UNCERTAINTY_CUE))))}
         for hidden,prefix in [(False,'visible'),(True,'hidden')]:
             diagrams=[d for d in self.diagrams if d['hidden']==hidden]
             # A repeated display spine is not extra reaction coverage. For each
@@ -284,6 +346,14 @@ def has_sequence_step(text: str) -> bool:
     presentation.feed(text)
     presentation.close()
     return presentation.has_sequence_step()
+
+
+def split_graph_flows(text: str):
+    """Audit graph-derived visible panels independently of the sequence gate."""
+    presentation = Presentation()
+    presentation.feed(text)
+    presentation.close()
+    return presentation.split_graph_flows()
 
 
 def has_contiguous_sequence_step(text: str) -> bool:

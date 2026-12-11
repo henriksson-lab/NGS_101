@@ -571,14 +571,15 @@ def protocol_graph() -> ProtocolGraph:
          (amplified, remaining), changes_molecule=False)
     graph.mark_terminal(Terminal(remaining.id, Disposition.UNRESOLVED,
                                  "The optional storage provision does not assign the actual fate."))
-    fs = inp("ts_fs_enzyme", "NEB FS DNA Library Prep Kit fragmentation/end-prep enzymes",
+    fs = inp("ts_fs_enzyme", "NEB FS DNA Library Prep Kit enzymes for 50 ng cDNA. "
+             "Fragmentation for 8 min at 37 °C, then end repair and dA-tailing for 30 min at 65 °C.",
              MaterialKind.CATALYST)
     fragments = graph.product("ts_fragments", "end-repaired, dA-tailed barcode-end fragment",
                               MaterialKind.MOLECULAR, state=ts_ligation_fragment())
     internal = graph.product("ts_internal_fragments", "internal or TSO-end fragments",
                              MaterialKind.MOLECULAR,
                              state=molecule("internal fragment", (role("cDNA fragment"),)))
-    step("ts_fragment", "Fragment 50 ng cDNA (8 min 37 °C), end-repair and dA-tail (30 min 65 °C)",
+    step("ts_fragment", "Fragment cDNA, repair the ends and add dA tails",
          StepKind.FRAGMENTATION, ((amplified, InputRole.TEMPLATE), (fs, InputRole.CATALYST)),
          (fragments, internal))
     adapter = inp("ts_ligation_adapter", "annealed Ligation FWD/REV adapter (55 nM)",

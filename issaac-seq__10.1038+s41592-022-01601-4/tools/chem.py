@@ -371,16 +371,23 @@ def protocol_graph():
     n7 = g.input("n7_primer", "N7xxx i7 well-index primer (family)", MaterialKind.OLIGO,
                  state=n7_primer())
     q5 = g.input("q5", "NEB Q5 High-Fidelity 2x Master Mix", MaterialKind.CATALYST)
+    rna_pre_program = g.input(
+        "rna_pre_program", "Lyse at 65 °C with SDS and quench with Tween-20. "
+        "Gap-fill at 72 °C for 5 min, then run four RNA pre-PCR cycles.",
+        MaterialKind.CONDITION)
+    joint_pre_program = g.input("joint_pre_program", "Six ATAC and RNA pre-PCR cycles",
+                                MaterialKind.CONDITION)
     rna_pre = g.product(
         "rna_pre", "well with i7-barcoded RNA pre-amplicons",
         MaterialKind.MOLECULAR,
         state=[*duplex_rows(ATAC_TAGGED, label="ATAC template (not yet amplified)"),
                *duplex_rows(RNA_PRE, label="i7-barcoded RNA pre-amplicon")])
     g.react("pre_pcr_rna",
-            "Lyse (65 C, SDS; Tween-20 quench), gap-fill 72 C 5 min and run 4 RNA pre-PCR cycles",
+            "Release nuclear material, fill the gaps and preamplify RNA-derived cDNA",
             StepKind.PCR,
             ((well, InputRole.TEMPLATE), (truseq_short, InputRole.STRUCTURAL),
-             (n7, InputRole.STRUCTURAL), (q5, InputRole.CATALYST)), (rna_pre,),
+             (n7, InputRole.STRUCTURAL), (q5, InputRole.CATALYST),
+             (rna_pre_program, InputRole.CONDITION)), (rna_pre,),
             geometry=PCRGeometry.exact(
                 RNA_PRE, PCRPrimer("Truseq_S5_short", TRUSEQ_R1_SHORT),
                 PCRPrimer("N7xxx", P7_PRIMER, anneal_nt=len(nx.S7)),
@@ -392,11 +399,11 @@ def protocol_graph():
         MaterialKind.MOLECULAR,
         state=[*duplex_rows(ATAC_PRE, label="i7-barcoded ATAC pre-amplicon"),
                *duplex_rows(RNA_PRE, label="i7-barcoded RNA pre-amplicon")])
-    g.react("pre_pcr_both", "Add Nextra_S5_short and run 6 ATAC+RNA pre-PCR cycles",
+    g.react("pre_pcr_both", "Add the ATAC primer and preamplify both library classes",
             StepKind.PCR,
             ((rna_pre, InputRole.TEMPLATE), (nextra_short, InputRole.STRUCTURAL),
              (truseq_short, InputRole.STRUCTURAL), (n7, InputRole.STRUCTURAL),
-             (q5, InputRole.CATALYST)), (pre,),
+             (q5, InputRole.CATALYST), (joint_pre_program, InputRole.CONDITION)), (pre,),
             geometry=PCRGeometry.exact(
                 ATAC_PRE, PCRPrimer("Nextra_S5_short", NEXTRA_S5_SHORT,
                                     anneal_nt=len(NEXTRA_S5_SHORT)),
@@ -445,7 +452,7 @@ def protocol_graph():
         "capture_primer", "rt", "reverse_transcribe", "rna_transposome",
         "rna_tn5", "tagment_rna", "fill_rt", "exoi", "filled", "oligo_waste",
         "gap_fill", "sort_condition", "well", "unsorted", "sort", "truseq_short",
-        "n7_primer", "q5", "rna_pre", "pre_pcr_rna", "nextra_short", "pre",
+        "n7_primer", "q5", "rna_pre_program", "joint_pre_program", "rna_pre", "pre_pcr_rna", "nextra_short", "pre",
         "pre_pcr_both", "pooled", "column_waste", "pool", "other_preamp_wells", "prelibrary_column", "recover_plate_pool",
         "exoi_post", "prelibrary_beads", "recover_digested", "cleaned", "primer_waste",
         "remove_primers", "p7_primer",

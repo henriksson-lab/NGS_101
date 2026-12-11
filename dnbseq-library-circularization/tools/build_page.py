@@ -20,11 +20,8 @@ OUT = HERE.parent / "dnbseq.html"
 def render() -> str:
     graph = M.protocol_graph()
     nanoball = graph.materials["dna_nanoball"]
-    circles = workflow_from_protocol_graph(
-        graph, "clean_circle", omit_unchanged=frozenset({"stop_digestion"}),
-    )
-    rolling_circle = workflow_from_protocol_graph(
-        graph, nanoball.id, stop_steps=frozenset({"allocate_circle_qc"}),
+    retained = workflow_from_protocol_graph(
+        graph, nanoball.id, omit_unchanged={"stop_digestion", "allocate_circle_qc"},
     )
     return "\n".join((
         head(M.TITLE), '<div class="wrap" data-protocol-complete="true">',
@@ -39,10 +36,10 @@ def render() -> str:
         '<p>The example uses the MGIEasy UDB/UMI family. The selected circle strand, '
         'its terminal bases, the splint register and the exact sequencing-primer sites '
         'remain open.</p>',
-        '<h2>From indexed duplex to purified circle</h2>',
-        workflow_panel(circles, cls="long", caption="MGIEasy circularization kit. The recovered single-stranded circle is the kit endpoint."),
-        '<h2>From purified circle to DNA nanoball</h2>',
-        workflow_panel(rolling_circle, cls="long", caption="Downstream DNBSEQ preparation copies the retained circle for patterned-array sequencing."),
+        '<h2>From indexed duplex to DNA nanoball</h2>',
+        '<p>The purified single-stranded circle is the MGIEasy kit endpoint. '
+        'Downstream DNBSEQ preparation copies that retained circle for patterned-array sequencing.</p>',
+        workflow_panel(retained, cls="long", caption="Circularize the indexed library and copy the purified circle into a DNA nanoball"),
         '<details><summary>Full preparation, cleanup and material outcomes</summary>',
         protocol_graph_panels(graph, cls="long", collapse_precursors=True),
         '</details>',

@@ -4,7 +4,9 @@ from pathlib import Path
 import sys
 H=Path(__file__).resolve().parent; sys.path[:0]=[str(H),str(H.parents[1]/"lib")]
 import chem as P
+from build_page import render
 from checks import Check, Source, have
+from presentation_audit import measure
 from storage import sources_root
 
 def joined(parts):
@@ -33,4 +35,16 @@ if have(c, guide):
     c("Source ATAC final library places spacer before S5", source_layout in text, True)
     c("UDA ATAC retains the vendor bead prefix before S5",
       P.ATAC.top().startswith(order.replace("-", "").replace("N16", "N" * 16) + P.nx.S5), True)
+graph = P.protocol_graph()
+transferred = graph.materials["tagmented_cdna"].state.strands["transferred"]
+c("The retained RNA tagmentation view carries the published s7–ME strand",
+  list(transferred.segs[:2]), P.tn5_bottom())
+contact = P.rna_i7_copy_contact()
+c("The library primer's contact occupies the copied s7 interval",
+  contact.site(), (len(P.nx.ME), len(P.nx.ME) + len(P.nx.S7)))
+page = measure(render())
+c("One connected primary workflow supports the visible sequence gate",
+  (page["visible_workflows"], page["split_graph_flows"]),
+  (1, []))
+c("The primary reaction diagram passes the sequence gate", page["visible_sequence_gate"], True)
 c.report()

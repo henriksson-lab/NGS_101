@@ -271,14 +271,16 @@ def protocol_graph(*, human=False):
                          MaterialKind.ADAPTER, state=SPLINT)
     assembly = graph.input("hifi_assembly", "NEBuilder HiFi assembly enzyme mix",
                            MaterialKind.CATALYST)
+    assembly_conditions = graph.input("circle_assembly_conditions", "NEBuilder HiFi assembly at 55 °C for 60 min",
+                                      MaterialKind.CONDITION)
     circle = graph.product("circle", "Gibson-assembled full-length cDNA circle",
                            MaterialKind.MOLECULAR, state=CIRCLE)
     linear = graph.product("unclosed_assembly_products", "Non-circularized DNA in the same assembly mixture",
                            MaterialKind.MOLECULAR)
-    graph.react("assemble_circle", "INFERRED — regional ISPCR overlap in splint-mediated circle assembly (55 °C, 60 min)",
+    graph.react("assemble_circle", "INFERRED — regional ISPCR overlap in splint-mediated circle assembly",
                 StepKind.CIRCULARIZATION,
                 ((cdna, InputRole.TEMPLATE), (splint, InputRole.STRUCTURAL),
-                 (assembly, InputRole.CATALYST)), (circle, linear),
+                 (assembly, InputRole.CATALYST), (assembly_conditions, InputRole.CONDITION)), (circle, linear),
                 geometry=CircularizationGeometry.known(
                     "overlap assembly",
                     statement="The source uses NEBuilder HiFi and a roughly 200-bp DNA splint with terminal overlaps matching both cDNA ends."))
@@ -330,18 +332,18 @@ def protocol_graph(*, human=False):
     pre_size = graph.input("pre_debranch_selection", "0.5x SPRI selection above 2 kb before debranching", MaterialKind.SELECTION)
     retained_branched = graph.product("retained_branched", "Size-selected branched RCA DNA on SPRI beads", MaterialKind.MOLECULAR, state=branched.state)
     pre_short = graph.product("pre_debranch_short", "short RCA products before debranching", MaterialKind.WASTE)
-    graph.react("select_before_debranch", "Select RCA products above 2 kb (0.5x SPRI) before T7 treatment", StepKind.SELECTION,
+    graph.react("select_before_debranch", "Select RCA products above 2 kb before T7 treatment", StepKind.SELECTION,
                 ((branched, InputRole.TEMPLATE), (pre_size, InputRole.SELECTION)), (retained_branched, pre_short))
     graph.discard(pre_short, "physical SPRI size-selection fraction")
     release_source = "Volden et al. 2018, PMC6166824 Methods, Rolling circle amplification"
     t7 = graph.input("t7_endonuclease", "T7 endonuclease I", MaterialKind.CATALYST)
-    t7_buffer = graph.input("t7_buffer", "Water and NEB Buffer 2 for simultaneous elution and debranching",
+    t7_buffer = graph.input("t7_buffer", "Water and NEB Buffer 2 for simultaneous elution and debranching at 37 °C for 2 h",
                             MaterialKind.CONDITION, source=release_source)
     retained_primary = Construct(retained_branched.state.strands["primary RCA product"].segs,
                                   name="Selected debranched R2C2 concatemer")
     debranched = graph.product("debranched", "Debranched concatemers in the bead-containing mixture",
                                MaterialKind.MOLECULAR, state=debranched_rca_scene(retained_primary))
-    graph.react("debranch", "Elute and debranch RCA with T7 endonuclease (37 °C, 2 h)",
+    graph.react("debranch", "Elute and debranch RCA with T7 endonuclease",
                 StepKind.DIGESTION,
                 ((retained_branched, InputRole.TEMPLATE), (t7, InputRole.CATALYST),
                  (t7_buffer, InputRole.CONDITION)), (debranched,), source=release_source)
@@ -420,7 +422,7 @@ def protocol_graph(*, human=False):
             acquired_roles=("Sequencing output",),
             limitation="Nanopore entry is motor-mediated and primer-free; selected historical adapter bases remain unassigned."))
     graph.declare_reviewed_scope((
-        "indexed_cdna", "dna_splint", "hifi_assembly", "assemble_circle",
+        "indexed_cdna", "dna_splint", "hifi_assembly", assembly_conditions.id, "assemble_circle",
         "exonucleases", "digest_linear", "circle_spri", "recover_circles", "allocate_rca",
         "random_hexamers", "phi29", "rolling_circle", "pool_rca",
         "pre_debranch_selection", "select_before_debranch", "t7_endonuclease", "debranch", "recover_debranched_supernatant", "size_selection",

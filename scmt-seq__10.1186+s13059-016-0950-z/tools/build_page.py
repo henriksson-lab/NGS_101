@@ -31,12 +31,11 @@ def render_page():
                         "Nuclear scRRBS measures genomic methylation through C/T calls after conversion and PCR."),
         info("The nuclear Methods name HiSeq 2500. The Nucleus-6 GEO record GSM2026504 "
              "names HiSeq 2000."),
-        '<h2>Attach the methylated adapter to the nuclear DNA</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, "ligated",
-                                                    stop_steps={"prepare_ends"}), cls="long"),
-        '<h2>Convert and recover the RRBS library</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, "dna_library",
-                                                    stop_steps={"inactivate_ligase"}), cls="long"),
+        '<h2>From adapter-ready nuclear DNA to the RRBS library</h2>',
+        workflow_panel(workflow_from_protocol_graph(
+            graph, "dna_library", stop_steps={"prepare_ends"},
+            omit_unchanged={"purify_bs", "purify_page_fraction"}),
+            caption="Nuclear DNA through adapter ligation, conversion and library selection"),
         '<details><summary>Independent cytosolic cDNA library</summary>',
         workflow_panel(workflow_from_protocol_graph(
             graph, "submitted_cytosol_library", stop_steps={"separate"}), cls="long"),

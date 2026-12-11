@@ -22,7 +22,9 @@ TITLE = 'spatial-CUT&amp;Tag–RNA-seq'
 NOTES = '01_spatial_cuttag_rna_seq.html'
 SOURCE = 'Zhang et al., <a href="https://doi.org/10.1038/s41586-023-05795-1">Nature2023, published Methods244–292 and SupplementaryTables4–6</a>.'
 SUMMARY = 'Independent tissue DNA and RNA-derived cDNA receive the same two channel coordinates; streptavidin separates biotinylated originals before distinct native library preparations. In both PE150 libraries, Read 2 carries spatial coordinates. Read 1 supplies genomic sequence for CUT&amp;Tag or transcript sequence for RNA. The RNA barcode read also carries the UMI. Native index acquisition is unassigned.'
-CAVEAT = ('The graph uses the2023 publication. A1/B1 and N501/N701 are source-printed reference members; actual study-specific primer/index assignments remain unverified. The DNA reference readout is INFERRED, including compatible standardNextera sequencing primers. Native transposition gaps, first-cycle completion and exact RNA-library primer ends remain unassigned. Biotin stays on the original RT-primer cDNA; PCR copying does not reproduce that modification. Residual RNA/DNA and other molecular classes have unresolved recovery unless a physical separation is specified.')
+CAVEAT = ('The graph follows the 2023 preparation. The CUT&Tag DNA readout uses the published N501/N701 primer orders on a representative product. The RNA readout uses the standard Nextera XT arms on a selected barcode-bearing product. Both read-primer placements are inferred. Native junctions, exact RNA indexing primer orders and acquired index roles remain open. Original RT-primer cDNA retains its biotin; PCR daughters do not inherit that modification.')
+XT_ADAPTER_SOURCE = ('https://support-docs.illumina.com/SHARE/AdapterSequences/Content/'
+                     'Nextera_Illumina-Sequences.htm')
 FINAL_LIBRARY = None
 SEQ_PRIMERS = ()
 SEQUENCING_ENDING = 'Source native acquisition: NovaSeq6000 paired-end150 for both libraries. DNARead1 maps genomic DNA; RNARead1 maps transcript-derived DNA; Read2 supplies spatial identifiers and RNAUMI where present. Native index-read acquisition is unassigned; the DNA compatible-primer panel is a conditional reference.'
@@ -101,8 +103,10 @@ def dna_reference():
  for s in parts:s.inferred=True
  return Construct(parts,name='INFERRED N501/N701 representative DNA product')
 DNA_REFERENCE=dna_reference()
-DNA_READ_PRIMERS=(sp.NEXTERA['R1'],sp.NEXTERA['R2'])
+NEXTERA_READ_PRIMERS=(sp.NEXTERA['R1'],sp.NEXTERA['R2'])
 FINAL_CAPTIONS={'dna_library':'INFERRED — N501/N701 representative DNA product and compatible standardNextera readout. The source prints these ordered oligos; actual sample assignment, native first-cycle completion and loaded sequencing primers remain unverified. Genomic length is unassigned.'}
+RNA_XT_CAPTION = ('INFERRED — compatible Nextera XT read sites on one RNA-derived library. '
+                  'The insert boundaries, exact ordered PCR primers and installed sequencing primers remain open.')
 
 def dna_copies():
  sc=Scene.duplex(list(DNA_REFERENCE),label='INFERRED representative DNA PCR daughter',unpaired=tuple(s.name+"'" for s in DNA_REFERENCE if s.is_role_token()))
@@ -123,17 +127,39 @@ def rna_copies(template=None):
  sc.note('top','These are copies initiated by PCR Primer1/2; neither primer introduces RT-primer biotin or TSO RNA/LNA modifications.')
  return sc
 
-def rna_tagged(stage, source_copies):
- sc=ss('INFERRED — RNA-derived '+stage,[
-  role('native Nextera XT end and cut position unassigned'),
+def rna_xt_barcode_side(source_copies):
+ return [
+  Segment('Nextera XT S7',nx.S7,inferred=True),
+  Segment('Nextera XT mosaic end',nx.ME,inferred=True),
+  role('XT junction and retained cDNA before barcode B'),
   *source_copies.slice('B barcode','RNA UMI').segments,
-  role('retained cDNA sequence and opposite Nextera XT end unassigned'),
- ])
+ ]
+
+def rna_xt_reference(source_copies):
+ # Follow the barcode-carrying original orientation. Read 2 enters from
+ # the S7/ME side in this reference; read processing identifies its payload.
+ return Construct([
+  Segment('P7',il.P7,inferred=True),
+  role('unassigned i7 sequence'),
+  *rna_xt_barcode_side(source_copies),
+  role('transcript-derived DNA and distal cut unassigned'),
+  Segment('Nextera XT mosaic end rc',nx.ME_RC,inferred=True),
+  Segment('Nextera XT S5 rc',nx.S5_RC,inferred=True),
+  role('P5-side connector or index unassigned'),
+  Segment('P5 rc',revcomp(il.P5),inferred=True),
+ ],name='INFERRED representative Nextera XT RNA library')
+
+def rna_tagged(source_copies, reference=None):
+ if reference is None:
+  sc=ss('INFERRED — barcode-side Nextera XT tag',[
+   *rna_xt_barcode_side(source_copies),
+   role('retained cDNA and opposite native tagmentation end unassigned'),
+  ])
+ else:
+  sc=Scene.duplex(list(reference),label=reference.name,
+                  unpaired=tuple(part.name+"'" for part in reference if part.is_role_token()))
  sc.strand('other fragments',[role('other RNA-derived fragments and co-carried products')],
            label='independent molecular populations with unassigned recovery')
- sc.note('strand','Selected interval inherited from the amplified cDNA. RNA read processing '
-                  'recovers both barcodes and the UMI from Read 2. The source leaves the '
-                  'native adapter junction and full fragment extent open.')
  return sc
 
 def oligos():
@@ -210,7 +236,10 @@ def protocol_graph():
  adapters=inp('transposome','source Tn5ME-A and5P-Tn5ME-B each paired with5P-MErev',M.ADAPTER,transposome_scene())
  enzyme=inp('tn5','pA-Tn5' if CUTTAG else 'Tn5',M.CATALYST)
  if CUTTAG:
-  x=op('tether_tn5','Bind pA-Tn5 adaptor complex1hRT in300mMNaCl',K.BINDING,x,x.state,((adapters,I.STRUCTURAL),(enzyme,I.CATALYST)));x=recover('tn5_wash','Source300-wash beforeMg activation',x)
+  binding=inp('tn5_binding','1 h at room temperature in the 300 mM NaCl wash buffer')
+  x=op('tether_tn5','Bind the pA-Tn5 adapter complex',K.BINDING,x,x.state,
+       ((adapters,I.STRUCTURAL),(enzyme,I.CATALYST),(binding,I.CONDITION)))
+  x=recover('tn5_wash','Source300-wash beforeMg activation',x)
  activation=inp('activation','10mMMgCl2;37°C1h' if CUTTAG else 'source transposition mixture;37°C30min')
  tagged=g.product('tagged','tagmented DNA and independent RNA',M.MOLECULAR,state=native_state(tagged=True))
  other=g.product('tag_other','other transposition/unconverted DNA classes',M.MOLECULAR,state=x.state)
@@ -262,7 +291,7 @@ def protocol_graph():
  dna=recover('dna_final_cleanup','1.3×AMPureXP' if CUTTAG else '1×AMPureXP',dna)
  library=g.product('dna_library','INFERRED representative nativeDNA library',M.LIBRARY,state=dna.state,inferred=True)
  _measure_and_present_library(g, 'dna', dna, library, 'allocate_dna_qc')
- g.sequence(library,SequencingPlan(library=DNA_REFERENCE,primers=DNA_READ_PRIMERS,acquired_roles=('Read 1','Read 2'),unassigned_roles=('Index 1 (i7)', 'Index 2 (i5)'),read_lengths={'Read 1':150,'Read 2':150},read_uses={'Read 1': 'include', 'Read 2': 'extract_then_include'},
+ g.sequence(library,SequencingPlan(library=DNA_REFERENCE,primers=NEXTERA_READ_PRIMERS,acquired_roles=('Read 1','Read 2'),unassigned_roles=('Index 1 (i7)', 'Index 2 (i5)'),read_lengths={'Read 1':150,'Read 2':150},read_uses={'Read 1': 'include', 'Read 2': 'extract_then_include'},
                       limitation='Illumina NovaSeq 6000 PE150. The paper describes joint CUT&Tag and ATAC reformatting. '
                                  'The released ATAC code splits acquired Read 2 into a genomic suffix and a spatial barcode read. INFERRED N501/N701 compatible-standard-primer reference. Native study primer/index member, loaded sequencing-primer identities and first-cycle gap completion remain unverified; sourcePE150known, native indexacquisition unassigned.'))
  cdna=recover('bound_wash','TwoB&W/Tween washes thenTris/Tween',cdna)
@@ -361,15 +390,19 @@ def protocol_graph():
  aliquot=g.product('rna_1ng','1ng forXT',M.MOLECULAR,state=cdna.state);excess=g.product('rna_preamp_rest','remainingpreampnotallocated',M.MOLECULAR,state=cdna.state)
  g.react('sample_rna','Take1ng fornativeXTpreparation',K.SAMPLING,((cdna,I.TEMPLATE),(mass,I.CONDITION)),(aliquot,excess),changes_molecule=False);unresolved(excess,'Unsampledsourcepreamp remainder; no physical discard prescribed.')
  xt=inp('xt','nativeATM-loaded adapters;ordered strands unassigned',M.ADAPTER);xtpol=inp('xt_tn5','NexteraXTATM/TagmentDNAbuffer55°C5min',M.CATALYST)
- tagged=op('rna_tagment','Tagment the amplified cDNA with Nextera XT',K.TAGMENTATION,aliquot,rna_tagged('tag-bearing fragment',free_template),((xt,I.STRUCTURAL),(xtpol,I.CATALYST)))
+ tagged=op('rna_tagment','Tagment the amplified cDNA with Nextera XT',K.TAGMENTATION,aliquot,rna_tagged(free_template),((xt,I.STRUCTURAL),(xtpol,I.CATALYST)))
  nt=inp('nt','NTbuffer5minRT')
  tagged=op('rna_stop','Neutralize nativeXT',K.QUENCHING,tagged,tagged.state,((nt,I.CONDITION),))
  fp=inp('rna_index_p5','sourceP5PCRprimer orderedstrandunassigned',M.OLIGO);rp=inp('rna_index_p7','sourceindexedP7PCRprimer orderedstrandunassigned',M.OLIGO);npm=inp('npm','sourcePCRmix;12cycle programme begins95°C30s; no extra72°Cprehold imposed',M.CATALYST)
- tagged=amp('rna_index_pcr','Index and amplify the RNA-derived library (12 cycles)',tagged,rna_tagged('indexed tag-bearing library strand',free_template),fp,rp,npm);tagged=recover('rna_final_cleanup','0.7×AMPureXP',tagged)
+ xt_reference=rna_xt_reference(free_template)
+ tagged=amp('rna_index_pcr','Index and amplify the RNA-derived library',tagged,rna_tagged(free_template,xt_reference),fp,rp,npm);tagged=recover('rna_final_cleanup','0.7×AMPureXP',tagged)
  lib=g.product('rna_library','native RNA-derived library;exactorderedendsunassigned',M.LIBRARY,state=tagged.state)
  _measure_and_present_library(g, 'rna', tagged, lib, 'allocate_rna_qc')
- g.sequence(lib,SequencingPlan(acquired_roles=('Read 1','Read 2'),read_lengths={'Read 1':150,'Read 2':150},read_uses={'Read 1': 'include', 'Read 2': 'extract'},
-                      limitation='Illumina NovaSeq 6000 PE150. RNA preprocessing aligns processed Read 1 and extracts A/B coordinates and the UMI from acquired Read 2. Native ordered P5/P7 ends, physical run-primer contacts and index acquisition remain unassigned.'))
+ g.sequence(lib,SequencingPlan(library=xt_reference,primers=NEXTERA_READ_PRIMERS,
+                      acquired_roles=('Read 1','Read 2'),
+                      unassigned_roles=('Index 1 (i7)', 'Index 2 (i5)'),
+                      read_lengths={'Read 1':150,'Read 2':150},read_uses={'Read 1': 'include', 'Read 2': 'extract'},
+                      limitation='NovaSeq 6000 PE150. RNA preprocessing aligns Read 1 and extracts A/B coordinates and the UMI from Read 2. The source names Nextera XT and an indexed P7 primer. Compatible arm sequences come from the Illumina Nextera family; exact ordered primer stocks, junction coordinates, the P5-side index and acquired indexes remain unassigned.'))
  reviewed=list(REVIEWED_SHARED)
  reviewed+=list(REVIEWED_CUT if CUTTAG else REVIEWED_ATAC)
  g.declare_reviewed_scope(reviewed,SOURCE)
@@ -379,5 +412,5 @@ def protocol_graph():
 # contributes its known selection reagent and physical operation.
 RECOVERY_SHARED=('fix_wash','tag_wash','rt_wash','lig_a_wash','lig_b_wash','lysate_cleanup','dna_cleanup','dna_final_cleanup','bound_wash','switch_wash','rna_preamp_cleanup','rna_final_cleanup')
 REVIEWED_SHARED=('tissue','fixative','fix','perm','permeabilize','transposome','tn5','activation','tagment','edta','stop_tn5','rt_primer','rt_enzyme','rt','ligase','barcode_a','lig_a','barcode_b','lig_b','proteinase','reverse_crosslink','streptavidin','separate','dna_p5','dna_p7','dna_pol','dna_initial','dna_initial_extension','dna_pcr','dna_library','allocate_dna_qc','tso','switch','rna_f','rna_r','kapa','rna_pcr_open_hold','rna_pcr_open','rna_pcr_first_extension','rna_first_pcr','bead_removal_selection','remove_beads','rna_qpcr_dye','rna_add_dye','rna_more_pcr','rna_1ng_rule','sample_rna','xt','xt_tn5','rna_tagment','nt','rna_stop','rna_index_p5','rna_index_p7','npm','rna_index_pcr','rna_library','allocate_rna_qc')+tuple(x for key in RECOVERY_SHARED for x in (key+'_selection',key))
-REVIEWED_CUT=('primary_antibody','bind_primary','secondary','bind_secondary','antibody_wash_selection','antibody_wash','tether_tn5','tn5_wash_selection','tn5_wash','cut_hold','dna_prehold')
+REVIEWED_CUT=('primary_antibody','bind_primary','secondary','bind_secondary','antibody_wash_selection','antibody_wash','tn5_binding','tether_tn5','tn5_wash_selection','tn5_wash','cut_hold','dna_prehold')
 REVIEWED_ATAC=('qpcr_rule','qpcr_sample','qpcr_p5','qpcr','additional_cycles','dna_additional')

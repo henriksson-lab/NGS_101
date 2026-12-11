@@ -110,14 +110,16 @@ def protocol_graph() -> ProtocolGraph:
     ligase = graph.input("proximity_ligase",
                          "high-concentration T4 DNA ligase (Thermo Scientific), 16 °C overnight",
                          MaterialKind.CATALYST)
+    inactivation = graph.input("dpnii_inactivation", "Heat-inactivate DpnII at 65 °C",
+                               MaterialKind.CONDITION, source=source)
     contact_state=contact_scene()
     contact = graph.product("contact_product", "proximity-ligated 3C contact",
                             MaterialKind.MOLECULAR, state=contact_state)
     graph.react("proximity_ligation",
-                "Heat-inactivate DpnII (65 °C) and proximity-ligate restriction fragments",
+                "Proximity-ligate the DpnII restriction fragments",
                 StepKind.PROXIMITY_LIGATION,
                 ((digested, InputRole.TEMPLATE),
-                 (ligase, InputRole.CATALYST)), (contact,))
+                 (ligase, InputRole.CATALYST), (inactivation, InputRole.CONDITION)), (contact,))
     proteinase = graph.input("crosslink_reversal",
                              "Proteinase K at 65 °C overnight, RNase, phenol-chloroform and ethanol precipitation",
                              MaterialKind.CONDITION)
@@ -258,17 +260,20 @@ def protocol_graph() -> ProtocolGraph:
             f"hybridization_blockers_round{n}",
             "COT DNA, NimbleGen HE universal and index-specific blocking oligos, NimbleGen hybridization buffer",
             MaterialKind.CONDITION)
+        hybridization_setting = graph.input(f"hybridization_setting_round{n}",
+                                            f"Hybridize at 47 °C for {hours}", MaterialKind.CONDITION,
+                                            source=multiplex_source)
+        graph.declare_reviewed_scope((hybridization_setting.id,), multiplex_source)
         hybrid = graph.product(f"capture_hybrid_round{n}",
                                f"round-{n} library hybridized to biotinylated probes",
                                MaterialKind.MOLECULAR, state=captured_state(template.state))
-        substrate = ("the multiplexed indexed library pool"
-                     if n == 1 else "the pooled first-capture PCR products")
+        substrate = "the indexed library" if n == 1 else "the first-capture products"
         graph.react(f"capture_hybridization_round{n}",
-                    f"Denature and hybridize {substrate} to capture oligos at 47 °C for {hours}",
+                    f"Denature and hybridize {substrate} to round-{n} viewpoint probes",
                     StepKind.HYBRIDIZATION,
                     ((template, InputRole.TEMPLATE),
                      (probes, InputRole.STRUCTURAL),
-                     (blockers, InputRole.CONDITION)), (hybrid,))
+                     (blockers, InputRole.CONDITION), (hybridization_setting, InputRole.CONDITION)), (hybrid,))
         bound = graph.product(f"capture_round{n}", f"round-{n} streptavidin-bead-bound library",
                               MaterialKind.MOLECULAR, state=hybrid.state)
         reject = graph.product(f"capture_round{n}_reject", f"uncaptured round-{n} library",
@@ -381,6 +386,7 @@ def protocol_graph() -> ProtocolGraph:
         evidence="Both values are printed in the open-access accepted manuscript; the paywalled publisher version of the main text was not inspected.",
         uncertainty="Which maximum belongs to which experiment, and whether the published version harmonizes the numbers, is unresolved."))
     graph.declare_reviewed_scope(("fixed_chromatin","primary_restriction_enzyme","primary_digest","proximity_ligase","proximity_ligation","crosslink_reversal","reverse_crosslinks","sonication","sonicate","end_repair_enzymes","end_repair","a_tailing_enzyme","da_tail","illumina_adapters","adapter_ligase","adapter_ligation","pcr_polymerase","index_forward_primer","index_reverse_primer","index_pcr","streptavidin_beads","post_capture_primer_1","post_capture_primer_2","capture_oligo_round1","hybridization_blockers_round1","capture_hybridization_round1","capture_round1_step","post_capture_pcr_round1","capture_oligo_round2","hybridization_blockers_round2","capture_hybridization_round2","capture_round2_step","post_capture_pcr_round2","sequencing_library"),source)
+    graph.declare_reviewed_scope((inactivation.id,), source)
     return graph.require_publishable()
 
 

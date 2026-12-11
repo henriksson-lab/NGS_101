@@ -183,6 +183,8 @@ def protocol_graph():
                               MaterialKind.CONDITION, source=fragmentation_source)
     eb = graph.input("fragmentation_eb", "Buffer EB in the Fragmentation Mix",
                      MaterialKind.CONDITION, source=fragmentation_source)
+    frag_program = graph.input("fragmentation_program", "Fragment at 32 °C, repair ends and A-tail at 65 °C",
+                               MaterialKind.CONDITION, source=fragmentation_source)
     fragment = Segment("cDNA fragment", "XXXX", placeholder=True,
                        note="Representative region; sequence and length unassigned")
     insert = Construct([*bead_oligo(), fragment])
@@ -191,12 +193,13 @@ def protocol_graph():
         label="End-repaired, dA-tailed cDNA")
     tailed = graph.product("tailed", "end-repaired A-tailed cDNA",
                            MaterialKind.MOLECULAR, state=prepared)
-    graph.react("end_prep", "INFERRED end geometry — fragment (32 °C), repair and A-tail (65 °C) in one reaction (§3.1)",
+    graph.react("end_prep", "INFERRED end geometry — fragment, repair ends and A-tail in one reaction",
                 StepKind.END_REPAIR,
                 ((aliquot, InputRole.TEMPLATE), (fragmentation, InputRole.CATALYST),
-                 (frag_buffer, InputRole.CONDITION), (eb, InputRole.CONDITION)),
+                 (frag_buffer, InputRole.CONDITION), (eb, InputRole.CONDITION),
+                 (frag_program, InputRole.CONDITION)),
                 (tailed,), source=fragmentation_source)
-    graph.declare_reviewed_scope((frag_buffer.id, eb.id), fragmentation_source)
+    graph.declare_reviewed_scope((frag_buffer.id, eb.id, frag_program.id), fragmentation_source)
     sized = double_sided(graph, tailed, "fragment_size_selection",
                          "Recover end-prepared cDNA from the second bead cut (§3.2)", "sized_fragments",
                          "size-selected A-tailed fragments")
@@ -234,8 +237,12 @@ def protocol_graph():
                 "junction and connection to the Read 2 tract unassigned.")
     adapted = graph.product("adapted", "adapter-ligated cDNA", MaterialKind.MOLECULAR,
                             state=joined, inferred=True, source=authority)
-    graph.react("ligate", "Add 50 µL combined ligation mix to 50 µL selected cDNA and ligate at 20 °C for 15 minutes (§3.3)", StepKind.LIGATION,
-                ((sized, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL), (ligase, InputRole.CATALYST)), (adapted,),
+    ligation_program = graph.input("ligation_program", "50 µL combined ligation mix and 50 µL selected cDNA, "
+                                   "20 °C for 15 minutes", MaterialKind.CONDITION, source=ligation_source)
+    graph.declare_reviewed_scope((ligation_program.id,), ligation_source)
+    graph.react("ligate", "Ligate the adapter to the selected cDNA fragments", StepKind.LIGATION,
+                ((sized, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
+                 (ligase, InputRole.CATALYST), (ligation_program, InputRole.CONDITION)), (adapted,),
                 geometry=AdapterLigationGeometry.unavailable(
                     "CG000731 §§3.1–3.3 establish the prepared cDNA and named ligation mix. "
                     "The p. 16 diagram places the Read 2 tract before sample-index PCR. "

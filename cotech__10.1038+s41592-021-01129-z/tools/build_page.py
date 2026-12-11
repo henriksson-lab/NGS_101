@@ -6,7 +6,7 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / "lib")]
 import chem
 from batch_page import oligo_rows
-from chemdraw import MolecularState, Scene, Workflow, panel, workflow_panel
+from chemdraw import panel, workflow_from_protocol_graph, workflow_panel
 from page import head
 from protocol_graph import AnnotationSlot
 from protocol_model import molecule
@@ -16,46 +16,8 @@ from seqprimers import read_spec_table
 OUT = HERE.parent / "cotech.html"
 
 
-def strand_rows(material, strand_name, label):
-    strand = material.state.strands[strand_name]
-    scene = Scene()
-    scene.strand(strand_name, strand.segs, label=label, mod5=strand.mod5, mod3=strand.mod3)
-    return scene.rows()
-
-
 def library_rows(plan):
     return molecule(plan.library.name, tuple(plan.library)).rows()
-
-
-def retained_routes(graph, dna_rows, rna_rows):
-    tagged = graph.materials["firstwell_tagged"]
-    chromatin = Workflow(MolecularState(
-        "First-well barcoded chromatin fragment",
-        tuple(strand_rows(tagged, "T5native", "Representative first-well T5-bearing strand"))),
-        track_graph=False)
-    chromatin.react("Enrich and index the chromatin library", dna_rows,
-                    name="Role-level chromatin library",
-                    note="The DNA-directed enrichment and its index PCR add library regions. "
-                         "The exact occupied sites and recovery from the mixed preparation remain open.")
-    rna = Workflow(MolecularState("Independent RNA in the first-well mixture",
-                                   tuple(strand_rows(tagged, "RNA", "Native poly(A) RNA"))),
-                   track_graph=False)
-    copied = graph.materials["firstwell"]
-    rna.react("Copy RNA with the separate well barcode and UMI",
-              strand_rows(copied, "cDNA", "Inferred first-well cDNA"), name="Barcoded first-strand cDNA",
-              note="The barcoded oligo(dT) supplies the eight-base UMI before cells are redistributed.")
-    preamplified = graph.materials["native_prepared"]
-    rna.react("Recover and preamplify the cDNA after redistribution",
-              strand_rows(preamplified, "cDNA products", "Inferred first IS-primed copy"),
-              name="Representative selected cDNA interval",
-              note="The open drawing shows the supported first copy, with complete preamplification products unresolved.")
-    rna.react("Tagment and index the transcript library", rna_rows,
-              name="Role-level RNA library",
-              note="RNA-specific tagmentation precedes the final index PCR. The exact native priming sites remain open.")
-    return [
-        '<h3>Chromatin branch</h3>', workflow_panel(chromatin, cls="long"),
-        '<h3>Transcript branch</h3>', workflow_panel(rna, cls="long"),
-    ]
 
 
 def render_page():
@@ -83,7 +45,12 @@ def render_page():
         '<p>The first well contains both labelled chromatin and RNA. The branch drawings follow '
         'the two molecular classes through a shared source preparation whose physical allocation '
         'remains open.</p>',
-        *retained_routes(graph, dna_rows, rna_rows),
+        workflow_panel(workflow_from_protocol_graph(graph, "rna_library"),
+                       caption="First-well preparation through the indexed transcript library"),
+        '<details><summary>Chromatin-directed finishing from the conditional branch input</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, "dna_library", stop_steps={"branch_inputs"}),
+                       caption="Chromatin-directed input through the indexed chromatin library"),
+        '</details>',
         '<details><summary>Full first-well processing, redistribution and branch finishing</summary>',
         WorkflowSection("Complete molecular preparation"),
         '</details>',

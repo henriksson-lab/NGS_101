@@ -57,17 +57,16 @@ def render() -> str:
              "Exact primer placement remains open. Supplementary Protocol 2 recommends "
              "at least 70 Read 2 cycles for its template-switching setup."),
         *readouts,
-        '<h2>Copy RNA and retain the cell identifiers by template switching</h2>',
+        '<h2>From droplet RNA to the indexed template-switching library</h2>',
         info("The v2 bead stub and poly(dT) extent differ between Methods and Table S1. "
              "The main Methods and Supplementary Protocol 2 also give different cDNA "
              "amplification and cleanup settings."),
         workflow_panel(workflow_from_protocol_graph(
-            graph, "ts_switched", stop_steps={"choose_branch"}), cls="long"),
-        '<h2>Prepare the barcode-bearing fragment for final index PCR</h2>',
-        workflow_panel(workflow_from_protocol_graph(
-            graph, "ts_ligated", stop_steps={"ts_allocate_fragment_input"}), cls="long"),
-        workflow_panel(workflow_from_protocol_graph(
-            graph, "ts_indexed", stop_steps={"ts_allocate_index"}), cls="long"),
+            graph, "ts_loading_prep", stop_steps={"choose_branch"}, omit_unchanged={
+                "ts_break_emulsion", "ts_filter_cdna", "ts_pre_pcr_cleanup",
+                "ts_cdna_cleanup", "ts_allocate_cdna_qc", "ts_ligation_cleanup",
+                "ts_allocate_index", "ts_allocate_final_qc", "ts_dilute_for_sequencing",
+            }), cls="long", caption="Droplet RNA to the indexed template-switching library"),
         '<details><summary>Independent T7 IVT library</summary>',
         workflow_panel(workflow_from_protocol_graph(
             graph, "ivt_loaded", stop_steps={"choose_branch"}), cls="long"), '</details>',

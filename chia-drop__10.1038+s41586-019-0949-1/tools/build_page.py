@@ -8,7 +8,7 @@ sys.path[:0] = [str(HERE), str(HERE.parents[1] / "lib")]
 
 import chem as M
 import seqprimers as sp
-from chemdraw import duplex_rows, panel, protocol_graph_panels
+from chemdraw import duplex_rows, panel, protocol_graph_panels, workflow_panel
 from page import head, info
 from protocol_graph import AnnotationSlot
 from protocol_views import PrimerBindingSection, assemble_page
@@ -37,26 +37,23 @@ def render() -> str:
               caption="INFERRED — the Illumina arms bound one copied fragment carrying its GEM barcode and random-primer UMI."),
         f'<p>The publication reports 150-base mates on MiSeq. For HindIII ChIA-Drop Rep1, {run_links} '
         f'record {deposited_pair} deposited bases on HiSeq 4000.</p>',
-        '<h2>How separate chromatin fragments acquire a shared barcode</h2>',
-        '<p>The selected HindIII preparation retains chromatin complexes through sonication and partitioning. '
-        'Separate genomic fragments in one GEM independently receive the same GEM barcode, '
-        'without a proximity-ligation junction. The standard Genome v2 guide '
-        'describes six random bases. The study Figure 1a and GEO sample support eight for this route.</p>',
-        '<p>After release from the droplets, the finishing view follows a copy through A-tailing, '
-        'a local inferred A:T junction, sample-index PCR and size selection around 600 bp. '
-        'The paper names PN-120262 for finishing. '
-        f'<a href="{M.GENOME_V2_GUIDE}">Chromium Genome v2 Rev A</a> identifies it as the i7 index kit '
-        'and lists the library adapter separately. Exact commercial oligos, the distal junction '
-        'and the selected index remain open.</p>',
-        protocol_graph_panels(graph, collapse_precursors=True, first_view=(
-            ("released", "digest_ready_nuclei"),
-            ("copied", "gem_load_mix"),
-            ("gem_released", "copied"),
-            ("tailed", "recovered"),
-            ("ligated", "tailed"),
-            ("selected", "post_ligation_eluate"),
-        )),
+        '<h2>From one chromatin fragment to one sequenced library molecule</h2>',
+        '<p>The diagram follows one fragment in the HindIII preparation. Other fragments '
+        'copied in the same droplet remain separate and acquire the same GEM barcode. '
+        'The study supports an eight-base priming tract where the Genome v2 guide describes six. '
+        'The depicted final arms are inferred. The commercial oligos, distal adapter junction '
+        'and sample index remain open.</p>',
+        workflow_panel(M.chia_drop_workflow(graph),
+                       caption="One chromatin fragment through GEM barcoding and library selection"),
+        '<details><summary>Full chromatin preparation, workups and material outcomes</summary>',
+        protocol_graph_panels(graph, collapse_precursors=True),
+        '</details>',
         AnnotationSlot.AFTER_WORKFLOW,
+        '<details><summary>Chromium kit assignment and adapter evidence</summary>',
+        '<p>The paper names PN-120262 for finishing. '
+        f'<a href="{M.GENOME_V2_GUIDE}">Chromium Genome v2 Rev A</a> identifies it as the i7 index kit '
+        'and lists the library adapter separately. Study Figure 1a and the matched GEO sample '
+        'support the eight-base priming tract.</p></details>',
         '<details><summary>Read table, run evidence and compatible Illumina primer sites</summary>',
         sp.read_content_table(plan.library, plan.primers, plan.read_lengths, plan.read_uses,
                               acquired_roles=plan.acquired_roles, unassigned_roles=plan.unassigned_roles),

@@ -401,9 +401,12 @@ def protocol_graph():
     )
     round1 = g.product('round1', 'first-round DNA amplicons; second-round handoff unassigned',
                        MaterialKind.MOLECULAR, state=round1_state)
-    g.react('dna_pcr1', 'First methylome PCR:20 cycles', StepKind.PCR,
+    first_cycles = g.input('first_cycles', '20 cycles in the first methylome PCR',
+                           MaterialKind.CONDITION, source=SOURCE)
+    g.react('dna_pcr1', 'Amplify the converted DNA in the first methylome PCR', StepKind.PCR,
             ((recovered, InputRole.TEMPLATE), (dna_f, InputRole.STRUCTURAL),
-             (dna_r, InputRole.STRUCTURAL), (dna_pol, InputRole.CATALYST)), (round1,),
+             (dna_r, InputRole.STRUCTURAL), (dna_pol, InputRole.CATALYST),
+             (first_cycles, InputRole.CONDITION)), (round1,),
             geometry=PCRGeometry.unavailable(
                 recovered.state,
                 reason="The recovered input comprises bisulfite-converted single strands. "
@@ -425,9 +428,13 @@ def protocol_graph():
         label="Independent molecular populations")
     round2 = g.product('round2', 'second-round methylome amplicons', MaterialKind.MOLECULAR,
                        state=round2_state)
-    g.react('dna_pcr2', 'Second methylome PCR:12 cycles; inter-round handling unassigned', StepKind.PCR,
+    second_cycles = g.input('second_cycles', '12 cycles in the second methylome PCR',
+                            MaterialKind.CONDITION, source=SOURCE)
+    g.declare_reviewed_scope((first_cycles.id, second_cycles.id), SOURCE)
+    g.react('dna_pcr2', 'Amplify the first-round DNA in the second methylome PCR', StepKind.PCR,
             ((round1, InputRole.TEMPLATE), (second_f, InputRole.STRUCTURAL),
-             (second_r, InputRole.STRUCTURAL), (second_pol, InputRole.CATALYST)), (round2,),
+             (second_r, InputRole.STRUCTURAL), (second_pol, InputRole.CATALYST),
+             (second_cycles, InputRole.CONDITION)), (round2,),
             geometry=StrandPCRGeometry(
                 round1.state, (
                     PCRStrandContact('Guo 2015 reference complement', second_f.id, qp1, len(qp1)),

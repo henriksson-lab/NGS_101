@@ -332,16 +332,15 @@ def render_page():
         ))
     )
     probe_intro = (
-        '<h2>T7-adapter ligation for BAC-derived probes</h2>'
-        +'<p>The adapter orders are 27 and 26 nucleotides. Their 26-base-pair core leaves '
+        '<p>The adapter orders are 27 and 26 nucleotides. Their 26-base-pair core leaves '
          'a 3′ T protrusion. INFERRED — the reaction shows one local A/T ligation junction '
          'on a BAC fragment. Full end occupancy and the later T7F oligo remain open.</p>'
     )
     ligation = workflow_from_protocol_graph(g, 'bac_t7_ligate_product',
                                             stop_steps={'bac_tail_clean'})
-    molecules = workflow_panel(ligation, cls='long')
+    molecules = workflow_panel(ligation, cls='long', caption='Independent BAC-derived capture-probe preparation')
     captured_library = workflow_panel(workflow_from_protocol_graph(
-        g, 'library', stop_steps={'capture_clean'}), cls='long')
+        g, 'library', stop_steps={'capture_clean'}), cls='long', caption='Captured genomic DNA through the retained sequencing library')
     readout = ('<h2>Sequencing readout</h2>'
                + read_spec_table(
                    (read_spec(f'Read {offset}', plan.read_lengths[f'R{offset}'],
@@ -364,7 +363,7 @@ def render_page():
            'The repeated source inventory is parameterized by those source-declared counts, not inferred by scanning graph nodes.</p>')
     return assemble_page(g,[head('CATCH-Seq — BAC-derived RNA probes and targeted DNA capture'),overview,readout,
         '<h2>From captured DNA to the sequencing library</h2>', captured_library,
-        probe_intro, molecules,
+        '<h2>Independent BAC-derived capture-probe preparation</h2>', molecules, probe_intro,
         '<p>The model follows the Methods’ 40-fold Cot-1 reference. The Results describe '
         'a typical 20:1 ratio and a 2.5–20-fold comparison series.</p>',
         '<details><summary>Capture conditions and preparation inventory</summary>',

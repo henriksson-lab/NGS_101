@@ -17,10 +17,13 @@ OUT = HERE.parent / "m3-seq.html"
 def render() -> str:
     graph = M.protocol_graph()
     plan, = graph.sequencing.values()
-    barcoding = workflow_from_protocol_graph(graph, "dual_barcoded_cdna")
-    finish = workflow_from_protocol_graph(
-        graph, "library_pcr_product", stop_steps=frozenset({"spri_after_depletion"}),
-        omit_unchanged=frozenset({"spri_after_final_rt"}),
+    retained = workflow_from_protocol_graph(
+        graph, "spri_final_2_kept",
+        omit_unchanged={
+            "silane_cleanup", "spri_after_rnaseh", "spri_after_second_strand", "spri_gex_1",
+            "spri_after_tn5",
+            "spri_after_t7_pcr", "spri_after_final_rt", "spri_final_1", "spri_final_2",
+        },
     )
     return "\n".join([
         head(M.TITLE),
@@ -41,13 +44,7 @@ def render() -> str:
         '<p>Reverse transcription adds the plate barcode and UMI. The printed '
         'bridge pairs with both the bead arm and the retained Read 1 handle, '
         'placing the bead barcode at the nick that ligation seals.</p>',
-        workflow_panel(barcoding, caption="Cellular RNA to dual-barcoded first strand"),
-        '<p>The full preparation copies and fragments the cDNA, transcribes a '
-        'barcoded RNA library, then depletes rRNA from that library. The '
-        'retained full-length class is copied back into DNA before sample '
-        'indexing. The final PCR view shows the contact on that inferred '
-        'single-strand class.</p>',
-        workflow_panel(finish, caption="Recovered RNA library to the indexed cDNA product"),
+        workflow_panel(retained, caption="Cellular RNA to the retained indexed cDNA library"),
         '<details><summary>Full library preparation and other outcomes</summary>',
         protocol_graph_panels(graph),
         '</details>',

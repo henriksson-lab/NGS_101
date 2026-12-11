@@ -22,6 +22,32 @@ publication pass does not increment the distinct-protocol audit count.
 
 ### Publication-gate follow-up
 
+#### Connected workflows and reaction conditions
+
+Pause new reader checkoffs while this pass is open. Run
+`python3 tools/audit_protocol_presentation.py --site _site --flow --format tsv`
+on the assembled public catalogue. Resolve the visible route of each retained
+library against its graph materials. Separate independent library routes by
+name, and move secondary preparations and unchanged workups to closed support.
+Review the condition text in the report alongside captions and nearby prose.
+Keep molecular selections and consequential source discrepancies visible.
+Repeat the screen after fixes, and record any remaining candidates and why
+they require protocol-specific review.
+
+The repair cleared all 38 graph-proven split pairs across 25 pages.
+The publication check now rejects every split it can establish from the
+displayed graph lineages. Continue screening manually assembled diagrams
+and visible conditions before reopening reader review.
+
+The flow report lists the displayed start and endpoint for each graph-derived
+route and flags multiple open workflows with missing graph identities.
+It also surfaces visible Nextera and Tn5 adapter uncertainties for source
+review. A published reagent order, a conditional molecular contact and a
+study-specific native junction need separate evidence. Use the existing
+source review before assigning the remaining sequence or geometry.
+
+#### Reader feedback and adapter follow-up
+
 The [dated user checkoffs](../catalogue/manual_protocol_reviews.md) record the
 manual review standard and outstanding comments. For the next presentation
 pass, start with repeated disclosure labels and captions in scRepli-seq,

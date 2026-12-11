@@ -52,11 +52,12 @@ def render() -> str:
         render_annotations(graph, AnnotationSlot.BEFORE_WORKFLOW),
         protocol_graph_panels(graph, collapse_precursors=True, first_view=(
             ("dt_switched", "dt_input"),
-            ("random_switched", "random_input"),
             ("dt_amplified_cdna", "dt_switched"),
             ("dt_gex_prepared", "dt_pre_fragment_kept"),
             ("dt_gex_ligated", "dt_gex_size_selection_eluate"),
             ("dt_indexed", "dt_gex_ligation_cleanup_eluate"),
+            ("dt_library", "dt_indexed"),
+            ("random_library", "random_input"),
         )),
         '<details><summary>Separate sc-end3 control and sc-end5 source limits</summary>',
         info(S.CAVEAT), '</details>',

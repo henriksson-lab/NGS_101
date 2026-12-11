@@ -7,7 +7,8 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
-from chemdraw import Construct, Row, Scene, Segment, complement_segments, feature, revcomp
+from chemdraw import (Construct, Row, Scene, Segment, complement_segments, feature,
+                      revcomp, workflow_from_protocol_graph, workflow_panel)
 from cohesive_assembly import FivePrimeFragment
 import illumina as il
 from page import head, info
@@ -15,8 +16,7 @@ from pcr import PCRGeometry
 from protocol_graph import (InputRole as R, MaterialKind as K, MolecularRelation,
                             ProtocolGraph, SequencingPlan, StepKind as S)
 from protocol_model import closed_circle, role
-from protocol_views import (OligoEntry, OligoSection, PrimerBindingSection,
-                            ReadLayoutSection, SourceRead, WorkflowSection, assemble_page)
+from protocol_views import OligoEntry, OligoSection, PrimerBindingSection, WorkflowSection, assemble_page
 import seqprimers as sp
 
 PAGE_FILE = "in4mer.html"
@@ -283,11 +283,39 @@ def protocol_graph():
 
 def render_page():
     g = protocol_graph()
+    prototype = g.sequencing["prototype_library"]
+    route = workflow_from_protocol_graph(
+        g, "prototype_library", stop_steps=frozenset({"prototype_assay_boundary"}))
     content = [head(TITLE), '<div class="wrap" data-protocol-complete="true">', f"<h1>{TITLE}</h1>",
         '<p class="research-notes"><a href="01_in4mer.html">Research notes</a></p>',
         info('<a href="https://doi.org/10.1038/s41467-024-47795-3">Esmaeili Anvar et al., Nature Communications (2024)</a>'),
-        info("Four-guide prototype and two Inzolia recipient alternatives. Guide targets are unassigned; ordered identity windows and distinct repeats are retained. INFERRED: intended recipient junctions and the prototype pre-guide sequencing context are marked. Full vector maps, opened recipient ends and genomic binding coordinates remain unassigned. The downstream assay/recovery boundary is explicitly unmodelled; no delivery, guide processing, editing, genotype fidelity, abundance or coverage is inferred. Inzolia's duplicated preparation represents alternative recipients, not sequential assembly."),
-        info("Supplementary Data10 (MOESM13) repeats the prototype/7mer heading above its vector-specific primer block. Those pRDA-550/pRDA-052 rows are shown as candidates for the matching Inzolia recipients; experiment assignment remains unresolved. Their literal [s] token is preserved with unassigned meaning and length. The 7mer-only reverse sequencing primer and paired-end acquisition are not assigned to the four-guide prototype."),
+        '<h2 id="sequencing-readout">Prototype sequencing readout</h2>',
+        '<p>The prototype used a 151-base single-end NextSeq 500 read covering the four ordered '
+        'guide windows and intervening repeats. The two eight-base index reads '
+        'identify the sample. The pre-guide context is inferred from the reported '
+        'custom sequencing primer. The Inzolia recipient alternatives have no '
+        'assigned sequencing layout.</p>',
+        sp.diagram(prototype.library, prototype.primers,
+                   caption="Prototype sequencing directions on the inferred genomic cassette context"),
+        '<h2>From recovered genomic DNA to the prototype sequencing library</h2>',
+        '<p>The visible route starts with DNA recovered after the assay. '
+        'The biological interval between plasmid preparation and genomic recovery '
+        'remains unmodelled, and the complete genomic primer contacts remain unassigned.</p>',
+        workflow_panel(route, caption="Prototype genomic DNA to the purified sequencing library"),
+        '<details><summary>Prototype primer contacts and calculated read spans</summary>',
+        sp.section(prototype.library, prototype.primers, required_roles=prototype.acquired_roles,
+                   read_lengths=prototype.read_lengths, read_uses=prototype.read_uses,
+                   show_diagram=False),
+        '</details>',
+        '<details><summary>Array preparation, assay boundary and Inzolia alternatives</summary>',
+        info("Guide targets, full vector maps, opened recipient ends and genomic binding coordinates "
+             "remain unassigned. The two Inzolia preparations represent alternative recipients. "
+             "Delivery, guide processing, editing, genotype fidelity, abundance and coverage "
+             "remain outside the model."),
+        info("Supplementary Data 10 (MOESM13) repeats the prototype/7mer heading above the vector-specific "
+             "primer block. The pRDA-550 and pRDA-052 rows are candidates for the corresponding Inzolia "
+             "recipients, with their experiment assignments open and the literal [s] token unresolved. "
+             "The 7mer paired-end acquisition belongs to its own preparation."),
         WorkflowSection("Construction and genomic recovery", paths=(
             ("prototype_plasmid", ()), ("prototype_library", ("prototype_recover",)),
             ("inzolia550_plasmid", ()), ("inzolia550_library", ("inzolia550_recover",)),
@@ -299,17 +327,11 @@ def render_page():
         OligoSection("Indexed genomic primers", tuple(entry for branch in ("prototype", "inzolia550", "inzolia052")
             for entry in (OligoEntry(branch + " forward", genomic_primers(branch)[0]),
                           OligoEntry(branch + " reverse", genomic_primers(branch)[1])))),
-        PrimerBindingSection("prototype_library", "Prototype sequencing", "INFERRED pre-guide context — prototype primer sites"),
-        ReadLayoutSection("prototype_library", (
-            SourceRead("Read 1", "151", "four ordered guide windows and intervening repeats", "Read 1", "extract"),
-            SourceRead("Index 1 (i7)", "8", "sample index", "Index 1 (i7)", "demultiplex"),
-            SourceRead("Index 2 (i5)", "8", "sample index", "Index 2 (i5)", "demultiplex")),
-            "Reported NextSeq500 single-end prototype format; guide positions derive from the declared construct, not from an editing or representation measurement."),
     ]
     for branch in ("inzolia550", "inzolia052"):
         content.append(PrimerBindingSection(branch + "_library", branch + " potential primer sites",
                        "Potential canonical sites; acquisition unassigned", show_read_content=False))
-    content.append("</div>")
+    content.append("</details></div>")
     return assemble_page(g, content)
 
 

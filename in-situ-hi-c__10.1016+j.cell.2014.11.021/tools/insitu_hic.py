@@ -241,12 +241,12 @@ def protocol_graph() -> ProtocolGraph:
             ((purified, InputRole.TEMPLATE), (shear, InputRole.CONDITION)),
             (sheared,))
     # Rao Extended Experimental Procedures, steps 29–35.
-    ampure = g.input("size_selection_ampure", "AMPure XP beads", MaterialKind.SELECTION)
+    ampure = g.input("size_selection_ampure", "First-cut AMPure XP at 0.55×", MaterialKind.SELECTION)
     first_supernatant = g.product("size_selection_supernatant", "first-cut supernatant enriched for shorter DNA",
                                     MaterialKind.MOLECULAR, state=sheared.state)
     upper_waste = g.product("size_selection_upper_waste", "first-cut beads retaining longer DNA",
                             MaterialKind.WASTE)
-    g.react("size_select_upper", "Add 0.55× AMPure and transfer the supernatant",
+    g.react("size_select_upper", "Remove longer DNA and retain the supernatant",
             StepKind.SELECTION, ((sheared, InputRole.TEMPLATE), (ampure, InputRole.SELECTION)),
             (first_supernatant, upper_waste), changes_molecule=False)
     g.discard(upper_waste, "Discard first-cut beads.")
@@ -254,9 +254,12 @@ def protocol_graph() -> ProtocolGraph:
                              MaterialKind.MOLECULAR, state=first_supernatant.state)
     lower_waste = g.product("size_selection_lower_waste", "second-cut supernatant containing short DNA and degraded RNA",
                             MaterialKind.WASTE)
-    g.react("size_select_lower", "Add 30 µL fresh AMPure to the first supernatant and retain the beads",
+    second_cut = g.input("size_selection_second_ampure",
+                         "Add 30 µL fresh AMPure XP to the first supernatant",
+                         MaterialKind.SELECTION)
+    g.react("size_select_lower", "Retain the target DNA on fresh AMPure beads",
             StepKind.SELECTION,
-            ((first_supernatant, InputRole.TEMPLATE), (ampure, InputRole.SELECTION)),
+            ((first_supernatant, InputRole.TEMPLATE), (second_cut, InputRole.SELECTION)),
             (second_beads, lower_waste), changes_molecule=False)
     g.discard(lower_waste, "Discard second-cut supernatant.")
     fragments = g.product("fragments", "Tris eluate enriched for 300–500 bp contact fragments",
@@ -355,21 +358,24 @@ def protocol_graph() -> ProtocolGraph:
     reverse = g.input("pcr_reverse", "Illumina PCR reverse primer", MaterialKind.OLIGO,
                       inferred=True, source=PCR_SOURCE)
     polymerase = g.input("pcr_polymerase", "Illumina (2007) PCR protocol polymerase", MaterialKind.CATALYST)
+    pcr_program = g.input("library_pcr_program", "Amplify for 4–12 PCR cycles",
+                          MaterialKind.CONDITION, source=PCR_SOURCE)
     carried_insert = Construct(washed.state.strands["top"].segs).slice(
         "locus A read end", "locus B read end")
     final = final_library(carried_insert)
     amplified = g.product("amplified", "amplified in situ Hi-C library (before cleanup)",
                           MaterialKind.LIBRARY, state=final, inferred=True,
                           source=LIBRARY_CAVEAT)
-    g.react("library_pcr", "PCR-amplify off the T1 beads (4–12 cycles)", StepKind.PCR,
+    g.react("library_pcr", "PCR-amplify the library off the T1 beads", StepKind.PCR,
             ((washed, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
-             (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
+             (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST),
+             (pcr_program, InputRole.CONDITION)),
             (amplified,), geometry=PCRGeometry.unavailable(
                 washed.state, reason=PCR_CONTACT_LIMIT), source=PCR_SOURCE)
     recovery_source = "Rao et al., In Situ Hi-C Protocol, steps 61–62"
     volume = g.input("pcr_final_volume", "Bring the amplified library to 250 µL",
                      MaterialKind.CONDITION, source=recovery_source)
-    adjusted = g.product("pcr_adjusted_volume", "Amplified library at 250 µL with T1 beads",
+    adjusted = g.product("pcr_adjusted_volume", "Amplified library in suspension with T1 beads",
                          MaterialKind.MOLECULAR, state=amplified.state, inferred=True)
     g.react("adjust_pcr_volume", "Adjust the amplified library volume before separating the beads",
             StepKind.GENERIC, ((amplified, InputRole.TEMPLATE), (volume, InputRole.CONDITION)),
@@ -384,13 +390,13 @@ def protocol_graph() -> ProtocolGraph:
             StepKind.CLEANUP, ((adjusted,InputRole.TEMPLATE),(recovery,InputRole.CONDITION)),
             (supernatant,t1_beads),changes_molecule=False)
     g.discard(t1_beads,"Discarded after PCR supernatant transfer, steps 61–62.")
-    first_beads = g.input("first_ampure", "175 µL AMPure XP for the 250 µL PCR solution",
+    first_beads = g.input("first_ampure", "0.7× AMPure XP (175 µL for the 250 µL PCR solution)",
                           MaterialKind.SELECTION)
     first_fraction = g.product("first_pcr_bead_fraction","First retained pellet resuspended in Tris",
                                MaterialKind.MOLECULAR,state=final,inferred=True)
     first_waste = g.product("first_pcr_cleanup_waste","First AMPure supernatant and ethanol wash",
                             MaterialKind.WASTE)
-    g.react("first_ampure_cleanup", "Recover the 0.7× AMPure bead fraction, wash and resuspend",
+    g.react("first_ampure_cleanup", "Recover library DNA on AMPure beads",
             StepKind.CLEANUP, ((supernatant,InputRole.TEMPLATE),(first_beads,InputRole.SELECTION)),
             (first_fraction,first_waste),changes_molecule=False)
     g.discard(first_waste,"Removed in the first AMPure workup.")

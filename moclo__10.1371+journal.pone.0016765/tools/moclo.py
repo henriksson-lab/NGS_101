@@ -7,7 +7,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
-from chemdraw import Construct, Scene, Segment, complement_segments, revcomp
+from chemdraw import (Construct, Scene, Segment, complement_segments, revcomp,
+                      workflow_from_protocol_graph, workflow_panel)
 from cohesive_assembly import CircularCohesiveAssembly, FivePrimeFragment
 from protocol_graph import (Disposition, InputRole as R, MaterialKind as K,
                             MolecularRelation, ProtocolGraph, StepKind as S)
@@ -232,10 +233,16 @@ def render_page() -> str:
         info('<a href="https://doi.org/10.1371/journal.pone.0016765">Weber et al., PLoS ONE (2011)</a>'),
         '<p>The illustrated endpoint is an assembled level 2 DNA construct.</p>',
         info("From sequenced level 0 modules to a level 2 construct. Part bodies and vector backbones are role placeholders, without asserted sequences or lengths. The two TU choices illustrate the published cytosolic and secreted part architectures; they do not name experimental clones. Restriction cleavage and sealing are drawn separately within the one-pot reactions. Checks establish the supplied cohesive-end and product relations, not complete vector digestion, clone genotype or library coverage."),
+        '<h2>Level 2 assembly from prepared transcription units</h2>',
+        workflow_panel(workflow_from_protocol_graph(
+            g, "selected_construct", stop_steps={"tu1_release"}),
+            caption="Prepared transcription units to the illustrative selected construct"),
+        '<details><summary>Module preparation and full assembly graph</summary>',
         WorkflowSection("Molecular assembly", paths=(
             ("tu1_released", ()), ("tu2_released", ()),
             ("linker_cut", ()), ("selected_construct", ("tu1_release",)),
         )),
+        '</details>',
         "</div>",
     ))
 

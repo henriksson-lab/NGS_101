@@ -324,7 +324,7 @@ def protocol_graph():
                              main,main_mix,main_forward,main_reverse,((main_conditions,I.CONDITION),))
  ex=main_ports[0][0]
  amp=g.product('amp','N-cycle enriched library mixture',M.MOLECULAR,state=daughter_scene(ex.state), inferred=True)
- g.react('enrich','Continue amplification in the 50 µL reaction using the qPCR-selected cycle count',K.PCR,(*main_ports,(choice,I.CONDITION)),(amp,),geometry=PCRGeometry.unavailable(ex.state,reason='The source identifies the ATAC primer family, but the retained nick-translated ends lack verified occupied footprints. Both the exact study index and initial registers remain open.'))
+ g.react('enrich','Amplify the nick-translated library',K.PCR,(*main_ports,(choice,I.CONDITION)),(amp,),geometry=PCRGeometry.unavailable(ex.state,reason='The source identifies the ATAC primer family, but the retained nick-translated ends lack verified occupied footprints. Both the exact study index and initial registers remain open.'))
  g.annotate(DetailView(
      'enrich', 'INFERRED — primer orders from the cited ATAC-seq family',
      'Buenrostro et al., Supplementary Table 1, lists unindexed Ad1_noMX and indexed Ad2 primers. '

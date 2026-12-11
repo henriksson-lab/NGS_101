@@ -185,11 +185,11 @@ def protocol_graph():
     graph.react("engaged_complex_roles", "Identify template and catalyst in the nuclear preparation",
                 StepKind.GENERIC, ((nuclei,InputRole.TEMPLATE),), (nascent,polymerase),
                 changes_molecule=False)
-    biotin_ntp=graph.input("biotin_ntp","Biotin-labelled run-on NTPs",
+    biotin_ntp=graph.input("biotin_ntp","Biotin-labelled NTPs for the brief run-on",
                            MaterialKind.MOLECULAR)
     labelled=graph.product("labelled","biotin-labelled nascent RNA",
                            MaterialKind.MOLECULAR,state=_runon_scene())
-    graph.react("run_on","Run on briefly with biotin-NTPs",StepKind.RUN_ON,
+    graph.react("run_on","Extend nascent RNA with biotin-labelled nucleotides",StepKind.RUN_ON,
                 ((nascent,InputRole.TEMPLATE),(biotin_ntp,InputRole.STRUCTURAL),
                  (polymerase,InputRole.CATALYST)),(labelled,))
     extraction = graph.input('rna_extraction', 'TRIzol extraction reagent', MaterialKind.CONDITION)
@@ -370,7 +370,7 @@ def protocol_graph():
                             MaterialKind.CATALYST)
     products = graph.product("trial_products", "Trial amplification products", MaterialKind.MOLECULAR)
     assay = graph.product("trial_product", "Analytical trial amplification assessment", MaterialKind.QC)
-    cycles = graph.product("cycle_decision", "Production cycle decision from trial amplification",
+    cycles = graph.product("cycle_decision", "The trial amplification selects 12–18 production PCR cycles",
                            MaterialKind.CONDITION)
     graph.react("trial_pcr", "Determine suitable library PCR cycles in the withdrawn aliquot",
                 StepKind.PCR,
@@ -393,7 +393,7 @@ def protocol_graph():
         len(RP1) - len(il.P5),
         "The original carried RP1 can bind the reciprocal copy made by the RPI-n reference. "
         "This contact depends on that first copy and does not assign the historical RPI index.")
-    graph.react("library_pcr", "Amplify the production cDNA with carried RP1 and an RPI-index primer for 12–18 cycles",
+    graph.react("library_pcr", "Amplify the production cDNA with carried RP1 and an RPI-index primer",
                 StepKind.PCR,
                 ((production, InputRole.TEMPLATE), (carried_rp1, InputRole.STRUCTURAL),
                  (rpi, InputRole.STRUCTURAL), (pcr_polymerase, InputRole.CATALYST),

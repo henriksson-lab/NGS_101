@@ -42,10 +42,11 @@ class WorkflowSection:
     title: str
     cls: str = "long"
     paths: tuple[tuple[str, tuple[str, ...]], ...] | None = None
+    first_view: tuple[tuple[str, str], ...] = ()
 
     def render(self, graph: ProtocolGraph) -> str:
         return f"<h2>{html.escape(self.title)}</h2>\n" + protocol_graph_panels(
-            graph, cls=self.cls, paths=self.paths)
+            graph, cls=self.cls, paths=self.paths, first_view=self.first_view)
 
 
 def _sequencing_plan(graph: ProtocolGraph, terminal: str):

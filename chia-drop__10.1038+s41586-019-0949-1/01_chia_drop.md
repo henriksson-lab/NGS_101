@@ -50,6 +50,10 @@ SRA runs SRR7722052 and SRR7722053, first 4,096 spots each, fastq-dump -N 1 -X 4
 
 ChIA-Drop is a ligation-free chromatin-conformation assay. It must not be drawn as Hi-C:
 the remote genomic fragments never become one covalent contact molecule.
+The main diagram follows one representative fragment from the permeabilized
+nucleus to the size-selected library. Other fragments in the same droplet
+acquire the same GEM barcode on separate copies. The full chromatin
+preparation, workups and analytical aliquot remain in the supporting section.
 
 1. 🟢 About ten million cells are fixed with 1% formaldehyde for 10 minutes, quenched
    with 0.125 M glycine and lysed while crosslinked complexes remain intact.

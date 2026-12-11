@@ -169,7 +169,7 @@ def protocol_graph():
     g.mark_terminal(Terminal(debris.id,Disposition.UNRESOLVED,'Hydrolysis is chemical, not physical removal; survival/recovery through source washes unassigned.'))
     sds=g.input('sds','11µl1%SDS;RT10min',MaterialKind.CONDITION)
     deprot=g.product('deproteinized','native bead DNA after Tn5 dissociation',MaterialKind.MOLECULAR,state=digested.state)
-    g.react('remove_tn5','Stopdigestion/remove Tn5 withSDS',StepKind.DEPROTEINIZATION,((digested,InputRole.TEMPLATE),(sds,InputRole.CONDITION)),(deprot,))
+    g.react('remove_tn5','Dissociate Tn5 from the DNA',StepKind.DEPROTEINIZATION,((digested,InputRole.TEMPLATE),(sds,InputRole.CONDITION)),(deprot,))
     current=wash(g,'wash_sds',deprot,'Magnet;low-saltwash thenNEB2wash')
     udg=g.input('udg','10UUDG',MaterialKind.CATALYST)
     ape1=g.input('ape1','30UAPE1;37°C30min',MaterialKind.CATALYST)
@@ -184,10 +184,14 @@ def protocol_graph():
     current = wash(g, 'wash_udg', current, 'Wash the recovered beads with low-salt buffer')
     ssb=g.input('ssb','ETSSB;37°C30min',MaterialKind.MOLECULAR)
     bound=g.product('ssb_bound','SSB-associated native DNA; protein not a DNA strand segment',MaterialKind.MOLECULAR,state=current.state)
-    g.react('bind_ssb','BindETSSB before3′branch ligation',StepKind.BINDING,((current,InputRole.TEMPLATE),(ssb,InputRole.STRUCTURAL)),(bound,))
+    g.react('bind_ssb','Bind single-stranded DNA with ET SSB',StepKind.BINDING,((current,InputRole.TEMPLATE),(ssb,InputRole.STRUCTURAL)),(bound,))
     branch=g.input('branch_adapter','source5′PBranchT / BranchB withphysical3′ddG',MaterialKind.ADAPTER,state=branch_scene())
     joined=g.product('branch_ligated','native3′branch ligation precursor',MaterialKind.MOLECULAR,state=native_state('branch'))
-    g.react('branch_ligation','LigateBranchT5′phosphate to recessedgenomic3′OH;RT2h',StepKind.LIGATION,((bound,InputRole.TEMPLATE),(branch,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(joined,),geometry=S.branch_adapter_geometry())
+    branch_incubation = g.input('branch_incubation', '2 h at room temperature', MaterialKind.CONDITION)
+    g.react('branch_ligation', 'Join the branch adapter to the recessed genomic 3′ end',
+            StepKind.LIGATION, ((bound, InputRole.TEMPLATE), (branch, InputRole.STRUCTURAL),
+                                (ligase, InputRole.CATALYST), (branch_incubation, InputRole.CONDITION)),
+            (joined,), geometry=S.branch_adapter_geometry())
     current = wash(g, 'branch_magnetic_recovery', joined,
                    'Collect beads magnetically and remove the branch ligation supernatant')
     current = wash(g, 'branch_high_salt', current, 'Wash the recovered beads with high-salt buffer')
@@ -243,6 +247,7 @@ def protocol_graph():
                                        read_uses={"Read 1": "include", "Read 2": "include"},
                                        limitation=SOURCE_LIMITATION))
     g.declare_reviewed_scope(REVIEWED, SOURCE)
+    g.declare_reviewed_scope((branch_incubation.id,), SOURCE)
     g.declare_reviewed_scope((
         'udg_magnetic_recovery', 'udg_magnetic_recovery_condition', 'udg_high_salt',
         'udg_high_salt_condition', 'branch_magnetic_recovery', 'branch_magnetic_recovery_condition',

@@ -123,15 +123,15 @@ def protocol_graph():
  source="Defining source: https://doi.org/10.1038/s41467-023-40411-w"
  graph=ProtocolGraph("Drop-BS",authority=source)
  nucleus=graph.input("nucleus","single nucleus",MaterialKind.BIOLOGICAL,primary=True)
- mnase=graph.input("mnase","lysis buffer with MNase (Thermo 88216) and Ca2+",MaterialKind.CATALYST)
+ mnase=graph.input("mnase","lysis buffer with MNase (Thermo 88216) and Ca2+. Ice, room temperature for 15 min, then 65 °C for 30 min.",MaterialKind.CATALYST)
  fragments=graph.product("mnase_fragments","MNase-fragmented genomic DNA",MaterialKind.MOLECULAR)
- graph.react("mnase_fragmentation","Lyse and fragment one nucleus with MNase in a droplet (ice, RT 15 min, 65 °C 30 min)",
+ graph.react("mnase_fragmentation","Lyse the nucleus and fragment its DNA in the droplet",
              StepKind.FRAGMENTATION,
              ((nucleus,InputRole.TEMPLATE),(mnase,InputRole.CATALYST)),(fragments,))
  bead=graph.input("barcode_bead","photocleavable barcode-bead oligo",MaterialKind.ADAPTER,state=bead_oligo())
- complement=graph.input("blocked_complement","3′-SpC3-blocked, 5′-phosphorylated 19-nt complement oligo",MaterialKind.OLIGO,state=blocked_complement())
+ complement=graph.input("blocked_complement","3′-SpC3-blocked, 5′-phosphorylated 19-nt complement oligo. Anneal at 85 °C for 5 min, then cool slowly.",MaterialKind.OLIGO,state=blocked_complement())
  ready_bead=graph.product("ligation_ready_bead","bead oligo with double-stranded ligation tail",MaterialKind.MOLECULAR)
- graph.react("anneal_complement","Anneal the blocked complement to the bead oligos (85 °C 5 min, slow cool)",
+ graph.react("anneal_complement","Anneal the blocked complement to the bead oligos",
              StepKind.HYBRIDIZATION,((bead,InputRole.TEMPLATE),(complement,InputRole.STRUCTURAL)),(ready_bead,))
  fusion=graph.input("fusion_condition","AC-field droplet fusion (300 Vp-p, 200 kHz)",MaterialKind.CONDITION)
  paired=graph.product("paired_droplet","fragment-and-barcode-bead droplet",MaterialKind.MOLECULAR)
@@ -176,14 +176,16 @@ def protocol_graph():
              ((aqueous, InputRole.TEMPLATE), (proteinase, InputRole.CATALYST)),
              (digested,), source=recovery_source)
  purified = digested
- for key, ratio, recovery_label in (
-     ("ligation_spri_first", "1.4×", "DNA recovered from the first bead purification"),
-     ("recover_barcoded", "1×", "Barcoded DNA eluted in low-EDTA TE"),
+ for key, ratio, action, recovery_label in (
+     ("ligation_spri_first", "1.4×", "Retain barcoded DNA in the first bead purification",
+      "DNA recovered from the first bead purification"),
+     ("recover_barcoded", "1×", "Recover the purified barcoded DNA",
+      "Barcoded DNA eluted in low-EDTA TE"),
  ):
   selection = graph.input(key + "_beads", ratio + " SPRIselect", MaterialKind.SELECTION)
   kept = graph.product(key + "_kept", recovery_label, MaterialKind.MOLECULAR)
   waste = graph.product(key + "_waste", "Removed SPRIselect fraction", MaterialKind.WASTE)
-  graph.react(key, "Recover barcoded DNA using " + ratio + " SPRIselect", StepKind.CLEANUP,
+  graph.react(key, action, StepKind.CLEANUP,
               ((purified, InputRole.TEMPLATE), (selection, InputRole.SELECTION)),
               (kept, waste), changes_molecule=False, source=recovery_source)
   graph.discard(waste, "Removed during this bead workup.")
@@ -233,11 +235,12 @@ def protocol_graph():
              StepKind.CLEANUP, ((desulphonated, InputRole.TEMPLATE), (wash, InputRole.CONDITION)),
              (column_eluate, bs_waste), changes_molecule=False, source=methyledge_source)
  graph.discard(bs_waste, "Outside the desulphonated DNA eluate.")
- bs_beads = graph.input("bisulfite_spri_beads", "1.1× SPRIselect", MaterialKind.SELECTION)
- clean_converted = graph.product("clean_converted_dna", "Recovered DNA in 11 µl low-EDTA TE",
+ bs_beads = graph.input("bisulfite_spri_beads", "1.1× SPRIselect. Elute in 11 µl low-EDTA TE.",
+                        MaterialKind.SELECTION)
+ clean_converted = graph.product("clean_converted_dna", "Recovered bisulfite-treated DNA",
                                  MaterialKind.MOLECULAR)
  bs_bead_waste = graph.product("bisulfite_spri_waste", "Excluded SPRIselect fractions", MaterialKind.WASTE)
- graph.react("recover_bisulfite_spri", "Recover converted DNA by 1.1× SPRIselect and elute",
+ graph.react("recover_bisulfite_spri", "Recover converted DNA for random priming",
              StepKind.CLEANUP, ((column_eluate, InputRole.TEMPLATE), (bs_beads, InputRole.SELECTION)),
              (clean_converted, bs_bead_waste), changes_molecule=False, source=conversion_source)
  graph.discard(bs_bead_waste, "Outside the eluate that feeds random priming.")
@@ -269,7 +272,7 @@ def protocol_graph():
                               name="Random-primed converted-DNA copy")
  denatured_copy=graph.product("denatured_random_copy","Denatured DNA mixture with random-primed copies",
                               MaterialKind.MOLECULAR,state=random_state,chemical_state=random_reference)
- graph.react("denature_random_copy","Heat-denature the recovered DNA and chill",
+ graph.react("denature_random_copy","Denature the recovered DNA",
              StepKind.THERMAL_TREATMENT,((first_recovered,InputRole.TEMPLATE),(heat,InputRole.CONDITION)),
              (denatured_copy,))
  second_beads=graph.input("second_rp_cleanup","Second 1.1× SPRIselect cleanup",MaterialKind.SELECTION)
@@ -325,8 +328,12 @@ def protocol_graph():
              (paired_copy, *after_second), geometry=second,source=primer_source)
  pre=graph.product("pre_pcr_product","Pre-PCR product before cleanup",
                    MaterialKind.MOLECULAR,state=paired_copy.state,chemical_state=second_daughter)
- graph.react("pre_pcr","Complete the five-cycle pre-PCR program in the same mixture",StepKind.PCR,
-             ((paired_copy,InputRole.TEMPLATE), *pre_pcr_ports(after_second)),(pre,),
+ pre_program = graph.input("pre_pcr_program", "Five-cycle pre-PCR programme", MaterialKind.CONDITION,
+                           source=primer_source)
+ graph.declare_reviewed_scope((pre_program.id,), primer_source)
+ graph.react("pre_pcr","Amplify the duplex formed by the first P7 and P5 copies",StepKind.PCR,
+             ((paired_copy,InputRole.TEMPLATE), *pre_pcr_ports(after_second),
+              (pre_program,InputRole.CONDITION)),(pre,),
              geometry=pre_pcr_geometry,source=primer_source,
              relations=(MolecularRelation.PCR_PRODUCT,))
  pre_beads = graph.input("pre_pcr_spri","Published 1× SPRIselect cleanup",MaterialKind.SELECTION)
@@ -354,9 +361,9 @@ def protocol_graph():
   "Figure S1 gives both local 3′ footprints on the representative recovered pre-PCR duplex. "
   "The ordered index members and contacts on other retained classes remain unassigned.",
  )
- kapa2=graph.input("kapa_uracil_index","KAPA HiFi HotStart Uracil+ ReadyMix with EvaGreen",MaterialKind.CATALYST)
+ kapa2=graph.input("kapa_uracil_index","KAPA HiFi HotStart Uracil+ ReadyMix with EvaGreen for qPCR monitoring",MaterialKind.CATALYST)
  amplified=graph.product("indexed_library","indexed Drop-BS library before cleanup",MaterialKind.MOLECULAR,state=FINAL_LIBRARY)
- graph.react("library_pcr","Index PCR with N5XX/Ad2.XX (qPCR-monitored)",StepKind.PCR,
+ graph.react("library_pcr","Add library indexes with N5XX and Ad2.XX primers",StepKind.PCR,
              ((pre_recovered,InputRole.TEMPLATE),(i5,InputRole.STRUCTURAL),
               (i7,InputRole.STRUCTURAL),(kapa2,InputRole.CATALYST)),(amplified,),
              geometry=index_geometry,source=primer_source)

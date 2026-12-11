@@ -231,25 +231,40 @@ def protocol_graph():
                       MaterialKind.MOLECULAR,state=denatured_view,source=primer_source)
  g.react('denature_originals','Denature recovered DNA before native random extension',StepKind.THERMAL_TREATMENT,((recovered,InputRole.TEMPLATE),(rp,InputRole.STRUCTURAL),(heat,InputRole.CONDITION)),(denatured,))
  klenow=g.input('klenow','native2018 Klenow exo-minus extension mix',MaterialKind.CATALYST)
+ finishing_source='Cited Luo et al. 2018 snmC-seq2 Supplementary Methods, random extension and Adaptase treatment'
+ priming_program=g.input('priming_program','4 °C for 5 min, 25 °C for 5 min and 37 °C for 60 min',
+                        MaterialKind.CONDITION,source=finishing_source)
  primed=g.product('primed','native RP-H copies of both molecule classes',MaterialKind.MOLECULAR,state=copied_state())
- g.react('random_prime','Inherited2018 random extension4°C5min,25°C5min,37°C60min',StepKind.EXTENSION,((denatured,InputRole.TEMPLATE),(klenow,InputRole.CATALYST)),(primed,))
+ g.react('random_prime','Extend RP-H to copy both template classes',StepKind.EXTENSION,
+         ((denatured,InputRole.TEMPLATE),(klenow,InputRole.CATALYST),(priming_program,InputRole.CONDITION)),(primed,))
  exo=g.input('exo','ExonucleaseI',MaterialKind.CATALYST);rsap=g.input('rsap','rSAP',MaterialKind.CATALYST)
+ exo_program=g.input('exo_program','37 °C for 30 min',MaterialKind.CONDITION,source=finishing_source)
  exo_treated=g.product('exo_treated','treated expected mixed DNA copies',MaterialKind.MOLECULAR,state=primed.state)
  products=g.product('exo_products','ExoI/rSAP chemical products; physical recovery unassigned',MaterialKind.MOLECULAR)
- g.react('exo_rsap','Native2018 ExoI/rSAP37°C30min',StepKind.DIGESTION,((primed,InputRole.TEMPLATE),(exo,InputRole.CATALYST),(rsap,InputRole.CATALYST)),(exo_treated,products))
+ g.react('exo_rsap','Treat the copies with Exonuclease I and rSAP',StepKind.DIGESTION,
+         ((primed,InputRole.TEMPLATE),(exo,InputRole.CATALYST),(rsap,InputRole.CATALYST),
+          (exo_program,InputRole.CONDITION)),(exo_treated,products))
  others=g.input('other_reactions','other native inline-indexed reactions for eight-way2018 pooling',MaterialKind.MOLECULAR)
  pooled=g.product('pooled','pooled mixed libraries; selected lineage shown',MaterialKind.MOLECULAR,state=exo_treated.state)
  g.react('pool_eight','Inherited2018 eight-way inline-indexed reaction pooling',StepKind.POOL,((exo_treated,InputRole.TEMPLATE),(products,InputRole.TEMPLATE),(others,InputRole.TEMPLATE)),(pooled,))
  spri=g.input('spri','SPRI beads',MaterialKind.SELECTION)
- purified=g.product('purified','native copies after0.8×SPRI recovery',MaterialKind.MOLECULAR,state=pooled.state)
+ spri_ratio=g.input('spri_ratio','0.8× SPRI bead recovery',MaterialKind.CONDITION,source=finishing_source)
+ purified=g.product('purified','purified RP-H copies',MaterialKind.MOLECULAR,state=pooled.state)
  waste=g.product('priming_waste','SPRI non-retained fraction',MaterialKind.WASTE)
- g.react('purify_primed','Inherited0.8×SPRI before Adaptase',StepKind.CLEANUP,((pooled,InputRole.TEMPLATE),(spri,InputRole.SELECTION)),(purified,waste));g.discard(waste,'Physical source-method cleanup fraction.')
+ g.react('purify_primed','Recover RP-H copies with SPRI beads',StepKind.CLEANUP,
+         ((pooled,InputRole.TEMPLATE),(spri,InputRole.SELECTION),(spri_ratio,InputRole.CONDITION)),(purified,waste))
+ g.discard(waste,'Physical source-method cleanup fraction.')
  adapt_heat=g.input('adapt_heat','95°C3min then ice2min',MaterialKind.CONDITION)
  ss=g.product('ss_copies','denatured copies before Adaptase',MaterialKind.MOLECULAR,state=purified.state)
  g.react('denature_copies','Denature recovered copies before Adaptase',StepKind.THERMAL_TREATMENT,((purified,InputRole.TEMPLATE),(adapt_heat,InputRole.CONDITION)),(ss,))
  adaptase=g.input('adaptase','native Adaptase module',MaterialKind.CATALYST);adapter=g.input('adapter','native Adaptase3′ completion end; bases unassigned',MaterialKind.ADAPTER)
+ adapt_program=g.input('adapt_program','37 °C for 30 min followed by 95 °C for 2 min',
+                       MaterialKind.CONDITION,source=finishing_source)
  adapted=g.product('adapted','native Adaptase-completed ss copies',MaterialKind.MOLECULAR,state=copied_state(adapted=True))
- g.react('adaptase_complete','Inherited Adaptase37°C30min,95°C2min',StepKind.ADAPTER_ATTACHMENT,((ss,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),(adaptase,InputRole.CATALYST)),(adapted,))
+ g.react('adaptase_complete','Add the Adaptase completion end',StepKind.ADAPTER_ATTACHMENT,
+         ((ss,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),(adaptase,InputRole.CATALYST),
+          (adapt_program,InputRole.CONDITION)),(adapted,))
+ g.declare_reviewed_scope((priming_program.id,exo_program.id,spri_ratio.id,adapt_program.id),finishing_source)
  finish_source = 'Cited Luo et al. 2018 snmC-seq2 Supplementary Methods, Library amplification steps 14–16'
  primer_mix = g.input('pcr_index_mix','5 µL of the mixed P5L and P7L indexing primers',
                       MaterialKind.MOLECULAR, source=finish_source)
@@ -263,7 +278,7 @@ def protocol_graph():
                      MaterialKind.CONDITION,source=finish_source)
  g.declare_reviewed_scope((primer_mix.id,'pcr_index_mix_inventory',pcr_program.id),finish_source)
  amp=g.product('library_amp','native indexed mixed-library pool',MaterialKind.LIBRARY,state=POST_PCR_STATE)
- g.react('library_pcr','Inherited 2018 library amplification, 15 cycles',StepKind.PCR,
+ g.react('library_pcr','Amplify and index the mixed library',StepKind.PCR,
          ((adapted,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),
           (kapa,InputRole.CATALYST),(pcr_program,InputRole.CONDITION)),(amp,),source=finish_source,
          geometry=PCRGeometry.unavailable(adapted.state,reason='The inherited RP-H handle remains '
@@ -294,8 +309,11 @@ def protocol_graph():
          ((clean2,InputRole.TEMPLATE),(other_wells,InputRole.TEMPLATE)),(column,))
  clean3=g.product('clean3','Third SPRI-recovered column pool',MaterialKind.LIBRARY,state=POST_PCR_STATE)
  w3=g.product('waste3','Third cleanup non-retained fraction',MaterialKind.WASTE)
- g.react('cleanup3','Recover the column pool by the third 0.8× SPRI cleanup',StepKind.CLEANUP,
-         ((column,InputRole.TEMPLATE),(spri,InputRole.SELECTION)),(clean3,w3))
+ final_spri_ratio=g.input('final_spri_ratio','0.8× SPRI bead recovery',MaterialKind.CONDITION,source=SOURCE)
+ g.react('cleanup3','Recover the pooled library with SPRI beads',StepKind.CLEANUP,
+         ((column,InputRole.TEMPLATE),(spri,InputRole.SELECTION),
+          (final_spri_ratio,InputRole.CONDITION)),(clean3,w3))
+ g.declare_reviewed_scope((final_spri_ratio.id,),SOURCE)
  g.discard(w3,'Physical cleanup fraction.')
  measured=g.product('measured_pool','Column pool retained for sequencing',MaterialKind.LIBRARY,
                     state=POST_PCR_STATE)

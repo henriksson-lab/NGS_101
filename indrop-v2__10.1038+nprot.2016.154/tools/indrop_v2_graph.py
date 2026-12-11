@@ -275,11 +275,11 @@ def protocol_graph() -> ProtocolGraph:
                 StepKind.FRAGMENTATION,
                 ((processing, InputRole.TEMPLATE), (frag, InputRole.CATALYST)), (frag_arna,),
                 source=MAIN)
-    stop_mix = graph.input("arna_stop_mix", "Prepared STOP mix containing AMPure beads",
+    stop_mix = graph.input("arna_stop_mix", "Prepared STOP mix containing AMPure beads, added on ice",
                            MaterialKind.CONDITION, source=MAIN)
     stopped = graph.product("arna_stopped", "Stopped fragmentation mixture with purification beads",
                             MaterialKind.MOLECULAR)
-    graph.react("stop_arna_fragmentation", "Add STOP mix on ice", StepKind.QUENCHING,
+    graph.react("stop_arna_fragmentation", "Stop aRNA fragmentation", StepKind.QUENCHING,
                 ((frag_arna, InputRole.TEMPLATE), (stop_mix, InputRole.CONDITION)),
                 (stopped,), source=MAIN, changes_molecule=False)
     magnet = graph.input("arna_cleanup_magnet", "Magnetic capture, washing and elution",

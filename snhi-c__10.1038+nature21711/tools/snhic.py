@@ -154,8 +154,11 @@ def protocol_graph() -> ProtocolGraph:
                          MaterialKind.MOLECULAR, state=measured.state)
     remainder = g.product("sonication_remainder", "possible untransferred DNA if yield exceeds 1 µg",
                           MaterialKind.MOLECULAR, state=measured.state)
-    g.react("select_sonication_input", "Allocate 1 µg, or the full yield if lower",
-            StepKind.SPLIT, ((measured, InputRole.TEMPLATE), (concentration, InputRole.CONDITION)), (selected, remainder))
+    allocation = g.input("sonication_allocation", "Allocate 1 µg of quantified DNA or the full yield if lower",
+                         MaterialKind.CONDITION)
+    g.react("select_sonication_input", "Select the quantified DNA for sonication",
+            StepKind.SPLIT, ((measured, InputRole.TEMPLATE), (concentration, InputRole.CONDITION),
+                            (allocation, InputRole.CONDITION)), (selected, remainder))
     g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
                              "Existence and later use of the remainder depend on yield"))
     sonication_buffer = g.input("sonication_buffer", "Tris–HCl, EDTA and SDS sonication buffer",
@@ -235,7 +238,7 @@ def protocol_graph() -> ProtocolGraph:
         "nuclei", "isolation", "isolate", "dpnii", "digest", "pbs_wash_condition", "wash_in_pbs",
         "ligation_buffer_wash_condition", "wash_in_ligation_buffer", "contact_ligase", "contact_ligation",
         "phi29", "mda_hexamers", "mda_incubation", "decrosslinking", "mda", "ampure", "mda_cleanup",
-        "measure", "select_sonication_input", "sonication_buffer", "dilute_for_sonication", "sonication",
+        "measure", "sonication_allocation", "select_sonication_input", "sonication_buffer", "dilute_for_sonication", "sonication",
         "sonicate", "cleanup", "fragment_cleanup", "library_prep", "library",
         "peer_cell_libraries", "pool_for_lane", "lane_pool",
     ), CITATION)

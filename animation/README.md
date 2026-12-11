@@ -152,6 +152,9 @@ Each declares the selected steps, actual sequence/end values, unresolved regions
 reaction events, narration and directing choices. `qualify()` checks that each shot
 maps to actual step ids and snapshots the protocol module hash and source authority.
 A step's type alone never generates detailed chemistry automatically.
+Keep material handoffs in the protocol graph and model the transitions shown
+between shots. Use the same graph route for a web workflow and a movie covering
+that route. Explanatory narration and shot cuts do not supply reactions.
 
 - `Strand`: physical5′→3′ sequence, sugar class/intervals, end modifications, ordered
   path, initial/preserved intervals, nicks, marks, displaced pieces and retained-molecule lineage.

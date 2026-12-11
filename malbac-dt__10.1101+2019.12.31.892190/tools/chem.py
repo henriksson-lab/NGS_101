@@ -150,7 +150,7 @@ def protocol_graph():
                                      MaterialKind.MOLECULAR, state=finished.state)
             remainder = g.product('original_well_remainder', 'Untransferred stock in the selected original well',
                                   MaterialKind.MOLECULAR, state=finished.state)
-            g.react('original_pool_allocate', 'Withdraw 1 µL from the original-plate well',
+            g.react('original_pool_allocate', 'Allocate an aliquot from the original-plate well',
                     StepKind.SPLIT, ((stored, InputRole.TEMPLATE),), (contribution, remainder),
                     changes_molecule=False)
             g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,

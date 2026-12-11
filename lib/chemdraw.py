@@ -593,6 +593,8 @@ class Workflow:
         self.initial = initial
         self.reactions: list[Reaction] = []
         self.current = initial
+        self.graph_lineage: tuple[str, tuple[str, ...]] | None = None
+        self.graph_start: str | None = None
         # Every legacy linear workflow now has a process graph as well.  It is not
         # automatically publishable: generic transformations, authority, reagents and
         # terminal disposition still have to be made explicit.  Keeping it in lock-step
@@ -789,6 +791,28 @@ def _display_spine(graph: ProtocolGraph, step, output: str, *, optional=False) -
     return templates[0], False
 
 
+def _display_path(graph, terminal, stop_steps, *, optional=False):
+    """Return the starting material and ordered steps of one display spine."""
+    path = []
+    current = terminal
+    while ((step := graph.producer_of(current)) is not None
+           and step.id not in stop_steps):
+        spine, _ = _display_spine(graph, step, current, optional=optional)
+        if spine is None:
+            break
+        path.append((step, current, spine))
+        current = spine
+    return current, list(reversed(path))
+
+
+def _can_omit_handling(graph, step, output, spine):
+    handling = step.kind in (StepKind.CLEANUP, StepKind.EXTRACTION, StepKind.POOL,
+                             StepKind.SPLIT, StepKind.QUENCHING)
+    documentary = step.kind is StepKind.GENERIC and not step.changes_molecule
+    return ((handling or documentary) and step.geometry is None
+            and _same_drawn_state(graph.materials[spine].state, graph.materials[output].state))
+
+
 def workflow_from_protocol_graph(graph: ProtocolGraph, terminal: str, *,
                                  stop_steps=frozenset(),
                                  omit_unchanged=frozenset()) -> Workflow:
@@ -806,24 +830,19 @@ def workflow_from_protocol_graph(graph: ProtocolGraph, terminal: str, *,
     """
     if terminal not in graph.materials:
         raise ValueError(f"unknown protocol-graph material {terminal!r}")
-    path = []
-    current = terminal
-    while ((step := graph.producer_of(current)) is not None
-           and step.id not in stop_steps):
-        spine, _ = _display_spine(graph, step, current)
-        path.append((step, current, spine))
-        current = spine
-    path.reverse()
+    current, path = _display_path(graph, terminal, stop_steps)
     if omit_unchanged - {step.id for step, _, _ in path}:
         raise ValueError("omitted preparation step must be on the display spine")
     workflow = Workflow(_graph_material_state(graph.materials[current]), track_graph=False)
+    if stop_steps:
+        origin, lineage = _display_path(graph, terminal, frozenset(), optional=True)
+    else:
+        origin, lineage = current, path
+    workflow.graph_lineage = (graph.name, (origin, *(output for _, output, _ in lineage)))
+    workflow.graph_start = current
     for step, output, spine_template in path:
         if step.id in omit_unchanged:
-            if (step.kind not in (StepKind.CLEANUP, StepKind.EXTRACTION, StepKind.POOL,
-                                  StepKind.SPLIT, StepKind.QUENCHING)
-                    or step.geometry is not None
-                    or not _same_drawn_state(graph.materials[spine_template].state,
-                                             graph.materials[output].state)):
+            if not _can_omit_handling(graph, step, output, spine_template):
                 raise ValueError(f"{step.id}: omitted preparation must preserve the drawn state")
             continue
         geometry = step.geometry
@@ -889,11 +908,33 @@ def workflow_from_protocol_graph(graph: ProtocolGraph, terminal: str, *,
 
 def _workflow_start(graph: ProtocolGraph, terminal: str, stop_steps) -> str:
     """The material a stopped display spine starts from (see ``stop_steps``)."""
-    current = terminal
-    while ((step := graph.producer_of(current)) is not None
-           and step.id not in stop_steps):
-        current, _ = _display_spine(graph, step, current)
-    return current
+    return _display_path(graph, terminal, stop_steps)[0]
+
+
+def _stop_at(graph, material):
+    producer = graph.producer_of(material)
+    return frozenset({producer.id}) if producer is not None else frozenset()
+
+
+def _connected_first_view(graph, windows, production_materials):
+    """Join consecutive windows when the graph proves a shared template route."""
+    routes = []
+    for endpoint, start in windows:
+        if endpoint not in production_materials or start not in graph.materials:
+            raise ValueError("first-view path needs a production endpoint and known start")
+        if endpoint == start or _workflow_start(graph, endpoint, _stop_at(graph, start)) != start:
+            raise ValueError("first-view start must precede the endpoint on its display spine")
+        if routes:
+            previous, origin, omitted = routes[-1]
+            gap_start, gap = _display_path(graph, start, _stop_at(graph, previous), optional=True)
+            if gap_start == previous:
+                gap_handling = {step.id for step, output, spine in gap
+                                if step.kind not in (StepKind.POOL, StepKind.SPLIT)
+                                and _can_omit_handling(graph, step, output, spine)}
+                routes[-1] = (endpoint, origin, omitted | gap_handling)
+                continue
+        routes.append((endpoint, start, frozenset()))
+    return routes
 
 
 def protocol_graph_panels(graph: ProtocolGraph, cls: str = "long", *,
@@ -922,10 +963,11 @@ def protocol_graph_panels(graph: ProtocolGraph, cls: str = "long", *,
     ``collapse_precursors`` puts separately drawn precursors after the main
     spine in a closed disclosure. Their use still appears on the main spine.
 
-    ``first_view`` supplies (endpoint, starting material) pairs on production
-    spines. Their diagrams derive from the same graph as the full workflow,
-    which remains available in a closed disclosure. Validation and source
-    annotations stay outside the disclosure.
+    ``first_view`` supplies ordered (endpoint, starting material) windows.
+    Consecutive windows on one display spine form one route. The renderer
+    includes the intervening graph steps, with proven unchanged handling left
+    in the full workflow disclosure. Validation and source annotations stay
+    outside the disclosure.
 
     ``private_preview`` permits local rendering while graph requirements remain
     open. Publication metadata is emitted only after publication validation.
@@ -981,16 +1023,14 @@ def protocol_graph_panels(graph: ProtocolGraph, cls: str = "long", *,
             pending.extend(port.material for port in producer.inputs
                            if port.role in contributing_roles)
 
-    for endpoint, start in first_view:
-        if endpoint not in production_materials or start not in graph.materials:
-            raise ValueError("first-view path needs a production endpoint and known start")
-        producer = graph.producer_of(start)
-        stop = frozenset({producer.id}) if producer is not None else frozenset()
-        if endpoint == start or _workflow_start(graph, endpoint, stop) != start:
-            raise ValueError("first-view start must precede the endpoint on its display spine")
+    routes = _connected_first_view(graph, first_view, production_materials)
+    for endpoint, start, omitted in routes:
         material = graph.materials[endpoint]
+        if len(routes) > 1:
+            panels.append(f"<h3>{html.escape(material.label)}</h3>")
         panels.append(workflow_panel(
-            workflow_from_protocol_graph(graph, endpoint, stop_steps=stop), cls=cls,
+            workflow_from_protocol_graph(graph, endpoint, stop_steps=_stop_at(graph, start),
+                                         omit_unchanged=omitted), cls=cls,
             caption=f'{graph.materials[start].label} → {material.label}'))
     if first_view:
         panels.append("<details><summary>Full preparation and material outcomes</summary>")
@@ -1618,6 +1658,32 @@ def _svg_rows(rows: Sequence[Row], *, x: float, y: float, font: float,
     return out, y
 
 
+_SETTING_VALUE = re.compile(
+    r"\b\d+(?:\.\d+)?(?:\s*[–/-]\s*\d+(?:\.\d+)?)*"
+    r"(?:\s*(?:°\s*[CF]|seconds?|secs?|minutes?|mins?|hours?|hrs?"
+    r"|cycles?|µl|μl|ml|rpm|rcf)|\s+[hs])(?!\w)", re.I)
+_SETTING_ENVIRONMENT = re.compile(r"\b(?:on ice|room temperature|overnight|in the dark)\b", re.I)
+_SETTING_WORD = re.compile(r"\b(?:at|for|and|then)\b", re.I)
+_SETTING_SUFFIX = re.compile(
+    r"\s+\(([^()]+)\)$|(?:\s+(?:at|for)\s+|[:,]\s+)([^():]+)$", re.I)
+
+
+def _reaction_display(reaction: Reaction) -> tuple[str, str]:
+    """Keep a settings-only suffix available in the note."""
+    action, note = reaction.action, reaction.note
+    for match in _SETTING_SUFFIX.finditer(action):
+        settings = match.group(1) or match.group(2)
+        if not (_SETTING_VALUE.search(settings) or _SETTING_ENVIRONMENT.search(settings)):
+            continue
+        remainder = _SETTING_WORD.sub("", _SETTING_ENVIRONMENT.sub("", _SETTING_VALUE.sub("", settings)))
+        if re.search(r"[^\s,;/.–-]", remainder):
+            continue
+        label = action[:match.start()].rstrip()
+        if label:
+            return label, ". ".join(part for part in (settings, note) if part)
+    return action, note
+
+
 def workflow_panel(workflow: Workflow, cls: str = "long",
                    caption: str = "Reaction workflow", *, reference: bool = False) -> str:
     """Render molecular states once, connected by real vector reaction arrows.
@@ -1633,8 +1699,12 @@ def workflow_panel(workflow: Workflow, cls: str = "long",
     pad_x, pad_y = 14.0, 12.0
     arrow_h, label_h = 54.0, 22.0
     states = workflow.states
+    for before, reaction in zip(states, workflow.reactions):
+        if reaction.before is not before:
+            raise ValueError(f"{reaction.action}: reaction input must be the preceding state")
     row_columns = max((len(row.plain()) for state in states for row in state.rows), default=1)
-    action_columns = max((len(r.action) for r in workflow.reactions), default=1) + 13
+    reaction_displays = [_reaction_display(reaction) for reaction in workflow.reactions]
+    action_columns = max((len(label) for label, _ in reaction_displays), default=1) + 13
     width = max(420.0, pad_x * 2 + max(row_columns, action_columns) * cell)
     x_arrow = pad_x + 13.0
     y = pad_y
@@ -1647,7 +1717,7 @@ def workflow_panel(workflow: Workflow, cls: str = "long",
     block, y = _svg_rows(workflow.initial.rows, x=pad_x, y=y, font=font, line=line)
     elements.extend(block)
 
-    for reaction in workflow.reactions:
+    for reaction, (action, note) in zip(workflow.reactions, reaction_displays):
         y += 7.0
         top, bottom = y, y + arrow_h
         elements.append(f'<line class="chem-reaction-arrow" x1="{x_arrow:g}" y1="{top:.2f}" '
@@ -1655,17 +1725,17 @@ def workflow_panel(workflow: Workflow, cls: str = "long",
         elements.append(f'<path class="chem-reaction-arrowhead" d="M {x_arrow - 5:g} '
                         f'{bottom - 10:.2f} L {x_arrow:g} {bottom:.2f} L {x_arrow + 5:g} '
                         f'{bottom - 10:.2f} Z"/>')
-        label_width = max(70.0, len(reaction.action) * cell + 16.0)
+        label_width = max(70.0, len(action) * cell + 16.0)
         label_y = top + (arrow_h - label_h) / 2
-        if reaction.note:
+        if note:
             elements.append('<g class="chem-reaction-condition">'
-                            f'<title>{html.escape(reaction.note)}</title>')
+                            f'<title>{html.escape(note)}</title>')
         elements.append(f'<rect class="chem-reaction-box" x="{x_arrow + 14:g}" '
                         f'y="{label_y:.2f}" width="{label_width:.2f}" height="{label_h:g}" '
                         f'rx="6"/>')
         elements.append(f'<text class="chem-reaction-label" x="{x_arrow + 22:g}" '
-                        f'y="{label_y + font + 3:.2f}">{html.escape(reaction.action)}</text>')
-        if reaction.note:
+                        f'y="{label_y + font + 3:.2f}">{html.escape(action)}</text>')
+        if note:
             elements.append('</g>')
         y = bottom + 5.0
         block, y = _svg_rows(reaction.after.rows, x=pad_x, y=y, font=font, line=line)
@@ -1674,7 +1744,11 @@ def workflow_panel(workflow: Workflow, cls: str = "long",
     height = max(42.0, y + pad_y)
     label = html.escape(caption, quote=True)
     reference_attr = ' data-chem-reference="true"' if reference else ""
-    svg = (f'<svg{reference_attr} class="chem-svg chem-workflow {html.escape(cls)}" width="{width:.0f}" '
+    lineage_attr = (f' data-chem-lineage="{html.escape(json.dumps(workflow.graph_lineage), quote=True)}"'
+                    if workflow.graph_lineage else "")
+    start_attr = (f' data-chem-start="{html.escape(workflow.graph_start, quote=True)}"'
+                  if workflow.graph_start is not None else "")
+    svg = (f'<svg{reference_attr}{lineage_attr}{start_attr} class="chem-svg chem-workflow {html.escape(cls)}" width="{width:.0f}" '
            f'height="{height:.0f}" viewBox="0 0 {width:.2f} {height:.2f}" role="img" '
            f'aria-label="{label}">\n' + "\n".join(elements) + "\n</svg>")
     return (f'<figure class="chem-panel reaction-panel"><div class="diagram-scroll">'

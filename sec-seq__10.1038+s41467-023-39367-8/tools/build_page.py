@@ -9,7 +9,8 @@ sys.path[:0] = [str(HERE), str(HERE.parents[1] / "lib")]
 import sec_seq as M
 import seqprimers as sp
 from batch_page import oligo_rows
-from chemdraw import duplex_rows, panel, protocol_graph_panels
+from chemdraw import (duplex_rows, panel, protocol_graph_panels,
+                      workflow_from_protocol_graph, workflow_panel)
 from page import head, info
 from protocol_views import assemble_page
 
@@ -51,14 +52,16 @@ def render() -> str:
         '<p>PE anti-IgG marks IgG retained on a nanovial, and the B0911 anti-PE antibody '
         'supplies the DNA reporter. During GEM processing, transcript RT and separate '
         'feature-tag copying assign cell barcodes and UMIs. Library PCR adds sample indexes.</p>',
-        protocol_graph_panels(graph, collapse_precursors=True, first_view=(
-            ("labelled", "captured"),
-            ("cdna", "rna_branch"),
-            ("copied", "sec_branch"),
-            ("gex_ligated", "gex_size_selected"),
-            ("rna_library", "gex_ligation_recovered"),
-            ("sec_library", "feature_amplified"),
-        )),
+        workflow_panel(workflow_from_protocol_graph(
+            graph, "rna_library", stop_steps={"capture"},
+            omit_unchanged={"recover_gex_ligation"}),
+            caption="Nanovial preparation and gene-expression library"),
+        '<details><summary>Secretion-tag library from the separate reporter branch</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, "sec_library", stop_steps={"split"}),
+                       caption="Reporter branch through tag copying and library PCR"),
+        '</details>',
+        '<details><summary>Full preparation and material outcomes</summary>',
+        protocol_graph_panels(graph, collapse_precursors=True), '</details>',
         '<details><summary>Full oligo orders, primer placement and vendor evidence</summary>',
         f'<div class="caveat">{M.CAVEAT}</div>',
         '<seq>', *oligo_rows(M.oligos()), '</seq>', *references, '</details></div>',

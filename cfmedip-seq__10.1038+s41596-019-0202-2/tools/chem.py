@@ -156,10 +156,10 @@ def _local_graph(d):
                               "phosphorothioate-protected 3′ dT and 5′ phosphate. The "
                               "terminal dT pairs with the cfDNA dA. The historical lot "
                               "and allowed equivalent adaptors remain unassigned."))
-    lig_beads=graph.input("ligation_beads","88µL AMPure XP into110µL ligation; two80%ethanol washes;27µL elution",MaterialKind.SELECTION)
+    lig_beads=graph.input("ligation_beads","0.8× AMPure XP (88 µL into 110 µL ligation), two 80% ethanol washes and 27 µL elution",MaterialKind.SELECTION)
     lig_clean=graph.product("ligation_clean","purified adapter-ligated cfDNA before USER",MaterialKind.MOLECULAR,state=adapted.state)
     lig_waste=graph.product("ligation_waste","post-ligation bead supernatant and ethanol washes",MaterialKind.WASTE)
-    graph.react("ligation_cleanup","Post-ligation0.8× AMPure cleanup (Steps31–41)",StepKind.CLEANUP,
+    graph.react("ligation_cleanup","Recover adapter-ligated DNA with AMPure",StepKind.CLEANUP,
         ((adapted,InputRole.TEMPLATE),(lig_beads,InputRole.SELECTION)),(lig_clean,lig_waste),changes_molecule=False)
     graph.discard(lig_waste,"Steps35–38 supernatant/ethanol physically removed")
     # Procedure Step 42: the NEBNext adaptor "must be cleaved with USER enzyme, in order
@@ -167,10 +167,13 @@ def _local_graph(d):
     # 37 C 15 min, then MinElute purification.
     user = graph.input("user_enzyme", "USER enzyme (NEBNext Multiplex Oligos kit) with T4 DNA ligase buffer",
                        MaterialKind.CATALYST, source=source + " (Procedure Step 42)")
+    user_incubation = graph.input("user_incubation", "37 °C for 15 min",
+                                  MaterialKind.CONDITION, source=source + " (Procedure Step 42)")
     opened = graph.product("user_opened", "USER-cleaved adapter-ligated cfDNA", MaterialKind.MOLECULAR,
                            state=OPENED)
-    graph.react("user_cleave", "Cleave the NEBNext adaptor with USER enzyme (37 °C, 15 min)",
-                StepKind.DIGESTION, ((lig_clean, InputRole.TEMPLATE), (user, InputRole.CATALYST)),
+    graph.react("user_cleave", "Open the hairpin adaptor with USER enzyme",
+                StepKind.DIGESTION, ((lig_clean, InputRole.TEMPLATE), (user, InputRole.CATALYST),
+                                     (user_incubation, InputRole.CONDITION)),
                 (opened,), source=source + " (Procedure Step 42)")
     minelute=graph.input("minelute","MinElute PCR Purification Kit;40µL EB elution (Step44)",MaterialKind.SELECTION)
     opened_clean=graph.product("opened_clean","purified USER-opened library",MaterialKind.MOLECULAR,state=opened.state)
@@ -188,7 +191,7 @@ def _local_graph(d):
     with_filler = graph.product("with_filler", "adapter-ligated cfDNA topped up with λ filler",
                                 MaterialKind.MOLECULAR,
                                 state=library_mixture("library and filler"))
-    graph.react("add_filler", "Top up to 100 ng with λ filler DNA", StepKind.POOL,
+    graph.react("add_filler", "Add λ filler DNA to the adapter-ligated cfDNA", StepKind.POOL,
                 ((opened_clean, InputRole.TEMPLATE), (filler, InputRole.TEMPLATE)), (with_filler,))
     graph.annotate(Highlight(
         "add_filler", "20SCpG length differs between sources",
@@ -223,11 +226,14 @@ def _local_graph(d):
     # Steps 62-64: 7.9 ul (10%) of the denatured sample becomes the input control (IC),
     # 79 ul the IP sample. The IC is purified side by side (Steps 89, 96-116), is the
     # reference for QC1/QC2 qPCR (Steps 117-128) and may optionally be sequenced (Step 158).
-    ip_sample = graph.product("ip_sample", "denatured IP sample (79 µL)", MaterialKind.MOLECULAR,
+    ip_sample = graph.product("ip_sample", "denatured DNA retained for immunoprecipitation", MaterialKind.MOLECULAR,
                               state=single.state)
-    input_control = graph.product("input_control", "10% input control (IC, 7.9 µL)", MaterialKind.QC,state=single.state)
-    graph.react("split_ic", "Set aside 10% of the denatured sample as the input control (IC; Steps 62–64)",
-                StepKind.SPLIT, ((single, InputRole.TEMPLATE),), (ip_sample, input_control),
+    input_control = graph.product("input_control", "input control for QC", MaterialKind.QC,state=single.state)
+    split_setting = graph.input("input_split_setting", "Reserve 7.9 µL (10%) for the input control and retain 79 µL for IP",
+                                MaterialKind.CONDITION, source=source + " (Procedure Steps 62–64)")
+    graph.react("split_ic", "Retain denatured DNA for IP and set aside an input control",
+                StepKind.SPLIT, ((single, InputRole.TEMPLATE), (split_setting, InputRole.CONDITION)),
+                (ip_sample, input_control),
                 source=source + " (Procedure Steps 62–64)")
     graph.mark_terminal(Terminal(input_control.id, Disposition.QC,
         "IC is purified with the IPure kit beside the IP sample and used as the qPCR recovery and cycle-number reference (Steps 89, 96–128); Step 158 says IC samples can also be sequenced when copy-number or enrichment metrics are needed, which is not modelled as a separate library here"))
@@ -238,32 +244,40 @@ def _local_graph(d):
                              MaterialKind.MOLECULAR, state=library_mixture("IP-enriched mixture; recovery of each population unresolved",controls=True,single=True,enriched=True))
     depleted = graph.product("depleted", "unbound supernatant and MagWash buffer 1/2 washes",
                              MaterialKind.WASTE)
-    graph.react("immunoprecipitate", "Immunoprecipitate 5mC-containing strands (4 °C, 17 h, 10 r.p.m.), then wash 3× MagWash Buffer-1 and 1× MagWash Buffer-2 on an ice-cold magnet",
+    ip_setting = graph.input(
+        "ip_setting", "Incubate at 4 °C for 17 h at 10 r.p.m. Wash 3× with MagWash Buffer-1 "
+        "and 1× with MagWash Buffer-2 on an ice-cold magnet",
+        MaterialKind.CONDITION, source=source + " (Procedure Steps 64–86)")
+    graph.react("immunoprecipitate", "Retain 5mC-containing strands by immunoprecipitation",
                 StepKind.AFFINITY_CAPTURE,
-                ((ip_sample, InputRole.TEMPLATE), (antibody, InputRole.SELECTION)),
+                ((ip_sample, InputRole.TEMPLATE), (antibody, InputRole.SELECTION), (ip_setting, InputRole.CONDITION)),
                 (enriched, depleted), source=source + " (Procedure Steps 64–86)")
     graph.discard(depleted, "supernatant and washes removed from the bead-bound methylated fraction (Steps 79–86)")
-    ipure = graph.input("ipure", "Diagenode IPure Kit v2: IP-EB elution buffer (buffer A + B), carrier, isopropanol, magnetic beads, wash buffers 1/2, buffer C",
+    ipure = graph.input("ipure",
+                        "Diagenode IPure Kit v2: elute twice with IP-EB (buffer A + B, 2 × 50 µL at room temperature), "
+                        "bind DNA with carrier and isopropanol to magnetic beads, wash with buffers 1 and 2, "
+                        "and elute with buffer C (25 + 23 µL, brought to 50 µL)",
                         MaterialKind.CONDITION, source=source + " (Procedure Steps 73–75, 87–116)")
-    eluted = graph.product("eluted", "purified single-stranded IP DNA in 50 µL buffer C",
+    eluted = graph.product("eluted", "purified single-stranded IP DNA",
                            MaterialKind.MOLECULAR, state=enriched.state)
     ipure_waste = graph.product("ipure_waste", "MagMeDIP beads and IPure bead washes",
                                 MaterialKind.WASTE)
-    graph.react("elute_purify", "Elute twice with IP-EB (2 × 50 µL, room temperature), then bind to IPure beads with carrier and isopropanol, wash, and elute in buffer C (25 + 23 µL, topped to 50 µL)",
+    graph.react("elute_purify", "Recover and purify the enriched single strands",
                 StepKind.CLEANUP, ((enriched, InputRole.TEMPLATE), (ipure, InputRole.CONDITION)),
                 (eluted, ipure_waste), source=source + " (Procedure Steps 87–116)")
     graph.discard(ipure_waste, "beads and wash supernatants removed during IP elution and IPure purification (Steps 92–113)")
     qc_rule=graph.input("qc_aliquot_rule","QC1 four1µL aliquots; QC2 two1µL aliquots; retain44µL (Steps117–129)",MaterialKind.CONDITION)
-    production=graph.product("production_template","44µL purified IP DNA retained for library PCR",MaterialKind.MOLECULAR,state=eluted.state)
-    qc_aliquots=graph.product("qc_aliquots","six1µL aliquots consumed by QC1/QC2 qPCR",MaterialKind.QC,state=eluted.state)
+    production=graph.product("production_template","purified IP DNA retained for library PCR",MaterialKind.MOLECULAR,state=eluted.state)
+    qc_aliquots=graph.product("qc_aliquots","aliquots for QC1/QC2 qPCR",MaterialKind.QC,state=eluted.state)
     graph.react("qc_sampling","Sample duplicate recovery/specificity qPCR and cycle-number qPCR",StepKind.SAMPLING,
         ((eluted,InputRole.TEMPLATE),(qc_rule,InputRole.CONDITION)),(production,qc_aliquots),changes_molecule=False,
         source=source+" Steps117–129; QC1 two target pairs in duplicate, QC2 duplicate")
     graph.mark_terminal(Terminal(qc_aliquots.id,Disposition.QC,"QC1 compares methylated/unmethylated spike-in recovery; QC2 uses pooled indexing primers only for analytical cycle determination. These aliquots do not return to production PCR."))
     reviewed = ["ligation_beads","ligation_cleanup","minelute","user_cleanup","qc_aliquot_rule","qc_sampling","qc_aliquots","production_template","cfdna", "repair_mix", "repair_buffer", "end_repair", "adapters",
-                "ligase", "ligate", "user_enzyme", "user_cleave", "filler", "add_filler",
+                "ligase", "ligate", "user_enzyme", user_incubation.id, "user_cleave", "filler", "add_filler",
                 "controls", "pool_controls", "denaturing_condition",
-                "denature", "retain_both_polarities", "ip_sample", "input_control", "split_ic", "antibody", "enriched",
+                "denature", "retain_both_polarities", "ip_sample", "input_control", split_setting.id, "split_ic",
+                "antibody", ip_setting.id, "enriched",
                 "depleted", "immunoprecipitate", "ipure", "eluted", "ipure_waste", "elute_purify"]
     # Steps 124-131: PCR (inlined so the source post-PCR cleanups can follow it).
     primer_source = source + " (Procedure Steps 124–131)"
@@ -280,12 +294,14 @@ def _local_graph(d):
         ]), source=NEB_MANUAL)
     polymerase = graph.input("library_polymerase", "KAPA HiFi HotStart ReadyMix", MaterialKind.CATALYST)
     water = graph.input("pcr_water", "Molecular-grade water for the PCR mix", MaterialKind.CONDITION)
-    mixed = graph.product("pcr_mix", "110 µL of mixed production PCR reagents and IP eluate",
+    pcr_mix_setting = graph.input("pcr_mix_setting", "44 µL IP eluate in 110 µL total reaction mix",
+                                  MaterialKind.CONDITION, source=source + " (Procedure Step 129)")
+    mixed = graph.product("pcr_mix", "production PCR mixture",
                           MaterialKind.MOLECULAR, state=production.state)
-    graph.react("mix_pcr", "Mix the 44 µL IP eluate with the library PCR reagents",
+    graph.react("mix_pcr", "Combine the IP eluate and indexing PCR reagents",
                 StepKind.GENERIC, ((production, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                                    (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST),
-                                   (water, InputRole.CONDITION)), (mixed,),
+                                   (water, InputRole.CONDITION), (pcr_mix_setting, InputRole.CONDITION)), (mixed,),
                 changes_molecule=False, source=source + " (Procedure Step 129)")
     native = Construct(mixed.state.strands["cfDNA one polarity"].segs,
                        name="Representative USER-opened IP cfDNA strand")
@@ -293,12 +309,14 @@ def _local_graph(d):
     selected_strand.strand("selected IP strand", list(native),
                            mod3="p", label="Representative strand in each mixed aliquot")
     tubes = tuple(
-        graph.product(f"pcr_tube_{i}", f"55 µL from mixed production PCR, tube {i}",
+        graph.product(f"pcr_tube_{i}", f"production PCR aliquot {i}",
                       MaterialKind.MOLECULAR, state=selected_strand, chemical_state=native)
         for i in (1, 2)
     )
+    pcr_aliquot_setting = graph.input("pcr_aliquot_setting", "55 µL per tube",
+                                      MaterialKind.CONDITION, source=source + " (Procedure Step 130)")
     graph.react("split_pcr", "Split the prepared PCR mixture between two tubes",
-                StepKind.SPLIT, ((mixed, InputRole.TEMPLATE),), tubes,
+                StepKind.SPLIT, ((mixed, InputRole.TEMPLATE), (pcr_aliquot_setting, InputRole.CONDITION)), tubes,
                 changes_molecule=False, source=source + " (Procedure Step 130)")
     amplicons = []
     for tube, step_id in zip(tubes, ("library_pcr", "library_pcr_second")):
@@ -354,19 +372,20 @@ def _local_graph(d):
     graph.react("pool_pcr", "Pool both amplified tubes for bead cleanup",
                 StepKind.POOL, tuple((product, InputRole.TEMPLATE) for product in amplicons),
                 (amplified,), changes_molecule=False, source=source + " (Procedure Step 133)")
-    beads = graph.input("ampure", "AMPure XP beads, 80% ethanol, low TE", MaterialKind.CONDITION,
+    beads = graph.input("ampure", "1× AMPure XP bead cleanup, 80% ethanol, and elution in 100 µL low TE",
+                        MaterialKind.CONDITION,
                         source=source + " (Procedure Steps 132–156)")
-    cleaned = graph.product("cleaned", "1× AMPure-purified library (100 µL low TE)",
+    cleaned = graph.product("cleaned", "purified indexed library",
                             MaterialKind.MOLECULAR, state=amplified.state)
     cleanup_waste = graph.product("cleanup_waste", "1× AMPure supernatant (primers, unincorporated reagents)",
                                   MaterialKind.WASTE)
-    graph.react("ampure_cleanup", "Purify the pooled PCR with 1× AMPure XP (Steps 134–143)",
+    graph.react("ampure_cleanup", "Purify the pooled PCR products with AMPure",
                 StepKind.CLEANUP, ((amplified, InputRole.TEMPLATE), (beads, InputRole.CONDITION)),
                 (cleaned, cleanup_waste), source=source + " (Procedure Steps 132–143)")
     graph.discard(cleanup_waste, "1× AMPure supernatant removed")
     upper_beads = graph.input("upper_size_beads", "60 µL AMPure XP for the 100 µL input",
                               MaterialKind.SELECTION, source=source + " (Procedure Step 144)")
-    supernatant = graph.product("size_selection_supernatant", "Transferred supernatant from the 0.6× step",
+    supernatant = graph.product("size_selection_supernatant", "library supernatant after excluding large fragments",
                                 MaterialKind.MOLECULAR, state=amplified.state)
     large = graph.product("large_fragments", "Large fragments bound at 0.6× AMPure", MaterialKind.WASTE)
     graph.react("remove_large_fragments", "Discard the first bead fraction and transfer the supernatant",
@@ -383,13 +402,13 @@ def _local_graph(d):
                 StepKind.SELECTION, ((supernatant, InputRole.TEMPLATE), (lower_beads, InputRole.SELECTION)),
                 (bound, small), changes_molecule=False, source=source + " (Procedure Steps 148–152)")
     graph.discard(small, "Discard supernatant after the second AMPure binding (Step 152)")
-    library = graph.product("library_library", "cfMeDIP-seq sequencing library (20 µL low TE)",
+    library = graph.product("library_library", "size-selected cfMeDIP-seq library",
                             MaterialKind.LIBRARY, state=amplified.state)
     washes = graph.product("size_selection_washes", "Ethanol washes from the retained bead fraction",
                            MaterialKind.WASTE)
-    wash_and_elute = graph.input("size_selection_elution", "80% ethanol washes and low TE elution",
+    wash_and_elute = graph.input("size_selection_elution", "80% ethanol washes and elution in 20 µL low TE",
                                  MaterialKind.CONDITION, source=source + " (Procedure Steps 152–156)")
-    graph.react("elute_selected_library", "Wash the second bead fraction and elute in 20 µL low TE",
+    graph.react("elute_selected_library", "Recover the size-selected library from the beads",
                 StepKind.CLEANUP, ((bound, InputRole.TEMPLATE), (wash_and_elute, InputRole.CONDITION)),
                 (library, washes), changes_molecule=False, source=source + " (Procedure Steps 152–156)")
     graph.discard(washes, "Removed during the two ethanol washes and bead drying.")
@@ -416,7 +435,8 @@ def _local_graph(d):
         limitation=SEQUENCING_UNAVAILABLE + " " + SEQUENCING_ENDING)
     graph.sequence(sequencing_stock, plan)
     reviewed.extend(("library_forward", "library_reverse", "library_polymerase", "amplified",
-                     "mix_pcr", "pcr_water", "split_pcr", "library_pcr", "library_pcr_second", "pool_pcr", "ampure", "cleaned", "cleanup_waste", "ampure_cleanup",
+                     "mix_pcr", "pcr_water", pcr_mix_setting.id, "split_pcr", pcr_aliquot_setting.id,
+                     "library_pcr", "library_pcr_second", "pool_pcr", "ampure", "cleaned", "cleanup_waste", "ampure_cleanup",
                      "upper_size_beads", "remove_large_fragments", "lower_size_beads",
                      "capture_selected_fragments", "size_selection_elution", "elute_selected_library", "library_library",
                      "large_fragments", "small_fragments", "allocate_final_bioanalyzer", "final_sequencing_stock"))

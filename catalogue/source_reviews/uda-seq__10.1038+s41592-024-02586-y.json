@@ -337,6 +337,21 @@
         "In-GEM co-reaction native geometry and PCR contacts"
       ],
       "verification": "Nine checks, public build, both graph endpoints and material-flow assertions, duplex lint, sequence gate, source registry and diff validation."
+    },
+    {
+      "round": "2026-12-11-rna-tagmentation-end",
+      "date": "2026-12-11",
+      "reviewer": "uda",
+      "documents": 3,
+      "scope": "Published Multiome RNA library tagmentation and sample-index contact. No public reads sampled.",
+      "locations": "Published PMC12165859 JATS Methods lines 329–331, 353–355 and 393–395. Supplementary Table 7 MOESM8 primer summary lines 4 and 9–14. Cited UDA Multiome protocols.io DOI 10.17504/protocols.io.5qpvokd4xl4o/v1, steps 16–17, PDF text lines 411–435.",
+      "oligo_scraper": "Bundle scraper run. Targeted Table 7 search recovered the shared s7 interval in primer-summary lines 4 and 10; both exact Tn5 orders and the ddC explanation checked directly in the original supplement text.",
+      "findings": "The original sources assign the printed i7-only cassette and Nextera-i7 PCR primer to the representative RNA library. The main view follows RNA-derived material from RNA copying in the GEM through well indexing and library finishing and shows one inferred transferred cDNA junction with the printed s7–ME interval. Supporting views compute the cassette contact and a conditional PCR contact on the copied s7 arm.",
+      "deferred": [
+        "Exact Vazyme TruePrep S601-01 instruction revision cited by the paper for cassette coupling",
+        "Native tagmentation gap and opposite end, the relation of Partial P5 to the printed P5 order, and MGI conversion and read-site evidence"
+      ],
+      "verification": "RNA transfer-arm and local PCR-contact assertions, visible single graph workflow and sequence gate, native build, duplex lint and scoped source-oligo guard."
     }
   ],
   "checkpoint_5180_scope": "Read the exact 26 August 2024 v1 study manual originals in the native scopes shown. The separate RNA manual is a comparator for the depicted Multiome workflow."

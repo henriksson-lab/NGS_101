@@ -19,6 +19,21 @@ OUT = HERE.parent / "gage-seq.html"
 
 def render() -> str:
     graph = M.protocol_graph()
+    dna_route = workflow_from_protocol_graph(
+        graph, "dna_sequencing_pool",
+        omit_unchanged=frozenset({
+            "first_pool_precipitation", "second_pool_precipitation", "dna_ligation_cleanup",
+            "dna_pre_cleanup", "dna_allocate_preamp_qc", "dna_allocate_fragmentation_tubes",
+            "dna_neutralize", "dna_final_cleanup",
+        }),
+    )
+    rna_route = workflow_from_protocol_graph(
+        graph, "rna_sequencing_pool", stop_steps=frozenset({"separate"}),
+        omit_unchanged=frozenset({
+            "wash_tail", "rna_pre_cleanup", "rna_allocate_preamp_qc",
+            "rna_allocate_fragmentation_tubes", "rna_neutralize", "rna_final_cleanup",
+        }),
+    )
     readouts = []
     references = []
     for heading, library, primers, caption, intro in M.FINAL_LIBRARIES:
@@ -41,19 +56,13 @@ def render() -> str:
         '<h2>Sequencing readout</h2>', *readouts,
         info("The Methods trim 12 bases from chromatin-contact Read 1. This fits an AD-1 barcode "
              "and restriction-end start. The shown Tn5-side start remains conditional."),
-        '<h2>Join nearby genomic ends and barcode both analytes</h2>',
-        workflow_panel(workflow_from_protocol_graph(
-            graph, "indexed_2", stop_steps={"digest"}), cls="long"),
-        '<h2>Prepare the chromatin-contact library</h2>',
-        info("Streptavidin captures the biotinylated cDNA. The separate genomic supernatant "
-             "supplies the contact library."),
-        workflow_panel(workflow_from_protocol_graph(
-            graph, "dna_capped", stop_steps={"separate"}), cls="long"),
-        workflow_panel(workflow_from_protocol_graph(
-            graph, "dna_amplified", stop_steps={"dna_allocate_fragmentation_tubes"}), cls="long"),
-        '<details><summary>Independent cDNA tailing and RNA library</summary>',
-        workflow_panel(workflow_from_protocol_graph(
-            graph, "rna_sequencing_pool", stop_steps={"separate"}), cls="long"), '</details>',
+        '<h2>From the barcoded analytes to the chromatin-contact library</h2>',
+        '<p>The DNA contacts and cDNA remain separate molecules through the two barcode rounds. '
+        'Streptavidin then captures the biotinylated cDNA. The genomic supernatant supplies '
+        'the contact library, and the bound cDNA enters the RNA-derived library route.</p>',
+        workflow_panel(dna_route, caption="Shared preparation and the retained chromatin-contact DNA"),
+        '<details><summary>RNA library from the cDNA captured at the streptavidin split</summary>',
+        workflow_panel(rna_route, caption="Bead-bound cDNA to the retained RNA-derived library"), '</details>',
         '<details><summary>Complete preparation, amplifications and material outcomes</summary>',
         protocol_graph_panels(graph, collapse_precursors=True), '</details>',
         '<details><summary>Source oligos, primer positions and supporting molecular views</summary>',

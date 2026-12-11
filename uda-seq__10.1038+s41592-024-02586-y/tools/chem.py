@@ -16,7 +16,7 @@ import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, feature
 from protocol_model import role
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PrimerExtension
 from protocol_graph import (AnnotationSlot, DetailView, Disposition, Highlight, InputRole, MaterialKind,
                             ProtocolGraph, SequencingPlan, SourceClaim, SourceDiscrepancy,
                             StepKind, Terminal)
@@ -31,8 +31,8 @@ SUMMARY=("Fixed cells or nuclei are intentionally overloaded into 10x droplets f
 CAVEAT=("UDA-seq wraps several 10x assay chemistries (3′/5′ RNA, VDJ, CRISPR, Multiome). This "
         "graph draws the Multiome route. Supplementary Table 7 prints the UDA index primers and "
         "the RNA-route i7-only Tn5 cassette. The matching 10x kit guide prints the ATAC bead oligo "
-        "and its spacer. Its placement in the UDA precursor is inferred. Native adapter and "
-        "splint geometry remain unresolved. Sequencing was on "
+        "and its spacer. Its placement in the UDA precursor is inferred. The native ATAC "
+        "ligation junction and its splint remain open. Sequencing was on "
         "MGISeq-T7; no library conversion or read primers are described in the inspected text, "
         "so read contents are derived from the drawn construct rather than primer landings.")
 
@@ -84,6 +84,40 @@ def tn5_top():
 
 def tn5_bottom():
     return [seg("Read 2N (s7)", nx.S7, "s7"), seg("mosaic end", nx.ME, "me")]
+
+
+def rna_tn5_cassette():
+    """Local pairing of the two published i7-only Tn5 orders."""
+    long = tn5_bottom()
+    short = tn5_top()
+    scene = Scene()
+    scene.strand("transferred", long, label="Table 7 Tn5-bottom_Read2N")
+    scene.anneal("blocked", short, to="transferred", pair=(short[0].name, long[-1].name),
+                 label="Table 7 Tn5-top_ME", mod5="5′ phosphate", mod3="3′ ddC block")
+    return scene
+
+
+def rna_transferred_end():
+    """One local transferred end on the retained RNA-derived cDNA class."""
+    scene = Scene()
+    scene.strand("transferred", [*tn5_bottom(), role("retained cDNA tract", inferred=True)],
+                 label="INFERRED — RNA-derived cDNA at one i7-only Tn5 end")
+    scene.junction("transferred", "mosaic end", "retained cDNA tract",
+                   "Inferred transfer boundary")
+    return scene
+
+
+def rna_i7_copy_contact():
+    """Checked contact on a conditional copied end."""
+    template = Construct([
+        seg("copied mosaic end", nx.ME_RC, "me", inferred=True),
+        seg("copied s7", nx.S7_RC, "s7", inferred=True),
+    ], name="INFERRED — copied Tn5 end of one RNA-derived template")
+    primer = Construct(nextera_i7_index_primer("sample"),
+                       name="Table 7 Nextera-i7 library PCR primer")
+    return PrimerExtension(template, primer, len(nx.S7),
+                           "The primer's 3′ s7 pairs with its copied complement. "
+                           "P7 and the sample index extend beyond the paired site.")
 
 
 def oligos():
@@ -196,16 +230,18 @@ READ_SPECS={
 }
 
 
-def _pcr(g, ident, label, template, primers, polymerase, product, reason):
+def _pcr(g, ident, label, template, primers, polymerase, product, reason, *, program):
+    condition = g.input(ident + "_program", program, MaterialKind.CONDITION)
     g.react(ident, label, StepKind.PCR,
             ((template,InputRole.TEMPLATE),*((p,InputRole.STRUCTURAL) for p in primers),
-             (polymerase,InputRole.CATALYST)),(product,),
+             (polymerase,InputRole.CATALYST),(condition,InputRole.CONDITION)),(product,),
             geometry=PCRGeometry.unavailable(template.state or Scene(), reason=reason))
 
 
-def _cleanup(g, ident, label, template, kept, waste_label):
+def _cleanup(g, ident, label, template, kept, waste_label, *, condition):
+    workup = g.input(ident + "_condition", condition, MaterialKind.CONDITION)
     waste=g.product(ident+"_waste",waste_label,MaterialKind.WASTE)
-    g.react(ident,label,StepKind.CLEANUP,((template,InputRole.TEMPLATE),),(kept,waste))
+    g.react(ident,label,StepKind.CLEANUP,((template,InputRole.TEMPLATE),(workup,InputRole.CONDITION)),(kept,waste))
     g.discard(waste,"removed by the bead cleanup")
 
 
@@ -328,8 +364,9 @@ def protocol_graph():
     precursor.strand("gex", gex_product.segs, label=gex_product.label)
     barcoded = g.product("droplet_barcoded", "Nuclei with barcoded cDNA and ATAC fragments",
                          MaterialKind.MOLECULAR, state=precursor, inferred=True, source=ATAC_KIT)
+    # Follow the RNA-derived strand in the primary view of the co-carried products.
     g.react("account_reacted_gem_contents", "Account for both products in the same reacted GEMs",
-            StepKind.GENERIC, ((tagged_atac, InputRole.TEMPLATE), (cdna, InputRole.TEMPLATE)),
+            StepKind.GENERIC, ((cdna, InputRole.TEMPLATE), (tagged_atac, InputRole.TEMPLATE)),
             (barcoded,), source=gem_source, changes_molecule=False,
             reason="The GEX primer is incorporated by reverse transcription. The ligase serves "
                    "the tagmented genomic DNA branch. Both reactions share one GEM program.")
@@ -359,8 +396,9 @@ def protocol_graph():
     other=g.product("other_wells","other wells of the 96-well plate",
                     MaterialKind.MOLECULAR, state=released.state,
                     source=recovery_source)
-    g.react("redistribute","Mix and dispense 2 µL per well into a 96-well plate",StepKind.SPLIT,
-            ((released,InputRole.TEMPLATE),),(well,other),changes_molecule=False,
+    dispense = g.input("well_dispense", "2 µL per well", MaterialKind.CONDITION, source=recovery_source)
+    g.react("redistribute","Redistribute nuclei into a 96-well plate",StepKind.SPLIT,
+            ((released,InputRole.TEMPLATE),(dispense,InputRole.CONDITION)),(well,other),changes_molecule=False,
             source=recovery_source)
     g.mark_terminal(Terminal("other_wells",Disposition.UNRESOLVED,
         "Independent well contributions carry the same pre-indexing molecular classes. "
@@ -385,7 +423,8 @@ def protocol_graph():
             changes_molecule=False, source=recovery_source)
     purified=g.product("purified","SILANE-purified nucleic acids (10 µL EB)",MaterialKind.MOLECULAR,
                        state=heat_treated.state, inferred=True, source=ATAC_KIT)
-    _cleanup(g,"silane","Dynabeads SILANE purification",heat_treated,purified,"SILANE supernatant and washes")
+    _cleanup(g,"silane","Recover the well preparation",heat_treated,purified,
+             "SILANE supernatant and washes", condition="Dynabeads SILANE purification")
 
     mix_source = "Published Methods, post-indexing PCR for both modalities; Table 7"
     well_pcr_mix = g.input("well_index_pcr_mix", "Well-specific combined index PCR stock",
@@ -405,11 +444,12 @@ def protocol_graph():
             changes_molecule=False, source=mix_source)
     indexed=g.product("well_indexed","well-indexed cDNA and ATAC products",MaterialKind.MOLECULAR,
                       inferred=True,source=KIT)
-    g.react("well_pcr","Well-index PCR for both modalities (72 °C 5 min, 98 °C 3 min, 7 × 98 °C 20 s / "
-            "63 °C 30 s / 72 °C 1 min, 72 °C 1 min)",StepKind.PCR,
+    well_program = g.input("well_pcr_program", "72 °C 5 min, 98 °C 3 min, 7 × 98 °C 20 s / "
+                           "63 °C 30 s / 72 °C 1 min, 72 °C 1 min", MaterialKind.CONDITION)
+    g.react("well_pcr","Add well indexes to both molecule classes",StepKind.PCR,
             ((purified,InputRole.TEMPLATE),(i5,InputRole.STRUCTURAL),(tso,InputRole.STRUCTURAL),
              (p5,InputRole.STRUCTURAL),(i7w,InputRole.STRUCTURAL),(q5,InputRole.CATALYST),
-             (q5_nt,InputRole.STRUCTURAL),(q5_buffer,InputRole.CONDITION)),(indexed,),
+             (q5_nt,InputRole.STRUCTURAL),(q5_buffer,InputRole.CONDITION),(well_program,InputRole.CONDITION)),(indexed,),
             geometry=PCRGeometry.unavailable(
                 purified.state, reason="This pre-PCR view tracks the barcode-bearing ATAC strand and co-carried cDNA. "
                 "The opposite native ATAC terminus and RNA primer sites remain unassigned."))
@@ -427,19 +467,21 @@ def protocol_graph():
     g.react("pool_wells", "Combine selected indexed aliquots from the 96-well plate",
             StepKind.GENERIC, ((pool_input, InputRole.TEMPLATE),), (combined,),
             changes_molecule=False)
-    pooled = g.product("pooled", "Purified well-indexed pool in 160 µL EB",
+    pooled = g.product("pooled", "Purified well-indexed pool",
                        MaterialKind.MOLECULAR)
     xp = g.input("xp_beads", "AMPure XP beads at 1.6×", MaterialKind.SELECTION)
     pool_waste = g.product("pool_waste", "Excluded bead cleanup supernatant and wash fractions",
                            MaterialKind.WASTE)
-    g.react("pool_purify", "Purify combined indexed products with 1.6× XP beads",
-            StepKind.SELECTION, ((combined, InputRole.TEMPLATE), (xp, InputRole.SELECTION)),
+    pool_elution = g.input("pool_elution", "Elute in 160 µL EB", MaterialKind.CONDITION)
+    g.react("pool_purify", "Recover the combined indexed products",
+            StepKind.SELECTION, ((combined, InputRole.TEMPLATE), (xp, InputRole.SELECTION), (pool_elution, InputRole.CONDITION)),
             (pooled, pool_waste))
     g.discard(pool_waste, "Removed by the bead cleanup")
-    atac_in=g.product("atac_input","40 µL post-indexing product for ATAC",MaterialKind.MOLECULAR,state=indexed.state)
-    rna_in=g.product("rna_input","40 µL post-indexing product for cDNA",MaterialKind.MOLECULAR,state=indexed.state)
-    g.react("split_modalities","Take 40 µL each for ATAC and cDNA enrichment",StepKind.SPLIT,
-            ((pooled,InputRole.TEMPLATE),),(atac_in,rna_in),changes_molecule=False)
+    atac_in=g.product("atac_input","Post-indexing aliquot for ATAC",MaterialKind.MOLECULAR,state=indexed.state)
+    rna_in=g.product("rna_input","Post-indexing aliquot for cDNA",MaterialKind.MOLECULAR,state=indexed.state)
+    allocation = g.input("modality_allocation", "40 µL per modality", MaterialKind.CONDITION)
+    g.react("split_modalities","Allocate separate aliquots for ATAC and cDNA",StepKind.SPLIT,
+            ((pooled,InputRole.TEMPLATE),(allocation,InputRole.CONDITION)),(atac_in,rna_in),changes_molecule=False)
 
     partial_p5 = g.input(
         "enrichment_partial_p5", "Partial P5 primer named for downstream enrichment and library PCR",
@@ -448,22 +490,25 @@ def protocol_graph():
     kapa=g.input("kapa","KAPA HiFi HotStart ReadyMix",MaterialKind.CATALYST)
     p7=g.input("p7_primer","P7 primer",O,state=(seg("P7 primer",P7_PRIMER,"p7"),))
     atac_amp=g.product("atac_amplified","amplified ATAC library",MaterialKind.MOLECULAR,inferred=True,source=KIT)
-    _pcr(g,"atac_pcr","ATAC enrichment with Partial P5 and P7 primer (98 °C 45 s, 7–9 × 98 °C 20 s / "
-         "67 °C 30 s / 72 °C 20 s, 72 °C 1 min)",atac_in,(partial_p5,p7),kapa,atac_amp,
-         "Methods name a 'Partial P5' primer absent from Supplementary Table 7; exact post-indexing PCR precursor and effective primer identity remain unresolved.")
+    _pcr(g,"atac_pcr","Enrich the ATAC library with Partial P5 and P7",
+         atac_in,(partial_p5,p7),kapa,atac_amp,
+         "Methods name a 'Partial P5' primer absent from Supplementary Table 7; exact post-indexing PCR precursor and effective primer identity remain unresolved.",
+         program="98 °C 45 s, 7–9 × 98 °C 20 s / 67 °C 30 s / 72 °C 20 s, 72 °C 1 min")
     atac_lib=g.product("atac_library",ATAC.name,MaterialKind.LIBRARY,state=ATAC,inferred=True,source=KIT)
     atac_size_waste=g.product("atac_size_waste","fragments outside 0.5–1.4× XP",MaterialKind.WASTE)
-    g.react("atac_size","Double-sided size selection (0.5–1.4× XP, 25.5 µL EB)",StepKind.SELECTION,
-            ((atac_amp,InputRole.TEMPLATE),(xp,InputRole.SELECTION)),(atac_lib,atac_size_waste))
+    atac_selection = g.input("atac_size_condition", "0.5–1.4× XP; 25.5 µL EB", MaterialKind.CONDITION)
+    g.react("atac_size","Select library fragments by size",StepKind.SELECTION,
+            ((atac_amp,InputRole.TEMPLATE),(xp,InputRole.SELECTION),(atac_selection,InputRole.CONDITION)),(atac_lib,atac_size_waste))
     g.discard(atac_size_waste,"removed by double-sided bead size selection")
     g.sequence(atac_lib,SequencingPlan(library=ATAC,limitation=SEQ_LIMIT))
 
     bio_tso=g.input("bio_partial_tso","Bio-Partial TSO (Methods: Bio-Tso/ISPCR)",O,
                     state=(seg("Bio-Partial TSO (5′ biotin)",PARTIAL_TSO,"tso"),))
     biotin_cdna=g.product("biotin_cdna","5′-biotinylated amplified cDNA",MaterialKind.MOLECULAR,inferred=True,source=KIT)
-    _pcr(g,"cdna_bio_pcr","cDNA enrichment with Partial P5 and Bio-Tso/ISPCR (98 °C 3 min, 4–5 × "
-         "98 °C 15 s / 63 °C 20 s / 72 °C 1 min)",rna_in,(partial_p5,bio_tso),kapa,biotin_cdna,
-         "The TSO-side 10x template end and the Methods 'Partial P5' identity are not disclosed.")
+    _pcr(g,"cdna_bio_pcr","Enrich cDNA with Partial P5 and biotinylated Bio-Tso/ISPCR",
+         rna_in,(partial_p5,bio_tso),kapa,biotin_cdna,
+         "The TSO-side 10x template end and the Methods 'Partial P5' identity are not disclosed.",
+         program="98 °C 3 min, 4–5 × 98 °C 15 s / 63 °C 20 s / 72 °C 1 min")
     capture_source = "Published UDA-seq Methods, cDNA enrichment"
     c1 = g.input("streptavidin_c1", "Prepared Dynabeads MyOne Streptavidin C1 in 2× B&W buffer",
                  MaterialKind.SELECTION, source=capture_source)
@@ -488,26 +533,34 @@ def protocol_graph():
             (prepared_cdna, washes), changes_molecule=False, source=capture_source)
     g.discard(washes, "Separated washes preceding on-bead PCR.")
     cdna_amp=g.product("cdna_amplified","on-bead amplified cDNA",MaterialKind.MOLECULAR,inferred=True,source=KIT)
-    _pcr(g,"cdna_pcr","On-bead cDNA amplification with Partial P5 and Tso/ISPCR (4–5 cycles)",
-         prepared_cdna,(partial_p5,tso),kapa,cdna_amp,"As for the biotinylated enrichment PCR.")
-    cdna=g.product("cdna","purified cDNA (0.6× XP, 40 µL EB)",MaterialKind.MOLECULAR,inferred=True,source=KIT)
-    _cleanup(g,"cdna_cleanup","0.6× XP cleanup",cdna_amp,cdna,"0.6× XP supernatant")
+    _pcr(g,"cdna_pcr","Amplify the bead-bound cDNA with Partial P5 and Tso/ISPCR",
+         prepared_cdna,(partial_p5,tso),kapa,cdna_amp,"As for the biotinylated enrichment PCR.",
+         program="4–5 cycles")
+    cdna=g.product("cdna","Purified cDNA for tagmentation",MaterialKind.MOLECULAR,inferred=True,source=KIT)
+    _cleanup(g,"cdna_cleanup","Recover the amplified cDNA",cdna_amp,cdna,"0.6× XP supernatant",
+             condition="0.6× XP; 40 µL EB")
 
     top=g.input("tn5_top","Tn5-top_ME [5Phos]…[3ddC]",O,state=tuple(tn5_top()))
     bottom=g.input("tn5_bottom","Tn5-bottom_Read2N (Methods: TN5_R2_index)",O,state=tuple(tn5_bottom()))
-    cassette=g.product("tn5_cassette","annealed i7-only oligonucleotide cassette",MaterialKind.ADAPTER)
+    cassette=g.product("tn5_cassette","annealed i7-only oligonucleotide cassette",MaterialKind.ADAPTER,
+                       state=rna_tn5_cassette(), inferred=True)
     g.react("anneal_cassette","Anneal 1:1 at 10 µM (75 °C 15 min, 60/50/40 °C 10 min each, 25 °C 30 min)",
             StepKind.HYBRIDIZATION,((bottom,InputRole.TEMPLATE),(top,InputRole.STRUCTURAL)),(cassette,))
     truprep=g.input("trueprep_tn5","TruePrep Tagment Enzyme (Vazyme S601-01) + coupling buffer",MaterialKind.CATALYST)
-    i7_tn5=g.product("i7_only_tn5","assembled i7-only Tn5 transposome",MaterialKind.ADAPTER)
+    i7_tn5=g.product("i7_only_tn5","assembled i7-only Tn5 transposome",MaterialKind.ADAPTER,
+                     state=cassette.state, inferred=True)
     g.react("assemble_tn5","Couple 14 µL cassette with 8 µL Tn5 in 78 µL coupling buffer (30 °C 1 h)",
             StepKind.GENERIC,((cassette,InputRole.TEMPLATE),(truprep,InputRole.CATALYST)),(i7_tn5,),
             changes_molecule=False,reason="Non-covalent loading of the annealed cassette onto Tn5.")
-    frag=g.product("tagmented_cdna","i7-only-tagmented cDNA before bead recovery",MaterialKind.MOLECULAR,inferred=True,source=KIT)
+    frag=g.product("tagmented_cdna","i7-only-tagmented cDNA before bead recovery",MaterialKind.MOLECULAR,
+                   state=rna_transferred_end(), inferred=True, source=AUTH)
     frag_waste=g.product("cdna_tag_waste","internal fragments with s7 ends only",MaterialKind.MOLECULAR)
-    g.react("tagment_cdna","Tagment 50 ng cDNA with i7-only Tn5 (55 °C 10 min)",
+    tagment_condition = g.input("cdna_tagmentation_condition", "50 ng cDNA; 55 °C for 10 min",
+                                MaterialKind.CONDITION)
+    g.react("tagment_cdna","Tagment the cDNA with i7-only Tn5",
             StepKind.TAGMENTATION,((cdna,InputRole.TEMPLATE),(i7_tn5,InputRole.STRUCTURAL),
-                                   (truprep,InputRole.CATALYST)),(frag,frag_waste))
+                                   (truprep,InputRole.CATALYST),(tagment_condition,InputRole.CONDITION)),
+            (frag,frag_waste))
     recovered_fragments=g.product("recovered_cdna_fragments",
                                   "Bead-recovered tagmented cDNA preparation",
                                   MaterialKind.MOLECULAR,state=frag.state)
@@ -519,14 +572,26 @@ def protocol_graph():
     g.discard(excluded_fragments,"Physical bead-cleanup fractions; recovery by end class is unassigned.")
     i7s=g.input("nextera_i7_sample","Nextare-i7 index primer (library sample index)",O,
                 state=tuple(nextera_i7_index_primer("sample")))
+    g.annotate(DetailView("anneal_cassette", "Published i7-only Tn5 oligos",
+                          "Table 7 prints both orders. Their complementary mosaic ends define this "
+                          "inferred cassette register. The s7 segment extends beyond the blocked strand.",
+                          state=cassette.state))
     rna_amp=g.product("rna_amplified","amplified RNA library",MaterialKind.MOLECULAR,inferred=True,source=KIT)
-    _pcr(g,"rna_pcr","Library PCR with Partial P5 and Nextare-i7 index primer (72 °C 5 min, 98 °C 45 s, "
-         "8–9 × 98 °C 20 s / 60 °C 30 s / 72 °C 1 min, 72 °C 5 min)",recovered_fragments,(partial_p5,i7s),q5,rna_amp,
-         "Methods name a 'Partial P5' primer absent from Supplementary Table 7.")
+    _pcr(g,"rna_pcr","Add the sample index and amplify the RNA library with Partial P5",
+         recovered_fragments,(partial_p5,i7s),q5,rna_amp,
+         "Methods name a 'Partial P5' primer absent from Supplementary Table 7. A conditional "
+         "copied s7 contact is shown separately. Native occupied PCR geometry remains open.",
+         program="72 °C 5 min, 98 °C 45 s, 8–9 × 98 °C 20 s / 60 °C 30 s / 72 °C 1 min, 72 °C 5 min")
+    i7_contact = rna_i7_copy_contact()
+    g.annotate(DetailView("rna_pcr", "Conditional Nextera-i7 contact on a copied cDNA end",
+                          i7_contact.statement + " This local view leaves the initial gap, opposite "
+                          "template end and Partial P5 contact unassigned.",
+                          state=i7_contact.rows()))
     rna_lib=g.product("rna_library",RNA.name,MaterialKind.LIBRARY,state=RNA,inferred=True,source=KIT)
     rna_size_waste=g.product("rna_size_waste","fragments outside 0.6–0.8× XP",MaterialKind.WASTE)
-    g.react("rna_size","Double-sided size selection (0.6–0.8× XP, 25.5 µL EB)",StepKind.SELECTION,
-            ((rna_amp,InputRole.TEMPLATE),(xp,InputRole.SELECTION)),(rna_lib,rna_size_waste))
+    rna_selection = g.input("rna_size_condition", "0.6–0.8× XP; 25.5 µL EB", MaterialKind.CONDITION)
+    g.react("rna_size","Select library fragments by size",StepKind.SELECTION,
+            ((rna_amp,InputRole.TEMPLATE),(xp,InputRole.SELECTION),(rna_selection,InputRole.CONDITION)),(rna_lib,rna_size_waste))
     g.discard(rna_size_waste,"removed by double-sided bead size selection")
     g.sequence(rna_lib,SequencingPlan(library=RNA,limitation=SEQ_LIMIT))
 

@@ -109,7 +109,17 @@ The on-bead RNA-derived preamplification carries both primers and the KAPA mixtu
 The RNA read processing assigns both spatial barcodes and the UMI to
 acquired Read 2. The figure follows a selected tag-bearing fragment that
 retains the B-to-UMI interval from the amplified cDNA through Nextera XT
-and indexing. The illustrated bases and identifier order come from the
-upstream copy and Supplementary Table 4. The cut positions, ordered
-Nextera XT ends and actual sequencing primer contacts remain open.
+and indexing. The 2023 Methods names Nextera XT and an indexed P7 primer.
+The Illumina Nextera adapter table defines the compatible S5 and S7 arms,
+mosaic end, and PCR arm sequences. The reference places S7/mosaic end
+upstream of the spatial tags in the displayed strand because the published
+processing extracts those tags from Read 2. The opposite compatible site
+leads into transcript-derived sequence. Both adapter junctions, the extent
+of copied cDNA, ordered primers, index members, and actual sequencing
+primer loading remain open. No archive reads were sampled.
 [Published RNA library Methods and Data preprocessing](https://pmc.ncbi.nlm.nih.gov/articles/PMC10076218/)
+[Illumina Nextera adapter table](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/Nextera_Illumina-Sequences.htm)
+
+The open route follows tissue DNA through the separation to indexing.
+The RNA-route diagram starts from the bead-bound cDNA made by that same
+separation. Both final readouts remain visible before the workflow.

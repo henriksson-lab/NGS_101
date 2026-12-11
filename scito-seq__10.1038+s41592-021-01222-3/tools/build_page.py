@@ -8,7 +8,7 @@ sys.path[:0] = [str(HERE), str(HERE.parents[1] / "lib")]
 
 import chem
 import seqprimers as sp
-from chemdraw import duplex_rows, panel, protocol_graph_panels
+from chemdraw import duplex_rows, panel, protocol_graph_panels, workflow_from_protocol_graph, workflow_panel
 from page import head, info
 from protocol_graph import AnnotationSlot
 from protocol_views import handoff_section, render_annotations
@@ -41,9 +41,12 @@ def render() -> str:
         'primer copy that tag, adding its own droplet barcode and UMI. '
         'Preamplification and index PCR complete the selected feature library.</p>',
         protocol_graph_panels(graph, cls="long", collapse_precursors=True,
-                              first_view=(("hybridized_tags", "handle_conjugates"),
-                                          ("captured_tags", "occupied_droplets"),
-                                          ("feature_library", "captured_tags"))),
+                              first_view=(("feature_library", "cell_pools"),)),
+        '<details><summary>Antibody splint assembly and removal of free oligos</summary>',
+        workflow_panel(workflow_from_protocol_graph(
+            graph, "antibody_tags", stop_steps={"conjugate_handles"}),
+            caption="From conjugated antibody handles to purified splinted tags"),
+        '</details>',
         '<details><summary>Conserved feature-primer contacts and vendor source scope</summary>',
         info(chem.CAVEAT), handoff_section(graph),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),

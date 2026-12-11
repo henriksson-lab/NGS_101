@@ -30,15 +30,14 @@ def render_page():
         '<h3>Original plate library</h3>',
         read_spec_table(chem.READ_SPECS["Original plate library"],
                         "The original plate has a separate Nextera route. Its acquired read layout remains unassigned."),
-        '<h2>Build the identifier-bearing cDNA in the original plate</h2>',
+        '<h2>From the original plate to the Nextera library</h2>',
         info("The representative oligo(dT) contact precedes MALBAC amplification and Tru2 addition. "
              "The 20-base UMI consensus comes from read processing. Its physical position and "
              "the ordering of the barcode and UMI regions remain open."),
         workflow_panel(workflow_from_protocol_graph(
-            graph, "original_finished", stop_steps={"source_routes"}), cls="long"),
-        '<h2>Prepare the pooled original-plate cDNA for sequencing</h2>',
-        workflow_panel(workflow_from_protocol_graph(
-            graph, "original_library", stop_steps={"original_pool_cleanup"}), cls="long"),
+            graph, "original_library", stop_steps={"source_routes"},
+            omit_unchanged={"original_pool_cleanup"}),
+            caption="Original plate cDNA through pooling and Nextera library preparation"),
         '<details><summary>Independent automated TruePrep library</summary>',
         workflow_panel(workflow_from_protocol_graph(
             graph, "automated_library", stop_steps={"source_routes"}), cls="long"),

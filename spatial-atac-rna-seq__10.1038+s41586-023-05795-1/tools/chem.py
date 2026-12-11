@@ -177,10 +177,13 @@ def protocol_graph():
   out=g.product(key+'_out',label,M.MOLECULAR,state=state)
   g.react(key,label,kind,((x,I.TEMPLATE),*reagents),(out,),**kw);return out
  def unresolved(x,why):g.mark_terminal(Terminal(x.id,Disposition.UNRESOLVED,why))
- def recover(key,label,x):
-  beads=inp(key+'_selection',label,M.SELECTION);kept=g.product(key+'_out','retained '+x.label,M.MOLECULAR,state=x.state)
+ def recover(key,label,x,*,action=None,product_name=None):
+  beads=inp(key+'_selection',label,M.SELECTION)
+  kept=g.product(key+'_out',product_name or 'retained '+x.label,M.MOLECULAR,state=x.state)
   waste=g.product(key+'_removed','physically removed supernatant/washes',M.WASTE)
-  g.react(key,label,K.CLEANUP,((x,I.TEMPLATE),(beads,I.SELECTION)),(kept,waste),changes_molecule=False);g.discard(waste,'Physical non-retained fraction; complete species-specific depletion is not inferred.');return kept
+  g.react(key,action or label,K.CLEANUP,((x,I.TEMPLATE),(beads,I.SELECTION)),(kept,waste),changes_molecule=False)
+  g.discard(waste,'Physical non-retained fraction; complete species-specific depletion is not inferred.')
+  return kept
  def pcr_ports(components):
   return tuple(zip(components, (I.STRUCTURAL, I.STRUCTURAL, I.CATALYST)))
  def carry_pcr_components(stage, location, components):
@@ -234,9 +237,13 @@ def protocol_graph():
  prot=inp('proteinase','proteinaseK/SDS58°C2h then65°Covernight',M.CATALYST)
  x=op('reverse_crosslink','Lyse and reverse-crosslink',K.DEPROTEINIZATION,x,x.state,((prot,I.CATALYST),));x=recover('lysate_cleanup','ZymoDCC-5;elute100µl',x)
  strept=inp('streptavidin','DynabeadsMyOneStreptavidinC1;1hRT',M.SELECTION)
- dna=g.product('dna_supernatant','DNA-enriched supernatant; possible carriedRNA/classes unassigned',M.MOLECULAR,state=native_state(2,tagged=True,rt=False))
- cdna=g.product('rna_bound','biotinylated original cDNA-enriched bead fraction',M.MOLECULAR,state=native_state(2,tagged=False,rt=True,rna_only=True))
- g.react('separate','Separate biotinylated cDNA on beads from DNA in the supernatant',K.AFFINITY_CAPTURE,((x,I.TEMPLATE),(strept,I.SELECTION)),(dna,cdna))
+ dna=g.product('dna_supernatant','Supernatant enriched for tagged chromatin DNA',
+               M.MOLECULAR,state=native_state(2,tagged=True,rt=False))
+ cdna=g.product('rna_bound','Bead fraction enriched for original biotinylated cDNA',
+                M.MOLECULAR,state=native_state(2,tagged=False,rt=True,rna_only=True))
+ g.react('separate','Separate biotinylated cDNA on beads from DNA in the supernatant',
+         K.AFFINITY_CAPTURE,((x,I.TEMPLATE),(strept,I.SELECTION)),(dna,cdna),
+         reason='Possible co-carried RNA and other classes in the DNA-enriched supernatant remain unassigned.')
  dna=recover('dna_cleanup','DNA supernatantZymoDCC-5;elute20µl',dna)
  p5=inp('dna_p5','source P5PCR primer;N501 conditional reference',M.OLIGO,Construct([Segment('N501',N501)],name='Table 4 N501 reference'),inferred=True)
  p7=inp('dna_p7','source indexed i7PCR primer;N701 conditional reference',M.OLIGO,Construct([Segment('N701',N701)],name='Table 4 N701 reference'),inferred=True)
@@ -253,11 +260,13 @@ def protocol_graph():
          reason='The source defines the opening extension; exact native gap completion remains open.')
 
  preamp_components=carry_pcr_components('dna_preamp', 'after the first five cycles', extended_components)
- dna=amp('dna_pcr','INFERRED — preamplify the spatial ATAC DNA for five cycles',
-         extended,dna_copies(),*extended_components,carried=preamp_components)
+ dna_preamp_program = inp('dna_preamp_program', 'First five cycles of the spatial ATAC PCR')
+ dna=amp('dna_pcr','INFERRED — preamplify the spatial ATAC DNA',
+         extended,dna_copies(),*extended_components,
+         conditions=(dna_preamp_program,),carried=preamp_components)
  allocation=inp('qpcr_rule','5 µL for qPCR and 45 µL retained for production')
  qc=g.product('qpcr_input','Analytical aliquot of the existing PCR mixture',M.MOLECULAR,state=dna.state)
- rest=g.product('dna_main','Remaining 45 µL production mixture',M.MOLECULAR,state=dna.state)
+ rest=g.product('dna_main','Retained production PCR mixture',M.MOLECULAR,state=dna.state)
  remaining_components=carry_pcr_components('dna_production', 'in the production remainder', preamp_components)
  g.react('qpcr_sample','Withdraw an analytical aliquot for qPCR',K.SAMPLING,
          ((dna,I.TEMPLATE),(allocation,I.CONDITION),*pcr_ports(preamp_components)),
@@ -265,8 +274,8 @@ def protocol_graph():
  newp5=inp('qpcr_p5','Fresh new P5 PCR primer; ordered identity unassigned',M.OLIGO)
  newp7=inp('qpcr_p7','Fresh indexed i7 PCR primer for the analytical aliquot',M.OLIGO)
  qpcr_mix=inp('qpcr_mix','Fresh NEBNext Master Mix for the analytical qPCR',M.CATALYST)
- dye=inp('dna_qpcr_dye','SYBR Green for the analytical qPCR')
- amplified_qc=amp('qpcr','Amplify the separate DNA aliquot in the reported 20-cycle qPCR',
+ dye=inp('dna_qpcr_dye','SYBR Green for the 20-cycle analytical qPCR')
+ amplified_qc=amp('qpcr','Amplify the separate DNA aliquot for qPCR',
                   qc,dna_copies(),newp5,newp7,qpcr_mix,conditions=(dye,))
  measurement=g.product('dna_qpcr_measured','Measured analytical qPCR fraction',M.QC)
  threshold=g.product('additional_cycles','Additional cycles selected at one-third of saturated signal',
@@ -283,7 +292,9 @@ def protocol_graph():
     '45 µL production mix. The native sample index assignments and first-cycle genomic contacts remain open.')
  dna=amp('dna_additional','INFERRED — continue the retained production PCR for the selected cycles',
          rest,rest.state,*remaining_components,conditions=(threshold,),geometry=dna_continuation)
- dna=recover('dna_final_cleanup','1.3×AMPureXP' if CUTTAG else '1×AMPureXP',dna)
+ dna=recover('dna_final_cleanup','1.3×AMPureXP' if CUTTAG else '1×AMPureXP',dna,
+             action='Recover the indexed chromatin DNA library',
+             product_name='Chromatin-accessibility library')
  library=g.product('dna_library','INFERRED representative nativeDNA library',M.LIBRARY,state=dna.state,inferred=True)
  _measure_and_present_library(g, 'dna', dna, library, 'retain_dna')
  acquired_dna_reference = Construct(library.state.strands['top'].segs, name=DNA_REFERENCE.name)
@@ -299,9 +310,13 @@ def protocol_graph():
                 'primer identities, study index members and index acquisitions remain open.',
  ))
 
- cdna=recover('bound_wash','TwoB&W/Tween washes thenTris/Tween',cdna)
+ cdna=recover('bound_wash','Two B&W/Tween washes, then Tris/Tween',cdna,
+              action='Retain the original cDNA on its beads')
  tso=inp('tso','physical sourceTSO withterminalrGrG+G',M.OLIGO,ss('modifiedTSO',[Segment('TSO',TSO_DNA,note='terminalRNA/RNA/LNA-G; modificationsnotcopied')]))
- cdna=op('switch','Template-switch the bead-bound cDNA (30 min at room temperature, then 90 min at 42 °C)',K.TEMPLATE_SWITCHING,cdna,native_state(2,tagged=False,rt=True,switched=True,rna_only=True),((tso,I.STRUCTURAL),(rt,I.CATALYST)))
+ switch_conditions = inp('switch_conditions', '30 min at room temperature, then 90 min at 42 °C')
+ cdna=op('switch','Template-switch the bead-bound cDNA',K.TEMPLATE_SWITCHING,cdna,
+         native_state(2,tagged=False,rt=True,switched=True,rna_only=True),
+         ((tso,I.STRUCTURAL),(rt,I.CATALYST),(switch_conditions,I.CONDITION)))
  cdna=recover('switch_wash','Tris/Tween thenwater bead washes',cdna)
  p1_reference=Construct([Segment('PCR Primer 1',B_PREFIX)],name='Table 4 PCR Primer 1')
  f=inp('rna_f','source PCR Primer 1',M.OLIGO,p1_reference)
@@ -347,10 +362,14 @@ def protocol_graph():
          K.EXTENSION,((seeded,I.TEMPLATE),*pcr_ports(first_copy_components)),
          (two_copies,*opposite_components),geometry=opposite)
  first_mixture=rna_copies()
- first_mixture.strand('bead originals',[role('original biotinylated cDNA/RNA and possible co-carried classes; remain on beads')],label='original bead-associated population retained through first5cycles')
- first=g.product('rna_first_mixture','first5cycle PCR mixture with original beads and free daughterDNA',M.MOLECULAR,state=first_mixture)
+ first_mixture.strand('bead originals',[role('original biotinylated cDNA/RNA and possible co-carried classes; remain on beads')],
+                      label='original bead-associated molecules during preamplification')
+ first=g.product('rna_first_mixture','Preamplified mixture with original bead-bound cDNA and free daughters',
+                 M.MOLECULAR,state=first_mixture)
  rna_preamp_components = carry_pcr_components('rna_preamp', 'after five PCR cycles', opposite_components)
- g.react('rna_first_pcr','Continue amplification within the source five-cycle on-bead PCR',K.PCR,((two_copies,I.TEMPLATE),(bead_parent,I.TEMPLATE),*pcr_ports(opposite_components)),(first,*rna_preamp_components),geometry=StrandPCRGeometry(
+ g.react('rna_first_pcr','Amplify the daughter strands while beads remain present',
+         K.PCR,((two_copies,I.TEMPLATE),(bead_parent,I.TEMPLATE),*pcr_ports(opposite_components)),
+         (first,*rna_preamp_components),geometry=StrandPCRGeometry(
   two_copies.state, (
    PCRStrandContact('primer 2 copy',opposite_components[0].id,p1_reference,opposite.anneal_nt),
    PCRStrandContact('primer 1 copy',opposite_components[1].id,p2_reference,extension.anneal_nt),
@@ -383,22 +402,28 @@ def protocol_graph():
           monitored,monitored.state,*monitored_components,geometry=rna_continuation)
  cdna=recover('rna_preamp_cleanup','0.8×AMPureXP;elute20µl',cdna)
  mass=inp('rna_1ng_rule','1ng selected cDNA input intoXT')
- aliquot=g.product('rna_1ng','1ng forXT',M.MOLECULAR,state=cdna.state);excess=g.product('rna_preamp_rest','remainingpreampnotallocated',M.MOLECULAR,state=cdna.state)
- g.react('sample_rna','Take1ng fornativeXTpreparation',K.SAMPLING,((cdna,I.TEMPLATE),(mass,I.CONDITION)),(aliquot,excess),changes_molecule=False);unresolved(excess,'Unsampledsourcepreamp remainder; no physical discard prescribed.')
+ aliquot=g.product('rna_1ng','cDNA aliquot for Nextera XT',M.MOLECULAR,state=cdna.state)
+ excess=g.product('rna_preamp_rest','Remaining preamplified cDNA',M.MOLECULAR,state=cdna.state)
+ g.react('sample_rna','Select a cDNA aliquot for Nextera XT',K.SAMPLING,
+         ((cdna,I.TEMPLATE),(mass,I.CONDITION)),(aliquot,excess),changes_molecule=False)
+ unresolved(excess,'Unsampled source preamplification remainder. No physical discard is prescribed.')
  xt=inp('xt','nativeATM-loaded adapters;ordered strands unassigned',M.ADAPTER);xtpol=inp('xt_tn5','NexteraXTATM/TagmentDNAbuffer55°C5min',M.CATALYST)
  tagged=op('rna_tagment','Tagment the amplified cDNA with Nextera XT',K.TAGMENTATION,aliquot,
            rna_tagged('tag-bearing fragment', aliquot.state),((xt,I.STRUCTURAL),(xtpol,I.CATALYST)))
  nt=inp('nt','NTbuffer5minRT')
  tagged=op('rna_stop','Neutralize nativeXT',K.QUENCHING,tagged,tagged.state,((nt,I.CONDITION),))
  fp=inp('rna_index_p5','sourceP5PCRprimer orderedstrandunassigned',M.OLIGO);rp=inp('rna_index_p7','sourceindexedP7PCRprimer orderedstrandunassigned',M.OLIGO);npm=inp('npm','sourcePCRmix;12cycle programme begins95°C30s; no extra72°Cprehold imposed',M.CATALYST)
- tagged=amp('rna_index_pcr','Index and amplify the RNA-derived library (12 cycles)',tagged,
+ tagged=amp('rna_index_pcr','Index and amplify the RNA-derived library',tagged,
             rna_tagged('indexed tag-bearing library strand', tagged.state, indexed=True),fp,rp,npm)
- tagged=recover('rna_final_cleanup','0.7×AMPureXP',tagged)
+ tagged=recover('rna_final_cleanup','0.7×AMPureXP',tagged,
+                action='Recover the indexed RNA-derived library',
+                product_name='RNA-derived library')
  lib=g.product('rna_library','native RNA-derived library;exactorderedendsunassigned',M.LIBRARY,state=tagged.state)
  _measure_and_present_library(g, 'rna', tagged, lib, 'retain_rna')
  g.sequence(lib,SequencingPlan(acquired_roles=('Read 1','Read 2'),read_lengths={'Read 1':150,'Read 2':150},read_uses={'Read 1':'include','Read 2':'extract'},limitation='SourcePE150;RNARead1maps transcript-derivedDNA,Read2parses spatialA/BandUMI wherepresent. Native finalorderedP5/P7, strand-specificprimerlanding and indexacquisition remainunassigned.'))
  reviewed=list(REVIEWED_SHARED)
  reviewed+=list(REVIEWED_CUT if CUTTAG else REVIEWED_ATAC)
+ reviewed.extend((dna_preamp_program.id, switch_conditions.id))
  g.declare_reviewed_scope(reviewed,SOURCE)
  return g.require_publishable()
 

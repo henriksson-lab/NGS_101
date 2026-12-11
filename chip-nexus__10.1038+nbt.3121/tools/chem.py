@@ -18,8 +18,8 @@ def op(g,key,x,label,kind=S.MAGIC,*,reagent='source reagents; geometry unassembl
     kw={'reason':'Source operation established; exact molecular ends, companion species and geometry unassembled.'} if kind in {S.MAGIC,S.GENERIC} else {}
     g.react(key,label,kind,((x,R.TEMPLATE),(stock,R.CATALYST if catalyst else R.CONDITION)),(out,),**kw);return out
 
-def cleanup(g,key,x,label,*,state=None):
-    stock=g.input(key+'_condition',label,K.CONDITION)
+def cleanup(g,key,x,label,*,state=None,condition=None):
+    stock=g.input(key+'_condition',condition or label,K.CONDITION)
     out=g.product(key+'_kept','Source recovered preparation; recovery and carryover unquantified',K.MOLECULAR,state=state)
     waste=g.product(key+'_waste','Actual source-separated workup fractions',K.WASTE)
     g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(stock,R.CONDITION)),(out,waste));g.discard(waste,'Source physical cleanup, no perfect partition implied.');return out
@@ -264,19 +264,23 @@ def protocol_graph():
          state=protected,product='SourceelutedDNA/protein/RNA/reagentsplusbeadsuntilsupernatantcollection')
     x=cleanup(g,'collect_supernatant',x,'Sourcespin1minandtransfer100ulsupernatantinto100ulTE',
               state=protected)
-    x=op(g,'reverse_crosslink',x,'Source65C6hcrosslinkreversal',S.CHEMICAL_CONVERSION,
-         state=protected,product='DNA/RNA/protein/remnantmixture;noRNAorproteinclearanceasserted')
-    x=op(g,'rnase',x,'SourceRNaseA37C2h',S.DIGESTION,reagent='SourceRNaseA',catalyst=True,
+    x=op(g,'reverse_crosslink',x,'Reverse the chromatin crosslinks',S.CHEMICAL_CONVERSION,
+         reagent='65 °C for 6 h', state=protected,product='DNA/RNA/protein/remnantmixture;noRNAorproteinclearanceasserted')
+    x=op(g,'rnase',x,'Digest RNA with RNase A',S.DIGESTION,reagent='RNase A at 37 °C for 2 h',catalyst=True,
          state=protected,product='DNAplusdigestedRNAproducts/proteins/reagentsuntilphenolworkup')
-    x=op(g,'pk',x,'SourceproteinaseK55C2h',S.DEPROTEINIZATION,reagent='SourcePK',catalyst=True,
+    x=op(g,'pk',x,'Digest protein with proteinase K',S.DEPROTEINIZATION,reagent='Proteinase K at 55 °C for 2 h',catalyst=True,
          state=protected)
     x=cleanup(g,'phenol',x,'Sourcephenolthenphenol/chloroform/IAAextraction',state=protected)
     x=cleanup(g,'ethanol',x,'Sourceglycogen/NaOAc/EtOHminus80C2h,pellet/70%wash,resuspend12ul',
               state=protected)
-    assay=g.product('qpcr_aliquot','Source1ulqPCRanalyticalallocation;inputcontrolreactionseparate',K.QC);keep=g.product('library_11ul','Source11ulretainedDNAlibrarypreparation',K.MOLECULAR,state=protected);g.react('allocate_qpcr','Source12ulsplit1ulqPCR/11ullibrary',S.SPLIT,((x,R.TEMPLATE),),(assay,keep));g.mark_terminal(Terminal(assay.id,Disposition.QC,'SourceqPCRmaterialdoesnotbecomelibrarytemplate.'))
+    assay = g.product('qpcr_aliquot', '1 µL analytical qPCR aliquot', K.QC)
+    keep = g.product('library_11ul', '11 µL retained DNA for library preparation', K.MOLECULAR, state=protected)
+    g.react('allocate_qpcr', 'Separate the qPCR aliquot and retained library DNA', S.SPLIT,
+            ((x, R.TEMPLATE),), (assay, keep))
+    g.mark_terminal(Terminal(assay.id, Disposition.QC, 'Analytical material outside the library.'))
     circle_source = 'He et al. published Supplementary Protocol Part E, single-stranded DNA circularization.'
-    x = op(g, 'denature', keep, 'Heat the library aliquot at 95 °C for 5 minutes, then chill on ice',
-           S.THERMAL_TREATMENT, state=precursor,
+    x = op(g, 'denature', keep, 'Denature the library DNA',
+           S.THERMAL_TREATMENT, reagent='95 °C for 5 minutes, then chill on ice', state=precursor,
            product='Selected filled strand plus other denatured material')
     cyclase = g.input('circle_stock', 'CircLigase ssDNA ligase', K.CATALYST, source=circle_source)
     cofactor = g.input('circle_conditions', 'CircLigase buffer, MnCl₂ and water',
@@ -294,12 +298,15 @@ def protocol_graph():
             changes_molecule=False, source=circle_source)
     circularized = g.product('circle_product', 'Selected circle plus uncircularized DNA and reagents',
                              K.MOLECULAR, state=circle)
-    g.react('circle', 'Self-ligate the selected library strand at 60 °C for one hour',
-            S.CIRCULARIZATION, ((mixture, R.TEMPLATE), (activity, R.CATALYST)),
+    circle_incubation = g.input('circle_incubation', '60 °C for one hour',
+                                K.CONDITION, source=circle_source)
+    g.react('circle', 'Self-ligate the selected library strand',
+            S.CIRCULARIZATION, ((mixture, R.TEMPLATE), (activity, R.CATALYST),
+                                (circle_incubation, R.CONDITION)),
             (circularized,), source=circle_source, geometry=CircularizationGeometry.known(
                 'single-strand intramolecular ligation',
                 statement='Part E directly circularizes denatured ChIP DNA. The drawing follows one filled strand.'))
-    g.declare_reviewed_scope((atp.id, 'assemble_circle_mix', 'add_circle_mix'), circle_source)
+    g.declare_reviewed_scope((atp.id, 'assemble_circle_mix', 'add_circle_mix', circle_incubation.id), circle_source)
     cut = g.input('cut_oligo', 'Unmodified Nex_cut_BamHI', K.OLIGO,
                   state=Construct([Segment('source cut oligo', CUT)]))
     hybrid = g.product('cut_hybrid', 'Occupied BamHI window plus other reaction material',
@@ -339,11 +346,14 @@ def protocol_graph():
             source=pcr_source, reason=first_extension.statement)
     xout = g.product('pcr_product', 'Amplified copies with unassigned retained reaction components',
                      K.MOLECULAR, state=amplified)
-    g.react('pcr', 'Amplify in the same Phusion PCR (published program: 15–18 cycles)',
-            S.PCR, ((first_copy, R.TEMPLATE), *pcr_supplies), (xout,),
+    pcr_cycles = g.input('pcr_cycles', '15–18 cycles in the published program',
+                         K.CONDITION, source=pcr_source)
+    g.declare_reviewed_scope((pcr_cycles.id,), pcr_source)
+    g.react('pcr', 'Amplify in the same Phusion PCR',
+            S.PCR, ((first_copy, R.TEMPLATE), *pcr_supplies, (pcr_cycles, R.CONDITION)), (xout,),
             geometry=pcr_geometry, source=pcr_source)
-    selected_gel = cleanup(g, 'gel', xout, 'Excise the target region from the 2% agarose gel',
-                           state=xout.state)
+    selected_gel = cleanup(g, 'gel', xout, 'Excise the target DNA band',
+                           state=xout.state, condition='2% agarose gel')
     dissolution = g.input('dissolve_gel_stock', 'Buffer QG and isopropanol', K.CONDITION)
     dissolved = g.product('dissolved_gel', 'Dissolved gel slice and selected DNA before column capture',
                           K.MOLECULAR, state=xout.state)

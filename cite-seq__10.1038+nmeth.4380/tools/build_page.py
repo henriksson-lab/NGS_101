@@ -46,11 +46,9 @@ def render():
         '<p>The same bead supplies identifiers to transcript and antibody-tag copies. The '
         'short antibody-derived fraction goes into its own PCR with PE 1.0 and an RPI primer.</p>',
         workflow_panel(workflow_from_protocol_graph(
-            graph, "adt_branch", stop_steps={"partition"}),
-            caption="From the occupied droplet to the antibody-tag fraction"),
-        workflow_panel(workflow_from_protocol_graph(
-            graph, "adt_pcr_product", stop_steps={"adt_stock_view"}),
-            caption="Representative ADT strand during the dedicated library PCR"),
+            graph, "adt_pcr_product", stop_steps={"partition"},
+            omit_unchanged={"purify_adt_1", "purify_adt_2"}),
+            caption="From the occupied droplet through fractionation and antibody-tag library PCR"),
         '<details><summary>Transcript library from the bead-bound cDNA</summary>',
         workflow_panel(workflow_from_protocol_graph(
             graph, "gex_library", stop_steps={"split"})),

@@ -34,27 +34,28 @@ def render() -> str:
         f'<h1>{chem.TITLE}</h1>', info(chem.SOURCE),
         f'<p class="research-notes"><a href="{chem.NOTES}">Research notes</a></p>',
         '<h2>Sequencing readout</h2>', info(chem.SEQ_LIMIT), *readouts,
-        '<h2>Attach the first barcode inside each droplet</h2>',
+        '<h2>From RNA copying in the droplet to the RNA library</h2>',
+        '<p>The droplet and well barcodes jointly identify each cell. After the indexed wells '
+        'are pooled, the RNA aliquot goes through cDNA capture and library finishing. '
+        'The published i7-only Tn5 oligo supplies s7 and the mosaic end at the drawn cDNA junction. '
+        'The Nextera-i7 PCR primer adds the sample index at that end.</p>',
         workflow_panel(workflow_from_protocol_graph(
-            graph, "gem_cdna", stop_steps={"describe_gem_constituents"}), cls="long"),
+            graph, "rna_library", stop_steps={"describe_gem_constituents"},
+        ), caption="RNA in the GEM through well indexing to the finished RNA library"),
+        '<details><summary>ATAC library from the accessible-DNA aliquot at the split</summary>',
         workflow_panel(workflow_from_protocol_graph(
-            graph, "gem_barcoded_atac", stop_steps={"describe_gem_constituents"}), cls="long"),
-        '<h2>Add the second barcode after redistribution into wells</h2>',
-        info("The droplet barcode and the new well barcode jointly identify each cell. "
-             "After pooling, each modality has its own finishing workflow. The Methods "
-             "name Partial P5 during finishing and Supplementary Table 7 lists P5 primer. "
-             "Their relationship remains open."),
+            graph, "atac_library", stop_steps={"split_modalities"},
+        ), caption="Accessible-DNA aliquot to its selected ATAC library"), '</details>',
+        '<details><summary>ATAC barcode attachment in the same droplet</summary>',
         workflow_panel(workflow_from_protocol_graph(
-            graph, "well_indexed", stop_steps={"silane"}), cls="long"),
-        '<details><summary>Independent accessible DNA library finishing</summary>',
-        workflow_panel(workflow_from_protocol_graph(
-            graph, "atac_library", stop_steps={"split_modalities"}), cls="long"), '</details>',
-        '<details><summary>Independent cDNA capture and RNA library finishing</summary>',
-        workflow_panel(workflow_from_protocol_graph(
-            graph, "rna_library", stop_steps={"split_modalities"}), cls="long"), '</details>',
+            graph, "gem_barcoded_atac", stop_steps={"describe_gem_constituents"}),
+            caption="ATAC barcode attachment in the same GEM"),
+        '</details>',
         '<details><summary>Full preparation, pooling, and other material outcomes</summary>',
         protocol_graph_panels(graph, collapse_precursors=True), '</details>',
         '<details><summary>Bead oligos, index primers and source evidence</summary>',
+        info("The Methods name Partial P5 during finishing. Supplementary Table 7 lists P5 primer. "
+             "Their relationship remains open."),
         info(chem.CAVEAT), AnnotationSlot.INTRO, AnnotationSlot.SEQUENCING,
         AnnotationSlot.BEFORE_WORKFLOW, AnnotationSlot.AFTER_WORKFLOW,
         '<seq>', *oligo_rows(chem.oligos()), '</seq>', '</details>',

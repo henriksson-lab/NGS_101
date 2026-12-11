@@ -92,7 +92,9 @@ def protocol_graph():
  def inp(i,l,k=M.CONDITION,state=None):return g.input(i,l,k,state=state)
  def op(i,l,k,x,extra,state):
   y=g.product(i+'_out',l,M.MOLECULAR,state=state);g.react(i,l,k,((x,I.TEMPLATE),*extra),(y,));return y
- def extend_in_tube(i, label, template, forward, reverse, mix, state):
+ def extend_in_tube(i, label, template, forward, reverse, mix, state, *, setting):
+  program = inp(i+'_program', setting)
+  g.declare_reviewed_scope((program.id,), SOURCE)
   extended = g.product(i+'_out', label, M.MOLECULAR, state=state)
   carried_f = g.product(i+'_forward', 'Forward primer contribution in the same tube',
                         M.OLIGO, state=forward.state)
@@ -100,25 +102,32 @@ def protocol_graph():
                         M.OLIGO, state=reverse.state)
   carried_mix = g.product(i+'_mix', 'Amplification mix in the same tube', M.CATALYST)
   g.react(i, label, K.EXTENSION,
-          ((template,I.TEMPLATE),(forward,I.STRUCTURAL),(reverse,I.STRUCTURAL),(mix,I.CATALYST)),
+          ((template,I.TEMPLATE),(forward,I.STRUCTURAL),(reverse,I.STRUCTURAL),
+           (mix,I.CATALYST),(program,I.CONDITION)),
           (extended,carried_f,carried_r,carried_mix))
   return extended,carried_f,carried_r,carried_mix
- def clean(i,l,x):
-  sel=inp(i+'_selection',l,M.SELECTION);y=g.product(i+'_out',l+'recovered',x.kind,state=x.state);w=g.product(i+'_waste','physical nonretainedfraction',M.WASTE)
-  g.react(i,l,K.CLEANUP,((x,I.TEMPLATE),(sel,I.SELECTION)),(y,w));g.discard(w,'Source physical fraction; class purity/recovery not presumed.');return y
- def pcr(i,l,x,f,r,pol,state,*,reason=None):
+ def clean(i,action,x,*,setting,retained='retained DNA fraction'):
+  sel=inp(i+'_selection',setting,M.SELECTION)
+  y=g.product(i+'_out',retained,x.kind,state=x.state)
+  w=g.product(i+'_waste','physical nonretained fraction',M.WASTE)
+  g.react(i,action,K.CLEANUP,((x,I.TEMPLATE),(sel,I.SELECTION)),(y,w))
+  g.discard(w,'Source physical fraction. Class purity and recovery remain unassigned.')
+  return y
+ def pcr(i,l,x,f,r,pol,state,*,cycles,reason=None):
   y=g.product(i+'_out',l,M.MOLECULAR,state=state)
   geometry=PCRGeometry.unavailable(
       x.state, reason=reason or 'The native precursor is shown. Full strand paths and primer sites remain open.')
-  g.react(i,l,K.PCR,((x,I.TEMPLATE),(f,I.STRUCTURAL),(r,I.STRUCTURAL),(pol,I.CATALYST)),
-          (y,),geometry=geometry)
+  program=inp(i+'_program',f'{cycles} PCR cycles')
+  g.declare_reviewed_scope((program.id,),SOURCE)
+  g.react(i,l,K.PCR,((x,I.TEMPLATE),(f,I.STRUCTURAL),(r,I.STRUCTURAL),
+                    (pol,I.CATALYST),(program,I.CONDITION)),(y,),geometry=geometry)
   return y
  cell=g.input('cell','one picked viable cell',M.BIOLOGICAL,state=cell_scene(),primary=True)
  soft=inp('soft_lysis','7µl0.45%IGEPAL30minice;vortex;500g5min4°C')
  cyt=g.product('cytoplasm','5µlsupernatant fraction; RNAenriched not provenpure',M.MOLECULAR,state=fraction_scene(True));nuc=g.product('nucleus','remaining2µlnuclearpellet; possibleRNAcarryover',M.MOLECULAR,state=fraction_scene(False))
  g.react('separate','Physicallytransfer5µlsupernatant aftersoftlysis/spin',K.SPLIT,((cell,I.TEMPLATE),(soft,I.CONDITION)),(cyt,nuc),changes_molecule=False)
  dt=inp('rt_primer','sourceoligo-dT30VN; preheat72°CprimaryMethods',M.OLIGO,Construct(rt_parts()));rt=inp('ssii','SSII/betaine/Mg/GTP;42°C90min+10×50/42°C',M.CATALYST)
- first=op('rt','Reverse-transcribe cytoplasmicRNA',K.REVERSE_TRANSCRIPTION,cyt,((dt,I.STRUCTURAL),(rt,I.CATALYST)),ss_cdna())
+ first=op('rt','Reverse-transcribe cytoplasmic RNA',K.REVERSE_TRANSCRIPTION,cyt,((dt,I.STRUCTURAL),(rt,I.CATALYST)),ss_cdna())
  tso_scene=Scene();tso_scene.strand('TSO',[Segment('TSODNAprefix',TSO_DNA),Segment('RNA/LNA GGG','GGG',note='source rGrG+G')]);tso=inp('tso','sourceTSO-LNA',M.OLIGO,tso_scene)
  native=switched_reference()
  switched_scene=Scene()
@@ -147,12 +156,12 @@ def protocol_graph():
  rna=g.product('rna_preamp_out','Handle-flanked cytoplasmic cDNA amplicons',
                M.MOLECULAR,state=paired.state,chemical_state=paired.chemical_state)
  primer=PCRPrimer('ISPCR',ISPCR,anneal_nt=len(ISPCR))
- g.react('rna_preamp','Amplify the duplex within the source 21-cycle ISPCR program',K.PCR,
+ g.react('rna_preamp','Amplify the duplex with ISPCR',K.PCR,
          ((paired,I.TEMPLATE),(isp,I.STRUCTURAL),(kapa,I.CATALYST)),(rna,),
          geometry=PCRGeometry.symmetric(paired.chemical_state,primer,statement='The same printed ISPCR '
              'primer binds opposing SMART ends after the first copy. Both copies are '
              'within the same polymerase program; the RNA and junction remain symbolic.'))
- rna=clean('rna_pre_cleanup','0.7×AMPure cleanup',rna)
+ rna=clean('rna_pre_cleanup','Purify cytoplasmic cDNA',rna,setting='0.7× AMPure cleanup')
  rna_input_source = 'LiMCA cited Protocol Exchange v1, Part 1, steps 2.3 and 3.1'
  assay_sample = g.product('pre_tagment_qubit_sample','cDNA aliquot for Qubit',M.QC,state=rna.state)
  measured_stock = g.product('pre_tagment_stock','Purified cDNA retained for preparation',
@@ -178,12 +187,14 @@ def protocol_graph():
  g.declare_reviewed_scope(('allocate_pre_tagment_qc',instrument.id,'measure_pre_tagment_cdna',
                            'allocate_rna_tagment_input'),rna_input_source)
  tag=inp('rna_loaded','nativeVazymeTD502loadedends; strandsunassigned',M.ADAPTER);tn=inp('rna_tn5','TruePrepTTE/TTBL55°C10min;selected5ng',M.CATALYST)
- rna=op('rna_tag','Tagment actual cDNAamplicons',K.TAGMENTATION,tagment_input,((tag,I.STRUCTURAL),(tn,I.CATALYST)),native_state('RNA','tagged'))
+ rna=op('rna_tag','Tagment the cDNA amplicons',K.TAGMENTATION,tagment_input,((tag,I.STRUCTURAL),(tn,I.CATALYST)),native_state('RNA','tagged'))
  stop=inp('rna_stop','2.5µlTSstopbuffer');rna=op('rna_stop_step','Stop source transposition',K.QUENCHING,rna,((stop,I.CONDITION),),rna.state)
  f=inp('rna_i5','UDP0001i5 familyexample; selectedmemberunassigned',M.OLIGO,UDP5);r=inp('rna_i7','UDP0001i7 familyexample; selectedmemberunassigned',M.OLIGO,UDP7);q=inp('rna_q5','sourceQ5mastermix',M.CATALYST)
- rna,f,r,q=extend_in_tube('rna_extend','Author v1 initial extension at 72 °C for 5 min',rna,f,r,q,native_state('RNA','extended'))
- rna=pcr('rna_index','Authorv1RNAindexPCR9cycles',rna,f,r,q,native_state('RNA','indexed',True),
-         reason='This PCR receives the product of the preceding 72 °C extension in the same '
+ rna,f,r,q=extend_in_tube('rna_extend','Extend the tagmented cDNA in the indexing mix',
+                           rna,f,r,q,native_state('RNA','extended'),
+                           setting='Author protocol v1 initial extension at 72 °C for 5 min')
+ rna=pcr('rna_index','Index and amplify the cytoplasmic library',rna,f,r,q,native_state('RNA','indexed',True),
+         cycles=9,reason='This PCR receives the product of the preceding extension in the same '
                 'program. The shown UDP examples do not identify the study members or their '
                 'occupied sites on the tagmented molecules.')
  def pool_independent_libraries(key, library, label, provenance):
@@ -203,7 +214,10 @@ def protocol_graph():
 
  pool=pool_independent_libraries("rna", rna, "RNA",
                                  "Published Wu et al. LiMCA Methods, Library construction, JATS line 201")
- rna=clean('rna_dcc','SourceDCC5purification',pool);rna=clean('rna_size1','Primary2024RNA0.6×selection',rna);rna=clean('rna_size2','Primary2024RNA0.2×recovery',rna)
+ rna=clean('rna_dcc','Purify the pooled RNA library',pool,setting='DCC-5 purification')
+ rna=clean('rna_size1','Select the RNA-library size fraction',rna,setting='Defining paper 0.6× selection')
+ rna=clean('rna_size2','Recover the selected RNA library',rna,setting='Defining paper 0.2× recovery',
+           retained='Size-selected cytoplasmic library')
  rna_qc=g.product('rna_library_qc','Purified RNA-library aliquot for Qubit',M.QC)
  rf=g.product('rna_library',RNA_LIB.name,M.LIBRARY,state=rna.state)
  g.react('rna_retain','Reserve a post-selection RNA-library aliquot for Qubit',K.SPLIT,
@@ -225,16 +239,22 @@ def protocol_graph():
  quench_beads=inp('nuclear_quench_beads','0.2 µL magnetic beads in the glycine addition',M.MOLECULAR)
  nuc=op('quench_nuclear_fix','Quench fixation with the glycine and bead mixture',K.QUENCHING,nuc,
         ((glycine,I.CONDITION),(quench_beads,I.STRUCTURAL)),nuc.state)
- nuc=clean('recover_quenched_nucleus','Pellet the quenched nucleus and remove 17 µL supernatant',nuc)
- nuc=clean('nuc_wash','Wash with Hi-C lysis buffer, repellet, and retain the 3 µL preparation',nuc)
+ nuc=clean('recover_quenched_nucleus','Recover the quenched nucleus',nuc,
+           setting='Pellet and remove 17 µL of supernatant')
+ nuc=clean('nuc_wash','Wash and retain the nuclear pellet',nuc,
+           setting='Wash with Hi-C lysis buffer, repellet and retain the 3 µL preparation')
 
  perm=inp('nuc_permeabilization','0.3%SDS62°C10min;Triton37°C15min');nuc=op('permeabilize','Permeabilize nuclearpellet',K.PERMEABILIZATION,nuc,((perm,I.CONDITION),),nuc.state)
- nl=inp('nlaiii','NlaIII37°C2h',M.CATALYST);nuc=op('digest','DigestNlaIII3′CATGends',K.DIGESTION,nuc,((nl,I.CATALYST),),cut_scene());nuc=clean('digest_wash','Pellet/remove17µl;T4bufferwash',nuc)
- lig=inp('ligase','T4DNA ligaseRT2.5h',M.CATALYST);nuc=op('ligate','Ligate original3Ccontacts without fill-in',K.PROXIMITY_LIGATION,nuc,((lig,I.CATALYST),),contact_scene());nuc=clean('ligate_wash','Pellet/remove18µlsupernatant',nuc)
- prot=inp('qp','QIAGENprotease/DTTTriton50°C1h65°C1h70°C15min',M.CATALYST);nuc=op('lyse','Lyse nuclearcontact sample',K.DEPROTEINIZATION,nuc,((prot,I.CATALYST),),contact_scene())
+ nl=inp('nlaiii','NlaIII37°C2h',M.CATALYST);nuc=op('digest','Cut with NlaIII to expose 3′ CATG ends',K.DIGESTION,nuc,((nl,I.CATALYST),),cut_scene())
+ nuc=clean('digest_wash','Recover the digested nucleus',nuc,
+           setting='Pellet, remove 17 µL of supernatant and wash with T4 buffer')
+ lig=inp('ligase','T4DNA ligaseRT2.5h',M.CATALYST);nuc=op('ligate','Join contacting restriction fragments',K.PROXIMITY_LIGATION,nuc,((lig,I.CATALYST),),contact_scene())
+ nuc=clean('ligate_wash','Recover the ligated nuclear material',nuc,
+           setting='Pellet and remove 18 µL of supernatant')
+ prot=inp('qp','QIAGENprotease/DTTTriton50°C1h65°C1h70°C15min',M.CATALYST);nuc=op('lyse','Release the nuclear contact DNA',K.DEPROTEINIZATION,nuc,((prot,I.CATALYST),),contact_scene())
  meta=inp('meta_adapter','equal20sourceMETAtransferoligos annealedwithME19; example13bpoverlap',M.ADAPTER,meta_adapter());tn=inp('meta_tn5','VazymeTn5assembledRT30min;transposition55°C10min',M.CATALYST)
- nuc=op('meta_tag','Tagment source3Clysate withMETA20',K.TAGMENTATION,nuc,((meta,I.STRUCTURAL),(tn,I.CATALYST)),native_state('nuclear','META tagged'))
- remove=inp('meta_protease','NaCl/EDTA/QIAGENprotease50°C30min70°C15min',M.CATALYST);nuc=op('meta_remove','RemoveTn5protein byprotease',K.DEPROTEINIZATION,nuc,((remove,I.CATALYST),),nuc.state)
+ nuc=op('meta_tag','Tagment nuclear contact DNA with META20',K.TAGMENTATION,nuc,((meta,I.STRUCTURAL),(tn,I.CATALYST)),native_state('nuclear','META tagged'))
+ remove=inp('meta_protease','NaCl/EDTA/QIAGENprotease50°C30min70°C15min',M.CATALYST);nuc=op('meta_remove','Remove Tn5 with protease',K.DEPROTEINIZATION,nuc,((remove,I.CATALYST),),nuc.state)
  meta20_examples=Scene()
  for name, sequence in (('META20-1', META20_1), ('META20-2', META20_2)):
   meta20_examples.strand(name, [Segment(name+' amplification tag', sequence[:-13], feature=META_FEATURE),
@@ -248,20 +268,23 @@ def protocol_graph():
                    M.OLIGO,state=m20.state)
  g.react('meta20_roles','Show the two primer roles available from the same META20 addition',
          K.GENERIC,((m20,I.TEMPLATE),),(forward,reverse),changes_molecule=False)
- nuc,forward,reverse,q=extend_in_tube('meta_extend','72 °C precycle extension',nuc,forward,reverse,q,
-        native_state('nuclear','META extended'))
- nuc=pcr('meta_pcr','META20 preamplification, 13 cycles',nuc,forward,reverse,q,
-         native_state('nuclear','META preamp'),
+ nuc,forward,reverse,q=extend_in_tube('meta_extend','Extend the META-tagged nuclear DNA',
+        nuc,forward,reverse,q,native_state('nuclear','META extended'),setting='Initial extension at 72 °C')
+ nuc=pcr('meta_pcr','Preamplify the extended nuclear DNA with META20',nuc,forward,reverse,q,
+         native_state('nuclear','META preamp'),cycles=13,
          reason='The two primer contributions come from the same twenty-member pool. '
-                'The physical template is the 72 °C extension product. Which pool members occupy '
+                'The physical template is the preceding extension product. Which pool members occupy '
                 'individual tagged ends and the sequence of those first copies remain unresolved.')
  for n in (1,2):
-  ex=inp('exo'+str(n),'ExoI37°C30min80°C20min',M.CATALYST);nuc=op('exo_step'+str(n),'Digest excessprimers; productsnotphysicaldiscard',K.DIGESTION,nuc,((ex,I.CATALYST),),nuc.state)
+  ex=inp('exo'+str(n),'ExoI37°C30min80°C20min',M.CATALYST)
+  nuc=op('exo_step'+str(n),'Digest unused amplification primers',K.DIGESTION,nuc,((ex,I.CATALYST),),nuc.state)
   if n==1:
-   mf=inp('meta40_f','META40-1example sourcepool',M.OLIGO,META40_1);mr=inp('meta40_r','META40-2example sourcepool',M.OLIGO,META40_2);nuc=pcr('meta40_pcr','IncorporateMETA40adapterarms2cycles',nuc,mf,mr,q,native_state('nuclear','META40'))
+   mf=inp('meta40_f','META40-1example sourcepool',M.OLIGO,META40_1);mr=inp('meta40_r','META40-2example sourcepool',M.OLIGO,META40_2)
+   nuc=pcr('meta40_pcr','Incorporate the META40 adapter arms',nuc,mf,mr,q,native_state('nuclear','META40'),cycles=2)
   else:
-   df=inp('dm5','DM5xxnativeindexprimer; fullsource/memberunassigned',M.OLIGO);dr=inp('dm7','DM7xxnativeindexprimer; fullsource/memberunassigned',M.OLIGO);nuc=pcr('dna_index','DM5/DM7libraryPCR2cycles',nuc,df,dr,q,native_state('nuclear','indexed',True))
- nuc=clean('dna_dcc','PerwellDCC5elute20µl',nuc)
+   df=inp('dm5','DM5xxnativeindexprimer; fullsource/memberunassigned',M.OLIGO);dr=inp('dm7','DM7xxnativeindexprimer; fullsource/memberunassigned',M.OLIGO)
+   nuc=pcr('dna_index','Index the nuclear library with DM primers',nuc,df,dr,q,native_state('nuclear','indexed',True),cycles=2)
+ nuc=clean('dna_dcc','Purify the indexed nuclear library',nuc,setting='Per-well DCC-5 cleanup with 20 µL elution')
  nuclear_pool_source = "LiMCA cited Protocol Exchange v1, Part 2 step 6 nuclear DNA purification"
  aliquot = g.product("dna_pool_qc_aliquot", "Analytical aliquot of the purified single-nucleus library",
                      M.QC, state=nuc.state)
@@ -280,7 +303,8 @@ def protocol_graph():
  g.declare_reviewed_scope(("allocate_nuclear_pool_qc",qubit.id,"measure_nuclear_pool_qc"),
                           nuclear_pool_source)
  pool=pool_independent_libraries("dna", retained, "nuclear", nuclear_pool_source)
- nuc=clean('dna_cleanup','0.8×AMPure afterpooling',pool)
+ nuc=clean('dna_cleanup','Recover the pooled nuclear library',pool,setting='0.8× AMPure cleanup after pooling',
+           retained='Purified nuclear library pool')
  df=g.product('dna_library',DNA_LIB.name,M.LIBRARY,state=nuc.state);g.react('dna_retain','Retainnuclearfraction',K.GENERIC,((nuc,I.TEMPLATE),),(df,),changes_molecule=False)
  for x,lib in ((rf,RNA_LIB),(df,DNA_LIB)):g.sequence(x,SequencingPlan(library=lib,acquired_roles=('Read 1','Read 2'),read_lengths={'Read 1':150,'Read 2':150},limitation=SEQUENCING_ENDING))
  g.declare_reviewed_scope(REVIEWED,SOURCE)

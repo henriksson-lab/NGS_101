@@ -67,10 +67,14 @@ def ligation_adapter(*, five_prime=False):
 def protocol_graph():
     g=ProtocolGraph('ARM-seq — matched treatment and control library preparations',authority=SOURCE+'; associated author manuscript, whole VOR equivalence not established',representation='published_instance')
     source=g.input('source_rna','Actual selected bulk RNA sample stock; transcript/modified-site identities and total stock amount unassigned',MaterialKind.MOLECULAR,primary=True)
-    treated=g.product('treated_input','Actual 50 µg RNA allocation for AlkB treatment',MaterialKind.MOLECULAR)
-    control=g.product('control_input','Actual separate 50 µg RNA allocation for matched storage-buffer control',MaterialKind.MOLECULAR)
+    treated=g.product('treated_input','RNA selected for AlkB treatment',MaterialKind.MOLECULAR)
+    control=g.product('control_input','Separate RNA selected for the matched storage-buffer control',MaterialKind.MOLECULAR)
     remaining=g.product('source_stock','Unallocated source RNA stock class; amount/presence unassigned, not claimed discarded',MaterialKind.MOLECULAR)
-    g.react('source_allocate','Allocate actual matched 50 µg treatment/control inputs before reactions',StepKind.SPLIT,((source,InputRole.TEMPLATE),),(treated,control,remaining))
+    allocation = g.input('source_allocation_amount', '50 µg RNA for each of the matched preparations',
+                         MaterialKind.CONDITION)
+    g.react('source_allocate', 'Allocate matched RNA inputs before treatment', StepKind.SPLIT,
+            ((source, InputRole.TEMPLATE), (allocation, InputRole.CONDITION)),
+            (treated, control, remaining))
     g.mark_terminal(Terminal(remaining.id,Disposition.UNRESOLVED,'Source stock outside selected matched preparations; amount/fate unassigned'))
     for prefix,template in (('treated_',treated),('control_',control)):
         def reagent(key,label,kind=MaterialKind.MOLECULAR,role=InputRole.STRUCTURAL):
@@ -92,10 +96,10 @@ def protocol_graph():
         common=(reagent('iron','Actual 75 µM ferrous ammonium sulfate; molecular cofactor contribution'),reagent('akg','Actual 1 mM alpha-ketoglutarate'),reagent('ascorbate','Actual 2 mM sodium ascorbate'),reagent('bsa','Actual 50 µg/ml BSA carrier'),reagent('reaction_buffer','Actual fresh HEPES-KOH pH8 reaction buffer; 200 µl reaction,37°C100min',MaterialKind.CONDITION,InputRole.CONDITION))
         if prefix=='treated_':
             enzyme=reagent('alkb','Actual 50 µg wild-type E.coli AlkB',MaterialKind.CATALYST,InputRole.CATALYST)
-            op('demethylate','AlkB treatment37°C100min; residual modification fractions unassigned',StepKind.CHEMICAL_CONVERSION,common+(enzyme,),{'scope':'Source AlkB-sensitive methylation removal, not universal repair or site-by-site DNA mutation prediction'})
+            op('demethylate','Treat RNA with AlkB',StepKind.CHEMICAL_CONVERSION,common+(enzyme,),{'scope':'Source AlkB-sensitive methylation removal, not universal repair or site-by-site DNA mutation prediction'})
         else:
-            op('incubate','Matched control incubation37°C100min with storage buffer instead of AlkB',StepKind.THERMAL_TREATMENT,common+(reagent('storage_buffer','Actual source AlkB storage-buffer contribution, no AlkB enzyme'),),{'scope':'Untreated source control; no demethylation activity assigned'})
-        op('stop','Add actual 200 µl EDTA/ammonium-acetate stop mixture',StepKind.QUENCHING,(reagent('stop_reagent','Actual source 11 mM EDTA/200 mM ammonium acetate stop-buffer components'),reagent('stop_condition','Source stopping operation with the same actual buffer addition, not another dose',MaterialKind.CONDITION,InputRole.CONDITION)))
+            op('incubate','Incubate the matched RNA control with storage buffer',StepKind.THERMAL_TREATMENT,common+(reagent('storage_buffer','Actual source AlkB storage-buffer contribution, no AlkB enzyme'),),{'scope':'Untreated source control; no demethylation activity assigned'})
+        op('stop','Stop the reaction with EDTA and ammonium acetate',StepKind.QUENCHING,(reagent('stop_reagent','Actual source 11 mM EDTA/200 mM ammonium acetate stop-buffer components'),reagent('stop_condition','200 µL stop solution in the same buffer addition',MaterialKind.CONDITION,InputRole.CONDITION)))
         cleanup('phenol_extract', 'Extract RNA with phenol and recover the aqueous fraction',
                 (reagent('phenol', 'Phenol extraction reagent'),))
         cleanup('ethanol_precipitate', 'Precipitate RNA with ethanol and retain the pellet',
@@ -103,12 +107,18 @@ def protocol_graph():
         cleanup('pellet_wash', 'Wash the RNA pellet and remove the wash liquid')
         op('resuspend', 'Resuspend the washed RNA pellet in water', StepKind.GENERIC,
            (reagent('water', 'RNA pellet resuspension water'),))
-        cleanup('mirvana','MirVana selection of RNA below200nt',(reagent('mirvana_reagent','Actual historical MirVana miRNA Isolation Kit contribution; internal recipe unassembled',MaterialKind.SELECTION,InputRole.SELECTION),))
-        cleanup('concentrate','RNA Clean and Concentrate-25 recovery; source describes RNA concentrated to25µg',(reagent('concentration_column','Actual source concentration/column materials',MaterialKind.SELECTION,InputRole.SELECTION),))
-        selected=g.product(prefix+'dnase_input','Actual 10 µg allocation from source-described25µg RNA stock',MaterialKind.MOLECULAR)
+        cleanup('mirvana','Select RNA shorter than 200 nt with the MirVana kit',(reagent('mirvana_reagent','Actual historical MirVana miRNA Isolation Kit contribution; internal recipe unassembled',MaterialKind.SELECTION,InputRole.SELECTION),))
+        cleanup('concentrate','Concentrate the retained small-RNA stock',(reagent('concentration_column','RNA Clean and Concentrate-25 column. The source describes RNA concentrated to 25 µg.',MaterialKind.SELECTION,InputRole.SELECTION),))
+        selected=g.product(prefix+'dnase_input','Retained RNA aliquot for DNase treatment',MaterialKind.MOLECULAR)
         stock=g.product(prefix+'small_rna_stock','Nominal remaining15µg source-described small-RNA stock; actual stock origin/yield relationship not normalized',MaterialKind.MOLECULAR)
-        g.react(prefix+'dnase_allocate','Actual 25→10µg allocation; nominal15µg untransferred stock',StepKind.SPLIT,((template,InputRole.TEMPLATE),),(selected,stock));g.mark_terminal(Terminal(stock.id,Disposition.UNRESOLVED,'Untransferred source RNA stock, no disposal or recovery yield inferred'));template=selected
-        op('dnase','Actual DNase I treatment of10µg RNA allocation',StepKind.DIGESTION,(reagent('dnase_enzyme','Actual source DNase I',MaterialKind.CATALYST,InputRole.CATALYST),))
+        dnase_amount = reagent('dnase_input_amount', '10 µg from a source-described 25 µg RNA stock',
+                                 MaterialKind.CONDITION, InputRole.CONDITION)
+        g.react(prefix+'dnase_allocate', 'Take the RNA aliquot for DNase treatment', StepKind.SPLIT,
+                ((template, InputRole.TEMPLATE), dnase_amount), (selected, stock))
+        g.mark_terminal(Terminal(stock.id, Disposition.UNRESOLVED,
+                                 'Untransferred source RNA stock; no disposal or recovery yield inferred.'))
+        template = selected
+        op('dnase','Digest DNA in the selected RNA aliquot',StepKind.DIGESTION,(reagent('dnase_enzyme','Actual source DNase I',MaterialKind.CATALYST,InputRole.CATALYST),))
         cleanup('dnase_cleanup','Actual post-DNase column cleanup',(reagent('dnase_column','Actual source RNA column cleanup materials',MaterialKind.SELECTION,InputRole.SELECTION),))
         eligible = Scene()
         eligible.strand("RNA", [RNA], label="INFERRED — selected RNA with ligatable ends", mod5="P", mod3="OH")
@@ -116,7 +126,11 @@ def protocol_graph():
         one=g.product(prefix+'kit_input','Actual 1 µg RNA allocation for historical NEBNext Small RNA Library Prep Kit for Illumina',
                       MaterialKind.MOLECULAR,state=eligible,inferred=True)
         rest=g.product(prefix+'post_dnase_stock','Untransferred post-DNase RNA stock; nominal9µg before unassigned cleanup losses, actual recovered mass unassigned',MaterialKind.MOLECULAR)
-        g.react(prefix+'kit_allocate','Allocate actual1µg kit input; preserve remaining RNA stock without inventing yield',StepKind.SPLIT,((template,InputRole.TEMPLATE),),(one,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Source stock remainder, no false exact recovery mass'));template=one
+        g.react(prefix+'kit_allocate', 'Select the RNA input for library preparation', StepKind.SPLIT,
+                ((template, InputRole.TEMPLATE),), (one, rest))
+        g.mark_terminal(Terminal(rest.id, Disposition.UNRESOLVED,
+                                 'Source RNA remaining after allocation; mass unassigned.'))
+        template = one
         adapter3 = g.input(prefix + "kit_adapter3", "Inferred NEBNext 3′ SR adapter, 5′ rApp and 3′ amine",
                            MaterialKind.ADAPTER, state=ligation_adapter(), source=KIT_AUTHORITY, inferred=True)
         ligase3 = g.input(prefix + "kit_ligase3", "NEBNext 3′ ligation enzyme mix", MaterialKind.CATALYST)
@@ -332,13 +346,13 @@ def protocol_graph():
                        'at least 15 nt. This analysis threshold is separate from the 18–120 nt gel '
                        'selection window. Actual acquired lengths, index masks and full primer '
                        'landing remain unassembled. The local 3′ adapter and RT contact is inferred.'))
-    g.declare_reviewed_scope(('source_rna','source_allocate','treated_input','control_input','source_stock'),SOURCE)
+    g.declare_reviewed_scope(('source_rna','source_allocate','source_allocation_amount','treated_input','control_input','source_stock'),SOURCE)
     for prefix in ('treated_','control_'):g.declare_reviewed_scope(tuple(prefix+k for k in SHARED_TARGETS),SOURCE)
     g.declare_reviewed_scope(('treated_alkb','treated_demethylate','treated_demethylate_product','control_storage_buffer','control_incubate','control_incubate_product'),SOURCE)
     return g.require_publishable()
 
 # Curator-written target inventory for the inspected source route. No graph/node enumeration.
-SHARED_TARGETS=tuple("""iron akg ascorbate bsa reaction_buffer stop_reagent stop_condition stop stop_product phenol phenol_extract phenol_extract_kept phenol_extract_waste ethanol ethanol_precipitate ethanol_precipitate_kept ethanol_precipitate_waste pellet_wash pellet_wash_kept pellet_wash_waste water resuspend resuspend_product mirvana_reagent mirvana mirvana_kept mirvana_waste concentration_column concentrate concentrate_kept concentrate_waste dnase_allocate dnase_input small_rna_stock dnase_enzyme dnase dnase_product dnase_column dnase_cleanup dnase_cleanup_kept dnase_cleanup_waste kit_allocate kit_input post_dnase_stock kit_adapter3 kit_ligase3 kit_ligate3 kit_ligated3 kit_rt_primer kit_prime kit_primed kit_adapter5 kit_ligase5 kit_ligate5 kit_ligated5 kit_rt_enzyme kit_rt kit_cdna kit_forward kit_index kit_polymerase kit_prepare kit_library gel_material gel_ladder egel egel_kept egel_waste recover_egel recover_egel_kept recover_egel_waste library_column_material library_column library_column_kept library_column_waste qa_allocate analytical_library_aliquot bioanalyzer_diluent qa_dilute bioanalyzer_input qa_stock qa_readout load_allocate loading library_stock""".split())
+SHARED_TARGETS=tuple("""iron akg ascorbate bsa reaction_buffer stop_reagent stop_condition stop stop_product phenol phenol_extract phenol_extract_kept phenol_extract_waste ethanol ethanol_precipitate ethanol_precipitate_kept ethanol_precipitate_waste pellet_wash pellet_wash_kept pellet_wash_waste water resuspend resuspend_product mirvana_reagent mirvana mirvana_kept mirvana_waste concentration_column concentrate concentrate_kept concentrate_waste dnase_allocate dnase_input dnase_input_amount small_rna_stock dnase_enzyme dnase dnase_product dnase_column dnase_cleanup dnase_cleanup_kept dnase_cleanup_waste kit_allocate kit_input post_dnase_stock kit_adapter3 kit_ligase3 kit_ligate3 kit_ligated3 kit_rt_primer kit_prime kit_primed kit_adapter5 kit_ligase5 kit_ligate5 kit_ligated5 kit_rt_enzyme kit_rt kit_cdna kit_forward kit_index kit_polymerase kit_prepare kit_library gel_material gel_ladder egel egel_kept egel_waste recover_egel recover_egel_kept recover_egel_waste library_column_material library_column library_column_kept library_column_waste qa_allocate analytical_library_aliquot bioanalyzer_diluent qa_dilute bioanalyzer_input qa_stock qa_readout load_allocate loading library_stock""".split())
 
 def render_page():
     import seqprimers as sp
@@ -362,16 +376,12 @@ def render_page():
              "control libraries to detect modification-sensitive recovery."),
         '<h2>From matched RNA inputs to separate small-RNA libraries</h2>',
         info("AlkB treatment reduces reverse-transcription blocks in the treated sample. "
-             "The matched preparations remain separate. The treated library diagrams "
+             "The matched preparations remain separate. The treated library workflow "
              "illustrate the shared adapter order, reverse transcription, indexing and "
              "gel selection. Historical kit stocks and primer sites remain open."),
         AnnotationSlot.BEFORE_WORKFLOW,
         protocol_graph_panels(graph, collapse_precursors=True, first_view=(
-            ("treated_demethylate_product", "treated_input"),
-            ("control_incubate_product", "control_input"),
-            ("treated_mirvana_kept", "treated_resuspend_product"),
-            ("treated_kit_cdna", "treated_kit_input"),
-            ("treated_egel_kept", "treated_kit_rt_inactivated"),
+            ("treated_egel_kept", "treated_input"),
         )),
         '<details><summary>Inferred NEBNext stocks and conditional PCR contacts</summary>',
         info(BOUNDARY),

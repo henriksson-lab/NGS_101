@@ -19,11 +19,8 @@ def render() -> str:
     plan = graph.sequencing["sequencing_library"]
     deposit, = plan.deposited_reads
     lengths = dict(deposit.reads)
-    first_pcr = workflow_from_protocol_graph(
-        graph, "pcr1_product", stop_steps=frozenset({"reverse_transcription"}),
-    )
-    second_pcr = workflow_from_protocol_graph(
-        graph, "well_indexed_products", stop_steps=frozenset({"dilute_pcr1"}),
+    retained = workflow_from_protocol_graph(
+        graph, "sequencing_library", stop_steps={"reverse_transcription"},
     )
     readings = (
         sp.read_spec("Read 1", None, "Starts at the plate barcode, then reads from the C side into the TCR insert", "extract_then_include"),
@@ -50,8 +47,7 @@ def render() -> str:
         f'contains {lengths["Read 1"]}-base Read 1 and {lengths["Read 2"]}-base Read 2 deposits '
         'from the 384-well preparation. These are archived mate lengths.</p>',
         '<h2>From separate TCR cDNAs to the plate- and well-indexed library</h2>',
-        workflow_panel(first_pcr, cls="long", caption="PCR I marks the individual plate."),
-        workflow_panel(second_pcr, cls="long", caption="PCR II marks the individual well before pooling."),
+        workflow_panel(retained, cls="long", caption="From TCR cDNA through plate and well indexing"),
         '<details><summary>Full preparation, pooling and cleanup</summary>',
         protocol_graph_panels(graph, cls="long", collapse_precursors=True),
         '</details>',

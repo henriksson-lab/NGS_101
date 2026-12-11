@@ -238,6 +238,20 @@
         "locations": "2023 original MOESM5 extracted workbook Fig4a through Fig4e-g sheet headings lines 1,400,816,964,1364,1683,2006 and adjacent headers",
         "finding": "The seven sheets contain gene fold changes, adjusted P values and figure-result tables; no protocol oligos."
       }
+    },
+    {
+      "id": "illumina_nextera_family",
+      "role": "vendor",
+      "locator": "https://support-docs.illumina.com/SHARE/AdapterSequences/Content/Nextera_Illumina-Sequences.htm",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "original",
+      "pass_1": {
+        "reviewer": "spatial XT arm and continuous route follow-up",
+        "date": "2026-12-11",
+        "locations": "Illumina Adapter Sequences 1000000002694 v22, Nextera Transposase Adapters and PCR Primers. Verified the authenticated original table in the external SCRB-seq source bundle, extracted lines 181–205.",
+        "finding": "The table prints the paired family arm and PCR primer motifs. The defining paper explicitly names Nextera XT for the RNA library; the table supplies compatible family sequences without assigning study-specific primer members or native cut positions."
+      }
     }
   ],
   "linked_information": {
@@ -409,6 +423,21 @@
         "No public reads were sampled."
       ],
       "verification": "Native checks, public build and graph, visible sequence, readout before workflow and pairing lint passed."
+    },
+    {
+      "round": "spatial-libraries-continuity",
+      "reviewer": "spatial XT arm and continuous route follow-up",
+      "date": "2026-12-11",
+      "scope": "Default route continuity and conditional Nextera ends on the spatial CUT&Tag–RNA-seq libraries.",
+      "documents": 3,
+      "locations": "Published PMC10076218 JATS lines 282, 286–292 and 294–298; Supplementary Table 4 lines 594–657; Illumina 1000000002694 v22 Nextera family table, extracted lines 181–205.",
+      "oligo_scraper": "Ran the defining source bundle scraper and read the published Table 4 and archived Illumina original table.",
+      "findings": "The continuous default DNA workflow uses the study-printed N501/N701 representative and paired compatible read directions. The distinct RNA route is reached from the bead fraction at the affinity split. It follows the retained B-to-UMI interval into an inferred Nextera XT product with the standard S7/ME arm facing that interval in Read 2. Read 1 enters from the opposite arm. Both readouts remain open.",
+      "deferred": [
+        "Exact native RNA adapter-to-cDNA junctions and ordered/indexed primer members remain open.",
+        "The later detailed protocol main text is not in the source bundle. No public sequencing reads sampled."
+      ],
+      "verification": "Native checks, public build, visible sequence, graph layout and duplex pairing checks passed."
     }
   ],
   "checkpoint_3440": {

@@ -142,7 +142,7 @@ def protocol_graph():
  x=first
  capture=inp('capture_oligo','publishedLNAcapture/UMI8/firstwell10',M.OLIGO,oligo_state('captureprimer',capture_parts()))
  anneal=inp('anneal_conditions','55C5min thenice5min')
- x=op('anneal','Anneal capture to independent hashDNA',K.HYBRIDIZATION,x,state(hashed=True,captured=True),((capture,I.STRUCTURAL),(anneal,I.CONDITION)))
+ x=op('anneal','Anneal the capture primer to sample-hash DNA',K.HYBRIDIZATION,x,state(hashed=True,captured=True),((capture,I.STRUCTURAL),(anneal,I.CONDITION)))
  pol=inp('capture_pol','NEBNextHighFidelity2X;55C10min',M.CATALYST)
  x=op('extend_hash','INFERRED — extend the capture strand through the hash ID and handle',K.EXTENSION,x,state(hashed=True,captured=True,extended=True),((pol,I.CATALYST),))
  stock=inp('loaded_tn5_stock','Selected mixed N5/N7 transposome reagent',M.MOLECULAR)
@@ -151,10 +151,10 @@ def protocol_graph():
  tn5=g.product('tn5','Catalytic contribution of the same reagent',M.CATALYST)
  g.react('loaded_tn5_roles','Identify adapter and catalytic contributions from the indexed transposomes',
          K.GENERIC,((stock,I.TEMPLATE),),(adapters,tn5),changes_molecule=False)
- tag_buffer=inp('tag_buffer','Tagmentation buffer and CLB',M.CONDITION)
+ tag_buffer=inp('tag_buffer','Tagmentation buffer and CLB. 55 °C for 15 min.',M.CONDITION)
  g.declare_reviewed_scope((stock.id,'loaded_tn5_roles',tag_buffer.id),SOURCE)
  tagged=g.product('tagged','tagmentedgenome plus independent capturedhashes',M.MOLECULAR,state=state(hashed=True,captured=True,extended=True,tagged=True));other=g.product('tag_other','other/unconverted genomicDNA',M.MOLECULAR,state=x.state)
- g.react('tagment','Tagment genomic DNA at 55 °C for 15 min',K.TAGMENTATION,((x,I.TEMPLATE),(adapters,I.STRUCTURAL),(tn5,I.CATALYST),(tag_buffer,I.CONDITION)),(tagged,other))
+ g.react('tagment','Add first-round indexes to genomic fragments by tagmentation',K.TAGMENTATION,((x,I.TEMPLATE),(adapters,I.STRUCTURAL),(tn5,I.CATALYST),(tag_buffer,I.CONDITION)),(tagged,other))
  stop=inp('stop_mix','EDTA/spermidine;37C15min')
  x=op('stop','Stop transposition in the entire first-well reaction',K.QUENCHING,
       tagged,tagged.state,((other,I.TEMPLATE),(stop,I.CONDITION)))
@@ -174,15 +174,15 @@ def protocol_graph():
  x=op('stain_for_sort','Add DAPI to the pooled nuclei before sorting',K.BINDING,x,x.state,
       ((dapi,I.STRUCTURAL),))
  sort=inp('sort_rule','DAPI FACS; limited nuclei per second-round well')
- well_buffer=inp('second_well_buffer','Preloaded EB and SDS in the second-round plate')
+ well_buffer=inp('second_well_buffer','Preloaded EB and SDS in the second-round plate. Reverse crosslinking at 65 °C.')
  proteinase=inp('proteinase','Proteinase K in the preloaded reverse-crosslinking buffer',M.CATALYST)
  selected=g.product('sorted','Nuclei allocated to the preloaded second-round well',M.MOLECULAR,state=x.state)
  unused=g.product('unsorted','Nuclei outside the selected second-round well',M.MOLECULAR,state=x.state)
- g.react('sort','Sort nuclei into the preloaded reverse-crosslinking buffer',
+ g.react('sort','Redistribute nuclei into second-round wells',
          K.PARTITION,((x,I.TEMPLATE),(sort,I.CONDITION),(well_buffer,I.CONDITION),
                       (proteinase,I.CATALYST)),(selected,unused),changes_molecule=False)
  unresolved(unused,'Outside the selected well; collection and disposal remain unassigned.')
- x=op('reverse_crosslinks','Reverse crosslinks at 65 °C using the preloaded buffer',
+ x=op('reverse_crosslinks','Reverse crosslinks in the sorted nuclei',
       K.DEPROTEINIZATION,selected,selected.state,((proteinase,I.CATALYST),(well_buffer,I.CONDITION)))
  f = inp('pcr_p5', 'Indexed P5 primer for this well', M.OLIGO)
  hash_copy = hash_capture_copy_reference()
@@ -205,7 +205,7 @@ def protocol_graph():
                        M.OLIGO, state=r.state)
  enzyme = g.product('pcr_enzyme', 'Polymerase from the supplied PCR Master Mix', M.CATALYST)
  other_components = g.product('pcr_components', 'Other PCR mix components in the well', M.MOLECULAR)
- g.react('initial_extension', 'Hold the assembled PCR at 72 °C before cycling', K.EXTENSION,
+ g.react('initial_extension', 'Prepare the templates for index PCR', K.EXTENSION,
          ((initial_input, I.TEMPLATE), (f, I.STRUCTURAL), (r, I.STRUCTURAL),
           (initial_enzyme, I.CATALYST), (initial_components, I.STRUCTURAL),
           (water, I.STRUCTURAL), (bsa, I.STRUCTURAL),
@@ -244,17 +244,21 @@ def protocol_graph():
                      state=state(copied=True, carried_originals=False))
  original = g.product('pcr_originals', 'Original capture, hash and genomic DNA classes',
                       M.MOLECULAR, state=x.state)
- g.react('pcr', 'Amplify both library classes for 22 cycles, then perform the final extension', K.PCR,
+ pcr_program = inp('pcr_program', '22 amplification cycles followed by final extension')
+ g.react('pcr', 'Add second-round indexes to both library classes by PCR', K.PCR,
          ((x, I.TEMPLATE), (f_in_well, I.STRUCTURAL), (r_in_well, I.STRUCTURAL),
-          (enzyme, I.CATALYST), (other_components, I.STRUCTURAL)),
+          (enzyme, I.CATALYST), (other_components, I.STRUCTURAL), (pcr_program, I.CONDITION)),
          (product, original), geometry=StrandPCRGeometry(
              x.state, (PCRStrandContact('capture', r_in_well.id, hash_copy.primer, len(nx.S7)),),
              'The linked two-level protocol names the shared Nextera handle classes. The '
              'localized S7 footprint is supported on the representative carried capture strand. '
              'Full indexed primer orders, LNA traversal and native genomic gap filling remain open.'))
  pooled_state = state(copied=True)
- pcrpeers = inp('pcrwell_peers', 'Post-PCR mixtures from the other wells', M.MOLECULAR, pooled_state)
- x = op('pool_pcr', 'Pool whole post-PCR wells before column cleanup', K.POOL, product, pooled_state,
+ peer_pcr = Scene()
+ peer_pcr.strand('other wells', [role('Independent ATAC and hash libraries; barcode combinations unassigned')],
+                 label='Products from other second-round wells')
+ pcrpeers = inp('pcrwell_peers', 'Post-PCR mixtures from the other wells', M.MOLECULAR, peer_pcr)
+ x = op('pool_pcr', 'Pool the indexed libraries from the PCR wells', K.POOL, product, pooled_state,
         ((original, I.TEMPLATE), (pcrpeers, I.TEMPLATE)), changes_molecule=False)
  column=inp('column_bind_selection','DNA Clean & Concentrator column and DNA binding buffer',M.SELECTION)
  bound=g.product('column_bind_out','Pooled DNA retained on the concentration column',
@@ -264,11 +268,11 @@ def protocol_graph():
          K.CLEANUP,((x,I.TEMPLATE),(column,I.SELECTION)),(bound,flowthrough),
          changes_molecule=False)
  g.discard(flowthrough,'Excluded from the retained column fraction.')
- eb=inp('column_selection','EB elution buffer')
+ eb=inp('column_selection','100 µL EB elution buffer')
  concentrated=g.product('column_out','Concentrated library pool in 100 µL EB',
                         M.MOLECULAR,state=bound.state)
  column_residue=g.product('column_waste','Used column and uneluted residual material',M.WASTE)
- g.react('column','Elute the concentrated libraries in 100 µL EB',
+ g.react('column','Recover concentrated libraries from the column',
          K.CLEANUP,((bound,I.TEMPLATE),(eb,I.CONDITION)),(concentrated,column_residue),
          changes_molecule=False)
  g.discard(column_residue,'Outside the recovered eluate; species-specific retention remains open.')
@@ -287,11 +291,12 @@ def protocol_graph():
  g.discard(rest,'Unselected gel regions. Co-eluting molecules within the selected slices remain unassigned.')
 
  def extract_slice(name, slice_, eluate):
+  library_name = 'ATAC' if name == 'atac' else 'sample-hash'
   stock=inp(name+'_gel_extraction_kit','Nucleospin PCR and Gel Extraction workup for '+name,M.SELECTION)
   library=g.product(name+'_library',name+' DNA library recovered in '+eluate+' µL eluate',
                     M.LIBRARY,state=slice_.state)
   reject=g.product(name+'_gel_extraction_reject','Separated gel-extraction rejects',M.WASTE)
-  g.react(name+'_gel_extraction','Independently recover the '+name+' library',
+  g.react(name+'_gel_extraction','Recover the '+library_name+' library from its gel slice',
           K.CLEANUP,((slice_,I.TEMPLATE),(stock,I.SELECTION)),(library,reject))
   g.discard(reject,'Physical extraction reject from this slice.')
   return library
@@ -320,5 +325,5 @@ def protocol_graph():
  g.declare_reviewed_scope(('gel_eluate_qubit',),quant_source)
  g.sequence(atac,SequencingPlan(acquired_roles=sp.ROLES,read_lengths={'Read 1':51,'Read 2':51,'Index 1 (i7)':18,'Index 2 (i5)':18},read_uses={'Read 1':'include','Read 2':'include','Index 1 (i7)':'extract','Index 2 (i5)':'extract'},limitation='Sourcecustomsequencingprimerinventory shownabove. I1=8+27dark+10 andI2=10+21dark+8;18acquiredbases each. Complete nativeprimerlanding/endstructureunassigned; no samplehash isagenomicinsertsegment.'))
  g.sequence(hashes,SequencingPlan(acquired_roles=sp.ROLES,read_lengths={'Read 1':18,'Index 1 (i7)':10,'Index 2 (i5)':10},read_uses={'Read 1':'extract','Read 2':'extract','Index 1 (i7)':'extract','Index 2 (i5)':'extract'},limitation='SourcehashRead2≥16,Read1=18,index1/index2=10. PublishedUMI/P5-versuscapture-well assignmentconflictswithorderedcapturegeometry; cycles arenotassignedtobarcodeuntilresolved. Complete nativeprimerlandingunassigned.'))
- g.declare_reviewed_scope(REVIEWED,SOURCE);return g.require_publishable()
+ g.declare_reviewed_scope((*REVIEWED, pcr_program.id),SOURCE);return g.require_publishable()
 REVIEWED=('nuclei','hash_oligo','hash','fixative','fix','sample_peers','pool_samples','fix_wash_selection','fix_wash','freeze','freeze_thaw','firstwell_rule','firstwell','capture_oligo','anneal_conditions','anneal','capture_pol','extend_hash','indexed_tn5_adapters','tn5','tagment','stop_mix','stop','firstwell_peers','pool_firstwell','sort_dapi','stain_for_sort','sort_rule','second_well_buffer','sort','proteinase','reverse_crosslinks','pcr_p5','pcr_p7','pcr_mix','initial_hold','initial_extension','pcr','pcrwell_peers','pool_pcr','column_bind_selection','column_bind','column_selection','column','gel_run_conditions','gel_run','gel_selection','gel','atac_gel_extraction_kit','atac_gel_extraction','hash_gel_extraction_kit','hash_gel_extraction','atac_library','hash_library')

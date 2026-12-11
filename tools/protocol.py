@@ -41,7 +41,7 @@ def main() -> None:
         raise ValueError("render_page() must return nonempty HTML")
     if args.action == "audit":
         from lint_pairing import lint_text
-        from presentation_audit import has_sequence_step
+        from presentation_audit import has_sequence_step, split_graph_flows
 
         graph = getattr(module, "protocol_graph", None)
         if not callable(graph):
@@ -52,12 +52,15 @@ def main() -> None:
         visible_sequence = has_sequence_step(rendered)
         if not visible_sequence:
             print("Page: no visible reaction strand has three consecutive known bases")
+        splits = split_graph_flows(rendered)
+        for earlier, later in splits:
+            print(f"Page: one retained graph lineage is split across open panels ending at {earlier!r} and {later!r}")
         pairing = lint_text(rendered)
         for caption, top, bottom, count in pairing:
             print(f"Pairing: {count} unpaired column(s) [{caption}]\n    {top}\n    {bottom}")
         print(f"{len(problems)} graph findings, visible sequence {'present' if visible_sequence else 'missing'}, "
               f"{len(pairing)} pairing findings")
-        raise SystemExit(bool(problems or not visible_sequence or pairing))
+        raise SystemExit(bool(problems or not visible_sequence or splits or pairing))
     out = directory / declared[1]
     out.write_text(rendered, encoding="utf-8")
     print(f"wrote {out}  ({out.stat().st_size:,} bytes)")

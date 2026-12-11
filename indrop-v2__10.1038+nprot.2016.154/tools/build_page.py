@@ -49,16 +49,15 @@ def render() -> str:
         head("inDrop v2 library chemistry"), intro, readout,
         panel(duplex_rows(library, label="inDrop v2", unpaired=unpaired), cls="long",
               caption="Final v2 library. Read 1 enters the transcript and Read 2 enters the cell barcode and UMI."),
-        '<h2>Copy the barcoded cDNA by T7 transcription</h2>',
-        workflow_panel(workflow_from_protocol_graph(
-            graph, "arna", stop_steps={"purify_post_rt"}), cls="long"),
-        '<h2>Recover sense cDNA and add the sample index</h2>',
-        workflow_panel(workflow_from_protocol_graph(
-            graph, "sense_cdna_rt", stop_steps={"recover_fragmented_arna"}), cls="long"),
+        '<h2>From barcoded cDNA to the retained indexed library</h2>',
         info("The printed sequences and Supplementary Table 2 assign the index to PE1. "
              "One sentence in the reagent setup calls the indexed variants PE2."),
         workflow_panel(workflow_from_protocol_graph(
-            graph, "indexed_product", stop_steps={"allocate_diagnostic_qpcr"}), cls="long"),
+            graph, "retained_library", stop_steps={"purify_post_rt"}, omit_unchanged={
+                "clean_ivt", "allocate_ivt_backup", "dilute_second_rt", "allocate_pre_pcr",
+                "purify_second_rt", "allocate_diagnostic_qpcr", "adjust_pcr_volume",
+                "final_cleanup", "allocate_final_qc",
+            }), cls="long", caption="Barcoded cDNA to the retained indexed library"),
         sequencing_detail,
         '<details><summary>Full bead preparation, diagnostic PCR and sequencing pool</summary>',
         protocol_graph_panels(graph, collapse_precursors=True), '</details>',

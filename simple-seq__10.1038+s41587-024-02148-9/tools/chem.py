@@ -173,12 +173,12 @@ class B:
   if kind in {S.CROSS_LINKING,S.CHEMICAL_CONVERSION} and not any(r==R.CONDITION for _,r in ins):
    ins=tuple(ins)+(self.cond(k+'_conditions',label),)
   self.g.react(k,label,kind,((self.x,R.TEMPLATE),)+tuple(ins),(y,),**kw);self.x=y;return y
- def clean(self,k,label):
+ def clean(self,k,label,*,action=None):
   y=self.g.product(k+'_kept','Retained source fraction; molecular purity/carryover unassigned',K.MOLECULAR,state=self.x.state);w=self.g.product(k+'_removed','Actual excluded workup fraction',K.WASTE)
-  self.g.react(k,label,S.CLEANUP,((self.x,R.TEMPLATE),self.cond(k+'_conditions',label)),(y,w));self.g.discard(w,'Physical removed source workup, no ideal separation.');self.x=y
- def select(self,k,label):
+  self.g.react(k,action or label,S.CLEANUP,((self.x,R.TEMPLATE),self.cond(k+'_conditions',label)),(y,w));self.g.discard(w,'Physical removed source workup, no ideal separation.');self.x=y
+ def select(self,k,label,*,action=None):
   y=self.g.product(k+'_selected',label,K.MOLECULAR,state=self.x.state);rest=self.g.product(k+'_remainder','Actual untransferred source stock; later fate unassigned',K.MOLECULAR)
-  self.g.react(k,label,S.SPLIT,((self.x,R.TEMPLATE),),(y,rest));self.g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Untransferred source stock retained.'));self.x=y
+  self.g.react(k,action or label,S.SPLIT,((self.x,R.TEMPLATE),),(y,rest));self.g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Untransferred source stock retained.'));self.x=y
 
 def barcode_supplies(g,key,label):
  stock=g.input(key+'_supplies',label+'; aggregate actual supplies, stockcount/packaging unassigned',K.MOLECULAR)
@@ -265,30 +265,37 @@ def protocol_graph():
  g.react('termination_components','Actual termination-stock components, notextra freeblocker/EDTA additions',S.GENERIC,((stopstock,R.TEMPLATE),),(stopol,stopchem),changes_molecule=False)
  b.op('stop_barcode','Source BlockerR02/EDTA termination',S.GENERIC,((stopol,R.STRUCTURAL),(stopchem,R.STRUCTURAL)),state=round2)
  b.clean('nuclei_count','Actual source PBS resuspension/count before sublibrary selection')
- b.select('sublibrary','Actual~2,000nuclei sublibrary in35ulPBS; other sublibraries outside this trace')
- b.op('lyse','Source55C2h sublibrary proteinaseK lysis',S.DEPROTEINIZATION,(b.stock('lysis_supplies','Actual source5ul4MNaCl+5ul10percentSDS supplies'),b.stock('lysis_protease','Actual separate5ul10mgmlProteinaseK',K.CATALYST,R.CATALYST),b.cond('lysis_conditions','Published55C2h850rpm')),state=round2)
+ b.select('sublibrary','Actual~2,000nuclei sublibrary in35ulPBS; other sublibraries outside this trace',
+          action='Retain one group of barcoded nuclei for library preparation')
+ b.op('lyse','Release barcoded DNA from the selected nuclei',S.DEPROTEINIZATION,(b.stock('lysis_supplies','Actual source5ul4MNaCl+5ul10percentSDS supplies'),b.stock('lysis_protease','Actual separate5ul10mgmlProteinaseK',K.CATALYST,R.CATALYST),b.cond('lysis_conditions','Published55C2h850rpm')),state=round2)
  b.clean('dna_clean','Source1xAMPure,30ulwater elution')
- b.op('denature1','Source72C5minthenice3min',S.THERMAL_TREATMENT,(b.cond('denature1_conditions','Source72C/ice sequence'),),state=round2)
- b.op('exoi1','Source ExonucleaseI removes excessLinkerR02,37C60min',S.DIGESTION,(b.stock('exoi','Actual1ulExonucleaseI',K.CATALYST,R.CATALYST),b.cond('exoi_conditions','Actual1xExonucleaseIbuffer37C60min')),state=round2)
+ b.op('denature1','Denature recovered DNA before linker removal',S.THERMAL_TREATMENT,
+      (b.cond('denature1_conditions','72 °C for 5 min, then ice for 3 min'),),state=round2)
+ b.op('exoi1','Remove excess Linker-R02 with exonuclease I',S.DIGESTION,(b.stock('exoi','Actual1ulExonucleaseI',K.CATALYST,R.CATALYST),b.cond('exoi_conditions','Actual1xExonucleaseIbuffer37C60min')),state=round2)
  b.clean('exo_clean','Source1.8xAMPure')
- b.op('denature2','Source95C1minthenice',S.THERMAL_TREATMENT,(b.cond('denature2_conditions','Source95C1minthenice'),),state=round2)
+ b.op('denature2','Denature the barcoded DNA before bridge ligation',S.THERMAL_TREATMENT,
+      (b.cond('denature2_conditions','95 °C for 1 min, then ice'),),state=round2)
  bridge_geometry, bridge_product = bridge_ligation(b.x.state)
  b.op('bridge_ligate','INFERRED — join the selected genomic 3′ end to the bridge top',S.LIGATION,(b.stock('bridge_adapter','Actual source BridgeAdapter10uM;5Ptop/N6bottom3NH2',K.ADAPTER,state=bridge()),b.stock('bridge_ligase','Actual30UT4DNA ligase',K.CATALYST,R.CATALYST),b.stock('bridge_peg','Actual7.5percentPEG8000'),b.cond('bridge_conditions','Source30ultotal in1xT4ligasebuffer20C16h')),geometry=bridge_geometry,state=bridge_product,
       product='Bridge ligation mixture; the selected covalent product strand is shown.')
  b.clean('bridge_clean','Source1xAMPure,26ulwater')
- b.op('add_spike','Source10pgadaptor-ligatedT1M/T2H/T3MH control mixture',S.GENERIC,(b.stock('spike','Actual methylated/hydroxymethylated adaptor-ligatedDNA control mixture; source whole controls unexpanded',K.MOLECULAR,R.SPIKE_IN),))
+ b.op('add_spike','Mix the bridged DNA with separate controls',S.GENERIC,
+      (b.stock('spike','Source 10 pg methylated and hydroxymethylated adapter-ligated T1M/T2H/T3MH control mixture; complete controls unassigned',K.MOLECULAR,R.SPIKE_IN),),
+      state=bridge_product)
  b.clean('preoxidation_beads','Source1xAMPure preoxidation purification')
  b.clean('p6','SourceMicroBioSpinP6 cleanup')
- b.op('denature_chemical','Source.05MNaOH37C30minthenice5min',S.CHEMICAL_CONVERSION,(b.stock('naoh','ActualsourceNaOH'),b.cond('denature_chemical_conditions','Source37C30minthenice5min')))
- b.op('oxidize_hmc','SourceK2RuO4 oxidation onice1h',S.CHEMICAL_CONVERSION,(b.stock('ruthenate','Actual K2RuO4 oxidant preparedfromperruthenate/NaOH25C2d; selected fresh1.5ul1x stock'),b.cond('oxidation_conditions','Source28.5ulDNA+1.5uloxidant,onice1h')),chemical={'source_relation':'5hmC oxidation to5fC class; no universal conversion/yield or whole sequence assigned'})
- b.clean('oxide_p6','SourceMicroBioSpinP6 after oxidation')
- b.op('label_hmc','Source150mMmalononitrile37C20h',S.CHEMICAL_CONVERSION,(b.stock('malononitrile','Actual150mMmalononitrile'),b.cond('malono_conditions','Source35ultotal10mMTrispH7/37C20h850rpm')),chemical={'source_relation':'Malononitrile labels5fC derivedfrom5hmC; later polymerase copying reports signal, not direct C-to-T DNA substitution atthis step'})
+ b.op('denature_chemical','Denature the bridged DNA before oxidation',S.CHEMICAL_CONVERSION,
+      (b.stock('naoh','0.05 M NaOH'),b.cond('denature_chemical_conditions','Source37C30minthenice5min')))
+ b.op('oxidize_hmc','Oxidize 5hmC to 5fC before labeling',S.CHEMICAL_CONVERSION,(b.stock('ruthenate','Actual K2RuO4 oxidant preparedfromperruthenate/NaOH25C2d; selected fresh1.5ul1x stock'),b.cond('oxidation_conditions','Source28.5ulDNA+1.5uloxidant,onice1h')),chemical={'source_relation':'5hmC oxidation to5fC class; no universal conversion/yield or whole sequence assigned'})
+ b.clean('oxide_p6','SourceMicroBioSpinP6 after oxidation',
+         action='Recover the oxidized DNA for labeling')
+ b.op('label_hmc','Label the 5hmC-derived 5fC with malononitrile',S.CHEMICAL_CONVERSION,(b.stock('malononitrile','Actual150mMmalononitrile'),b.cond('malono_conditions','Source35ultotal10mMTrispH7/37C20h850rpm')),chemical={'source_relation':'Malononitrile labels5fC derivedfrom5hmC; later polymerase copying reports signal, not direct C-to-T DNA substitution atthis step'})
  b.op('record_hmc','INFERRED — extend the indicator primer from the covalent bridge',S.EXTENSION,(b.stock('indicator_primer','Actual two5caC indicator primer',K.OLIGO,state=indicator(),chemical_state={'modified_bases':({'zero_based_index':len(INDICATOR)-6,'modification':'5caC'},{'zero_based_index':len(INDICATOR)-2,'modification':'5caC'}),'source_ordering':RAW_ORDERINGS['P7-indicator primer']}),b.stock('extension_nt','Actual1ul10mMdNTPs'),b.stock('robust','Actual.8ulKAPA2GRobustHS',K.CATALYST,R.CATALYST),b.cond('extension_conditions','Source10ul5xKAPAbufferGC,95C5min/16×65C60s68C8min/72C10min')),state=indicator_copy(bridge_product),chemical={'source_relation':'Selected complementary DNA copy records the 5hmC-derived signal. Genomic sequence and conversion yield remain open.'})
- b.op('exoi2','Source ExonucleaseI37C60min',S.DIGESTION,(b.stock('exoi2_enzyme','Actual fresh1ulExonucleaseI',K.CATALYST,R.CATALYST),b.cond('exoi2_conditions','Source3ul10xbuffer37C60min')),state=b.x.state)
+ b.op('exoi2','Treat the indicator extension products with exonuclease I',S.DIGESTION,(b.stock('exoi2_enzyme','Actual fresh1ulExonucleaseI',K.CATALYST,R.CATALYST),b.cond('exoi2_conditions','Source3ul10xbuffer37C60min')),state=b.x.state)
  b.clean('extension_clean','Source1.8xAMPure,10ulwater')
- b.op('oxidize_mc','SourcemTET1CD oxidation37C80min',S.CHEMICAL_CONVERSION,(b.stock('tet_enzyme','Actual8uMmTET1CD, purified enzyme stock; upstream expression not modelled',K.CATALYST,R.CATALYST),b.stock('tet_cosubstrates','ActualalphaKG/ascorbate/ATP/DTT/Fe2+ molecularsupplies'),b.cond('tet_conditions','Source50mMHEPES8/100mMNaCl/37C80min')),chemical={'source_relation':'Source5mC oxidation class before pic-borane; occupied intermediates and conversion yield unassembled'})
- b.op('proteolyse','Source.8UQiagenProtease50C1h',S.DEPROTEINIZATION,(b.stock('protease','ActualsourceQiagenProtease',K.CATALYST,R.CATALYST),b.cond('protease_conditions','Source50C1h')))
- b.clean('tet_clean','Source1.8xAMPure')
+ b.op('oxidize_mc','Oxidize 5mC before the pic-borane step',S.CHEMICAL_CONVERSION,(b.stock('tet_enzyme','Actual8uMmTET1CD, purified enzyme stock; upstream expression not modelled',K.CATALYST,R.CATALYST),b.stock('tet_cosubstrates','ActualalphaKG/ascorbate/ATP/DTT/Fe2+ molecularsupplies'),b.cond('tet_conditions','Source50mMHEPES8/100mMNaCl/37C80min')),chemical={'source_relation':'Source5mC oxidation class before pic-borane; occupied intermediates and conversion yield unassembled'})
+ b.op('proteolyse','Digest protein after the 5mC oxidation step',S.DEPROTEINIZATION,(b.stock('protease','0.8 U Qiagen Protease',K.CATALYST,R.CATALYST),b.cond('protease_conditions','Source50C1h')))
+ b.clean('tet_clean','Source1.8xAMPure',action='Recover the DNA for pic-borane treatment')
  converted_view = Scene()
  prior_strands = g.materials['record_hmc_product'].state.strands
  # The local contacts use only unmodified synthetic bases outside the converted genomic core.
@@ -345,11 +352,11 @@ def protocol_graph():
             'the selected indicator daughter. The check is local to these unmodified bases. '
             'Complete native duplex topology, occupation and recovery remain unresolved.',
  )
- b.op('index_pcr','INFERRED product ends — final index PCR, 4–6 cycles',S.PCR,
+ b.op('index_pcr','INFERRED product ends — add the sequencing arms and index by PCR',S.PCR,
       ((mixed_f,R.STRUCTURAL),(mixed_r,R.STRUCTURAL),(enzyme,R.CATALYST),(nt,R.STRUCTURAL),
        (other,R.STRUCTURAL),b.cond('pcr_conditions','Source98C10s;4–6×98C10s68C15s72C1min;72C10min')),
       state=indexed_ends,geometry=geometry)
- b.clean('final_clean','Source1.8xAMPure,20ulwater')
+ b.clean('final_clean','Source1.8xAMPure,20ulwater',action='Recover the indexed library')
  b.select('loading','Actual selected library contribution toMGISEQ2000 orNovaSeq; loadingvolume/pooling scheduleunassigned')
  library=g.product('library','Actual source selected PCR-DNA sequencing library; whole occupied constructs unassembled',K.LIBRARY,state=b.x.state,chemical_state={'source_processing_umi':feature('simple.umi','umi','random',note='Published processing defines first10basesRead2 asUMI; physicalinstallation/wholemember/primerlanding unassembled, notasserted specificallytoR02inthisselectedinventory')})
  g.react('readiness','Library readiness interface after actual sourcePCR/cleanup, nota new molecular transformation',S.GENERIC,((b.x,R.TEMPLATE),),(library,),changes_molecule=False)
@@ -359,6 +366,7 @@ def protocol_graph():
 
 def selftest():
  from checks import Check
+ from presentation_audit import measure
  c=Check();g=protocol_graph()
  c('pMENTs modeled polymer includes additional terminal ddC nucleotide',''.join(x.top for x in g.materials['tn5_bottom'].state.strands['pMENTs'].segs),'CTGTCTCTTATACACATCTC')
  c('bridge whole fixed source top ordering preserved',BRIDGE_TOP,'CGTCAGCTGTCTCTTATACACATCTGACGCTGCCGACGA')
@@ -376,6 +384,10 @@ def selftest():
  c('PCR contacts use distinct retained strand classes',
    tuple(contact.strand for contact in g.steps['index_pcr'].geometry.contacts),
    ('bridged parent','indicator daughter'))
+ view = measure(render_page())
+ c('one open route connects indexing to both modification signals',
+   (view['visible_workflows'], view['visible_interleaved_prose'],
+    view['visible_diagram_condition_text']), (1, [], []))
  from checks import Source,have
  from storage import sources_root
  source=sources_root()/'simple-seq__10.1038+s41587-024-02148-9'/'s41587-024-02148-9_41587_2024_2148_MOESM2_ESM.xlsx.txt'
@@ -399,8 +411,6 @@ def selftest():
    modeled=''.join(segment.top for strand in state.strands.values() for segment in strand.segs)
    c('Selected whole oligo matches original '+name,modeled,rows.get(name,''))
  c.report()
-if __name__=='__main__':selftest()
-
 PAGE_FILE='simple_seq.html'
 def render_page():
  from page import head,info,caveat,table
@@ -408,6 +418,14 @@ def render_page():
  from seqprimers import read_spec, read_spec_table
  from chemistry_validation import check_graph,Status
  g=protocol_graph();g.require_publishable()
+ route = workflow_from_protocol_graph(
+     g, 'library', stop_steps=frozenset({'pool1'}),
+     omit_unchanged=frozenset({
+         'stop_barcode', 'nuclei_count', 'dna_clean', 'exo_clean', 'bridge_clean',
+         'add_spike', 'preoxidation_beads', 'p6', 'extension_clean',
+         'borane_clean', 'loading', 'readiness',
+     }),
+ )
  start=('<main class="wrap" data-protocol-complete="true"><h1>SIMPLE-seq</h1>'
         '<p><a href="01_simple-seq.html">Research notes</a></p>')
  start+=info('<a href="https://doi.org/10.1038/s41587-024-02148-9">Bai et al., Nature Biotechnology</a>, '
@@ -448,19 +466,13 @@ def render_page():
  details+='<h2>Validation scope</h2>'+table(('Molecular claim','Count'),tuple((x.value,str(sum(c.status==x for c in claims)))for x in Status))+'</details>'
  return '\n'.join((
      head('SIMPLE-seq — joint 5mC/5hmC preparation'), start, readout, final_view,
-     '<h2>Join the last cell barcode and install the bridge</h2>',
+     '<h2>From the barcoded strand to the library carrying both modification signals</h2>',
      info('The selected R01-bearing strand already has the tagmentation barcode. The published '
           'Methods specify a 5′ phosphate on the barcoded Tn5 DNA. The workbook omits that modification. '
           'The bridge drawing uses a compatible genomic end whose exact sequence remains open.'),
-     workflow_panel(workflow_from_protocol_graph(g, 'barcode2_product', stop_steps={'pool1'})),
-     workflow_panel(workflow_from_protocol_graph(g, 'bridge_ligate_product', stop_steps={'denature2'})),
-     '<h2>Record the two modification signals and amplify the library</h2>',
-     workflow_panel(workflow_from_protocol_graph(g, 'record_hmc_product',
-                                                stop_steps={'label_hmc'})),
      info('After indicator extension, TET oxidation and pic-borane treatment record the original-strand '
           '5mC signal. The indicator-derived copy remains physically distinct at this stage.'),
-     workflow_panel(workflow_from_protocol_graph(g, 'index_pcr_product',
-                                                stop_steps={'tet_clean'})),
+     workflow_panel(route, caption='Third barcode, bridge ligation, modification readout and index PCR'),
      '<details><summary>Full barcode preparation, conversion and other material outcomes</summary>',
      protocol_graph_panels(g, collapse_precursors=True), '</details>',
      '<details><summary>Protocol revisions and archived sequencing scope</summary>',
@@ -470,3 +482,7 @@ def render_page():
           'this page, and the per-sample deposited-run assignments remain unresolved.'),
      '</details>', details, '</main>',
  ))
+
+
+if __name__=='__main__':
+ selftest()

@@ -371,6 +371,27 @@ def graph_complete_pages(results: dict[str, tuple[bool, str]]) -> set[str]:
     return complete
 
 
+def check_graph_flows(directories) -> list[str]:
+    """Reject published pages with separate panels on one retained graph lineage."""
+    from presentation_audit import split_graph_flows
+
+    problems = []
+    for directory in sorted(directories):
+        output = build_index.diagram_out(directory)
+        if output is None:
+            continue
+        path = SITE / output.relative_to(ROOT)
+        if not path.is_file():
+            continue
+        markup = path.read_text(encoding="utf-8")
+        if markup.count(" data-chem-lineage=") < 2:
+            continue
+        for earlier, later in split_graph_flows(markup):
+            problems.append(f"{directory}: one retained graph lineage is split across "
+                            f"open panels ending at {earlier!r} and {later!r}")
+    return problems
+
+
 def build_annotation(results: dict[str, tuple[bool, str]]) -> None:
     """Export only successfully built public protocols and generate the tool page."""
     eligible = []
@@ -423,6 +444,7 @@ def main() -> int:
     public_rows = [r for r in build_index.cat.ours() if r["section"] == "published"
                    and r["status"] in build_index.FINISHED_SCHEMATIC_STATUSES]
     public_dirs = {r["dir"] for r in public_rows}
+    bad.extend(check_graph_flows(public_dirs))
     public_built = sum(d in public_dirs and ok for d, (ok, _) in results.items())
     graph_complete = graph_complete_pages(results)
     ngs_dirs = {r["dir"] for r in public_rows if r["status"] == "documented"}

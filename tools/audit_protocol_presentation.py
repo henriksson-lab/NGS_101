@@ -25,6 +25,9 @@ COLUMNS=('score','protocol','dir','catalogue_status','page_status','page','model
     'visible_strand_states','visible_sequence_states','visible_words','legacy_panels',
     'visible_readout_heading','visible_steps_before_readout','visible_readout_link',
     'visible_material_outcomes','visible_reaction_note_lists','visible_supplementary_headings',
+    'visible_workflows','visible_workflow_captions','visible_interleaved_prose','split_graph_flows',
+    'visible_workflow_routes','visible_untracked_workflows',
+    'visible_diagram_condition_text','visible_condition_prose','visible_nextera_uncertainty',
     'visible_max_diagram_width','visible_max_strand_prefix_columns',
     'source_review_status','unread_relevant_sources','unavailable_relevant_sources','historical_disposition','reasons')
 
@@ -80,6 +83,8 @@ def main(argv=None):
     queue = p.add_mutually_exclusive_group()
     queue.add_argument('--first-view', action='store_true',
                        help='Rank open secondary material and late or unrecognized readouts without an early link')
+    queue.add_argument('--flow', action='store_true',
+                       help='Find multiple open workflows and possible condition or prose interruptions')
     queue.add_argument('--restoration-queue',action='store_true',help='Rank disabled published entries by locally rendered sequence and recorded source blockers')
     p.add_argument('--built-only',action='store_true',help='Exclude missing pages from the presentation ranking')
     p.add_argument('--site',type=Path,help='Read pages from an assembled site directory instead of sibling build outputs')
@@ -110,11 +115,23 @@ def main(argv=None):
         if a.built_only and row['page_status']!='built':continue
         if a.exclude_source_blocked and row['source_blocked']:continue
         rows.append(row)
+    screened = len(rows)
     if a.restoration_queue:
         rows.sort(key=lambda r: (
             r['page_status'] != 'built', not r['visible_sequence_gate'],
             r['source_blocked'], r['source_review_status'] == 'unreviewed',
             r['unread_relevant_sources'], r['protocol'].casefold(), r['dir']))
+    elif a.flow:
+        rows = [r for r in rows if r['page_status'] != 'built'
+                or r['visible_workflows'] > 1 or r['visible_interleaved_prose']
+                or r['visible_diagram_condition_text'] or r['visible_condition_prose']
+                or r['visible_reaction_note_lists'] or r['visible_nextera_uncertainty']
+                or r['visible_supplementary_headings']]
+        rows.sort(key=lambda r: (r['page_status'] == 'built', -len(r['split_graph_flows']),
+                                not (r['visible_workflows'] > 1 and r['visible_untracked_workflows']),
+                                -r['visible_workflows'],
+                                -len(r['visible_diagram_condition_text']),
+                                -len(r['visible_interleaved_prose']), r['dir']))
     elif a.first_view:
         rows.sort(key=first_view_order)
     else:
@@ -126,18 +143,29 @@ def main(argv=None):
     if a.format=='json':
         json.dump({'schema_version':1,'generated_at':datetime.now(timezone.utc).isoformat(),
                    'scope':'Heuristic rendered-page review queue, not scientific validation or a human visual audit.',
-                   'queue':'restoration' if a.restoration_queue else 'first-view' if a.first_view else 'presentation',
+                   'queue':('restoration' if a.restoration_queue else 'flow' if a.flow else
+                            'first-view' if a.first_view else 'presentation'),
                    'input':'site:'+str(a.site) if a.site else 'sibling generated protocol HTML',
-                   'matching_protocols':total,'rows':rows},out,indent=2);out.write('\n')
+                   'screened_protocols':screened,'matching_protocols':total,'rows':rows},out,indent=2);out.write('\n')
     elif a.format=='tsv':
         writer=csv.DictWriter(out,fieldnames=COLUMNS,delimiter='\t',extrasaction='ignore',lineterminator='\n');writer.writeheader()
         for row in rows:writer.writerow({**row,
                 'visible_supplementary_headings':'; '.join(row['visible_supplementary_headings']),
+                'visible_workflow_captions':' | '.join(row['visible_workflow_captions']),
+                'visible_workflow_routes':' | '.join(format_route(route) for route in row['visible_workflow_routes']),
+                'visible_interleaved_prose':' | '.join(row['visible_interleaved_prose']),
+                'split_graph_flows':' | '.join(f'{a} → {b}' for a, b in row['split_graph_flows']),
+                'visible_condition_prose':' | '.join(row['visible_condition_prose']),
+                'visible_diagram_condition_text':' | '.join(row['visible_diagram_condition_text']),
+                'visible_nextera_uncertainty':' | '.join(row['visible_nextera_uncertainty']),
                 'reasons':'; '.join(row['reasons'])})
     else:
         if a.restoration_queue:
             out.write('Restoration queue uses private previews and recorded source checks. Verify current graph and source coverage before promotion.\n')
             out.write(f'{len(rows)} of {total} disabled entries.\n\n')
+        elif a.flow:
+            out.write('Check material handoffs between open workflows, condition cues, and Nextera or Tn5 uncertainty.\n')
+            out.write(f'{screened} screened, {total} flagged, {len(rows)} shown.\n\n')
         elif a.first_view:
             out.write('First-view queue puts open secondary material and late or unrecognized readouts without an early link first.\n')
             out.write(f'{len(rows)} of {total} entries.\n\n')
@@ -145,6 +173,24 @@ def main(argv=None):
             out.write('Priority = review need (0–100), not a quality verdict. Rebuild pages before comparing changes.\n')
             out.write(f'{len(rows)} of {total} entries; larger score = earlier inspection.\n\n')
         for r in rows:
+            if a.flow:
+                out.write(f'{r["protocol"]} ({r["dir"]})\n')
+                if r['page_status'] != 'built':
+                    out.write(f'       {r["page_status"]}; workflow could not be screened\n')
+                    continue
+                out.write(f'       {r["visible_workflows"]} open workflows\n')
+                for earlier, later in r['split_graph_flows']:
+                    out.write(f'       Split graph lineage: {earlier} → {later}\n')
+                if r['visible_workflows'] > 1:
+                    for route in r['visible_workflow_routes']:
+                        out.write(f'       {format_route(route)}\n')
+                for field in ('visible_interleaved_prose', 'visible_condition_prose', 'visible_nextera_uncertainty',
+                              'visible_diagram_condition_text', 'visible_supplementary_headings'):
+                    for item in r[field]:
+                        out.write(f'       {item}\n')
+                if r['visible_reaction_note_lists']:
+                    out.write(f'       {r["visible_reaction_note_lists"]} open condition lists\n')
+                continue
             if a.restoration_queue:
                 gate = ('passes' if r['visible_sequence_gate'] else 'fails') if r['page_status'] == 'built' else 'unchecked'
                 out.write(f'{r["protocol"]}  [{r["dir"]}]\n')
@@ -168,6 +214,12 @@ def main(argv=None):
     if a.output:
         a.output.write_text(out.getvalue());print(f'Wrote {len(rows)} of {total} entries to {a.output}')
     else:print(out.getvalue(),end='')
+
+
+def format_route(route):
+    if route['end'] is None:
+        return f"{route['caption']} (graph identity unavailable)"
+    return f"{route['caption']} ({route['start'] or 'start unavailable'} → {route['end']})"
 
 
 if __name__=='__main__':main()

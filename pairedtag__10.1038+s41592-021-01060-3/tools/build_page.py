@@ -68,9 +68,11 @@ def render() -> str:
             ("dna_cut", "dna_branch"),
             ("dna_adapted", "dna_digest_cleanup_clean"),
             ("dna_amplified", "dna_initial_extension_product"),
+            ("dna_final_cleanup_clean", "dna_amplified"),
             ("rna_cut", "rna_branch"),
             ("rna_tagged", "rna_digest_cleanup_clean"),
             ("rna_amplified", "rna_initial_extension_product"),
+            ("rna_final_cleanup_clean", "rna_amplified"),
         )),
         '<details><summary>Read tables, computed primer sites and identifier cycles</summary>',
     ))

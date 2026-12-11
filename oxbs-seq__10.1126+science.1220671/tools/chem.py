@@ -282,7 +282,7 @@ def protocol_graph():
         amplified = g.product(branch + '_amplified',
                               branch + ' PCR mixture with genomic library and possible control products',
                               MaterialKind.MOLECULAR, state=final)
-        g.react(branch + '_pcr', 'Amplify 2 µl converted DNA in 50 µl (Steps 32–33)', StepKind.PCR,
+        g.react(branch + '_pcr', 'Amplify the converted library DNA', StepKind.PCR,
                 ((pcr_input, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                  (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST),
                  (dntps, InputRole.STRUCTURAL), (buffer, InputRole.CONDITION),

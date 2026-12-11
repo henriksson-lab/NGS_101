@@ -9,7 +9,7 @@ sys.path[:0] = [str(HERE), str(HERE.parents[1] / "lib")]
 import slide_tags as M
 import seqprimers as sp
 from batch_page import oligo_rows
-from chemdraw import duplex_rows, panel, protocol_graph_panels
+from chemdraw import duplex_rows, panel, protocol_graph_panels, workflow_from_protocol_graph, workflow_panel
 from page import head, info
 from protocol_views import assemble_page
 
@@ -18,6 +18,19 @@ OUT = HERE.parent / "slide-tags.html"
 
 def render() -> str:
     graph = M.protocol_graph()
+    rna_route = workflow_from_protocol_graph(
+        graph, "tags_rna_library", stop_steps=frozenset({"allocate_experiments"}),
+        omit_unchanged=frozenset({
+            "tags_allocate_recovery_tubes", "tags_pellet600", "tags_pool_pellets",
+            "tags_filter40", "tags_stain", "tags_pellet200", "tags_gem_break",
+            "tags_gem_recovery", "tags_gex_post_ligation", "tags_gex_post_pcr",
+            "tags_rna_library_retain",
+        }),
+    )
+    tag_route = workflow_from_protocol_graph(
+        graph, "tags_tag_library", stop_steps=frozenset({"tags_spri_split"}),
+        omit_unchanged=frozenset({"tags_supernatant_cleanup", "tags_tag_library_retain"}),
+    )
     branch_views = {}
     primer_details = []
     for heading, library, primers, caption, intro in M.FINAL_LIBRARIES:
@@ -65,20 +78,16 @@ def render() -> str:
         '<p>TAGS read placement follows the 10x feature-library guide and the authors’ '
         'parser. Study-specific cycle masks remain unassigned.</p>',
         '<h2>From the mapped TAGS puck to the 3′ RNA and spatial libraries</h2>',
-        '<p>Photoreleased bead oligos enter nearby nuclei. In each droplet, the RNA '
+        '<p>Photoreleased bead oligos enter nearby nuclei. Recovered nuclei enter droplets, where the RNA '
         'and feature primers copy the two molecule classes with a common cell '
         'barcode. A size split retains the cDNA fraction and the short spatial '
         'copies on separate paths into their library PCRs.</p>',
-        protocol_graph_panels(graph, collapse_precursors=True, first_view=(
-            ("tags_freed", "tags_array"),
-            ("tags_tagged", "tags_tissue"),
-            ("tags_rt_mixture", "tags_gem"),
-            ("tags_cdna_fraction", "tags_cdna_pcr_product"),
-            ("tags_gex_end_prepared", "tags_cdna_fraction"),
-            ("tags_gex_adapted", "tags_gex_fragment_spri_retained"),
-            ("tags_gex_index_pcr_product", "tags_gex_post_ligation_retained"),
-            ("tags_tag_pcr_product", "tags_supernatant_cleanup_retained"),
-        )),
+        workflow_panel(rna_route, caption="Tissue section to the retained 3′ RNA library"),
+        '<details><summary>Spatial library from the short fraction at the size split</summary>',
+        workflow_panel(tag_route, caption="Retained short spatial copies to the indexed TAGS library"),
+        '</details>',
+        '<details><summary>Array photorelease, full preparation and other material outcomes</summary>',
+        protocol_graph_panels(graph, collapse_precursors=True), '</details>',
         '<div class="caveat"><b>Published SLAC discrepancy.</b>' + discrepancy + '</div>',
         '<details><summary>SLAC brain RNA and spatial library endpoints</summary>',
         *branch_views["RNA library (SLAC brain)"],

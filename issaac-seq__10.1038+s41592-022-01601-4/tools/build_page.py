@@ -32,14 +32,13 @@ def render_page():
                                   read_uses=plans[library.name].read_uses,
                                   acquired_roles=plans[library.name].acquired_roles)
           for heading, library, primers, caption, _intro in chem.FINAL_LIBRARIES),
-        '<h2>Add the well barcode during in-well preamplification</h2>',
-        workflow_panel(workflow_from_protocol_graph(
-            graph, "pre", stop_steps={"sort"}), cls="long"),
-        '<h2>Add the plate and modality index in the shared PCR</h2>',
+        '<h2>From the sorted well to the shared plate library</h2>',
         info("The workflow follows Supplementary Protocol 2's eight-cycle final PCR and 1.0× bead "
              "cleanup. The published Methods specify ten cycles and 1.2× beads."),
         workflow_panel(workflow_from_protocol_graph(
-            graph, "final_common_eluate", stop_steps={"final_pcr_allocation"}), cls="long"),
+            graph, "final_common_eluate", stop_steps={"sort"}, omit_unchanged={
+                "recover_plate_pool", "recover_digested", "final_pcr_allocation",
+            }), cls="long", caption="Sorted well to the shared indexed plate library"),
         '<details><summary>ATAC tagging and RNA capture before well indexing</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, "filled"), cls="long"), '</details>',
         '<details><summary>Complete plate preparation and material outcomes</summary>',

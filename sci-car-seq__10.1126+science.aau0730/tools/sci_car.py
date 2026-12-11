@@ -266,10 +266,12 @@ def protocol_graph():
  cwaste=g.product("cleanup_waste","AMPure supernatant and washes",MaterialKind.WASTE)
  g.react("purify","AMPure-purify the stopped reaction",StepKind.CLEANUP,((stopped,InputRole.TEMPLATE),(cleanup,InputRole.SELECTION)),(purified,cwaste),changes_molecule=False)
  g.discard(cwaste,"physical bead supernatant and washes; molecular-class depletion unassigned")
- rna=g.product("rna_branch","6 µL mixed aliquot for RNA-directed reactions",MaterialKind.MOLECULAR,state=ds.state)
- atac=g.product("atac_branch","6 µL mixed aliquot for ATAC-directed reactions",MaterialKind.MOLECULAR,state=ds.state)
+ rna=g.product("rna_branch","Mixed aliquot for RNA-directed reactions",MaterialKind.MOLECULAR,state=ds.state)
+ atac=g.product("atac_branch","Mixed aliquot for ATAC-directed reactions",MaterialKind.MOLECULAR,state=ds.state)
  remainder=g.product("aliquot_remainder","0.5 µL nominal eluate remainder",MaterialKind.MOLECULAR,state=ds.state)
- g.react("split","Aliquot 6 µL each to RNA and ATAC plates",StepKind.SPLIT,((purified,InputRole.TEMPLATE),),(rna,atac,remainder),changes_molecule=False)
+ aliquot=g.input("modality_allocation","6 µL per library preparation",MaterialKind.CONDITION,source=SM)
+ g.react("split","Allocate separate aliquots for RNA and ATAC libraries",StepKind.SPLIT,((purified,InputRole.TEMPLATE),(aliquot,InputRole.CONDITION)),(rna,atac,remainder),changes_molecule=False)
+ g.declare_reviewed_scope((aliquot.id,),SM)
  g.mark_terminal(Terminal(remainder.id,Disposition.UNRESOLVED,"Nominal 12.5 µL eluate minus two 6 µL aliquots; fate is not assigned."))
  rna_transposome=g.input("rna_transposome","unindexed cDNA transposome ('i7 only TDE1', 25 nM, Illumina) in Nextera TD buffer, 55 °C 5 min; adaptor bases not in inspected sources",MaterialKind.ADAPTER,source=SM)
  rna_tn5=g.input("rna_tn5","cDNA Tn5 transposase",MaterialKind.CATALYST)
@@ -301,7 +303,7 @@ def protocol_graph():
                       "The filled distal TDE1 sequence remains unassigned.")
   filled=g.product(prefix+"_gap_filled","mixed aliquot after the initial hold; selected end classes shown",
                    MaterialKind.MOLECULAR,state=filled_state,inferred=True,source=SM)
-  g.react(prefix+"_initial_extension",f"INFERRED — fill selected {prefix.upper()}-branch Tn5 gaps in the initial 72 °C hold ({gap} min)",
+  g.react(prefix+"_initial_extension",f"INFERRED — fill selected {prefix.upper()}-branch Tn5 gaps",
           StepKind.EXTENSION,((template,InputRole.TEMPLATE),*ports),(filled,),source=SM)
   g.annotate(DetailView(filled.id, f"{prefix.upper()} local transition before the initial hold",
       "INFERRED — standard Tn5 transfer geometry applied to the selected end classes. The local view leaves the nontransferred adapter strand and transposase occupancy open.",
@@ -332,7 +334,7 @@ def protocol_graph():
    geometry = PCRGeometry.unavailable(
        filled.state, reason="The ATAC representative uses a cited adapter reference. "
                              "The physical TDE1 stock and native occupied contacts remain unresolved.")
-  g.react(prefix+"_pcr",f"Copy the indexed tails and amplify the {prefix.upper()}-directed aliquot in the same PCR mix ({anneal} °C anneal)",
+  g.react(prefix+"_pcr",f"Copy the indexed tails and amplify the {prefix.upper()}-directed library",
           StepKind.PCR,((filled,InputRole.TEMPLATE),*ports),(amp,residual), geometry=geometry)
   g.annotate(DetailView(amp.id, f"{prefix.upper()} P7-initiated copy and reciprocal P5 copying",
       "INFERRED — on the representative target, P7 extension copies the interval carrying the P5 "

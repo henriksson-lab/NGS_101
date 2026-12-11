@@ -117,8 +117,11 @@ def protocol_graph(protocol: str, *, doi: str | None = None,
                         (stopped,), source=stop_source, changes_molecule=False)
             graph.declare_reviewed_scope((edta.id, "stop_tagmentation"), stop_source)
             tagmented = stopped
+        # The pool contains the tracked first-well representative as well as
+        # independently tagmented nuclei. Its drawing follows the tracked input.
         pooled, pool_reviewed = pool_indexed_nuclei(
-            graph, tagmented, prefix="round1", state=two_tagmented(),
+            graph, tagmented, prefix="round1",
+            state=tagmented.state if protocol == S.SCI15 else two_tagmented(),
             label="first-round indexed tagmented nuclei from other wells")
         # Science 2015 main text (PMC4836442 JATS line 45): pool, dilute,
         # redistribute 15-25 nuclei per second-plate well by cell sorter, lyse, PCR.
@@ -196,7 +199,7 @@ def protocol_graph(protocol: str, *, doi: str | None = None,
                     if inferred else None))
         pcr_label = "Add second-round P5/P7 indices by PCR"
         if protocol == S.SCI15:
-            pcr_label = "INFERRED — add standard Nextera PCR indices in the first three experiments"
+            pcr_label = "INFERRED — add the second-round indexes by PCR"
             geometry = PCRGeometry.exact(
                 filled.state,
                 PCRPrimer("P5 index primer", p5_sequence, len(nx.S5), inferred=True),
@@ -229,7 +232,7 @@ def protocol_graph(protocol: str, *, doi: str | None = None,
             recovered = graph.product("cleaned_pcr_pool", "Recovered DNA from the pooled cleanup",
                                       MaterialKind.MOLECULAR, state=final, inferred=inferred)
             excluded = graph.product("cleanup_excluded", "Excluded column fractions", MaterialKind.WASTE)
-            graph.react("purify_pcr_pool", "Clean the pooled PCR products on the Zymo column",
+            graph.react("purify_pcr_pool", "Recover the pooled index-PCR product",
                         StepKind.CLEANUP,
                         ((pool, InputRole.TEMPLATE), (cleanup, InputRole.SELECTION)),
                         (recovered, excluded))

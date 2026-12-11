@@ -445,12 +445,15 @@ def protocol_graph():
                                  statement="DP3 and DP5 face inward on the derived duplex.")
     g.annotate(DetailView(duplex.id, "DP5 and DP3 sites on the derived duplex",
                           geometry.statement, state=geometry.rows()))
-    pre = g.product("preamp", "ES-1 DP5/DP3 pre-amplified cDNA; cycles titrated to80–100ng, no pre-DSN gel",
+    preamp_cycles = g.input("es1_preamp_cycles", "ES-1 cycles titrated to 80–100 ng of cDNA",
+                            MaterialKind.CONDITION)
+    pre = g.product("preamp", "ES-1 DP5/DP3 preamplified cDNA",
                     MaterialKind.MOLECULAR, state=pre_amp_state)
     g.react("preamplify", "ES-1: continue DP5/DP3 amplification for DSN depletion",
             StepKind.PCR,
             ((duplex, InputRole.TEMPLATE), (dp5, InputRole.STRUCTURAL),
-             (dp3, InputRole.STRUCTURAL), (hifi, InputRole.CATALYST)), (pre,),
+             (dp3, InputRole.STRUCTURAL), (hifi, InputRole.CATALYST),
+             (preamp_cycles, InputRole.CONDITION)), (pre,),
             geometry=geometry, relations=(MolecularRelation.PCR_PRODUCT,))
     dsn_source = "Nguyen et al. 2016, DSN approach (ES-1), PMC4931010 lines 203–205"
     pre_cleanup = g.input("dsn_pre_cleanup", "1.8× SPRISelect before DSN", MaterialKind.SELECTION)
@@ -646,7 +649,7 @@ def protocol_graph():
         "Both statements are in the published Methods; the printed mix is a pH 6.5 PNK "
         "buffer without ATP (line 149).",
         "The enzyme actually used for 3′ dephosphorylation is unresolved."))
-    g.declare_reviewed_scope(("rnps", "uv", "crosslink", "rnase_i", "fragment", "ipb", "t1_beads", "immobilize", "pnk_minus", "phosphorylate_rna", "linker", "rnl1", "ligate_linker", "pnk_ph65", "dephosphorylate", "pnk_linker", "phosphorylate_linker", "rnl1_dilute", "proximity_ligate", "elution", "proteinase", "extract", "linker_cdna_oligo", "t7_exo", "remove_terminal_linker", "guard_dnase", "digest_guard_dna", "guard_extraction", "recover_guard_rna", "rnase_iii", "shear", "shear_beads", "recover_sheared", "rt_adapter", "rnl2", "ligate_rt_adapter", "rt_primer", "ssiii", "reverse_transcribe", "c1_beads", "capture", "rnase_h", "release", "circligase", "circularize", "cut_oligo", "bamhi", "relinearize", "dp5", "dp3", "nebnext_hifi", "copy_dp5", "copy_dp3", "preamplify", "dsn_preparation", "dsn", "dsn_deplete", "pe1", "pe2", "final_pcr", "final_selection", "final_select", "selected_library"), source)
+    g.declare_reviewed_scope(("rnps", "uv", "crosslink", "rnase_i", "fragment", "ipb", "t1_beads", "immobilize", "pnk_minus", "phosphorylate_rna", "linker", "rnl1", "ligate_linker", "pnk_ph65", "dephosphorylate", "pnk_linker", "phosphorylate_linker", "rnl1_dilute", "proximity_ligate", "elution", "proteinase", "extract", "linker_cdna_oligo", "t7_exo", "remove_terminal_linker", "guard_dnase", "digest_guard_dna", "guard_extraction", "recover_guard_rna", "rnase_iii", "shear", "shear_beads", "recover_sheared", "rt_adapter", "rnl2", "ligate_rt_adapter", "rt_primer", "ssiii", "reverse_transcribe", "c1_beads", "capture", "rnase_h", "release", "circligase", "circularize", "cut_oligo", "bamhi", "relinearize", "dp5", "dp3", "nebnext_hifi", "copy_dp5", "copy_dp3", "es1_preamp_cycles", "preamplify", "dsn_preparation", "dsn", "dsn_deplete", "pe1", "pe2", "final_pcr", "final_selection", "final_select", "selected_library"), source)
     return g.require_publishable()
 
 

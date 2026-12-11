@@ -8,7 +8,7 @@ sys.path[:0] = [str(HERE), str(HERE.parents[1] / "lib")]
 
 import sci_car as M
 import seqprimers as sp
-from chemdraw import duplex_rows, panel, protocol_graph_panels
+from chemdraw import duplex_rows, panel, protocol_graph_panels, workflow_from_protocol_graph, workflow_panel
 from page import head, info
 from protocol_graph import AnnotationSlot
 from protocol_views import assemble_page
@@ -53,14 +53,19 @@ def render() -> str:
         'After sorting, double-strand synthesis makes the cDNA substrate. The mixed '
         'preparation is divided into separate aliquots for cDNA tagmentation and '
         'modality-specific PCR.</p>',
-        protocol_graph_panels(graph, collapse_precursors=True, first_view=(
-            ("tagged", "nucleus"),
-            ("double_stranded", "redistributed"),
-            ("tagged_rna", "rna_branch"),
-            ("rna_amplified", "rna_gap_filled"),
-            ("atac_amplified", "atac_gap_filled"),
-            ("atac_library", "atac_recovered"),
-        )),
+        '<h3>RNA library from the shared nuclei preparation</h3>',
+        workflow_panel(workflow_from_protocol_graph(
+            graph, "rna_sequencing_stock",
+            omit_unchanged={"stop_atac_tagmentation", "stop_second_strand", "purify",
+                            "quench_rna_sds", "rna_cleanup", "rna_qc_split"}),
+            caption="Nucleus through the modality split to the retained RNA library"),
+        '<h3>Accessible-DNA library from the sibling aliquot at the split</h3>',
+        workflow_panel(workflow_from_protocol_graph(
+            graph, "atac_sequencing_stock", stop_steps={"split"},
+            omit_unchanged={"atac_cleanup", "atac_qc_split"}),
+            caption="ATAC-directed aliquot through gap filling and selection to the retained library"),
+        '<details><summary>Full nuclei preparation, library recovery and material outcomes</summary>',
+        protocol_graph_panels(graph, collapse_precursors=True), '</details>',
         '<details><summary>Primer placement, adapter evidence and source variants</summary>',
         f'<div class="caveat">{M.CAVEAT}</div>',
         AnnotationSlot.AFTER_WORKFLOW,

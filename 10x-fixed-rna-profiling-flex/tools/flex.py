@@ -348,13 +348,14 @@ def protocol_graph():
     pre_pol=g.input("preamp_polymerase","25 µL Amp Mix PN-2000047",MaterialKind.CATALYST,source=preamp_source)
     preamp_program=g.input(
         "preamp_program", "98 °C for 3 min, then 8 cycles of 98 °C for 15 s, 63 °C for 20 s "
-        "and 72 °C for 1 min, then 72 °C for 1 min and hold at 4 °C",
+        "and 72 °C for 1 min, then 72 °C for 1 min and hold at 4 °C. "
+        "Add 35 µL pre-amplification mix to the recovered aqueous phase.",
         MaterialKind.CONDITION, source=preamp_source,
     )
     g.declare_reviewed_scope((preamp_program.id,), preamp_source)
     preamp=g.product("preamplified","eight-cycle preamplified reporter mixture",MaterialKind.MOLECULAR,
         state=reporter_mixture(barcoded, protein_barcoded, amplified=True))
-    g.react("preamp_pcr","Add 35 µL pre-amplification mix to the recovered aqueous phase and cycle eight times (§3.2)",StepKind.PCR,
+    g.react("preamp_pcr","Amplify the RNA and antibody reporters together",StepKind.PCR,
         ((mixed,InputRole.TEMPLATE),(pre_f,InputRole.STRUCTURAL),(pre_r,InputRole.STRUCTURAL),
          (pre_pol,InputRole.CATALYST),(preamp_program,InputRole.CONDITION)),(preamp,),geometry=PCRGeometry.unavailable(mixed.state,
             reason="One Pre-Amp PrimersC pool PN-2000953 is named. The graph records two binding roles of that pool, not two separately established oligo species; physical sequences/sites and product ends remain unassigned."))

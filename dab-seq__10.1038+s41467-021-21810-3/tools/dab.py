@@ -389,21 +389,16 @@ def render_page():
         '<h2>Shared barcoding, then separate library preparation</h2>',
         '<p>Cells lyse in the first droplet. In the barcoding droplets, the released '
         'RUNX1_4 forward primer can copy the antibody tag. Size selection places '
-        'genomic products on beads and short antibody tags in the supernatant.</p>',
+        'genomic products on beads and short antibody tags in the supernatant. '
+        'Two technical PCR tubes feed each recovery.</p>',
         workflow_panel(workflow_from_protocol_graph(
-            graph, 'p1a_amplicons', stop_steps={'distribute_tubes'}),
-            caption='The shared droplet reaction in one representative technical tube'),
-        '<p>Two such tubes feed each recovery. After size selection, the retained '
-        'short-tag fraction supplies the capture reaction.</p>',
-        workflow_panel(workflow_from_protocol_graph(
-            graph, 'p1_captured', stop_steps={'p1_denature'}),
-            caption='Capture of the complementary antibody-tag strand'),
-        workflow_panel(workflow_from_protocol_graph(
-            graph, 'p1_antibody_pcr_product', stop_steps={'p1_antibody_select_template'}),
-            caption='Indexed antibody-library PCR on the captured tag'),
+            graph, 'p1_antibody_pcr_product', stop_steps={'distribute_tubes'},
+            omit_unchanged={'p1_wash_capture', 'p1_antibody_select_template'}),
+            caption='From droplet barcoding through capture and indexed antibody-library PCR'),
         '<details><summary>Genomic library from the bead-bound fraction</summary>',
         workflow_panel(workflow_from_protocol_graph(
-            graph, 'p1_dna_pcr_product', stop_steps={'p1_dna_select_template'})),
+            graph, 'p1_dna_pcr_product', stop_steps={'p1_size_split'}),
+            caption='From the bead-bound fraction to the indexed genomic library'),
         '</details>',
         info('The detailed protocol labels its Mission Bio attachment PN 3354A1. The linked PDF '
              'prints PN 3354 C1 on p. 2. This page uses the published article and oligo tables '

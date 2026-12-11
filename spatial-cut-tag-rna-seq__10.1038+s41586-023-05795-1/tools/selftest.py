@@ -10,7 +10,10 @@ import sys
 H=Path(__file__).resolve().parent
 sys.path[:0]=[str(H),str(H.parents[1]/"lib")]
 import chem as P
+from build_page import render
 from checks import Check, Source, have
+from presentation_audit import measure
+from seqprimers import locate
 from storage import sources_root
 c=Check()
 bundle=sources_root()/"spatial-atac-rna-seq__10.1038+s41586-023-05795-1"
@@ -35,6 +38,22 @@ if have(c,main,label="2023 modified TSO"):
     printed=re.search(r"template switch primer \(([^)]+)\)",text)
     c("source terminal RNA/RNA/LNA-G notation",P.TSO_WRITTEN,printed.group(1) if printed else None)
 graph=P.protocol_graph()
+rna=graph.sequencing['rna_library']
+c('compatible XT primers enter the opposite ends of the same selected RNA library',
+  tuple((primer.role, locate(rna.library, primer).strand) for primer in rna.primers),
+  (('Read 1', 'top'), ('Read 2', 'bottom')))
+c('the modeled RNA barcode-bearing interval survives XT tagging and indexing',
+  tuple(graph.materials['rna_tagment_out'].state.strands['strand'].segs[3:-1]),
+  tuple(rna.library.slice('B barcode','RNA UMI').segments))
+c('native index read acquisition stays open with the compatible RNA read model',
+  (rna.acquired_roles, rna.unassigned_roles),
+  (('Read 1','Read 2'), ('Index 1 (i7)', 'Index 2 (i5)')))
+markup=render()
+view=measure(markup)
+c('one default CUT&Tag DNA route and a findable separate RNA branch',
+  (view['visible_workflows'], view['split_graph_flows'],
+   '<summary>RNA library from the bead fraction at the affinity split</summary>' in markup),
+  (1, [], True))
 for step_id, stage in (
     ('rna_first_pcr', 'rna_copy_two'),
     ('rna_more_pcr', 'rna_monitored'),

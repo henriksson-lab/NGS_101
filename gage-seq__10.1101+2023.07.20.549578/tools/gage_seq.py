@@ -204,13 +204,18 @@ def protocol_graph():
     cut=g.product("cut","restriction-cut chromatin plus independent cDNA",MaterialKind.MOLECULAR,state=mixed_scene("MseI/CviQI-cut"))
     g.react("digest","Digest chromatin with MseI/CviQI",StepKind.DIGESTION,((copied,InputRole.TEMPLATE),(restriction,InputRole.CATALYST)),(cut,))
     ligase=g.input("ligase","T4 DNA ligase",MaterialKind.CATALYST)
+    proximity_conditions = g.input("proximity_ligation_conditions", "16 °C overnight",
+                                   MaterialKind.CONDITION)
+    g.declare_reviewed_scope((proximity_conditions.id,), scope)
     contact_state=mixed_scene("TA-end proximity-ligated")
     # Contact loci on one genomic molecule; cDNA remains a separate molecular row.
     contact_state=Scene()
     contact_state.strand("contact DNA",[role("genomic locus A"),role("TA-overhang ligation junction; no fill-in"),role("genomic locus B")],label="one proximity-ligated genomic molecule")
     contact_state.strand("cDNA",rna_parts(),label="independent single-strand cDNA")
     contact=g.product("contact","proximity-ligated chromatin plus cDNA",MaterialKind.MOLECULAR,state=contact_state)
-    g.react("proximity_ligate","Ligate TA ends16°C overnight, without fill-in",StepKind.PROXIMITY_LIGATION,((cut,InputRole.TEMPLATE),(ligase,InputRole.CATALYST)),(contact,))
+    g.react("proximity_ligate", "Join contacting TA ends without fill-in", StepKind.PROXIMITY_LIGATION,
+            ((cut, InputRole.TEMPLATE), (ligase, InputRole.CATALYST),
+             (proximity_conditions, InputRole.CONDITION)), (contact,))
     dde=g.input("dde","DdeI;37°C1h;TNA/TA5′ ends",MaterialKind.CATALYST)
     current=g.product("redigested","DdeI-redigested DNA plus independent cDNA",MaterialKind.MOLECULAR,state=mixed_scene("DdeI-cut"))
     g.react("redigest","Re-digest proximity products with DdeI",StepKind.DIGESTION,((contact,InputRole.TEMPLATE),(dde,InputRole.CATALYST)),(current,))
@@ -221,7 +226,7 @@ def protocol_graph():
             lysed=g.product("well_lysed","lysed mixed DNA/cDNA populations",MaterialKind.MOLECULAR,state=current.state)
             g.react("well_lysis","Lyse cells in wells before second ligation",StepKind.THERMAL_TREATMENT,((current,InputRole.TEMPLATE),(lysis,InputRole.CONDITION)),(lysed,));current=lysed
         product=g.product(f"indexed_{number}",f"DNA/cDNA populations after round{number}",MaterialKind.MOLECULAR,state=mixed_scene("barcoded",number))
-        g.react(f"ligate_{number}",f"Ligate source barcode round{number}",StepKind.LIGATION,((current,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(product,),geometry=barcode_geometry(number, substrate=current.state, prepared=adapter.state));current=product
+        g.react(f"ligate_{number}",f"Attach the round {number} barcode by ligation",StepKind.LIGATION,((current,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(product,),geometry=barcode_geometry(number, substrate=current.state, prepared=adapter.state));current=product
     pool_source = "Published GAGE-seq, PMC11323187 Methods lines 163–167"
     pk = g.input("proteinase_k", "Proteinase K digestion and reverse crosslinking in each well",
                  MaterialKind.CATALYST, source=pool_source)
@@ -295,13 +300,17 @@ def protocol_graph():
                                 MaterialKind.CONDITION, source=tdt_pcr_source)
     g.declare_reviewed_scope((tdt_pcr_programme.id,), tdt_pcr_source)
     rna_pre=g.product("rna_preamp","post-TdT amplified cDNA; full native assembly unassigned",MaterialKind.MOLECULAR,state=dna_scene("duplex amplified RNA-derived cDNA"))
-    g.react("amplify_rna_pre","Amplify post-TdT cDNA13–18cycles",StepKind.PCR,((washed,InputRole.TEMPLATE),(af,InputRole.STRUCTURAL),(ar,InputRole.STRUCTURAL),(q5,InputRole.CATALYST),(tdt_pcr_programme,InputRole.CONDITION)),(rna_pre,),source=tdt_pcr_source,geometry=PCRGeometry.unavailable(washed.state,reason="Actual precursor is single-strand cDNA with variable G tail. The final sequencing library is not this PCR template."))
+    g.react("amplify_rna_pre","Amplify the tailed cDNA",StepKind.PCR,((washed,InputRole.TEMPLATE),(af,InputRole.STRUCTURAL),(ar,InputRole.STRUCTURAL),(q5,InputRole.CATALYST),(tdt_pcr_programme,InputRole.CONDITION)),(rna_pre,),source=tdt_pcr_source,geometry=PCRGeometry.unavailable(washed.state,reason="Actual precursor is single-strand cDNA with variable G tail. The final sequencing library is not this PCR template."))
     p5=g.input("p5_adapter","Nextera-P5-AD F-TNA/TA+R and HiC-AD1-Block",MaterialKind.ADAPTER)
     cap_geometry, conditional_tna, cap_products = p5_cap_geometry()
     capped=g.product("dna_capped","P5AD-capped contact DNA; selected local junctions",
                      MaterialKind.MOLECULAR, state=cap_products, inferred=True)
-    g.react("p5_ligate","Ligate P5AD22°C≥20h after DNA precipitation",StepKind.LIGATION,
-            ((dna,InputRole.TEMPLATE),(p5,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),
+    cap_conditions = g.input("p5_ligation_conditions", "22 °C for at least 20 hours",
+                             MaterialKind.CONDITION)
+    g.declare_reviewed_scope((cap_conditions.id,), scope)
+    g.react("p5_ligate","Precipitate contact DNA and ligate the P5 adapter",StepKind.LIGATION,
+            ((dna,InputRole.TEMPLATE),(p5,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST),
+             (cap_conditions,InputRole.CONDITION)),
             (capped,),geometry=AdapterLigationGeometry.known(
                 cap_geometry.kind, dna.state, *cap_geometry.scenes,
                 statement=cap_geometry.statement, contact_pairs=cap_geometry.contact_pairs))
@@ -325,13 +334,20 @@ def protocol_graph():
     )
     dr=g.input("dna_pre_r","TruSeq-P7-pre-P-S",MaterialKind.OLIGO,state=Construct([Segment("DNApreR",DNA_PRE_R)]))
     dna_pre=g.product("dna_preamp","preamplified contact DNA",MaterialKind.MOLECULAR,state=dna_scene("pre-amplified contact DNA"))
-    g.react("amplify_dna_pre","INFERRED local contact — pre-amplify contact DNA9cycles98/60/65°C",StepKind.PCR,((capped,InputRole.TEMPLATE),(df,InputRole.STRUCTURAL),(dr,InputRole.STRUCTURAL),(q5,InputRole.CATALYST)),(dna_pre,),geometry=dna_pre_geometry)
+    dna_pre_programme = g.input("dna_pre_programme", "Nine PCR cycles at 98/60/65 °C",
+                                MaterialKind.CONDITION)
+    g.declare_reviewed_scope((dna_pre_programme.id,), scope)
+    g.react("amplify_dna_pre", "INFERRED local contact — pre-amplify contact DNA", StepKind.PCR,
+            ((capped, InputRole.TEMPLATE), (df, InputRole.STRUCTURAL), (dr, InputRole.STRUCTURAL),
+             (q5, InputRole.CATALYST), (dna_pre_programme, InputRole.CONDITION)),
+            (dna_pre,), geometry=dna_pre_geometry)
     dna_pre=cleanup(g,"dna_pre",dna_pre,"0.75×AMPure;42µl elution")
     rna_pre=cleanup(g,"rna_pre",rna_pre,"0.8×AMPure;32µl elution")
     for prefix,stock,final,primers,fs,rs,mass,tagment_stock,cycles in (
         ("dna",dna_pre,DNA,DNA_P,DNA_FINAL_F,DNA_FINAL_R,"about 40 ng","TDE1",7),
         ("rna",rna_pre,RNA,RNA_P,RNA_FINAL_F,RNA_FINAL_R,"about 1.5 ng","Nextera XT Amplicon Tagment Mix",12),
     ):
+        analyte = "chromatin-contact DNA" if prefix == "dna" else "RNA-derived cDNA"
         assay_source = ("Published GAGE-seq Supplementary Note MOESM1 pp. 3–4, "
                         "Hi-C and scRNA-seq sequencing library construction. Qubit guides "
                         "the mass allocation for tagmentation. Final PCR cycles are prescribed "
@@ -356,7 +372,7 @@ def protocol_graph():
                              MaterialKind.MOLECULAR,state=stock.state)
         unused = g.product(prefix+"_preamp_remainder", "Untransferred amplified DNA",
                            MaterialKind.MOLECULAR,state=stock.state)
-        g.react(prefix+"_allocate_fragmentation", "Select the reported DNA mass for tagmentation",
+        g.react(prefix+"_allocate_fragmentation", "Retain a measured aliquot for tagmentation",
                 StepKind.SAMPLING,((retained,InputRole.TEMPLATE),(quantity,InputRole.CONDITION)),
                 (template,unused),changes_molecule=False,source=assay_source)
         g.mark_terminal(Terminal(unused.id,Disposition.UNRESOLVED,"Residual stock fate is unassigned."))
@@ -384,10 +400,10 @@ def protocol_graph():
         adapter = g.product(prefix+"_tn5_adapter", "Adapter contribution of the same stock", MaterialKind.ADAPTER)
         g.react(prefix+"_tn5_roles", "Identify contributions of the loaded tagmentation reagent",
                 StepKind.GENERIC, ((stock,InputRole.TEMPLATE),), (enzyme,adapter), changes_molecule=False)
-        td = g.input(prefix+"_td", "Tagment DNA Buffer", MaterialKind.CONDITION)
+        td = g.input(prefix+"_td", "Tagment DNA Buffer. 55 °C for 5 min.", MaterialKind.CONDITION)
         tagged=g.product(prefix+"_tagged","actual pre-index tagmented "+prefix+" population",MaterialKind.MOLECULAR,state=molecule("pre-index "+prefix,(role("tagmented "+prefix+" molecule; native strand/gap assembly unassigned"),)))
         other=g.product(prefix+"_other","other tagmentation end classes",MaterialKind.MOLECULAR,inferred=True)
-        g.react("tagment_"+prefix,"Tagment "+prefix+" branch at 55 °C for 5 min",StepKind.TAGMENTATION,
+        g.react("tagment_"+prefix,"Tagment the "+analyte,StepKind.TAGMENTATION,
                 ((selected_tube,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),(enzyme,InputRole.CATALYST),
                  (td,InputRole.CONDITION)),(tagged,other))
         nt = g.input(prefix+"_nt", "Nextera XT Neutralize Tagment Buffer", MaterialKind.CONDITION)
@@ -406,7 +422,7 @@ def protocol_graph():
                             MaterialKind.CONDITION, source=tag_source)
         g.declare_reviewed_scope((water.id, programme.id), tag_source)
         amplified=g.product(prefix+"_amplified","conditional source-primer-derived "+prefix+" endpoint",MaterialKind.MOLECULAR,state=final)
-        g.react(prefix+"_index_pcr","INFERRED native assembly — index "+prefix+" branch",StepKind.PCR,
+        g.react(prefix+"_index_pcr","INFERRED — index the "+analyte+" library",StepKind.PCR,
                 ((neutral,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(npm,InputRole.CATALYST),
                  (water,InputRole.CONDITION),(programme,InputRole.CONDITION)),(amplified,),source=tag_source,
                 geometry=PCRGeometry.unavailable(neutral.state,reason="The neutralized pre-index mixture enters the PCR programme. Gap filling and native primer contacts remain unassigned."))
@@ -416,7 +432,7 @@ def protocol_graph():
                                   MaterialKind.MOLECULAR)
         pool = g.product(prefix+"_sequencing_pool", "Pooled "+prefix+" sequencing libraries",
                          MaterialKind.LIBRARY, state=cleaned.state)
-        g.react(prefix+"_pool", "Pool indexed "+prefix+" libraries for sequencing",
+        g.react(prefix+"_pool", "Pool indexed "+analyte+" libraries for sequencing",
                 StepKind.POOL, ((cleaned, InputRole.TEMPLATE),
                                 (other_libraries, InputRole.TEMPLATE)),
                 (pool,), changes_molecule=False)

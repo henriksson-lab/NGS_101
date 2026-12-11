@@ -46,13 +46,10 @@ def render():
                   'and amplified before RNA-library tagmentation.</p>',
                   render_annotations(graph, AnnotationSlot.BEFORE_WORKFLOW),
                   workflow_panel(workflow_from_protocol_graph(
-                      graph, 'rna_branch', stop_steps=frozenset({'wash_rt'}),
-                      omit_unchanged=frozenset({'wash_hybridizations', 'wash_ligation', 'quench_release'})),
-                      caption='From shared barcode assembly to the affinity-separated RNA and ATAC fractions'),
-                  workflow_panel(workflow_from_protocol_graph(
-                      graph, 'rna_amplified', stop_steps=frozenset({'sample_cdna'}),
-                      omit_unchanged=frozenset({'rna_zymo'})),
-                      caption='From amplified RNA-derived cDNA to the indexed library'),
+                      graph, 'rna_library', stop_steps={'wash_rt'},
+                      omit_unchanged={'wash_hybridizations', 'wash_ligation', 'quench_release',
+                                      'rna_bead_wash', 'wash_switch', 'cdna_ampure', 'rna_zymo'}),
+                      caption='From shared barcode assembly to the indexed RNA library'),
                   '<details><summary>Full barcode assembly, cDNA recovery and material outcomes</summary>',
                   protocol_graph_panels(graph, collapse_precursors=True), '</details>',
                   '<details><summary>ATAC library from the affinity supernatant</summary>',

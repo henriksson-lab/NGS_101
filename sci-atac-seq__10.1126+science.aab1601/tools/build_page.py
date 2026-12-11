@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 from pathlib import Path
 from page_parts import preamble, protocol_graph as sci_atac_graph, two_oligos
-from chemdraw import protocol_graph_panels
+from chemdraw import protocol_graph_panels, workflow_from_protocol_graph, workflow_panel
 from page import head, info
 from protocol_graph import AnnotationSlot
 from protocol_views import PrimerBindingSection, assemble_page
@@ -18,6 +18,10 @@ def protocol_graph():
 def render() -> str:
     graph = protocol_graph()
     plan = graph.sequencing["sequencing_library"]
+    route = workflow_from_protocol_graph(
+        graph, "sequencing_library",
+        omit_unchanged=frozenset({"stop_tagmentation", "allocate_qc", "prepare_loading"}),
+    )
     return assemble_page(graph, [
         head("Original sci-ATAC-seq library chemistry"),
         preamble(sciatac.SCI15, complete=True, caveat=""),
@@ -40,13 +44,10 @@ def render() -> str:
         '<p>Indexed tagmentation adds the first-well barcode pair. Nuclei are '
         'then pooled and redistributed. Gap fill prepares the ends, and '
         'second-well PCR adds the other barcode pair. The pooled PCR products '
-        'are recovered by column cleanup. An aliquot goes to diagnostic PAGE.</p>',
-        protocol_graph_panels(
-            graph, collapse_precursors=True,
-            first_view=(("tagmented_fragments", "nuclei"),
-                        ("library", "released_fragments"),
-                        ("cleaned_pcr_pool", "library")),
-        ),
+        'are recovered by column cleanup.</p>',
+        workflow_panel(route, caption="One tagmented fragment through both indexing rounds"),
+        '<details><summary>Full preparation, diagnostic aliquots and other material outcomes</summary>',
+        protocol_graph_panels(graph, collapse_precursors=True), '</details>',
         '<details><summary>Oligo orders, delegated chemistry and source correction</summary>',
         two_oligos(sciatac.SCI15),
         info('Amini et al. 2014 supplies the Tn5 architecture and delegated '

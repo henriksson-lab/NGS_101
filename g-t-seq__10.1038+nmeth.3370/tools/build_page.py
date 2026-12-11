@@ -37,18 +37,16 @@ def render_page():
               caption="Inferred transcriptome library region from the 2015 Nextera XT route. "
                       "Only the shared mosaic end is assigned. Native insert junctions and "
                       "primer contacts remain open."),
-        '<h2>Capture mRNA while recovering genomic DNA separately</h2>',
+        '<h2>From cell lysate to the transcriptome library</h2>',
         '<p>Oligo(dT) beads hold poly(A) RNA. The genomic DNA fraction combines the '
         'initial supernatant, four bead washes and the tip rinse from the same cell.</p>',
-        workflow_panel(workflow_from_protocol_graph(graph, "retained_rna_beads"), cls="long"),
-        '<h2>From bead-retained mRNA to the transcriptome library</h2>',
-        '<p>Reverse transcription and template switching supply the ISPCR contacts. '
-        'The retained cDNA is then tagged and indexed. The defining 2015 template-switch '
-        'oligo has AC before its riboguanosines. The separate 2016 recipe gives ACAT.</p>',
+        '<p>The defining 2015 template-switch oligo has AC before its riboguanosines. '
+        'The separate 2016 recipe gives ACAT.</p>',
         workflow_panel(workflow_from_protocol_graph(
-            graph, rna.id, stop_steps={"wash_rna_beads"},
+            graph, rna.id,
             omit_unchanged={"rna_cleanup", "rna_xt_allocate", "rna_xt_neutralize",
-                            "rna_xt_cleanup"}), cls="long"),
+                            "rna_xt_cleanup"}), cls="long",
+            caption="Cell lysate to the indexed transcriptome library"),
         '<details><summary>Independent genomic DNA and Nextera XT library</summary>',
         panel(graph.materials["dna_library"].state.rows(), cls="long",
               caption=chem.FINAL_LIBRARIES[1][3]),

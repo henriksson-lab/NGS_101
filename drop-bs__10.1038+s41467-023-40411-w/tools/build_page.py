@@ -21,6 +21,11 @@ def render() -> str:
     graph = P.protocol_graph()
     plan, = graph.sequencing.values()
     unpaired = tuple(s.name + "'" for s in plan.library if s.is_role_token())
+    route = workflow_from_protocol_graph(
+        graph, "loaded_library", stop_steps=frozenset({"end_repair"}),
+        omit_unchanged=frozenset({"denature_cleanup", "clean_pre_pcr",
+                                  "allocate_library_qc", "mix_for_loading"}),
+    )
     return assemble_page(graph, (
         head(P.TITLE), '<main class="wrap" data-protocol-complete="true">',
         f'<h1>{P.TITLE}</h1>', info(P.SOURCE),
@@ -31,21 +36,13 @@ def render() -> str:
                               plan.read_uses, plan.acquired_roles,
                               unassigned_roles=plan.unassigned_roles),
         sequencing_limitation(plan),
-        '<h2>Attach cell identity before bisulfite conversion</h2>',
-        workflow_panel(workflow_from_protocol_graph(
-            graph, "barcoded_dna", stop_steps={"end_repair"}), cls="long"),
-        workflow_panel(workflow_from_protocol_graph(
-            graph, "converted_dna", stop_steps={"recover_barcoded"}), cls="long"),
-        '<h2>Copy the converted DNA and add the sequencing ends</h2>',
-        workflow_panel(workflow_from_protocol_graph(
-            graph, "extended_dna", stop_steps={"recover_bisulfite_spri"}), cls="long"),
+        '<h2>From end-repaired chromatin DNA to the indexed library</h2>',
+        '<p>The bead barcode marks the genomic fragment before bisulfite conversion. '
+        'Random priming copies the converted fragment and adds a sequencing handle. '
+        'The first P7 and P5 copies form the duplex that enters index PCR.</p>',
         info("The original cell barcode uses A, G and T. The copied strand therefore uses "
              "A, C and T; Supplementary Figure 1 prints a different symbol for that copy."),
-        workflow_panel(workflow_from_protocol_graph(
-            graph, "first_p5_copy", stop_steps={"denature_cleanup"}), cls="long"),
-        info("The duplex enters pre-PCR and cleanup before the separate index PCR."),
-        workflow_panel(workflow_from_protocol_graph(
-            graph, "indexed_library", stop_steps={"clean_pre_pcr"}), cls="long"),
+        workflow_panel(route, caption="Barcoding, conversion and copying of the retained Drop-BS fragment"),
         '<details><summary>Full droplet preparation, quality checks and other material outcomes</summary>',
         protocol_graph_panels(graph, collapse_precursors=True), '</details>',
         '<details><summary>Sequencing-primer diagrams, component orders and source evidence</summary>',

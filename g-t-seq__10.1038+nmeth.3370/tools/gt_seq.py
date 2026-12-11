@@ -125,9 +125,12 @@ def protocol_graph():
     capture=g.input("capture_oligo","2015 5′Biotin-TEG oligo(dT)30VN, bead-conjugated",MaterialKind.OLIGO,
         state=molecule("capture/RT oligo",(Segment("handle",CAPTURE_HANDLE),Segment("dT30",CAPTURE_POLYT),Segment("VN","VN",placeholder=True))),source=source)
     bead=g.input("streptavidin","Dynabeads carrying capture oligo",MaterialKind.SELECTION)
+    capture_conditions=g.input("capture_conditions", "20 min with mixing", MaterialKind.CONDITION,
+                               source=source)
     hybrid=g.product("hybrid","bead-captured mRNA alongside genomic-DNA supernatant",MaterialKind.MOLECULAR,state=capture_scene(with_dna=True))
-    g.react("hybridize","Capture poly(A)RNA20min with mixing",StepKind.HYBRIDIZATION,
-        ((lysate,InputRole.TEMPLATE),(capture,InputRole.STRUCTURAL),(bead,InputRole.SELECTION)),(hybrid,),source=source)
+    g.react("hybridize","Capture poly(A) RNA on the oligo(dT) beads",StepKind.HYBRIDIZATION,
+        ((lysate,InputRole.TEMPLATE),(capture,InputRole.STRUCTURAL),(bead,InputRole.SELECTION),
+         (capture_conditions,InputRole.CONDITION)),(hybrid,),source=source)
     dna_view = molecule("DNA-containing liquid fractions",
                         (role("genomic DNA; recovery and purity unassigned"),))
     supernatant = g.product("dna_supernatant", "Initial genomic-DNA-containing supernatant",
@@ -137,7 +140,7 @@ def protocol_graph():
     g.react("separate", "Hold the mRNA beads on a magnet and transfer the genomic-DNA supernatant",
             StepKind.CLEANUP, ((hybrid, InputRole.TEMPLATE),), (captured, supernatant),
             changes_molecule=False, source=source)
-    wash = g.input("wash_condition", "Tris/KCl/MgCl₂/DTT/Tween wash buffer with RNase inhibitor",
+    wash = g.input("wash_condition", "Four washes in Tris/KCl/MgCl₂/DTT/Tween buffer with RNase inhibitor",
                    MaterialKind.CONDITION)
     rna = g.product("rna_fraction", "Washed bead-retained mRNA/capture-oligo hybrid",
                     MaterialKind.MOLECULAR, state=capture_scene())
@@ -145,7 +148,7 @@ def protocol_graph():
                        MaterialKind.MOLECULAR, state=dna_view)
     tips = g.product("used_separation_tips", "Used tips with any residual sample",
                      MaterialKind.MOLECULAR)
-    g.react("wash_rna_beads", "Wash the mRNA beads four times and retain the wash liquids",
+    g.react("wash_rna_beads", "Recover a genomic-DNA fraction in the bead washes",
             StepKind.CLEANUP, ((captured, InputRole.TEMPLATE), (wash, InputRole.CONDITION)),
             (rna, washes, tips), changes_molecule=False, source=source)
     tip_buffer = g.input("tip_wash_buffer", "10 µL of wash buffer for the used tips",
@@ -353,5 +356,5 @@ def protocol_graph():
         "Illumina guide 15031942 Rev. C is a period reference. The study guide revision and "
         "exact adapter and index stocks remain open."))
     g.annotate(Highlight("reverse_transcribe","RNA-template fate is unassigned","The output tracks first-strandcDNA. Subsequent physicalRNA recovery/degradation is not assigned or called a discard."))
-    g.declare_reviewed_scope(("lysate","capture_oligo","streptavidin","hybridize","wash_condition","separate","wash_rna_beads","tip_wash_buffer","rinse_separation_tips","pool_dna_fractions","rt","reverse_transcribe","tso","template_switch","rna_wta_primer","rna_wta_polymerase","wta_copy_tso","wta_copy_capture","amplify_rna","rna_cleanup_beads","rna_cleanup","dna_precipitation_beads","dna_precipitation","wga_kit","wga_cleanup_beads","wga_cleanup"),source)
+    g.declare_reviewed_scope(("lysate","capture_oligo","streptavidin","capture_conditions","hybridize","wash_condition","separate","wash_rna_beads","tip_wash_buffer","rinse_separation_tips","pool_dna_fractions","rt","reverse_transcribe","tso","template_switch","rna_wta_primer","rna_wta_polymerase","wta_copy_tso","wta_copy_capture","amplify_rna","rna_cleanup_beads","rna_cleanup","dna_precipitation_beads","dna_precipitation","wga_kit","wga_cleanup_beads","wga_cleanup"),source)
     return g.require_publishable()

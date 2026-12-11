@@ -44,15 +44,23 @@ Tn5-bottom_Read2N            GTCTCGTGGGCTCGGAGATGTGTATAAGAGACAG
 🟡 (computed with `lib/`): the i5 primer is `illumina.P5[:25]` + index + `illumina.TRUSEQ_READ1`;
 it lacks the `ACAC` that follows `GATCT` in the 29-nt P5 of standard dual-index adapters.
 The i7 primer is `illumina.P7` + index + `nextera.S7`. Tn5-top_ME is `nextera.ME_RC` and
-Tn5-bottom_Read2N is `nextera.S7 + nextera.ME`, so the "i7-only" transposome inserts only
-s7–ME ends. The P5 primer is `illumina.P5[:22]`; Partial TSO is `rt.SMART_HANDLE` minus
-its 3′ T.
+Tn5-bottom_Read2N is `nextera.S7 + nextera.ME`. Their complementary mosaic ends
+establish the inferred cassette register and leave s7 on the longer strand.
+The publication links the cassette to RNA-library tagmentation. The exact
+[Multiome protocol v1](https://doi.org/10.17504/protocols.io.5qpvokd4xl4o/v1),
+steps 16–17, confirms this use and names the Nextera P7-index primer.
+The drawn transfer boundary localizes the printed s7–ME arm on one inferred
+cDNA fragment. Pairing computes a conditional PCR contact on the copied
+s7 interval. The native gap, opposite terminus and occupied Partial P5
+contact remain open. The printed P5 primer is `illumina.P5[:22]` and
+Partial TSO is `rt.SMART_HANDLE` without its 3′ T.
 
 Published naming discrepancy (shown on the page): the Methods use "Partial P5",
 "Partial TSO/IS", "Bio-Tso/ISPCR", "Tso/ISPCR" and "TN5_R2_index", whereas Table 7 prints
-only "P5 primer", "Partial TSO", "Bio-Partial TSO" and "Tn5-bottom_Read2N". The model takes
-the Table 7 oligo for each Methods name; whether "Partial P5" is a distinct unprinted oligo
-remains open.
+only "P5 primer", "Partial TSO", "Bio-Partial TSO" and "Tn5-bottom_Read2N".
+The model uses the printed P5 in well indexing and keeps the later
+Partial P5 supply unassigned. Its identity relative to the printed P5
+primer remains open.
 
 ## Multiome UDA-seq, step by step 🟢 (Methods lines 325–395)
 

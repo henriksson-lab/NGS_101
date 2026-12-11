@@ -31,17 +31,17 @@ def render():
         panel(duplex_rows(plan.library, label="GEM-X v4 library"), cls="long",
               caption="Final library from CG000731. Read 1 enters the cell barcode and UMI. "
                       "Read 2 enters the transcript from the opposite end."),
-        '<h2>Capture and barcode RNA in the GEM</h2>',
+        '<h2>From GEM capture to a dual-indexed transcript library</h2>',
         info("The gel bead supplies the documented cell barcode and UMI. The exact current-kit "
              "TSO B order remains open."),
-        workflow_panel(workflow_from_protocol_graph(
-            graph, "switched", stop_steps={"partition"}), cls="long"),
-        '<h2>Prepare the cDNA fragment and add both sample indexes</h2>',
         info("Fragmentation, end repair and A-tailing are in one mix. The source final library "
              "fixes the assembled ends. The supplied ligation-mix strands and occupied termini "
              "remain unresolved."),
         workflow_panel(workflow_from_protocol_graph(
-            graph, "indexed", stop_steps={"allocate_cdna"}), cls="long"),
+            graph, "indexed",
+            omit_unchanged={"recover", "dynabeads_cleanup", "cdna_cleanup", "allocate_cdna",
+                            "ligation_cleanup"}), cls="long",
+            caption="From cells and gel beads to the indexed cDNA library"),
         '<details><summary>Complete preparation, quality checks and other materials</summary>',
         protocol_graph_panels(graph, collapse_precursors=True), handoff_section(graph), '</details>',
         '<details><summary>Oligo orders, cDNA amplification contacts and sequencing primers</summary>',

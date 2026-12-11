@@ -145,7 +145,7 @@ def _spri(g,ident,template,ratio,label,state=None,kind=MaterialKind.MOLECULAR):
  beads=g.input(ident+"_beads",ratio+" SPRI",MaterialKind.SELECTION)
  kept=g.product(ident+"_kept",label,kind,state=state)
  waste=g.product(ident+"_waste",ratio+" SPRI supernatant",MaterialKind.WASTE)
- g.react(ident,"Purify with "+ratio+" SPRI",StepKind.CLEANUP,
+ g.react(ident,"Recover "+label,StepKind.CLEANUP,
          ((template,InputRole.TEMPLATE),(beads,InputRole.SELECTION)),(kept,waste))
  g.discard(waste,"unbound material removed by the bead cleanup")
  return kept
@@ -209,12 +209,13 @@ def protocol_graph():
  single=_spri(g,"spri_after_rnaseh",single,"1.8×","purified single-stranded cDNA",single_view)
  random_primer=g.input("random_second_strand_primer","S³ randomer oBW140",MaterialKind.OLIGO,state=S3_RANDOMER)
  klenow=g.input("klenow","Klenow fragment (3′→5′ exo−), PEG 8000",MaterialKind.CATALYST)
+ second_strand_conditions=g.input("second_strand_conditions","37 °C for 60 min",MaterialKind.CONDITION)
  ds=g.product("double_stranded_cdna","double-stranded dual-indexed cDNA",MaterialKind.MOLECULAR,
               state=amplified_cdna())
- g.react("second_strand","Synthesize the second cDNA strand with S3 randomer oBW140, 37 °C 60 min",StepKind.EXTENSION,
+ g.react("second_strand","Use the S³ randomer to synthesize the second cDNA strand",StepKind.EXTENSION,
          ((single,InputRole.TEMPLATE),(random_primer,InputRole.STRUCTURAL),
-          (klenow,InputRole.CATALYST)),(ds,))
- ds=_spri(g,"spri_after_second_strand",ds,"1.8×","purified double-stranded cDNA",amplified_cdna())
+          (klenow,InputRole.CATALYST),(second_strand_conditions,InputRole.CONDITION)),(ds,))
+ ds=_spri(g,"spri_after_second_strand",ds,"1.8×","purified double-stranded cDNA",ds.state)
  gex_p5=g.input("gex_forward","oBW170 P5 primer",MaterialKind.OLIGO,state=P5_PRIMER)
  gex_smart=g.input("gex_reverse","oDS028 S³-handle primer",MaterialKind.OLIGO,state=SMART_PCR)
  q5=g.input("q5","Q5 High-Fidelity 2× master mix",MaterialKind.CATALYST)
@@ -225,38 +226,46 @@ def protocol_graph():
          geometry=PCRGeometry.exact(amplified_cdna(),PCRPrimer("oBW170 P5",P5_PRIMER),
              PCRPrimer("oDS028",SMART_PCR),
              statement="Methods, second-strand cDNA synthesis: Q5 PCR with oDS028 and oBW170, 14 cycles."))
- gex=_spri(g,"spri_gex_1",gex,"1.2×","once-purified GEX library",amplified_cdna())
- gex=_spri(g,"spri_gex_2",gex,"1.2×","GEX library (primer dimers removed)",amplified_cdna())
+ gex=_spri(g,"spri_gex_1",gex,"1.2×","once-purified GEX library",gex.state)
+ gex=_spri(g,"spri_gex_2",gex,"1.2×","GEX library after primer-dimer removal",gex.state)
  tn5_adapter=g.input("tn5_adapter","Read 2-only transposome adapter oDS029 (/5Phos/) : oDS030",MaterialKind.ADAPTER,
                      state=TN5_OLIGOS)
  tn5=g.input("tn5","EZ-Tn5 transposase (Lucigen) in TAPS/MgCl2 buffer, 55 °C 10 min",MaterialKind.CATALYST)
+ tag_conditions=g.input("tag_conditions","10 ng GEX library input, followed by SDS inactivation",
+                        MaterialKind.CONDITION)
  selected=tagmented_template()
  tagged=g.product("tagmented_cdna","Tn5-tagged GEX fragments with P5/BC end and Read 2 end",MaterialKind.MOLECULAR,
                   state=selected)
  tag_other=g.product("tagment_other","internal fragments with Read 2 adapters at both ends",MaterialKind.MOLECULAR)
- g.react("tagment","Tagment 10 ng GEX library with Read 2-only Tn5; SDS inactivation",StepKind.TAGMENTATION,
-         ((gex,InputRole.TEMPLATE),(tn5_adapter,InputRole.STRUCTURAL),(tn5,InputRole.CATALYST)),
+ g.react("tagment","Tag GEX fragments with the Read 2 arm",StepKind.TAGMENTATION,
+         ((gex,InputRole.TEMPLATE),(tn5_adapter,InputRole.STRUCTURAL),(tn5,InputRole.CATALYST),
+          (tag_conditions,InputRole.CONDITION)),
          (tagged,tag_other))
  g.mark_terminal(Terminal(tag_other.id,Disposition.UNRESOLVED,
    "lack the P5 end so oBW170 cannot extend them; carried into the PCR rather than physically removed"))
  tagged=_spri(g,"spri_after_tn5",tagged,"1.2×","fragmented GEX library",selected)
  t7_fwd=g.input("t7_forward","oBW170 P5 primer",MaterialKind.OLIGO,state=P5_PRIMER)
  t7_rev=g.input("t7_reverse","oBW168 T7–Nextera primer",MaterialKind.OLIGO,state=T7_S7)
+ t7_pcr_conditions=g.input("t7_pcr_conditions","Gap fill at 72 °C for 3 min, then nine PCR cycles",
+                           MaterialKind.CONDITION)
  t7_template=g.product("t7_template","T7-promoter-bearing indexed DNA",MaterialKind.MOLECULAR,
                        state=selected)
- g.react("t7_pcr","PCR-install the T7 promoter (72 °C 3 min gap fill, 9 cycles)",StepKind.PCR,
+ g.react("t7_pcr","Fill the gaps and add the T7 promoter by PCR",StepKind.PCR,
          ((tagged,InputRole.TEMPLATE),(t7_fwd,InputRole.STRUCTURAL),
-          (t7_rev,InputRole.STRUCTURAL),(q5,InputRole.CATALYST)),(t7_template,),
+          (t7_rev,InputRole.STRUCTURAL),(q5,InputRole.CATALYST),
+          (t7_pcr_conditions,InputRole.CONDITION)),(t7_template,),
          geometry=PCRGeometry.exact(
              selected,PCRPrimer("oBW170 P5",P5_PRIMER),
              PCRPrimer("oBW168 T7-s7",T7_S7,anneal_nt=len(nx.S7)+2),
              statement="The Methods and Supplementary Table 3 specify oBW170 and oBW168 for this PCR."))
  t7_template=_spri(g,"spri_after_t7_pcr",t7_template,"1.2×","purified T7 template",selected)
  t7=g.input("t7_polymerase","T7 RNA polymerase (Thermo EP0112), 37 °C 2 h",MaterialKind.CATALYST)
+ ivt_conditions=g.input("ivt_conditions","100 ng DNA input",MaterialKind.CONDITION)
  transcribed=g.product("transcribed_mix","IVT reaction",MaterialKind.MOLECULAR)
- g.react("transcribe","Linearly amplify 100 ng by T7 transcription",
+ g.react("transcribe","Linearly amplify the library by T7 transcription",
          StepKind.TRANSCRIPTION,
-         ((t7_template,InputRole.TEMPLATE),(t7,InputRole.CATALYST)),(transcribed,))
+         ((t7_template,InputRole.TEMPLATE),(t7,InputRole.CATALYST),
+          (ivt_conditions,InputRole.CONDITION)),(transcribed,))
  dnase=g.input("dnase","DNase I (NEB M0303)",MaterialKind.CATALYST)
  amplified_rna=g.product("amplified_rna","linearly amplified indexed RNA",MaterialKind.MOLECULAR)
  dna_waste=g.product("ivt_template_digest","DNase-I-digested DNA template",MaterialKind.WASTE)
@@ -265,10 +274,13 @@ def protocol_graph():
  g.discard(dna_waste,"digested DNA removed by the following 2× SPRI")
  amplified_rna=_spri(g,"spri_after_ivt",amplified_rna,"2×","in vitro transcribed GEX library")
  rrna_probe=g.input("rrna_probe","rRNA depletion DNA probes (3 µg; Table S3-rRNA depletion oligos)",MaterialKind.OLIGO)
+ rrna_hybrid_conditions=g.input("rrna_hybrid_conditions","500 ng RNA input, ramp from 95 °C to 25 °C",
+                                MaterialKind.CONDITION)
  hybrid=g.product("rrna_hybrid","probe-hybridized amplified RNA",MaterialKind.MOLECULAR)
- g.react("hybridize_rrna","Hybridize probes to 500 ng RNA (95 °C, ramp to 25 °C)",
+ g.react("hybridize_rrna","Hybridize depletion probes to rRNA",
          StepKind.HYBRIDIZATION,
-         ((amplified_rna,InputRole.TEMPLATE),(rrna_probe,InputRole.STRUCTURAL)),(hybrid,))
+         ((amplified_rna,InputRole.TEMPLATE),(rrna_probe,InputRole.STRUCTURAL),
+          (rrna_hybrid_conditions,InputRole.CONDITION)),(hybrid,))
  rnaseh=g.input("rnase_h","thermostable RNase H + RNase H, 50 °C 45 min",MaterialKind.CATALYST)
  depleted=g.product("depleted_rna","rRNA-depleted amplified RNA with probes",MaterialKind.MOLECULAR)
  rrna_frag=g.product("rrna_fragments","RNase-H-cleaved rRNA-derived library RNA",MaterialKind.MOLECULAR)
@@ -278,8 +290,10 @@ def protocol_graph():
    "cleaved pieces are not shown as separated; only those keeping both library ends can be RT-primed and PCR-amplified"))
  probe_digest=g.product("probe_digest","DNase-I-digested probes",MaterialKind.WASTE)
  clean_rna=g.product("probe_free_rna","rRNA-depleted RNA library",MaterialKind.MOLECULAR)
- g.react("dnase_probes","Degrade DNA probes with DNase I, 37 °C 45 min",StepKind.DIGESTION,
-         ((depleted,InputRole.TEMPLATE),(dnase,InputRole.CATALYST)),(clean_rna,probe_digest))
+ probe_digest_conditions=g.input("probe_digest_conditions","37 °C for 45 min",MaterialKind.CONDITION)
+ g.react("dnase_probes","Degrade the DNA probes with DNase I",StepKind.DIGESTION,
+         ((depleted,InputRole.TEMPLATE),(dnase,InputRole.CATALYST),
+          (probe_digest_conditions,InputRole.CONDITION)),(clean_rna,probe_digest))
  g.discard(probe_digest,"digested probes removed by the following 2× SPRI")
  clean_rna=_spri(g,"spri_after_depletion",clean_rna,"2×","purified rRNA-depleted RNA library")
  final_rt_primer=g.input("final_rt_primer","oBW170 P5 primer (end-specific RT primer)",MaterialKind.OLIGO,state=P5_PRIMER)

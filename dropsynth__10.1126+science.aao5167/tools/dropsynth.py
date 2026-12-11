@@ -343,9 +343,10 @@ def render_page():
         "<p>The published bead oligos, their end modifications and common-arm pairing are explicit below. Initial, bulk and recovery amplification stay separate. The assembly mix includes BSA and components of the same named KAPA2G Mastermix before partitioning; distribution among droplets is unassigned. Selected gene sequences, fragment overlaps, release coordinates, primer bodies and cloning junctions remain unassembled.</p>",
         "<p>The twelve-base capture barcode groups fragments for assembly. A distinct random twenty-base barcode later tracks clones. Neither is assigned as a sequencing sample index. The source sequencing and functional assays are outside this construction view; no read lengths or sequencing-primer geometry are invented.</p>",
         info("INFERRED: intended assembled products, clone arrangement and donor junctions are marked. Capture association, compartment membership and covalent assembly remain separate. No equal-N comparison proves binding; no graph step establishes droplet occupancy, specificity, coverage, abundance, protein function or yield. Full oligo layouts, nick/release sites and cloning geometry remain unassigned."),
-        WorkflowSection("Capture, compartmentalization and construction", paths=(("pca_enzyme", ()), ("beads", ()), ("associated", ()),
+        WorkflowSection("Construct endpoint from the recovered preparation", paths=(("pca_enzyme", ()), ("beads", ()), ("associated", ()),
             ("recovered_a", ("capture",)), ("recovered_b", ("capture",)),
-            ("constructed", ("recover_a", "recover_b")))),
+            ("constructed", ("recover_a", "recover_b"))),
+            first_view=(("beads", "bead_anchor"), ("constructed", "recovered_a"))),
         OligoSection("Source bead oligos", (
             OligoEntry("anchor (5-prime dual biotin)", (Segment("anchor", BEAD_ANCHOR),)),
             OligoEntry("ligation oligo (5-prime phosphate;3-prime biotin)", (Segment("ligation", BEAD_LIGATION),)),

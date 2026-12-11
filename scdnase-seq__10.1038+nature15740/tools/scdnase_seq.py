@@ -171,12 +171,12 @@ def protocol_graph():
     digested=g.product("digested_fragments","DNase-I-released genomic fragments",MaterialKind.MOLECULAR,state=digested_fragment_scene())
     g.react("digest","Release DNA fragments from accessible sites",StepKind.DIGESTION,
         ((cell,InputRole.TEMPLATE),(enzyme,InputRole.CATALYST)),(digested,))
-    carrier=g.input("carrier","30ng circular plasmid carrier (identity unassigned)",MaterialKind.MOLECULAR,
+    carrier=g.input("carrier","30 ng circular plasmid carrier (identity unassigned)",MaterialKind.MOLECULAR,
         state=closed_circle("circular carrier DNA",(role("plasmid sequence unassigned"),),closure_label="covalently closed carrier"))
     pk=g.input("proteinase_k","1µl20mg/ml proteinase K",MaterialKind.CATALYST)
     stop=g.input("stop_buffer","80µl Stop Buffer,0.15%SDS/10mM EDTA;55°C1h",MaterialKind.CONDITION)
     stopped=g.product("stopped_dna","stopped digest with carrier DNA",MaterialKind.MOLECULAR,
-        state=carrier_mixture_scene("DNase-released genomic fragments", "30ng circular carrier"))
+        state=carrier_mixture_scene("DNase-released genomic fragments", "circular plasmid carrier"))
     g.react("stop_digest","Stop DNase and digest protein; add circular carrier",StepKind.DEPROTEINIZATION,
         ((digested,InputRole.TEMPLATE),(carrier,InputRole.STRUCTURAL),(pk,InputRole.CATALYST),
          (stop,InputRole.CONDITION)),(stopped,))

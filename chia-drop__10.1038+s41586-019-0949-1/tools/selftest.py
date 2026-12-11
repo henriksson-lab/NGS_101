@@ -10,13 +10,30 @@ c = Check()
 c("GEM barcode length", len(next(s for s in chem.FINAL_LIBRARY if s.name.startswith("16-nt"))), 16)
 c("random-primer UMI length", len(next(s for s in chem.FINAL_LIBRARY if s.name.startswith("8-nt"))), 8)
 graph = chem.protocol_graph()
-recovered = graph.materials["recovered"].state.strands["fragment 1"].segs
+recovered = graph.materials["recovered"].state.strands["fragment"].segs
 read1 = chem.FINAL_LIBRARY.get("Read 1 arm")
-c("The read-supported arm is carried from the inferred bead primer into each copied fragment",
-  [(graph.materials["bead_oligo"].state.strands["bead oligo"].segs[0].top,
-    graph.materials["recovered"].state.strands[f"fragment {n}"].segs[0].top,
-    graph.materials["recovered"].state.strands[f"fragment {n}"].segs[0].inferred)
-   for n in range(1, 4)], [(read1.top, read1.top, True)] * 3)
+c("The read-supported arm is carried from the inferred bead primer into the represented fragment",
+  (graph.materials["bead_oligo"].state.strands["bead oligo"].segs[0].top,
+   recovered[0].top, recovered[0].inferred),
+  (read1.top, read1.top, True))
+c("Only one duplex or copy represents each fragment population",
+  [list(graph.materials[material].state.strands)
+   for material in ("digested", "released", "partitioned", "copied", "recovered")],
+  [["fragment", "fragment complement"]] * 3 + [["fragment"]] * 2)
+c("The same genomic interval goes from the digested fragment into the barcoded copy",
+  [graph.materials[material].state.strands["fragment"].segs[-1]
+   for material in ("digested", "released", "partitioned", "copied", "recovered")],
+  [recovered[-1]] * 5)
+workflow = chem.chia_drop_workflow(graph)
+c("Every displayed reaction takes the preceding drawing as its input",
+  [reaction.before is previous for reaction, previous in
+   zip(workflow.reactions, workflow.states[:-1], strict=True)],
+  [True] * len(workflow.reactions))
+c("Digest settings accompany the reaction without entering its action label",
+  (workflow.reactions[0].action, "37 °C overnight" in workflow.reactions[0].note),
+  ("Digest chromatin with HindIII", True))
+c("The retained route ends at the size-selected library",
+  workflow.current.name, graph.materials["selected"].label)
 repaired = next(view.state for view in graph.annotations if view.target == "end_repair")
 tailed = graph.materials["tailed"].state
 ligated = graph.materials["ligated"].state

@@ -471,9 +471,10 @@ def branch_population(kind,end):
     sc.strand("cleaved background",[role("opposite-modality cleavage fragments; quantitative recovery unassigned")],label="independent carried cleavage population")
     return sc
 
-def cleanup(g,key,template,recipe,library=False):
+def cleanup(g,key,template,recipe,library=False,*,product_name=None):
     rule=g.input(key+"_rule",recipe,MaterialKind.SELECTION)
-    out=g.product(key+"_clean","source recovered "+template.label,MaterialKind.LIBRARY if library else MaterialKind.MOLECULAR,state=template.state)
+    out=g.product(key+"_clean",product_name or "source recovered "+template.label,
+                  MaterialKind.LIBRARY if library else MaterialKind.MOLECULAR,state=template.state)
     waste=g.product(key+"_waste","physically excluded bead/column/wash fraction",MaterialKind.WASTE)
     g.react(key,"Recover source-selected fraction",StepKind.CLEANUP,((template,InputRole.TEMPLATE),(rule,InputRole.SELECTION)),(out,waste),changes_molecule=False);g.discard(waste,"Source physical bead/column/size transfer, not cleavage/nonamplification/computational filtering")
     return out
@@ -503,7 +504,10 @@ def protocol_graph():
         g.react("ligate_bc"+str(number),"Ligate sourceBC"+str(number),StepKind.LIGATION,((current,InputRole.TEMPLATE),(bc,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(joined,),geometry=_round2_geometry() if number==2 else _round3_geometry(current.state))
         stop=g.input("stop"+str(number),"sourceBlockerR02" if number==2 else "sourceQuencherR03/R04terminator name withEDTA",MaterialKind.OLIGO,state=BLOCKER_R02 if number==2 else QUENCHER_R03)
         stopped=g.product("stopped"+str(number),"indexed mixture after sourceblocker/quencher",MaterialKind.MOLECULAR,state=joined.state)
-        g.react("stop_bc"+str(number),"Add sourceblocker/quencher after30min",StepKind.HYBRIDIZATION,((joined,InputRole.TEMPLATE),(stop,InputRole.STRUCTURAL)),(stopped,));current=stopped
+        stop_label = "Stop barcode ligation with the blocker" if number == 2 else "Stop barcode ligation with the quencher"
+        g.react("stop_bc"+str(number), stop_label, StepKind.HYBRIDIZATION,
+                ((joined, InputRole.TEMPLATE), (stop, InputRole.STRUCTURAL)), (stopped,))
+        current=stopped
     rule=g.input("sublibrary_rule","source count/divide2k–5k nuclei;3.5k representative",MaterialKind.CONDITION)
     chosen=g.product("chosen","chosen mixed nuclei sublibrary",MaterialKind.MOLECULAR,state=current.state)
     rest=g.product("other_sublibraries","other nuclei sublibraries",MaterialKind.MOLECULAR,state=current.state)
@@ -548,9 +552,12 @@ def protocol_graph():
             StepKind.GENERIC, ((paired,InputRole.TEMPLATE),), (founder,), changes_molecule=False,source=SOURCE)
     preamp=g.product("preamp","Pre-amplified mixed DNA and cDNA",MaterialKind.MOLECULAR,
                      state=preamp_population("Representative amplified DNA alongside cDNA",anchor_dna,paired=True))
-    g.react("preamp_pcr","Amplify the paired product within the article’s 11-cycle PA-F/PA-R program (65 °C annealing)",
+    preamp_program = g.input("preamp_program", "11-cycle PA-F/PA-R PCR program with 65 °C annealing",
+                            MaterialKind.CONDITION, source=SOURCE)
+    g.react("preamp_pcr","Amplify the paired product with PA-F and PA-R",
         StepKind.PCR,((founder,InputRole.TEMPLATE),(paf,InputRole.STRUCTURAL),
-        (par,InputRole.STRUCTURAL),(pcr_pol,InputRole.CATALYST)),(preamp,),
+        (par,InputRole.STRUCTURAL),(pcr_pol,InputRole.CATALYST),
+        (preamp_program,InputRole.CONDITION)),(preamp,),
         geometry=PCRGeometry.exact(
             founder.chemical_state,PCRPrimer("PA-R",PA_R,anneal_nt=len(PA_R)),
             PCRPrimer("PA-F",PA_F,anneal_nt=len(PA_F)),
@@ -558,14 +565,27 @@ def protocol_graph():
                       "share the two handles and remain in the same reaction. The native "
                       "tailing and Anchor register remain symbolic."))
     preamp=cleanup(g,"preamp_cleanup",preamp,"0.2×+0.65×SPRI double-size;35µlwater")
-    dna=g.product("dna_branch","17µlDNA preparation aliquot; mixedmodalitiesretained",MaterialKind.MOLECULAR,state=preamp.state)
-    rna=g.product("rna_branch","17µlRNA preparation aliquot; mixedmodalitiesretained",MaterialKind.MOLECULAR,state=preamp.state)
-    remain=g.product("split_remainder","remaining1µl preamp product",MaterialKind.MOLECULAR,state=preamp.state)
-    g.react("split","Divide mixedpreamp product into sourcealiquots",StepKind.SPLIT,((preamp,InputRole.TEMPLATE),),(dna,rna,remain),changes_molecule=False);g.mark_terminal(Terminal(remain.id,Disposition.UNRESOLVED,"35µl eluate minus two17µl inputs; handlingremaining1µl unassigned."))
+    dna = g.product("dna_branch", "Mixed amplicons allocated to the histone-mark DNA library",
+                    MaterialKind.MOLECULAR, state=preamp.state)
+    rna = g.product("rna_branch", "Mixed amplicons allocated to the transcriptome library",
+                    MaterialKind.MOLECULAR, state=preamp.state)
+    remain = g.product("split_remainder", "Remaining unallocated preamplification product",
+                       MaterialKind.MOLECULAR, state=preamp.state)
+    split_rule = g.input("split_rule", "Allocate two 17 µL aliquots from the 35 µL preamplification eluate",
+                         MaterialKind.CONDITION, source=SOURCE)
+    g.react("split", "Divide the mixed amplicons between the two libraries", StepKind.SPLIT,
+            ((preamp, InputRole.TEMPLATE), (split_rule, InputRole.CONDITION)),
+            (dna, rna, remain), changes_molecule=False)
+    g.mark_terminal(Terminal(remain.id, Disposition.UNRESOLVED,
+                             "The 35 µL eluate minus two 17 µL inputs leaves 1 µL without an assigned fate."))
+    digest_program = g.input("digest_program", "Incubate each restriction digest at 37 °C for 60 min",
+                             MaterialKind.CONDITION, source=SOURCE)
     for prefix,template,kind,final,primers,heading in (("dna",dna,"DNA",DNA_LIBRARY,DNA_PRIMERS,"Histone-mark DNA library"),("rna",rna,"RNA",RNA_LIBRARY,RNA_PRIMERS,"Transcriptome library")):
         enzyme=g.input(prefix+"_restriction","SbfI-HF+FokI" if kind=="DNA" else "NotI-HF",MaterialKind.CATALYST)
         cut=g.product(prefix+"_cut","digested mixed"+prefix+" preparation",MaterialKind.MOLECULAR,state=branch_population(kind,"native restriction-produced end/tail extent unassigned"))
-        g.react("digest_"+prefix,"Digest source aliquot37°C60min",StepKind.DIGESTION,((template,InputRole.TEMPLATE),(enzyme,InputRole.CATALYST)),(cut,))
+        g.react("digest_"+prefix, f"Restriction-digest the {kind} library aliquot", StepKind.DIGESTION,
+                ((template, InputRole.TEMPLATE), (enzyme, InputRole.CATALYST),
+                 (digest_program, InputRole.CONDITION)), (cut,))
         cut=cleanup(g,prefix+"_digest_cleanup",cut,"1.25×SPRI;10µlelution")
         if kind=="DNA":
             p5_stock = p5_foki_geometry()
@@ -655,7 +675,7 @@ def protocol_graph():
                        item.kind, state=item.state, chemical_state=item.chemical_state), port)
             for item, port in mixture
         )
-        g.react(prefix + "_initial_extension", "Initial 72 °C hold in the assembled index PCR",
+        g.react(prefix + "_initial_extension", "Begin extension in the assembled indexing PCR",
                 StepKind.EXTENSION, ((tagged, InputRole.TEMPLATE), *mixture,
                                      (fill_hold, InputRole.CONDITION)),
                 (filled, *(item for item, _ in carried)), source=pcr_source)
@@ -683,7 +703,7 @@ def protocol_graph():
                 StepKind.PCR, ((filled, InputRole.TEMPLATE), *carried,
                                (index_program, InputRole.CONDITION)), (amp,),
                 geometry=geometry, source=pcr_source)
-        lib=cleanup(g,prefix+"_final_cleanup",amp,"0.9×SPRI",library=True)
+        lib=cleanup(g,prefix+"_final_cleanup",amp,"0.9×SPRI",library=True,product_name=heading)
         sequencer = g.input(prefix + "_sequencer", "Illumina NextSeq 550 or NovaSeq 6000",
                             MaterialKind.CONDITION, source=pcr_source)
         loaded = g.product(prefix + "_loaded_library", "Recovered " + prefix + " library submitted for sequencing",
@@ -715,7 +735,7 @@ def protocol_graph():
     g.annotate(Highlight("reverse_transcribe", "Paired-seq RT predecessor",
         "Zhu et al. 2019 used matching first-round labels for RNA and chromatin. Paired-Tag Methods specify the local primer populations and reverse-transcription stock."))
     g.annotate(Highlight("reverse_transcribe","RNA-template fate unassigned","RT creates single-strandcDNA; subsequent RNArecovery/degradation is not physicaldiscard in thismodel."))
-    g.declare_reviewed_scope(REVIEWED_TARGETS,SOURCE)
+    g.declare_reviewed_scope(REVIEWED_TARGETS + (preamp_program.id, digest_program.id, split_rule.id), SOURCE)
     return g.require_publishable()
 
 SOURCE_OLIGO_EXCEPTIONS={"bc1_transposome":"Physical pMENTs terminalddC is a nucleotide; scraper._letters strips it withoutC. Direct wholemodifiedpMENTs and transferredstrand source regressions cover thisinput; no alteredsequence supplied."}

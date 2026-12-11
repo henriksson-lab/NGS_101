@@ -8,7 +8,7 @@ sys.path[:0] = [str(HERE), str(HERE.parents[1] / "lib")]
 import chem
 import seqprimers as sp
 from batch_page import oligo_rows
-from chemdraw import duplex_rows, panel, protocol_graph_panels
+from chemdraw import panel, protocol_graph_panels, workflow_from_protocol_graph, workflow_panel
 from page import head, info
 from protocol_graph import AnnotationSlot
 from protocol_views import handoff_section, render_annotations, sequencing_limitation
@@ -21,10 +21,6 @@ def render() -> str:
     graph.require_publishable()
     dna = graph.sequencing["dna_library"]
     rna = graph.sequencing["rna_library"]
-    dna_rows = duplex_rows(
-        dna.library, label="library",
-        unpaired=tuple(part.name + "'" for part in dna.library if part.is_role_token()),
-    )
     return "\n".join((
         head(chem.TITLE), '<main class="wrap" data-protocol-complete="true">',
         f'<h1>{chem.TITLE}</h1>', info(chem.SOURCE),
@@ -36,7 +32,7 @@ def render() -> str:
         '<h3>Histone-mark DNA library</h3>',
         '<p>Read 1 maps antibody-targeted genomic DNA. Read 2 carries the A/B spatial '
         'coordinates. The compatible standard Nextera placement below is inferred.</p>',
-        panel(dna_rows, cls="long", caption=chem.FINAL_CAPTIONS["dna_library"]),
+        sp.diagram(dna.library, dna.primers, caption=chem.FINAL_CAPTIONS["dna_library"], short_labels=True),
         sp.read_content_table(
             dna.library, dna.primers, dna.read_lengths, dna.read_uses,
             dna.acquired_roles, unassigned_roles=dna.unassigned_roles,
@@ -45,38 +41,44 @@ def render() -> str:
         '<h3>RNA-derived library</h3>',
         '<p>Read 1 maps transcript-derived sequence. Read 2 gives the A/B '
         'coordinates and the RNA UMI.</p>',
-        panel(graph.materials["rna_library"].state.rows(), cls="long",
-              caption="Regional RNA library output. Native P5/P7 orders and occupied primer sites remain open."),
-        sp.unresolved_read_content_table(
-            None, rna.limitation, read_lengths=rna.read_lengths,
-            acquired_roles=rna.acquired_roles, declared_only=True, read_uses=rna.read_uses,
+        sp.diagram(rna.library, rna.primers, caption=chem.RNA_XT_CAPTION, short_labels=True),
+        sp.read_content_table(
+            rna.library, rna.primers, rna.read_lengths, rna.read_uses,
+            rna.acquired_roles, unassigned_roles=rna.unassigned_roles,
         ),
         sequencing_limitation(rna),
         render_annotations(graph, AnnotationSlot.SEQUENCING),
-        '<h2>From tissue tagmentation to spatially indexed DNA and cDNA</h2>',
+        '<h2>From tissue tagmentation to the histone-mark DNA library</h2>',
         '<p>Antibody-tethered pA-Tn5 tags histone-mark DNA. In situ RNA copying adds '
         'the RNA UMI and a biotin-bearing primer. Two splinted ligations mark '
         'both molecule classes with the same spatial coordinates. Streptavidin '
-        'retains the original cDNA on beads. Genomic DNA continues from the '
-        'supernatant and RNA-derived copies enter a separate library PCR.</p>',
+        'retains the original cDNA on beads. This diagram follows the genomic '
+        'DNA in the supernatant through indexing. The bead fraction starts '
+        'the RNA-library workflow below.</p>',
         render_annotations(graph, AnnotationSlot.BEFORE_WORKFLOW),
-        protocol_graph_panels(graph, collapse_precursors=True, first_view=(
-            ("tagged", "tn5_wash_out"),
-            ("rt_out", "tag_wash_out"),
-            ("lig_a_out", "rt_wash_out"),
-            ("lig_b_out", "lig_a_wash_out"),
-            ("rna_bound", "lysate_cleanup_out"),
-            ("dna_pcr_out", "dna_initial_extension_out"),
-            ("switch_out", "bound_wash_out"),
-            ("rna_initial_copy", "rna_denatured_reference"),
-            ("free_cdna", "rna_first_mixture"),
-            ("rna_tagment_out", "rna_1ng"),
-            ("rna_index_pcr_out", "rna_stop_out"),
-        )),
-        '<details><summary>Computed genomic primer sites and identifier cycles</summary>',
+        workflow_panel(workflow_from_protocol_graph(
+            graph, "dna_library", stop_steps={"tn5_wash"},
+            omit_unchanged={"stop_tn5", "tag_wash", "rt_wash", "lig_a_wash", "lig_b_wash",
+                            "lysate_cleanup", "dna_cleanup", "dna_final_cleanup", "allocate_dna_qc"},
+        ), caption="Tissue through the affinity split to the histone-mark DNA library"),
+        '<details><summary>RNA library from the bead fraction at the affinity split</summary>',
+        workflow_panel(workflow_from_protocol_graph(
+            graph, "rna_library", stop_steps={"separate"},
+            omit_unchanged={"bound_wash", "switch_wash", "rna_add_dye", "rna_preamp_cleanup",
+                            "rna_stop", "rna_final_cleanup", "allocate_rna_qc"},
+        ), caption="Bead-bound cDNA from the affinity split to the RNA library"), '</details>',
+        '<details><summary>Full tissue preparation, recovery and material outcomes</summary>',
+        protocol_graph_panels(graph, collapse_precursors=True), '</details>',
+        '<details><summary>Sequencing-primer sites and Nextera arm evidence</summary>',
         sp.section(dna.library, dna.primers, required_roles=dna.required_roles,
                    read_lengths=dna.read_lengths, read_uses=dna.read_uses,
                    unassigned_roles=dna.unassigned_roles, show_read_content=False),
+        f'<p>The publication names Nextera XT for the RNA library. The '
+        f'<a href="{chem.XT_ADAPTER_SOURCE}">Illumina Nextera adapter table</a> '
+        'gives the S5 and S7 arm sequences. The RNA model marks these as '
+        'inferred and leaves the sample-specific junctions and indexed orders open.</p>',
+        panel(graph.materials["transposome"].state.rows(), cls="long",
+              caption="Study-printed pA-Tn5 adapter duplexes for the histone-mark DNA preparation."),
         '</details>',
         '<details><summary>Spatial barcode, RT and indexing oligo orders</summary><seq>',
         *oligo_rows(chem.oligos()), '</seq></details>',

@@ -310,8 +310,8 @@ def _ss_switched():
  return sc
 
 
-def _clean(g,key,template,label,state=None,*,companions=()):
- selection=g.input(key+"_selection",label,MaterialKind.SELECTION)
+def _clean(g,key,template,label,state=None,*,companions=(),condition=None):
+ selection=g.input(key+"_selection",condition or label,MaterialKind.SELECTION)
  kept=g.product(key+"_retained","recovered "+template.label,MaterialKind.MOLECULAR,state=template.state if state is None else state)
  waste=g.product(key+"_waste","physical supernatant/washes; composition unassigned",MaterialKind.WASTE)
  g.react(key,label,StepKind.CLEANUP,
@@ -381,9 +381,13 @@ def _index_pcr_geometry(g, key, template, ad1, p7, polymerase):
     paired.strand("companions", [role("Other end classes in the same PCR preparation")])
     filled = g.product(key+"_filled", "Mixed preparation after the initial hold",
                        MaterialKind.MOLECULAR, state=paired, chemical_state=reference, inferred=True)
-    g.react(key+"_initial_hold", "INFERRED — fill selected ends during the initial 72 °C hold",
+    hold = g.input(key+"_hold_condition", "Initial 72 °C hold", MaterialKind.CONDITION,
+                   source=LIBRARY_PCR_SOURCE)
+    g.declare_reviewed_scope((hold.id,), LIBRARY_PCR_SOURCE)
+    g.react(key+"_initial_hold", "INFERRED — fill the selected ends",
             StepKind.EXTENSION, ((template, InputRole.TEMPLATE), (ad1, InputRole.STRUCTURAL),
-                                 (p7, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
+                                 (p7, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST),
+                                 (hold, InputRole.CONDITION)),
             (filled,), source=LIBRARY_PCR_SOURCE)
     g.annotate(DetailView(filled.id, f"{kind} indexing primer sites", geometry.statement,
                           state=geometry.rows()))
@@ -527,9 +531,9 @@ def protocol_graph():
          changes_molecule=False, source=qubit_source)
  g.mark_terminal(Terminal(analyzed.id, Disposition.QC, "Independent analytical material."))
  amount=g.input("cdna_amount","50ng amplified cDNA for fragmentation",MaterialKind.CONDITION)
- input_cdna=g.product("cdna_input","50ng cDNA aliquot",MaterialKind.MOLECULAR,state=amp.state)
+ input_cdna=g.product("cdna_input","cDNA aliquot for fragmentation",MaterialKind.MOLECULAR,state=amp.state)
  rest=g.product("cdna_remainder","other recovered cDNA",MaterialKind.MOLECULAR,state=amp.state)
- g.react("sample_cdna","Take50ng cDNA",StepKind.SAMPLING,((quantified,InputRole.TEMPLATE),(amount,InputRole.CONDITION),(concentration,InputRole.CONDITION)),(input_cdna,rest),changes_molecule=False)
+ g.react("sample_cdna","Select the cDNA aliquot for fragmentation",StepKind.SAMPLING,((quantified,InputRole.TEMPLATE),(amount,InputRole.CONDITION),(concentration,InputRole.CONDITION)),(input_cdna,rest),changes_molecule=False)
  g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,"cDNA outside selected50ng input; fate not assigned."))
  rna_stock=g.input("rna_transposome_stock","Preloaded Read 1-only Tn5 stock for cDNA",
                    MaterialKind.MOLECULAR)
@@ -557,7 +561,8 @@ def protocol_graph():
          (amplified,residual),geometry=rna_geometry)
  g.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,
                           "Recovery of other end classes through the following cleanup is unassigned."))
- rna_clean=_clean(g,"rna_final_cleanup",amplified,"0.7×AMPure;10µlTris elution")
+ rna_clean=_clean(g,"rna_final_cleanup",amplified,"Recover the indexed RNA library",
+                  condition="0.7× AMPure; 10 µL Tris elution")
  atac, atac_geometry=_index_pcr_geometry(g,"atac",atac,ad1,p7,pol)
  indexed_reference=Construct([replace(part,top=AD1_A1_INDEX,placeholder=False)
                               if part.feature == AD1_I5_FEATURE else part for part in ATAC],

@@ -9,7 +9,9 @@ sys.path[:0] = [str(HERE), str(HERE.parents[1] / "lib")]
 import flex as M
 import seqprimers as sp
 from batch_page import oligo_rows
-from chemdraw import duplex_rows, panel, protocol_graph_panels
+from chemdraw import (
+    duplex_rows, panel, protocol_graph_panels, workflow_from_protocol_graph, workflow_panel,
+)
 from page import head, info
 from protocol_graph import AnnotationSlot
 from protocol_views import HandoffSection, assemble_page
@@ -44,7 +46,7 @@ def render() -> str:
         'antibody feature and its multiplex barcode. Both libraries use '
         'paired 10-base sample-index reads.</p>',
         *readouts,
-        '<h2>From two reporter classes to separate indexed libraries</h2>',
+        '<h2>From fixed cells to the gene-expression library</h2>',
         '<p>RNA brings adjacent probe halves together for nick sealing '
         'inside the GEM. Antibody oligos acquire a separate multiplexing '
         'barcode in that same compartment. Both reporter classes receive '
@@ -53,13 +55,24 @@ def render() -> str:
         '<p>The vendor provides both final library layouts. The commercial RNA '
         'probe orders and the exact bond attaching the antibody multiplexing '
         'barcode remain unresolved.</p>',
-        protocol_graph_panels(graph, collapse_precursors=True, first_view=(
-            ("adjacent", "fixed_labeled_cell"), ("barcoded", "occupied"),
-            ("protein_barcoded", "occupied_antibody"),
-            ("preamplified", "recovered_reporters"),
-            ("flex_pcr_product", "flex_index_template"),
-            ("flex_protein_pcr_product", "flex_protein_index_template"),
-        )),
+        workflow_panel(workflow_from_protocol_graph(
+            graph, "flex_pcr_product", stop_steps={"fix"},
+            omit_unchanged={"wash_unbound", "filter_sample", "preamp_cleanup_step"}),
+            caption="Fixed, antibody-labeled cells through reporter recovery and TS index PCR"),
+        '<details><summary>Antibody barcode attachment in the GEM</summary>',
+        workflow_panel(workflow_from_protocol_graph(
+            graph, "protein_barcoded", stop_steps={"partition"}),
+            caption="The antibody reporter acquires the multiplex label and droplet identifiers"),
+        '</details>',
+        '<details><summary>Protein-expression library from the shared reporter mixture</summary>',
+        workflow_panel(workflow_from_protocol_graph(
+            graph, "flex_protein_pcr_product", stop_steps={"recover_gems"},
+            omit_unchanged={"preamp_cleanup_step"}),
+            caption="Recovered gene and protein reporters through shared preamplification and TN index PCR"),
+        '</details>',
+        '<details><summary>Complete preparation, branch inputs and other materials</summary>',
+        protocol_graph_panels(graph, collapse_precursors=True),
+        '</details>',
         '<details><summary>Oligo orders, primer sites and source scope</summary>',
         info(M.CAVEAT),
         AnnotationSlot.AFTER_WORKFLOW,

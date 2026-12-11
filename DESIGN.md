@@ -1421,6 +1421,29 @@ disclosure or the research notes. Leave a condition beside the affected
 diagram when the reader needs it to interpret the molecular change or a
 source discrepancy.
 
+Each retained preparation has a single connected graphical workflow.
+Follow one representative molecule from a named input to the retained
+product and keep all molecular changes that connect those states. Graph
+material identity determines whether consecutive views share one lineage.
+Identical strand drawings can describe different materials or conceal a
+change. Preserve unchanged workups in the full preparation and place
+independent controls and extra representatives in closed support. A
+genuinely distinct library has its own labelled route.
+
+Conceptual explanations go before the route or in supporting material.
+Each needed molecular handoff remains in the graph and in the connected
+graphical route. Movie scenes use declared steps and material states.
+Narration and shot cuts do not supply reactions or material handoffs.
+
+The presentation audit's flow report screens assembled pages for multiple
+open workflows, prose between them and settings in the graphical labels.
+Review each hit against the graph and the default page. Distinct libraries
+and conditions necessary to explain a molecular selection can be legitimate.
+The site build rejects a split detected on a graph-derived route by
+comparing the panel endpoints with their declared template lineages.
+A workflow assembled without graph identities still needs a presentation
+review.
+
 Use one primary diagram per distinct library readout. When the evidence
 supports read directions on the final construct, draw them together.
 Place calculated landings and primer orders in a disclosure without

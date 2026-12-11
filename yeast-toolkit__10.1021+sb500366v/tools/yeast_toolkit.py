@@ -151,10 +151,10 @@ def render_page():
         info("Direct assembly from one primary part of each Type. The selected workbook parts illustrate the source architecture; no particular experimental clone is asserted. Part bodies and unexpanded barcodes retain their declared roles and lengths. Checks establish the supplied cohesive ends and circular product, with symbolic cores remaining conditional; they do not establish complete plasmid digestion, clone genotype, expression or pool coverage. Part entry, the retained-BsaI GFP cassette-vector branch and multigene BsmBI assembly remain outside this schematic."),
         info("The author-hosted article copy specifies T7 DNA ligase, but its exact publication-version identity is unverified. Ligase identity remains unassigned in this published-SI-scoped model pending that check; this is an open source question, not a claim of non-disclosure."),
         info("Published discrepancy: SI Figure S16B shows Type 6 boundaries TGGC…GCTG (the right end is printed on the complementary strand as CGAC), whereas Figure S16A, its text and overview Figure S6 give TACA…GAGT. This model uses TACA…GAGT, independently supported by BsaI cuts in the published pYTK074 sequence. Panel B is not used to assign the boundary; the authors' intended correction to that panel is unconfirmed."),
-        WorkflowSection("Direct cassette assembly", paths=(
+        WorkflowSection("Cassette endpoint from the released parts", paths=(
             ("type1_fragment", ()), ("remainders", ("release",)),
             ("selected_construct", ("release",)),
-        )),
+        ), first_view=(("selected_construct", "type1_fragment"),)),
         "</div>",
     ))
 

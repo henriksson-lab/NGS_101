@@ -176,22 +176,22 @@ def mixed(design,stage):
  return sc
 
 
-def _clean(g,key,template,label):
+def _clean(g,key,template,label,*,action=None):
  reagent=g.input(key+"_reagent",label,MaterialKind.SELECTION)
  keep=g.product(key+"_retained","source-recovered "+template.label,MaterialKind.MOLECULAR,state=template.state, chemical_state=template.chemical_state)
  waste=g.product(key+"_waste","physical non-retained fraction; composition unassigned",MaterialKind.WASTE)
- g.react(key,label,StepKind.CLEANUP,((template,InputRole.TEMPLATE),(reagent,InputRole.SELECTION)),(keep,waste),changes_molecule=False)
+ g.react(key,action or label,StepKind.CLEANUP,((template,InputRole.TEMPLATE),(reagent,InputRole.SELECTION)),(keep,waste),changes_molecule=False)
  g.discard(waste,"Physical supernatant/washes or removedfraction; no species-specific complete depletion claimed.")
  return keep
 
 
-def _pcr(g,key,template,state,label,forward=None,reverse=None,enzyme_label="native kitPCR polymerase; identity unassigned", *, geometry=None):
+def _pcr(g,key,template,state,label,forward=None,reverse=None,enzyme_label="native kitPCR polymerase; identity unassigned", *, geometry=None, source=None):
  f=forward or g.input(key+"_forward","nativePCR primerA; selectedstrand unassigned",MaterialKind.OLIGO)
  r=reverse or g.input(key+"_reverse","nativePCR primerB; relationship unassigned",MaterialKind.OLIGO)
  enzyme=g.input(key+"_polymerase",enzyme_label,MaterialKind.CATALYST)
  product=g.product(key+"_product",label+" products",MaterialKind.MOLECULAR,state=state)
  other=g.product(key+"_residual","co-carried RNA/other polymers; class-specific recovery unassigned",MaterialKind.MOLECULAR,state=template.state)
- g.react(key,label,StepKind.PCR,((template,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(enzyme,InputRole.CATALYST)),(product,other),geometry=geometry or PCRGeometry.unavailable(template.state,reason="Actual preceding mixed/native state is the PCRtemplate. Complete first-cycle/nativeend and primerlanding geometry unassigned; endpoint is separate."))
+ g.react(key,label,StepKind.PCR,((template,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(enzyme,InputRole.CATALYST)),(product,other),geometry=geometry or PCRGeometry.unavailable(template.state,reason="Actual preceding mixed/native state is the PCRtemplate. Complete first-cycle/nativeend and primerlanding geometry unassigned; endpoint is separate."), source=source)
  g.mark_terminal(Terminal(other.id,Disposition.UNRESOLVED,"PCR eligibility is not physical modality purification; co-carriedclass fate remains unassigned."))
  return product
 
@@ -267,7 +267,7 @@ def _gex_index_pcr(g, key, template, output, label, source):
      template.state, (PCRStrandContact("adapted_fragment", reverse.id, primer, len(arm)),),
      "The TT Set A reverse 3′ arm pairs to the long PN-2000094 strand in the retained "
      "ligation view. The distal contact, full copy and actual index member remain open.")
- return _pcr(g, key, template, output, label, forward, reverse, geometry=geometry)
+ return _pcr(g, key, template, output, label, forward, reverse, geometry=geometry, source=source)
 
 
 def protocol_graph():
@@ -317,7 +317,7 @@ def protocol_graph():
   partition=g.input(design+"_gem_condition","PN1000268 / CG000317RevC3′v3.1 GEMpartition",MaterialKind.CONDITION)
   gem=g.product(design+"_gem","mixed3′GEM contents",MaterialKind.MOLECULAR,state=mixed(design,"initial"))
   others=g.product(design+"_other_gems","other partition contents/recovery unassigned",MaterialKind.MOLECULAR)
-  g.react(design+"_partition","Partition nuclei with3′gelbeads",StepKind.PARTITION,((routes[design],InputRole.TEMPLATE),(partition,InputRole.CONDITION)),(gem,others),changes_molecule=False)
+  g.react(design+"_partition","Partition tagged nuclei into droplets with gel beads",StepKind.PARTITION,((routes[design],InputRole.TEMPLATE),(partition,InputRole.CONDITION)),(gem,others),changes_molecule=False)
   g.mark_terminal(Terminal(others.id,Disposition.UNRESOLVED,"Empty/noncalledGEMs are not a physically discarded molecularclass."))
   bead=g.input(design+"_rna_bead","historicalCG317RevC RNAbead scaffold reference",MaterialKind.OLIGO,state=GEM_RNA_PRIMER)
   feature=g.input(design+"_feature_bead","historicalCG317RevC featurebead scaffold reference",MaterialKind.OLIGO,state=GEM_FEATURE_PRIMER)
@@ -331,7 +331,8 @@ def protocol_graph():
                   "CG000317 Rev C §2.1: break GEMs with Recovery Agent and remove the oil phase")
   recovered = _clean(g, design+"_gem_recovery", broken,
                      "CG000317 Rev C §2.1: recover aqueous GEM-RT products with Dynabeads MyOne SILANE")
-  amplified=_pcr(g,design+"_cdna_pcr",recovered,mixed(design,"preamp"),"CG000317 Rev C §2.2: amplify recovered mixed cDNA and spatial copies")
+  amplified=_pcr(g,design+"_cdna_pcr",recovered,mixed(design,"preamp"),
+                 "Amplify the recovered cDNA and spatial copies", source="CG000317 Rev C §2.2")
   spri=g.input(design+"_spri","source3′SPRI separation at§2.3; native ratio unassigned",MaterialKind.SELECTION)
   cdna=g.product(design+"_cdna_fraction","retained cDNA-size fraction; class-specific purity unassigned",MaterialKind.MOLECULAR,state=amplified.state)
   short=g.product(design+"_tag_supernatant","retained short spatialcopy-containing SPRIsupernatant§2.3",MaterialKind.MOLECULAR,state=amplified.state)
@@ -348,15 +349,17 @@ def protocol_graph():
                            overhang_inferred=False)
   tailed = g.product(prefix+"_end_prepared", "selected GEX fragment class after end prep",
                      MaterialKind.MOLECULAR, state=dA_tailed_scene(prep, label="prepared GEX fragment"), chemical_state=prep)
-  g.react(prefix+"_end_prep", "CG000317 Rev C §3.1: fragment cDNA, repair ends and add dA",
-          StepKind.END_REPAIR, ((cdna, InputRole.TEMPLATE), (end_prep, InputRole.CATALYST)), (tailed,))
-  selected = _clean(g, prefix+"_fragment_spri", tailed, "CG000317 Rev C §3.2: double-sided SPRIselect")
+  g.react(prefix+"_end_prep", "Fragment cDNA, repair its ends and add dA",
+          StepKind.END_REPAIR, ((cdna, InputRole.TEMPLATE), (end_prep, InputRole.CATALYST)),
+          (tailed,), source="CG000317 Rev C §3.1")
+  selected = _clean(g, prefix+"_fragment_spri", tailed, "CG000317 Rev C §3.2: double-sided SPRIselect",
+                    action="Select the prepared cDNA fragment fraction")
   adapted = _gex_ligate(g, prefix, selected, "CG000317 Rev C §3.3 and Appendix p. 72")
   washed = _clean(g, prefix+"_post_ligation", adapted, "CG000317 Rev C §3.4: SPRIselect after ligation")
   rna_endpoint = RNA if design == "tags" else SLAC_RNA
   rna = _gex_index_pcr(g, prefix+"_index_pcr", washed, rna_endpoint,
-                       "CG000317 Rev C §3.5: sample indexing PCR",
-                       "CG000317 Rev C Appendix p. 72, TT Set A and PN-2000094")
+                       "Add sample indexes to the RNA library by PCR",
+                       "CG000317 Rev C §3.5 and Appendix p. 72, TT Set A and PN-2000094")
   rna = _clean(g, prefix+"_post_pcr", rna, "CG000317 Rev C §3.6: double-sided SPRIselect")
   _library(g, design+"_rna_library", rna, rna_endpoint)
   short=_clean(g,design+"_supernatant_cleanup",short,"Source cleaned spatialtag supernatant; nativecleanupimplementation unassigned")

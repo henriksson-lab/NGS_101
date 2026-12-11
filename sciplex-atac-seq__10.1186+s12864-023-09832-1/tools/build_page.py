@@ -8,7 +8,7 @@ sys.path[:0] = [str(HERE), str(HERE.parents[1] / "lib")]
 import chem
 import seqprimers as sp
 from batch_page import oligo_rows
-from chemdraw import panel, protocol_graph_panels
+from chemdraw import panel, protocol_graph_panels, workflow_from_protocol_graph, workflow_panel
 from page import head, info
 from protocol_graph import AnnotationSlot
 from protocol_views import assemble_page
@@ -48,6 +48,14 @@ def render() -> str:
 
     atac_library = graph.materials["atac_sequencing_pool"].state
     hash_library = graph.materials["hash_sequencing_pool"].state
+    atac_route = workflow_from_protocol_graph(
+        graph, "atac_sequencing_pool", stop_steps=frozenset({"firstwell"}),
+        omit_unchanged=frozenset({"stop", "column_bind", "column", "gel_run", "atac_qc_split"}),
+    )
+    hash_route = workflow_from_protocol_graph(
+        graph, "hash_sequencing_pool", stop_steps=frozenset({"gel"}),
+        omit_unchanged=frozenset({"hash_qc_split"}),
+    )
 
     return assemble_page(graph, (
         head(chem.TITLE), '<div class="wrap" data-protocol-complete="true">',
@@ -72,12 +80,12 @@ def render() -> str:
         '<p>The two-level model uses the published LNA capture oligo and gel windows. '
         'The linked author protocol reports a different capture formulation and size '
         'selection.</p>',
-        protocol_graph_panels(
-            graph, collapse_precursors=True,
-            first_view=(("tagged", "firstwell_out"),
-                        ("amplified", "initial_extension_out"),
-                        ("atac_gel_slice", "gel_run_out")),
-        ),
+        workflow_panel(atac_route, caption="First indexing well to the recovered ATAC library"),
+        '<details><summary>Hash library from the short band at the gel split</summary>',
+        workflow_panel(hash_route, caption="Short gel band to the recovered sample-hash library"),
+        '</details>',
+        '<details><summary>Full preparation, diagnostic aliquots and other material outcomes</summary>',
+        protocol_graph_panels(graph, collapse_precursors=True), '</details>',
         '<details><summary>Source differences and inferred primer contacts</summary>',
         info(chem.CAVEAT), AnnotationSlot.AFTER_WORKFLOW, '</details>',
         '<details><summary>Oligo orders and reported sequencing primers</summary><seq>',
