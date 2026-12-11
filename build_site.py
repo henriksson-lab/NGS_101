@@ -61,6 +61,9 @@ THIRD_PARTY_TYPES = {".pdf", ".xls", ".xlsx", ".doc", ".docx", ".pptx", ".txt", 
                      ".jpeg", ".png", ".gif", ".tif", ".tiff", ".dna", ".gb", ".gbk",
                      ".fa", ".fasta"}
 PROTOCOL_COMPLETE = 'data-protocol-complete="true"'
+# Disabled previews explicitly approved for access by direct URL.
+DIRECT_PREVIEWS = {"flea-pcr__10.7554+eLife.10565"}
+NOINDEX = '<meta name="robots" content="noindex">\n'
 
 
 def rel(p: Path) -> str:
@@ -72,18 +75,19 @@ NO_SEQUENCE_STEP = "No strand in a visible reaction shows three consecutive know
 
 
 def build_pages() -> dict[str, tuple[bool, str]]:
-    """Build enabled protocol pages; {dir: (ok, last line of its output)}."""
+    """Build enabled protocol pages and designated disabled previews."""
     out = {}
     rows = build_index.cat.ours()
     disabled = {r["dir"] for r in rows if r["status"] == "disabled"}
+    excluded = disabled - DIRECT_PREVIEWS
     directories = {bp.parents[1].name for bp in ROOT.glob("*/tools/build_page.py")}
     directories.update(r["dir"] for r in rows
-                       if r["dir"] not in disabled
+                       if r["dir"] not in excluded
                        and page_module(ROOT / r["dir"]) is not None)
     finished = {r["dir"] for r in rows
                 if r["section"] == "published"
                 and r["status"] in build_index.FINISHED_SCHEMATIC_STATUSES}
-    for d in sorted(directories - disabled):
+    for d in sorted(directories - excluded):
         bp = ROOT / d / "tools" / "build_page.py"
         command = ([sys.executable, str(bp)] if bp.exists() else
                    [sys.executable, str(ROOT / "tools" / "protocol.py"), "build", d])
@@ -238,13 +242,16 @@ def assemble(results: dict[str, tuple[bool, str]]) -> list[str]:
                    if r["section"] == "published"
                    and r["status"] in build_index.FINISHED_SCHEMATIC_STATUSES}
     for d, (ok, why) in sorted(results.items()):
-        if d not in public_dirs:
+        preview = d in disabled and d in DIRECT_PREVIEWS
+        if d not in public_dirs and not preview:
             continue
         out = build_index.diagram_out(d)
         if out is None:
             continue
         if ok and out.exists():
-            page = enrich_page(out.read_text(encoding="utf-8"), d, lineage)
+            page = out.read_text(encoding="utf-8")
+            if not preview:
+                page = enrich_page(page, d, lineage)
             notes = sorted((ROOT / d).glob("0*.md"))
             if notes:
                 note = notes[0]
@@ -254,7 +261,7 @@ def assemble(results: dict[str, tuple[bool, str]]) -> list[str]:
             files[rel(out)] = page
         else:
             skipped.append(d)
-            if why != NO_SEQUENCE_STEP:
+            if not preview and why != NO_SEQUENCE_STEP:
                 files[rel(out)] = placeholder(d, out, why or "build failed")
 
     # the files those pages link to, if they are ours and may be published
@@ -286,6 +293,11 @@ def assemble(results: dict[str, tuple[bool, str]]) -> list[str]:
         if k.endswith(".html"):
             text = src if isinstance(src, str) else src.read_text(encoding="utf-8")
             text = MD_SOURCE.sub("", text)
+            if k.split("/", 1)[0] in disabled:
+                if "<head>" in text:
+                    text = text.replace("<head>", "<head>\n" + NOINDEX, 1)
+                else:
+                    text = NOINDEX + text
             dst.write_text(unlink_unpublished(k, text, files, disabled), encoding="utf-8")
         else:
             shutil.copyfile(src, dst)
@@ -308,7 +320,9 @@ def unlink_unpublished(page: str, text: str, files: dict, disabled: set[str] = f
         if not loc or not loc[0]:
             return m.group(0)
         target = resolve(page, loc[0])
-        if target in files or target.rstrip("/") + "/index.html" in files:
+        target_dir = target.split("/", 1)[0]
+        unlisted = target_dir in disabled and target_dir != page.split("/", 1)[0]
+        if not unlisted and (target in files or target.rstrip("/") + "/index.html" in files):
             return m.group(0)
         if target.startswith("../") or (target.split("/", 1)[0] not in disabled
                                         and not (ROOT / target).exists()):

@@ -9368,6 +9368,58 @@
       "candidate_assessment_complete": true,
       "discovery_only": "Ranked candidate comparison used chemistry facets and exact known components only as a work queue; no relation was created from the score alone."
     },
+      "flea-pcr__10.7554+eLife.10565": {
+        "status": "reviewed",
+        "formal_assignment": "external",
+        "reason": "The eLife FLEA-PCR section and the companion protocol explicitly attribute the anchoring principle to Pule et al.",
+        "sources": [
+          {
+            "url": "https://doi.org/10.7554/eLife.10565",
+            "locator": "Results, Figure 5 and Methods FLEA-PCR",
+            "identity": "Henssen et al., final published eLife article v2",
+            "availability": "read_local_original_excerpts"
+          },
+          {
+            "url": "https://doi.org/10.1038/protex.2015.071",
+            "locator": "Abstract, Reagents, Synthesis of Complementary Strand and Figure 1",
+            "identity": "Henssen, Carson and Kentsis, cited Protocol Exchange original",
+            "availability": "read_local_original_excerpts"
+          },
+          {
+            "url": "https://doi.org/10.1080/14653240802192636",
+            "locator": "Abstract, Figure 1 overview and Results strategy",
+            "identity": "Pule et al., original 2008 Cytotherapy FLEA-PCR article",
+            "availability": "original_text_read"
+          }
+        ],
+        "external_predecessors": [
+          {
+            "title": "FLEA-PCR — Pule et al. (2008)",
+            "url": "https://doi.org/10.1080/14653240802192636",
+            "relation": "adapted_component",
+            "basis": "documented",
+            "scope": "Degenerate anchor supplies a PCR handle at the unknown flank.",
+            "evidence": [
+              {
+                "url": "https://doi.org/10.7554/eLife.10565",
+                "locator": "Methods, FLEA-PCR"
+              },
+              {
+                "url": "https://doi.org/10.1038/protex.2015.071",
+                "locator": "Synthesis of Complementary Strand and reference 1"
+              }
+            ],
+            "rationale": "The defining paper identifies the original method and the companion protocol identifies the component it adapted.",
+            "limits": "The descendant has its own substrate, primers and sequencing library. The ancestry record supplies method attribution.",
+            "reviewed": "2026-12-11"
+          }
+        ],
+        "inference_status": "not_needed",
+        "inference_reason": "The cited method and adapted component are identified in the original sources.",
+        "blockers": [],
+        "limits": "This records method attribution. The physical contact used for the first exponential PCR remains open in the study library.",
+        "reviewed": "2026-12-11"
+      },
     "flash-seq__10.1038+s41587-022-01312-3": {
       "status": "reviewed",
       "formal_assignment": "internal",

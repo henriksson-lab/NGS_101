@@ -360,6 +360,8 @@ preserves the standard applied at the time.
   while an analytical branch that supplies only a measured condition cannot.
   Set catalogue status `disabled` to skip a known-broken protocol in the normal
   schematic build and exclude it from the public list, search and protocol count.
+  When the user requests direct URL access for a disabled protocol, register it
+  in `DIRECT_PREVIEWS` in `build_site.py` and label its schematic as a preview.
   Try a source-backed repair first. Keep the directory and source notes available
   for local repair and record the outstanding blocker in its review. Synchronize
   the matching `our_status` rows in `catalogue/scg_lib_structs.tsv` after a status change and run

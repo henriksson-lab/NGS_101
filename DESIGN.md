@@ -76,8 +76,11 @@ Rendered placeholder segments break the sequence run even when their display
 letters resemble a concrete nucleotide sequence.
 The public index and search list only schematics that pass. A catalogue
 entry can be marked `disabled` while a known issue is being repaired.
-The normal site build skips its diagram builder and omits the entry
-and its pages from the public site. Maintainers retain the entry and source notes.
+The normal site build skips its diagram builder and omits the entry from
+navigation, search, counts and sequence tools. Maintainers retain the entry
+and source notes. With explicit user approval, add a disabled protocol to
+`DIRECT_PREVIEWS` in `build_site.py` to serve its marked preview and main
+research note at their direct URLs with a `noindex` directive.
 
 ## 2026-11-04 — Share reaction trajectories between definitions and animations
 

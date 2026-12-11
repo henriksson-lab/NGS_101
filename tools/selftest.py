@@ -184,13 +184,18 @@ with TemporaryDirectory() as _publication_temp:
     _publication_rows = [dict(dir=name, protocol=name, status=status, section=section)
         for name, status, section in (("notes", "notes", "published"), ("draft", "draft", "published"),
                                      ("finished", "documented", "published"), ("private", "documented", "wip"),
-                                     ("disabled", "disabled", "published"), ("sequence-free", "documented", "published"))]
+                                     ("disabled", "disabled", "published"), ("preview", "disabled", "published"),
+                                     ("sequence-free", "documented", "published"))]
     for _row in _publication_rows:
         _directory = _publication_root / _row["dir"]
         _directory.mkdir()
         (_directory / "diagram.html").write_text('<h1>Diagram</h1><div data-protocol-complete="true"></div>')
     for _name in ("index", "about", "annotate", "samplesheet", "anneal", "restriction", "tm", "lineage", "source-downloads"):
         (_publication_root / (_name + ".html")).write_text('<h1>Tools</h1>')
+    (_publication_root / "index.html").write_text('<a href="preview/diagram.html">Preview</a>')
+    _preview = _publication_root / "preview"
+    (_preview / "01_notes.md").write_text("# Preview notes")
+    (_preview / "01_notes.html").write_text('<html><head><title>Notes</title></head></html>')
     (_publication_root / "assets").mkdir()
     for _name in ("sequence_components.json", "anneal_python.json", "anneal_worker.mjs", "restriction_catalogue.json", "restriction_worker.js", "protocol_lineage.json"):
         (_publication_root / "assets" / _name).write_text("{}")
@@ -202,6 +207,7 @@ with TemporaryDirectory() as _publication_temp:
     _results["sequence-free"] = (False, build_site.NO_SEQUENCE_STEP)
     with patch.object(build_site, "ROOT", _publication_root), \
             patch.object(build_site, "SITE", _publication_root / "_site"), \
+            patch.object(build_site, "DIRECT_PREVIEWS", {"preview"}), \
             patch.object(build_index.cat, "ours", return_value=_publication_rows), \
             patch.object(build_index, "diagram_out", side_effect=lambda d: _publication_root / d / "diagram.html"), \
             patch.object(build_site, "run", side_effect=_capture_publication_run):
@@ -209,9 +215,18 @@ with TemporaryDirectory() as _publication_temp:
         build_site.assemble(_results)
         check("sequence tools exclude ineligible diagrams even when their HTML exists",
               [r["id"] for r in _eligibility], ["finished"])
-        check("site assembly publishes only the finished public diagram",
+        check("site assembly serves the finished diagram and approved direct preview",
               [r["dir"] for r in _publication_rows
-               if (build_site.SITE / r["dir"] / "diagram.html").exists()], ["finished"])
+               if (build_site.SITE / r["dir"] / "diagram.html").exists()], ["finished", "preview"])
+        _served_preview = build_site.SITE / "preview"
+        _preview_html = (_served_preview / "diagram.html").read_text()
+        check("disabled preview and its note have noindex and the local note link works",
+              (build_site.NOINDEX in _preview_html,
+               'href="01_notes.html"' in _preview_html,
+               build_site.NOINDEX in (_served_preview / "01_notes.html").read_text()),
+              (True, True, True))
+        check("a link from another page does not list the direct preview",
+              'href="preview/diagram.html"' in (build_site.SITE / "index.html").read_text(), False)
         check("unlisted source helper is published without adding an index link",
               ((build_site.SITE / "source-downloads.html").exists(),
                'source-downloads.html' in (build_site.SITE / "index.html").read_text()),
