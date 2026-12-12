@@ -1377,8 +1377,8 @@ Untyped legacy panels use adjacent antiparallel rows.
 
 ## 2026-12-07 — Make library preparation and sequencing the default view
 
-Give the sequencing readout an early position or a direct link from the
-intro. Show what each read measures, which identifiers it carries and how
+Place the sequencing readout after the workflows that produce its libraries.
+The intro can link directly to it. Show what each read measures, which identifiers it carries and how
 it runs through the final construct where known. Label inferred geometry
 and keep consequential source limits visible at the relevant statement or
 diagram. The default molecular walkthrough follows the production material
@@ -1400,9 +1400,8 @@ existing source, graph and sequence publication gates still apply.
 
 Keep the experimental read assignments visible at the readout, including
 what a mate or index measures when known. Primer tables and compatibility
-calculations may be folded. Keep a short explanation of each mate and
-index above the molecular workflow, even when a link leads to the full
-readout farther down the page. Distinguish an identifier in the physical
+calculations may be folded. Keep the explanation of each mate and index
+beside the final library. Distinguish an identifier in the physical
 library from a reported index read. Where a reference provides the
 final-library drawing, label the reference at the drawing and state the
 experimental readout separately nearby. Scope archive observations to the deposited
@@ -1416,13 +1415,22 @@ assignments, place optional run settings and primer-site tables after the
 open molecular route as well. This keeps the readout adjacent to the
 molecular explanation that supports it.
 
-Attach conditions to their reaction labels for hover and gather them in one
-closed section after the graphical workflow. Keep different conditions for
+Show conditions immediately on hover or keyboard focus of their reaction labels
+and gather them in one closed section after the graphical workflow. Keep different conditions for
 the same action and collapse duplicate action-and-condition entries.
 The open route follows the molecule. Keep bench instructions in a supporting
 disclosure or the research notes. Leave a condition beside the affected
 diagram when the reader needs it to interpret the molecular change or a
 source discrepancy.
+
+Keep the final-library diagram, assignments, primer placement and structured
+sequencing run together at the output. The shared builders place that section
+after preparation. The site build also moves legacy output views as complete
+sections and checks they follow the last reaction. Finished sequencing pages
+and direct sequencing previews require graph-derived or source-declared read
+content. A missing declaration or generic unresolved notice fails the check.
+Record unresolved acquisition or primer geometry against the affected read or
+library branch.
 
 Each retained preparation has a single connected graphical workflow.
 Follow one representative molecule from a named input to the retained

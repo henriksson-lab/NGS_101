@@ -10,7 +10,7 @@ OUT = HERE.parent / "cropseq-multi.html"
 
 
 if __name__ == "__main__":
-    OUT.write_text(render(chem, compact_first_view=True, readout_first=True, first_view=(
+    OUT.write_text(render(chem, compact_first_view=True, link_readout=True, first_view=(
         ('direct_gex_library', 'direct_gex_fraction'),
         ('direct_library', 'direct_sgrna_amplicon'),
     )), encoding="utf-8")

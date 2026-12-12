@@ -9,7 +9,7 @@ from checks import Check, Source, have
 from multimodal_page import render
 from seqprimers import locate
 check=Check()
-page = render(eccite_seq, compact_first_view=True, readout_first=True, compact_readouts=True)
+page = render(eccite_seq, compact_first_view=True, link_readout=True, compact_readouts=True)
 print("PASS  transcript, antibody, hashtag and direct-guide libraries build")
 check("Each open library has one duplex with its sequencing directions",
       (page.count('<h2 id="sequencing-library-'), page.count("Primer sites and first bases read"),

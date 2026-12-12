@@ -19,6 +19,12 @@ results belong in the audit ledger. Only a user review adds a manual checkoff.
 | 2026-12-10 | [HiChIP](https://henriksson-lab.github.io/NGS_101/hichip__10.1038+nmeth.3999/hichip.html) | OK except for reaction text interrupting the diagrams |
 | 2026-12-10 | [RAMPAGE](https://henriksson-lab.github.io/NGS_101/rampage__10.1101+gr.139618.112/rampage.html) | OK except for reaction text interrupting the diagrams |
 | 2026-12-10 | [ChIPmentation](https://henriksson-lab.github.io/NGS_101/chipmentation__10.1038+nmeth.3542/chipmentation.html) | OK except for reaction text interrupting the diagrams |
+| 2026-12-11 | [stLFR](https://henriksson-lab.github.io/NGS_101/stlfr__10.1101+gr.245126.118/stlfr.html) | OK, with a request for a shorter strand label |
+| 2026-12-11 | [Spatial CUT&Tag–RNA-seq](https://henriksson-lab.github.io/NGS_101/spatial-cut-tag-rna-seq__10.1038+s41586-023-05795-1/spatial-cuttag-rna-seq.html) | OK apart from the sample-index marker and dotted spacing in the histone-mark DNA panel |
+| 2026-12-11 | [FLEA-PCR](https://henriksson-lab.github.io/NGS_101/flea-pcr__10.7554+eLife.10565/flea-pcr.html) | Good enough to show, with a request for immediate reaction-condition tooltips |
+| 2026-12-11 | [MPRA](https://henriksson-lab.github.io/NGS_101/mpra__10.1038+nbt.2137/mpra.html) | OK |
+| 2026-12-11 | [stLFR](https://henriksson-lab.github.io/NGS_101/stlfr__10.1101+gr.245126.118/stlfr.html) | OK |
+| 2026-12-11 | [UDA-seq](https://henriksson-lab.github.io/NGS_101/uda-seq__10.1038+s41592-024-02586-y/uda-seq.html) | OK apart from sequencing-readout placement |
 
 ## Dated feedback requiring follow-up
 
@@ -37,6 +43,9 @@ results belong in the audit ledger. Only a user review adds a manual checkoff.
 | 2026-12-11 | stLFR | Join the split workflow. The reviewer expects the page to be acceptable after this repair. |
 | 2026-12-11 | spatial-CUT&Tag-RNA-seq | Connect the open workflow and resolve more of the Nextera sequence and junction evidence. |
 | 2026-12-11 | UDA-seq | Connect the open workflow and show supported Nextera-related sequence. |
+| 2026-12-11 | FLEA-PCR | Resolve the sequencing structure using common primers where supported. |
+| 2026-12-11 | sci-ATAC-seq (2018) | Remove duplicated barcode labels and make the T5/T7 correspondence clear. |
+| 2026-12-11 | Spatial CUT&Tag–RNA-seq, UDA-seq and ReDeeM | Put sequencing information after the reactions that produce the depicted libraries. |
 
 scMNase-seq was on the review list. Its item received no judgment. The
 quoted “Conditional adapter junction” label was found on scMNase-seq

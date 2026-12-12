@@ -15,6 +15,8 @@ sequenced the enriched fragments on a MiSeq.
 | [Pule et al., Cytotherapy 10:526–539 (2008)](https://doi.org/10.1080/14653240802192636) | Abstract, Figure 1 overview and Results strategy | Predecessor for the anchoring principle. The original study used a distinct target, selection design and plasmid-clone sequencing endpoint. |
 | [KAPA Hyper Prep KR0961 v2.15](https://www.encodeproject.org/documents/1bca5eae-b9ce-4df0-b401-612924dc53a4/@@download/attachment/03_KAPA_Hyper_Prep_Kit_KR0961-TDSv2.15_final_24%20rxn_Reddy_GGR.pdf) | Product Description, protocol overview, adapter ligation and post-ligation options | Era-matched kit documentation supports end repair, dA-tailing and ligation. Study-specific kit revision and library amplification are unassigned. |
 | [IDT adapter documentation](https://www.idtdna.com/pages/products/next-generation-sequencing/workflow/xgen-ngs-library-preparation/ngs-adapters-indexing-primers/adapters-indexing-primers-for-illumina) | Illumina-compatible full-length and stubby product descriptions | The study gives the supplier and 12 indexed adapters. Current product options cannot identify the 2015 order or index sequences. |
+| [Illumina MiSeq Sample Sheet Quick Reference Guide, Rev. J (2013)](https://support.illumina.com/content/dam/illumina-support/documents/documentation/system_documentation/miseq/miseq-sample-sheet-quick-ref-guide-15028392-j.pdf#page=7) | pp. 7–8, Reads and Data sections | Sample-sheet i7 length sets the index cycle count for standard MiSeq acquisition. |
+| [Illumina Adapter Sequences #1000000002694 v22](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsMultiplexOligo.htm) | Multiplexing Read 1, Index Read and Read 2 sequencing primers | Vendor reference sequences checked against both orientations of the study's read-backed library. |
 
 The companion protocol and eLife experiment overlap through the second PCR.
 Capture timings differ between the two descriptions, so the journal article
@@ -82,3 +84,15 @@ P5-side orientation inferred from read-through. The results constrain the
 final duplex and sample index. They leave the ordered IDT oligo pair and
 first-PCR binding contact open. The combined evidence supports one
 Henssen MiSeq entry with a local preview while its publication hold remains.
+
+## Sequencing read structure
+
+The shared primer matcher places standard TruSeq Read 1, Index 1 and Read 2
+at unique, full-length contacts on the read-backed final-library model in
+both insert orientations. Read 1 and Read 2 enter from opposite arms and
+start with the Exponential or Transposon2 sequence. The computed starts
+agree with the archive pairs above. Index 1 reads the eight-base i7
+`AAGAGATC` in the archived sample. Its eight cycles are inferred from the
+observed index length and the standard MiSeq sample-sheet rule. The paper
+reports 300 cycles per mate. Verification of the loaded index settings
+requires the original sample sheet.

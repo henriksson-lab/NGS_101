@@ -370,11 +370,11 @@ preserves the standard applied at the time.
   give strands 5'→3' and place them with `sc.anneal(..., pair=(segA, segB))`; the Scene
   computes columns and raises if bases don't pair. Anchor marks/arrows to segments.
   `Row(indent=...)` and `markers([(col, ...)])` are legacy — don't add new uses.
-- **Put library chemistry and sequencing first.** The default page shows
-  a concise introduction, sequencing readout and connected molecular
-  workflow. Make the readout immediately accessible from the top of an NGS
-  page, with the final structure, read directions, identifier positions
-  and consequential source limits as far as the evidence supports them.
+- **Show library chemistry before sequencing.** The default page shows a
+  concise introduction, the connected molecular workflow and then the
+  sequencing readout. A jump link can point to the readout from the intro.
+  At the readout, show the final structure, read directions, identifier
+  positions and consequential source limits as far as the evidence supports them.
   Use the open workflow to show how the production material acquires those
   features. Keep bench instructions and repetitions of an unchanged
   molecular state in closed disclosures or the research notes. Do the
@@ -388,9 +388,13 @@ preserves the standard applied at the time.
   the written procedure. Replace a generic “Molecular details” section with
   disclosures named for the material, contact or comparison inside. Put
   the closed supporting material after the route it explains when possible.
-  Keep the purpose of each read and index in the open summary, including
-  when the detailed read table is folded. Put that summary before the
-  molecular workflow even when the full readout is linked from the top.
+  Keep the purpose of each read and index with the final library and read
+  table, below every workflow that makes a library shown there. Use the
+  shared read-content renderer and mark the complete view with
+  `<section id="sequencing-readout" class="sequencing-run">`. The build
+  checks the order for finished sequencing pages and direct previews.
+  Give each identifier one label per diagram. Use the same short name
+  in the read description when it helps locate that identifier.
   Distinguish an identifier carried
   by the molecule from an index read actually reported by the source.
   At the diagram, say which preparation it represents and which parts of
@@ -418,7 +422,8 @@ preserves the standard applied at the time.
   the supporting disclosures one at a time to verify that alternate outcomes,
   written procedures and independent molecular views are still findable.
 - **Keep reaction conditions with their steps and out of the graphical flow.**
-  Put conditions on their corresponding reaction labels for hover and collect
+  Put conditions on their corresponding reaction labels for immediate hover
+  and keyboard focus, and collect
   them in one closed section after the diagrams. Keep each distinct condition
   and show an identical action and condition once in the section. Check
   titles, strand labels, starting-state labels, captions and surrounding

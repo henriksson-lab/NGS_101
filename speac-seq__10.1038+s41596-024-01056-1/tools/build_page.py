@@ -10,7 +10,7 @@ OUT = HERE.parent / "speac-seq.html"
 
 
 if __name__ == "__main__":
-    OUT.write_text(render(chem, compact_first_view=True, readout_first=True, first_view=(
+    OUT.write_text(render(chem, compact_first_view=True, link_readout=True, first_view=(
         ('positive_library', 'positive_amplicon'),
         ('control_library', 'control_amplicon'),
     )), encoding="utf-8")

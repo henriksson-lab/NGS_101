@@ -10,7 +10,7 @@ OUT = HERE.parent / "uditas.html"
 
 def render_page() -> str:
     return render(
-        chem, compact_first_view=True, readout_first=True,
+        chem, compact_first_view=True, link_readout=True,
         first_view=(
             ('index_library', 'selected'),
         ),

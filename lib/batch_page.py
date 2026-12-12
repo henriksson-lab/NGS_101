@@ -33,7 +33,7 @@ def oligo_rows(rows):
 
 def render(m, *, private_preview: bool = False, compact_first_view: bool = False,
            supporting_sections: tuple[str, ...] = (), link_readout: bool = False,
-           collapse_precursors: bool = False, readout_first: bool = False,
+           collapse_precursors: bool = False,
            first_view: tuple[tuple[str, str], ...] = ()) -> str:
     graph_factory = getattr(m, "protocol_graph", None)
     graph = graph_factory() if callable(graph_factory) else None
@@ -55,7 +55,6 @@ def render(m, *, private_preview: bool = False, compact_first_view: bool = False
     annotations(AnnotationSlot.INTRO)
     if link_readout:
         parts.append('<p><a href="#sequencing-readout">Sequencing readout</a></p>')
-    workflow_start = len(parts)
     if callable(getattr(m, "oligos", None)):
         rows = oligo_rows(m.oligos())
         if rows:
@@ -87,12 +86,11 @@ def render(m, *, private_preview: bool = False, compact_first_view: bool = False
         annotations(AnnotationSlot.AFTER_WORKFLOW)
     elif workflow is not None:
         parts.extend(['<h2>Reaction workflow</h2>', workflow_panel(workflow, cls="long")])
-    readout_start = len(parts)
+    parts.extend((*deferred_orders, *supporting_sections))
     plans = _distinct_plans(graph)
-    if link_readout or readout_first:
-        parts.append('<section id="sequencing-readout" aria-label="Sequencing readout">')
     for title, markup in getattr(m, "TOPOLOGY_PANELS", ()):
         parts.extend([f'<h2>{title}</h2>', markup])
+    parts.append('<section id="sequencing-readout" class="sequencing-run" aria-label="Sequencing readout">')
     if _render_separate_readouts(m, plans):
         _render_terminal_sequencing(m, graph, plans, parts, annotations)
     else:
@@ -101,11 +99,7 @@ def render(m, *, private_preview: bool = False, compact_first_view: bool = False
         if plan.deposited_reads:
             label = "; ".join(graph.materials[i].label for i in ids) if len(plans) > 1 else ""
             parts.append(deposited_read_layouts(plan, label))
-    if link_readout or readout_first:
-        parts.append('</section>')
-    if readout_first:
-        parts[workflow_start:] = parts[readout_start:] + parts[workflow_start:readout_start]
-    parts.extend((*deferred_orders, *supporting_sections, '</div>'))
+    parts.extend(('</section>', '</div>'))
     return "\n".join(parts)
 
 

@@ -96,7 +96,7 @@ def native_state(stage):
   return sc
  parts=[*S.assembled_bead_oligo().segments,Segment('ligated Transposon1T',S.TRANSPOSON_1_T),role('genomic subfragment; native extent/ends unassigned')]
  if stage=='branch':parts += [Segment('BranchT paired region',S.BRANCH_T[:12]),Segment('BranchT3′tail',S.BRANCH_T[12:])]
- sc.strand('barcoded',parts,label='source-ordered barcoded lineage reference; native opposite/gap extent unassigned',mod5='dual-biotin')
+ sc.strand('barcoded',parts,label='Barcoded DNA',mod5='dual-biotin')
  last_bead_segment = S.assembled_bead_oligo().segments[-1].name
  sc.junction('barcoded', last_bead_segment, 'ligated Transposon1T', 'Bead–Transposon1T bond')
  if stage=='branch':

@@ -25,7 +25,7 @@ import json
 import math
 import re
 from dataclasses import dataclass, field
-from typing import Iterable, Sequence
+from typing import Iterable, Mapping, Sequence
 
 from protocol_graph import (Disposition, Input as GraphInput, InputRole, Material, MaterialKind,
                             ProtocolGraph, Step, StepKind)
@@ -268,6 +268,10 @@ class Segment:
         if not self.name:
             return None
         parts = [self.name]
+        if self.feature:
+            identity = " · ".join(str(item) for item in (self.feature.label, self.feature.part) if item)
+            if identity.casefold() != self.name.casefold():
+                parts.append(identity)
         seq = self.top.upper()
         known_length = self.length_bp
         if self.is_role_token():
@@ -1194,7 +1198,7 @@ def strand_row(con: Construct, strand: str = "top", indent: int = 0,
 
 
 def annotation_rows(con: Construct, indent: int = 0, prefix_width: int = 4,
-                    gap: int = 2) -> list[Row]:
+                    gap: int = 2, *, mark_features: bool = False) -> list[Row]:
     """Label rows beneath a duplex, each label left-aligned under its segment.
 
     Labels that would collide are pushed down a level, so this never silently overlaps.
@@ -1202,14 +1206,18 @@ def annotation_rows(con: Construct, indent: int = 0, prefix_width: int = 4,
     placed: list[list[tuple[int, str, str | None, bool]]] = []
     pos = 0
     for s in con:
-        if s.name:
+        label = s.name
+        if mark_features and s.feature:
+            label = "^ " + (label or " · ".join(
+                str(item) for item in (s.feature.label, s.feature.part) if item))
+        if label:
             for level in placed:
                 end = level[-1][0] + len(level[-1][1])
                 if pos >= end + gap:
-                    level.append((pos, s.name, s.tag, s.inferred))
+                    level.append((pos, label, s.tag, s.inferred))
                     break
             else:
-                placed.append([(pos, s.name, s.tag, s.inferred)])
+                placed.append([(pos, label, s.tag, s.inferred)])
         pos += len(s)
 
     rows: list[Row] = []
@@ -1225,7 +1233,8 @@ def annotation_rows(con: Construct, indent: int = 0, prefix_width: int = 4,
     return rows
 
 
-def feature_rows(con: Construct, indent: int = 0, prefix_width: int = 0) -> list[Row]:
+def feature_rows(con: Construct, indent: int = 0, prefix_width: int = 0, *,
+                 labels: Mapping[str, str] | None = None) -> list[Row]:
     """Rows locating identifier semantics beneath a construct.
 
     One row per occurrence keeps multipart barcodes readable and makes the marker's
@@ -1236,12 +1245,11 @@ def feature_rows(con: Construct, indent: int = 0, prefix_width: int = 0) -> list
     for s in con:
         if s.feature:
             f = s.feature
-            details = [f.label]
+            details = [labels.get(f.id, f.label) if labels else f.label]
             if f.part:
-                details.append(f.part)
-            rows.append(Row(chunks=[(" " * pos + "^ " + " · ".join(details),
-                                     s.tag, s.inferred)],
-                            indent=indent + prefix_width))
+                details.append(str(f.part))
+            rows.append(Row(chunks=[("^ " + " · ".join(details), s.tag, s.inferred)],
+                            indent=indent + prefix_width + pos))
         pos += len(s)
     return rows
 
@@ -1249,17 +1257,15 @@ def feature_rows(con: Construct, indent: int = 0, prefix_width: int = 0) -> list
 def duplex_rows(con: Construct, label: str = "", *,
                 bottom: Sequence[Segment] | None = None,
                 unpaired: Sequence[str] = ()) -> list[Row]:
-    """A complete final-library duplex with aligned names and feature markers.
+    """A final-library duplex with one aligned label per segment.
 
-    ``Scene`` owns the molecular placement, while the two annotation helpers operate in
-    construct coordinates.  Keeping the gutter calculation here prevents callers from
-    guessing how much room the scene's strand label and 5'/3' end label consume.
+    Identifier labels use a caret on the segment's name at its exact starting
+    column. The construct retains its independent identifier metadata.
     """
     scene = Scene.duplex(list(con), label=label, bottom=bottom, unpaired=unpaired)
     sequence_column = (len(label) + 1 if label else 0) + len("5'- ")
     return [*scene.rows(),
-            *annotation_rows(con, prefix_width=sequence_column),
-            *feature_rows(con, prefix_width=sequence_column)]
+            *annotation_rows(con, prefix_width=sequence_column, mark_features=True)]
 
 
 def junction_row(con: Construct, left: str, right: str, text: str = "ligation",
@@ -1728,8 +1734,9 @@ def workflow_panel(workflow: Workflow, cls: str = "long",
         label_width = max(70.0, len(action) * cell + 16.0)
         label_y = top + (arrow_h - label_h) / 2
         if note:
-            elements.append('<g class="chem-reaction-condition">'
-                            f'<title>{html.escape(note)}</title>')
+            elements.append('<g class="chem-reaction-condition" tabindex="0" role="group" '
+                            f'aria-label="{html.escape(action, quote=True)}">'
+                            f'<desc>{html.escape(note)}</desc>')
         elements.append(f'<rect class="chem-reaction-box" x="{x_arrow + 14:g}" '
                         f'y="{label_y:.2f}" width="{label_width:.2f}" height="{label_h:g}" '
                         f'rx="6"/>')

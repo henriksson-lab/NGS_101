@@ -8,7 +8,7 @@ ROOT=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(ROOT/'lib')]
 from checks import Check
 from chemdraw import (
-    Construct, MolecularState, Reaction, Scene, Segment, Workflow,
+    Construct, MolecularState, Reaction, Scene, Segment, Workflow, duplex_rows, feature, feature_rows, panel,
     protocol_graph_panels, workflow_from_protocol_graph, workflow_panel,
 )
 from dumbbell import Dumbbell
@@ -48,6 +48,23 @@ c('Flow screen surfaces visible transposase geometry caveats without looking ins
   ['visible_nextera_uncertainty'], ['The Nextera adapter junction remains unresolved.'])
 c('SVG/CSS words do not masquerade as prose',measure('<style>word '*100+'</style>'+visible)['visible_words'],0)
 c('Final-state diagrams alone are not reaction steps',measure('<svg>'+row()+'</svg>')['visible_steps'],0)
+index = feature('fixture_index', 'sample_index', 'fixed')
+indexed = Construct([Segment('adapter', 'ACGT'), Segment('index', 'ACGT', inferred=True, feature=index)])
+markers = feature_rows(indexed, prefix_width=6, labels={index.id: 'example i5'})
+c('Index callout starts at its graph-derived coordinate', markers[0].plain(), ' ' * 10 + '^ example i5')
+c('Inferred index callout leaves its alignment spaces outside the dotted underline',
+  ' ' * 10 + '<tspan class="chem-inferred">^ example i5</tspan>' in panel(markers), True)
+duplex_labels = duplex_rows(indexed, label='Library')[2:]
+c('Final duplex marks an identifier once at the segment coordinate',
+  (sum(row.plain().count('^ index') for row in duplex_labels),
+   sum(row.plain().count('sample index') for row in duplex_labels),
+   next(row.plain().index('^') for row in duplex_labels if '^' in row.plain())),
+  (1, 0, len("Library 5'- ACGT")))
+legacy_part = Segment('UMI end', 'ACGT', feature=feature('umi_end', 'umi', 'random',
+                                                           group='umi_parts', part=1))
+c('A numerical identifier part renders in both the tooltip and primer diagram',
+  (legacy_part.hover_text(), feature_rows(Construct([legacy_part]))[0].plain()),
+  ('UMI end · UMI · 1 · 4 bp', '^ UMI · 1'))
 readout = '<h2>Sequencing readout</h2>'
 c('Readout depth counts visible unique reactions preceding the readout heading',
   measure(hidden + visible + visible + readout + workflow(label='Later'))['visible_steps_before_readout'], 3)
@@ -100,9 +117,11 @@ c('Independent material has an empty separator below the duplex',
 c('Workflow pairing lint accepts Scene contacts and ignores independent material',
   lint_text(rendered_reaction_rows(rows)), [])
 noted_step = rendered_reaction_rows(rows, note='ACGT at pH < 8')
-c('Condition tooltip stays on its reaction label',
-  '<g class="chem-reaction-condition"><title>ACGT at pH &lt; 8</title>'
-  in noted_step.replace('\n', ''), True)
+c('Conditions are keyboard-accessible without a delayed native tooltip',
+  ('class="chem-reaction-condition" tabindex="0"' in noted_step,
+   '<desc>ACGT at pH &lt; 8</desc>' in noted_step,
+   '<title>ACGT at pH &lt; 8</title>' in noted_step),
+  (True, True, False))
 c('Conditions no longer add an intervening figure caption', '<figcaption' in noted_step, False)
 c('Conditions leave reaction and pairing counts intact',
   (measure(noted_step)['visible_steps'], lint_text(noted_step)), (1, []))
@@ -114,7 +133,7 @@ _settings_flow.react('Recover the ribosomal fragment (16S)', rows)
 _settings_html = workflow_panel(_settings_flow)
 c('A settings-only suffix becomes a note and molecular qualifiers stay visible',
   (measure(_settings_html)['visible_diagram_condition_text'],
-   '<title>42 °C for 20 min. Source condition</title>' in _settings_html,
+   '<desc>42 °C for 20 min. Source condition</desc>' in _settings_html,
    '>Select 300 bp fragments</text>' in _settings_html,
    '>Recover the ribosomal fragment (16S)</text>' in _settings_html),
   ([], True, True, True))

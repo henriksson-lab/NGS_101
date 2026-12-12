@@ -492,6 +492,14 @@ check("mixed exact/unresolved plans retain both terminal sections and the local 
        "Final sequencing library: unresolved branch" in mixed_html,
        "Branch-specific primer identity unresolved" in mixed_html), (True, True, True))
 unknown_section = mixed_html.split("Final sequencing library: unresolved branch", 1)[1]
+missing_read_content = sp.ensure_read_content("<main><div>Library</div></main>",
+                                              "No primer sites declared")
+check("missing read placement adds one notice without a placeholder table",
+      (missing_read_content.count("Structured read placement is unresolved: No primer sites declared"),
+       "<table" in missing_read_content,
+       "</div><h3>Read content and handling</h3>" in missing_read_content,
+       sp.ensure_read_content(missing_read_content, "No primer sites declared") == missing_read_content),
+      (1, False, True, True))
 check("a mixed plan does not present length settings as proof of acquisition",
       ("Sequencing output" in unknown_section, "Undetermined" in unknown_section,
        "not acquired" in unknown_section, "127" in unknown_section), (True, True, False, False))
@@ -667,12 +675,64 @@ check("construct rendering includes its complete preparation lineage",
 check("construct outcomes are not relegated to side-product listings",
       "Other material outcomes" in protocol_graph_panels(_assembly), False)
 from seqprimers import ensure_read_content
+from readout_order import early_output_views
 _construct_page = '<div>' + protocol_graph_panels(_assembly) + '</div>'
 check("construct pages keep their endpoint without sequencing fallback",
       ensure_read_content(_construct_page, "fixture"), _construct_page)
 check("an unspecified sequencing page still gets a readout fallback",
       "<h3>Read content and handling</h3>" in ensure_read_content("<div></div>", "fixture"),
       True)
+_fixed_read_fixture = "<h2>Paired-end MiSeq library</h2>"
+_fixed_read_rows = sp.read_spec_table(
+    (sp.read_spec("Read 1", 300, "Junction from P5", "include"),))
+check.raises("a sequencing preview cannot substitute a fallback for structured reads",
+             lambda: ensure_read_content(_fixed_read_fixture, "fixture", require_declared=True))
+check.raises("a sequencing page cannot combine declared reads and a generic unresolved notice",
+             lambda: ensure_read_content(
+                 _fixed_read_rows + missing_read_content, "fixture", require_declared=True))
+_reaction_fixture = '<svg><text class="chem-reaction-label">Finish the library</text></svg>'
+_run_fixture = ensure_read_content(
+    "<body>" + _fixed_read_fixture + _fixed_read_rows
+    + _reaction_fixture + "<details><summary>Supporting views</summary>"
+    + "<h2>Alternate library</h2>" + _fixed_read_rows + "</details></body>",
+    "fixture", require_declared=True,
+)
+check("structured runs follow the last reaction and keep their library labels",
+      ('data-read-content="declared"' not in _run_fixture.split(_reaction_fixture)[0],
+       '<h3>Paired-end MiSeq library</h3>' in _run_fixture.split(_reaction_fixture)[1],
+       '<h3>Alternate library</h3>' in _run_fixture.split("</details>")[1],
+       ensure_read_content(_run_fixture, "fixture", require_declared=True) == _run_fixture),
+      (True, True, True, True))
+_folded_run = ensure_read_content(
+    _reaction_fixture + "<details><summary>Supporting views</summary>"
+    + _fixed_read_rows + "</details>",
+    "fixture", require_declared=True,
+)
+check("the final run is visible even if the builder puts read rows in a disclosure",
+      _folded_run.index('data-read-content="declared"') > _folded_run.index("</details>"), True)
+_whole_readout = (
+    '<h2 id="sequencing-readout">Sequencing readout</h2><p>Read 1 maps the insert.</p>'
+    '<h3>RNA library</h3><figure>Final duplex and primer contacts</figure>' + _fixed_read_rows
+)
+_preparation = '<h2>Build the library</h2>' + _reaction_fixture
+_branch_preparation = '<details><summary>Other producing branch</summary>' + _reaction_fixture + '</details>'
+_complete_readout_page = (
+    '<main><a href="#sequencing-readout">Readout</a>'
+    '<h2>Input library</h2><figure>Sample input</figure>' + _whole_readout
+    + _preparation + _branch_preparation + '</main>'
+)
+_reordered_readout = ensure_read_content(_complete_readout_page, "fixture", require_declared=True)
+check("complete readout follows every producing step with its summary, figure and read table intact",
+      (early_output_views(_complete_readout_page), early_output_views(_reordered_readout),
+       _reordered_readout.index(_whole_readout.strip()) > _reordered_readout.rindex(_reaction_fixture),
+       _reordered_readout.index("Sample input") < _reordered_readout.index(_reaction_fixture),
+       _reordered_readout.count('href="#sequencing-readout"'),
+       ensure_read_content(_reordered_readout, "fixture", require_declared=True) == _reordered_readout),
+      (("Sequencing readout",), (), True, True, 1, True))
+check.raises("an explicitly declared readout cannot absorb reaction steps",
+             lambda: ensure_read_content(
+                 '<section id="sequencing-readout">' + _whole_readout + _reaction_fixture + '</section>',
+                 "fixture", require_declared=True))
 check.raises("construct output does not waive a sequencing protocol's endpoint requirement",
              lambda: _assembly_graph(Disposition.SEQUENCING).require_publishable())
 check.raises("discard cannot be chosen as the required endpoint",
@@ -838,8 +898,11 @@ check.raises("exact-primer view rejects a graph without exact sequencing geometr
                  _complete_graph()))
 check.raises("source run rows reject a graph without exact sequencing geometry",
              lambda: ReadLayoutSection("library", (
-                 SourceRead("Read 1", "50", "insert", "Read 1", "include"),),
+                 SourceRead("Read 1", "50", "insert", "include"),),
                  "source run").render(_complete_graph()))
+check("source-declared dark cycles remain in the final structured run",
+      SourceRead("Index 1 (i7)", "8 + 27 dark + 10", "index", "demultiplex").spec().cycles,
+      "8 + 27 dark + 10")
 check.raises("offset primers require a declared sequencing-output limitation",
              lambda: OffsetPrimerSection("library", (("N", "ACGT"),),
                  "offsets", "product", "limitation").render(_complete_graph()))

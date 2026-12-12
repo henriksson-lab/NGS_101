@@ -12,7 +12,7 @@ OUT = HERE.parent / "genie.html"
 
 
 def render_page() -> str:
-    return render(chem, compact_first_view=True, readout_first=True, first_view=(
+    return render(chem, compact_first_view=True, link_readout=True, first_view=(
         ('cdna_library', 'cdna_amplicon'),
         ('gdna_library', 'gdna_amplicon'),
     ))

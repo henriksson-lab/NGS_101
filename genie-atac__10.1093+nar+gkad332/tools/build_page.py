@@ -12,7 +12,7 @@ OUT = HERE.parent / "genie-atac.html"
 
 
 def render_page() -> str:
-    return render(chem, compact_first_view=True, readout_first=True,
+    return render(chem, compact_first_view=True, link_readout=True,
                   first_view=(('library', 'target_amplicon'),))
 
 

@@ -48,7 +48,7 @@ def render() -> str:
         '<h2>How the reads acquire their co-barcode</h2>',
         f'<p>The workbook RNA bridge pairs with {len(bead_contact)} bases of the bead adapter and '
         f'{len(tag_contact)} bases of the transferred transposon tag, aligning the two DNA ends '
-        'at the nick that ligation seals.</p>',
+        'at the nick that ligation seals. The opposite genomic end and gap extent remain open.</p>',
         workflow_panel(retained, caption="Tagged genomic DNA to loaded DNA nanoballs"),
         render_annotations(graph, AnnotationSlot.INTRO),
         '<details><summary>Full bead processing and nanoball preparation</summary>',

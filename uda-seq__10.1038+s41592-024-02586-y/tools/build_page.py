@@ -33,7 +33,6 @@ def render() -> str:
         head(chem.TITLE), '<main class="wrap" data-protocol-complete="true">',
         f'<h1>{chem.TITLE}</h1>', info(chem.SOURCE),
         f'<p class="research-notes"><a href="{chem.NOTES}">Research notes</a></p>',
-        '<h2>Sequencing readout</h2>', info(chem.SEQ_LIMIT), *readouts,
         '<h2>From RNA copying in the droplet to the RNA library</h2>',
         '<p>The droplet and well barcodes jointly identify each cell. After the indexed wells '
         'are pooled, the RNA aliquot goes through cDNA capture and library finishing. '
@@ -56,9 +55,12 @@ def render() -> str:
         '<details><summary>Bead oligos, index primers and source evidence</summary>',
         info("The Methods name Partial P5 during finishing. Supplementary Table 7 lists P5 primer. "
              "Their relationship remains open."),
-        info(chem.CAVEAT), AnnotationSlot.INTRO, AnnotationSlot.SEQUENCING,
+        info(chem.CAVEAT), AnnotationSlot.INTRO,
         AnnotationSlot.BEFORE_WORKFLOW, AnnotationSlot.AFTER_WORKFLOW,
         '<seq>', *oligo_rows(chem.oligos()), '</seq>', '</details>',
+        '<section id="sequencing-readout" class="sequencing-run">',
+        '<h2>Sequencing readout</h2>', info(chem.SEQ_LIMIT), *readouts,
+        AnnotationSlot.SEQUENCING, '</section>',
         '</main>',
     ), collapse_detail_views=True)
 

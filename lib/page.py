@@ -169,6 +169,15 @@ align i { color:var(--ink-muted); display:block; font-style:italic; line-height:
 .chem-reaction-box { fill:var(--surface-2); stroke:var(--accent); stroke-width:1; }
 .chem-reaction-label { fill:var(--ink); font-family:var(--sans); font-weight:600; }
 .chem-reaction-condition { cursor:help; }
+.chem-reaction-condition:focus-visible .chem-reaction-box { stroke-width:2; }
+.chem-condition-tooltip {
+  position:fixed; z-index:100; box-sizing:border-box;
+  width:max-content; max-width:min(28rem, calc(100vw - 16px)); max-height:50vh;
+  overflow:auto; overflow-wrap:anywhere; white-space:pre-wrap;
+  padding:.55em .75em; border:1px solid var(--rule); border-radius:6px;
+  color:var(--ink); background:var(--bg); box-shadow:0 3px 14px #0003;
+  font:.88rem/1.45 var(--sans);
+}
 .workflow-conditions { margin:1.5em 0; }
 .reaction-notes { margin:.2em 0 0; padding-left:1.5em; }
 .reaction-notes li { margin:.22em 0; }
@@ -285,10 +294,56 @@ INTERACTION = """<script>
     summary.textContent = "Reaction conditions";
     const list = document.createElement("ol");
     list.className = "reaction-notes";
+    const tooltip = document.createElement("div");
+    tooltip.className = "chem-condition-tooltip";
+    tooltip.hidden = true;
+    tooltip.setAttribute("aria-hidden", "true");
+    document.body.append(tooltip);
+    let active = null;
+    function hideCondition() {
+      tooltip.hidden = true;
+      active = null;
+    }
+    function showCondition(step, note) {
+      active = step;
+      tooltip.textContent = note;
+      tooltip.hidden = false;
+      const rect = step.getBoundingClientRect();
+      const width = document.documentElement.clientWidth;
+      const height = document.documentElement.clientHeight;
+      const left = Math.max(8, Math.min(rect.left, width - tooltip.offsetWidth - 8));
+      const top = rect.bottom + tooltip.offsetHeight <= height - 8
+        ? rect.bottom : Math.max(8, rect.top - tooltip.offsetHeight);
+      tooltip.style.left = `${left}px`;
+      tooltip.style.top = `${top}px`;
+    }
+    tooltip.addEventListener("pointerleave", event => {
+      if (active && !active.matches(":focus") && !active.contains(event.relatedTarget)) {
+        hideCondition();
+      }
+    });
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape") hideCondition();
+    });
+    window.addEventListener("resize", hideCondition);
+    document.addEventListener("scroll", event => {
+      if (event.target !== tooltip) hideCondition();
+    }, true);
+
     const seen = new Set();
     for (const step of steps) {
       const action = step.querySelector(".chem-reaction-label").textContent;
-      const note = step.querySelector("title").textContent;
+      const note = step.querySelector("desc").textContent;
+      step.addEventListener("pointerenter", () => showCondition(step, note));
+      step.addEventListener("focus", () => showCondition(step, note));
+      step.addEventListener("pointerleave", event => {
+        if (active === step && !step.matches(":focus") && !tooltip.contains(event.relatedTarget)) {
+          hideCondition();
+        }
+      });
+      step.addEventListener("blur", () => {
+        if (active === step) hideCondition();
+      });
       const key = JSON.stringify([action, note]);
       if (seen.has(key)) continue;
       seen.add(key);
@@ -300,7 +355,8 @@ INTERACTION = """<script>
     }
     conditions.append(summary, list);
     const container = steps[0].closest(".wrap") || document.body;
-    container.append(conditions);
+    const sequencingRun = container.querySelector(":scope > .sequencing-run");
+    container.insertBefore(conditions, sequencingRun);
   });
 })();
 </script>"""

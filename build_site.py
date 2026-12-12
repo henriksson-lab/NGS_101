@@ -49,6 +49,7 @@ import build_docs  # noqa: E402
 import build_index  # noqa: E402
 from page import ASSETS, MD_STYLE, site_header  # noqa: E402
 from seqprimers import ensure_read_content  # noqa: E402
+from readout_order import DECLARED_READ_CONTENT, REACTION_LABEL, early_output_views  # noqa: E402
 from protocol_pages import page_module  # noqa: E402
 
 # Never published from here, whatever links to it.
@@ -87,6 +88,8 @@ def build_pages() -> dict[str, tuple[bool, str]]:
     finished = {r["dir"] for r in rows
                 if r["section"] == "published"
                 and r["status"] in build_index.FINISHED_SCHEMATIC_STATUSES}
+    sequencing = {r["dir"] for r in rows if r["dir"] in finished and r["status"] == "documented"}
+    sequencing |= disabled & DIRECT_PREVIEWS
     for d in sorted(directories - excluded):
         bp = ROOT / d / "tools" / "build_page.py"
         command = ([sys.executable, str(bp)] if bp.exists() else
@@ -104,11 +107,15 @@ def build_pages() -> dict[str, tuple[bool, str]]:
                     out[d] = (False, last)
                     print(f"  FAIL  {d}: {last}")
                     continue
-                rendered = ensure_read_content(
-                    rendered,
-                    "this protocol builder has not declared sequencing primers or a "
-                    "source-defined read layout",
-                )
+                try:
+                    rendered = ensure_read_content(
+                        rendered,
+                        "this protocol builder has not declared sequencing primers or a "
+                        "source-defined read layout",
+                        require_declared=d in sequencing,
+                    )
+                except ValueError as exc:
+                    raise ValueError(f"{d}: {exc}") from exc
                 page_out.write_text(rendered, encoding="utf-8")
         out[d] = (r.returncode == 0, last)
         print(f"  {'ok  ' if r.returncode == 0 else 'FAIL'}  {d}: {last[:150]}")
@@ -406,6 +413,28 @@ def check_graph_flows(directories) -> list[str]:
     return problems
 
 
+def check_readout_order(directories) -> list[str]:
+    """Verify final site markup after page enrichment and link handling."""
+    problems = []
+    for directory in sorted(directories):
+        output = build_index.diagram_out(directory)
+        if output is None:
+            continue
+        path = SITE / output.relative_to(ROOT)
+        if path.is_file():
+            markup = path.read_text(encoding="utf-8")
+            run = markup.find(DECLARED_READ_CONTENT)
+            if run < 0:
+                problems.append(f"{directory}: final page lacks a declared sequencing run")
+            elif run < markup.rfind(REACTION_LABEL):
+                problems.append(f"{directory}: structured read table precedes molecular reactions")
+            earlier = early_output_views(markup)
+            if earlier:
+                problems.append(f"{directory}: output readout precedes molecular reactions: "
+                                + ", ".join(earlier))
+    return problems
+
+
 def build_annotation(results: dict[str, tuple[bool, str]]) -> None:
     """Export only successfully built public protocols and generate the tool page."""
     eligible = []
@@ -463,6 +492,7 @@ def main() -> int:
     graph_complete = graph_complete_pages(results)
     ngs_dirs = {r["dir"] for r in public_rows if r["status"] == "documented"}
     ngs_built = {d for d in ngs_dirs if results.get(d, (False, ""))[0]}
+    bad.extend(check_readout_order(ngs_built | (DIRECT_PREVIEWS & results.keys())))
     missing_graph = sorted(ngs_built - graph_complete)
     for d in missing_graph:
         bad.append(f"{d}: documented sequencing page lacks a publishable ProtocolGraph")

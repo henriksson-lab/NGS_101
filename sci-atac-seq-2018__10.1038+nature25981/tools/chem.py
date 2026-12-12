@@ -9,7 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] /
 
 import sciatac as S
 from sciatac import indexed_transposome, pool_indexed_nuclei, seg, two_tagmented
-from chemdraw import (Construct, complement_segments, duplex_rows, panel,
+from chemdraw import (Construct, complement_segments,
                       protocol_graph_panels, revcomp, workflow_from_protocol_graph, workflow_panel)
 import illumina as il
 import nextera as nx
@@ -31,12 +31,12 @@ SOURCE_P5_1 = "AATGATACGGCGACCACCGAGATCTACACCTCCATCGAGTCGTCGGCAGCGTC"
 FINAL_LIBRARY = S.two_level_library(PROTOCOL, pcr_n=PCR_INDEX_NT, inferred=False)
 PRIMERS = S.TWO_LEVEL_PRIMERS
 READ_ROWS = (
-    SourceRead("Read 1", "50", "genomic insert", "Read 1", "include"),
-    SourceRead("Index 1", "8 + 27 dark + 10", "t7 barcode + PCR i7",
-               "Index 1 (i7)", "extract_and_demultiplex"),
-    SourceRead("Index 2", "8 + 21 dark + 10", "t5 barcode + PCR i5",
-               "Index 2 (i5)", "extract_and_demultiplex"),
-    SourceRead("Read 2", "50", "genomic insert", "Read 2", "include"),
+    SourceRead("Read 1", "50", "genomic insert", "include"),
+    SourceRead("Index 1 (i7)", "8 + 27 dark + 10", "Tagmentation B (T7) + PCR i7",
+               "extract_and_demultiplex"),
+    SourceRead("Index 2 (i5)", "8 + 21 dark + 10", "Tagmentation A (T5) + PCR i5",
+               "extract_and_demultiplex"),
+    SourceRead("Read 2", "50", "genomic insert", "include"),
 )
 
 
@@ -332,28 +332,21 @@ def oligo_section() -> OligoSection:
 
 
 def render_page() -> str:
-    from seqprimers import read_spec_table
-
     graph = protocol_graph()
-    plan = graph.sequencing["library"]
     preamble = (f'<div class="wrap" data-protocol-complete="true"><h1>{PROTOCOL} '
                 f'&mdash; combinatorial single-cell chromatin accessibility</h1>\n'
                 + info(f'Defining source: <a href="https://doi.org/{SOURCE[0]}">'
                        f'doi:{SOURCE[0]}</a>.'))
-    note = ("Online Methods report 50 bases from each biological end. The index "
-            "barcode, dark-cycle and PCR-index splits are derived from Table S12. "
+    note = ("Read 1 and Read 2 each map 50 bases from opposite ends of the genomic insert. "
+            "The inner T5 and T7 tags identify the tagmentation well. The outer i5 and i7 "
+            "indexes identify the PCR well. Both well assignments identify the cell. "
+            "Table S12 supports the barcode and dark-cycle spacing shown here. "
             "The complete acquired index recipe remains open.")
     return assemble_page(graph, [
         head(f"{PROTOCOL} library chemistry"), preamble,
         '<p>This workflow follows the published two-round assay on '
         '<i>Drosophila melanogaster</i> embryos.</p>',
         '<p><a href="01_sci-atac-seq-2018.html">Research notes</a></p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        '<p><strong>Read 1 and Read 2</strong> each map 50 bases from opposite ends of '
-        'the genomic insert. The inner T5/T7 tags identify the tagmentation well. The outer '
-        'i5/i7 pair identifies the PCR well. Both identifiers contribute to the cell assignment.</p>',
-        panel(duplex_rows(plan.library, label="two-level library"), cls="long",
-              caption="Table S12 supports the T5/T7 inner tags and the outer 10-base PCR indexes"),
         '<h2>From tagmented chromatin to the second-round indexed library</h2>',
         '<p>Indexed Tn5 creates first-round junctions. Nuclei are pooled and '
         'redistributed to a second plate. Gap filling preserves both entry '
@@ -366,12 +359,11 @@ def render_page() -> str:
             caption="From first-round tagmentation through second-round indexing"),
         '<details><summary>Full nuclei preparation, indexing and material outcomes</summary>',
         protocol_graph_panels(graph, collapse_precursors=True), '</details>',
-        '<details><summary>Sequencing settings and index spacing</summary>',
-        read_spec_table(tuple(row.spec() for row in READ_ROWS), note), '</details>',
-        '<details><summary>Source discrepancies, full oligo orders and index spacing</summary>',
-        AnnotationSlot.INTRO, oligo_section(), AnnotationSlot.AFTER_WORKFLOW,
+        '<details><summary>Source discrepancies and full oligo orders</summary>',
+        AnnotationSlot.INTRO, oligo_section(), AnnotationSlot.AFTER_WORKFLOW, '</details>',
+        '<section id="sequencing-readout" class="sequencing-run">',
         ReadLayoutSection("library", READ_ROWS, note),
-        '</details></div>',
+        '</section></div>',
     ], collapse_detail_views=True)
 
 
@@ -389,4 +381,16 @@ def selftest() -> None:
           tuple(port.material for port in graph.steps["stop_tagmentation"].inputs
                 if port.role == InputRole.TEMPLATE),
           ("tagmented_fragments", "t5_t5", "t7_t7"))
+    page = render_page()
+    before_readout, readout = page.split('<section id="sequencing-readout"', 1)
+    check("sequencing readout follows the last producer diagram",
+          ("Prepare the pool for NextSeq acquisition" in before_readout,
+           'class="chem-reaction-label"' in readout), (True, False))
+    check("one final library diagram marks each identifier once",
+          (readout.count('class="chem-panel"'),
+           readout.count("^ cell barcode · tagmentation A"),
+           readout.count("^ cell barcode · tagmentation B"),
+           readout.count("^ cell barcode · PCR i5"),
+           readout.count("^ cell barcode · PCR i7")),
+          (1, 1, 1, 1, 1))
     check.report()

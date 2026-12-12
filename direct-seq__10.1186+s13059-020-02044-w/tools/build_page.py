@@ -9,7 +9,7 @@ if __name__ == "__main__":
     page = render(
         P,
         compact_first_view=True,
-        readout_first=True,
+        link_readout=True,
         first_view=(("rna_library", "rna_branch"),),
     )
     page = page.replace('<h2 id="sequencing-library-1">',

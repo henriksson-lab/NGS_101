@@ -13,14 +13,26 @@ mismatch is declared with `expect_mismatch="why"`.
 from __future__ import annotations
 
 import html
+import re
 from dataclasses import dataclass, replace
+from typing import Mapping
 
 import illumina as il
 import nextera as nx
+from readout_order import (
+    DECLARED_READ_CONTENT, REACTION_LABEL, early_output_views, put_output_views_after_reactions,
+)
 from chemdraw import (ArrowVisual, Construct, MolecularFeature, Row, Segment, StrandVisual,
                       feature_rows, inline_sequence, panel, revcomp, strand_row)
 
 ROLES = ("Read 1", "Index 1 (i7)", "Index 2 (i5)", "Read 2")
+READ_CONTENT_HEADING = "<h3>Read content and handling</h3>"
+MISSING_READ_CONTENT = 'data-read-content="missing"'
+READ_CONTENT_BLOCK = f"<section {DECLARED_READ_CONTENT}>"
+_READ_CONTENT_SECTIONS = re.compile(
+    r"<h2(?:\s[^>]*)?>(?P<heading>.*?)</h2>|(?P<details></?details\b[^>]*>)|"
+    + re.escape(READ_CONTENT_BLOCK) + r".*?</section>", re.DOTALL,
+)
 READ_USES = {
     "include": "Yes — include in sequence analysis",
     "extract": "No — extract identifiers only",
@@ -565,13 +577,13 @@ def read_content_table(lib: Construct, primers,
     if acquisition_unspecified:
         extra += (" The source does not state which reads were acquired; each row shows "
                   "what a declared primer site would read.")
-    return ("<h3>Read content and handling</h3>\n"
+    return (READ_CONTENT_BLOCK + "\n" + READ_CONTENT_HEADING + "\n"
             "<p><info>Content and cycle positions are derived from the final construct, "
             "primer direction, molecular-feature annotations and declared run lengths. "
             "\u2018No\u2019 means the read is auxiliary or absent, not that its information is "
             "unimportant." + extra + "</info></p>\n<div class=\"tw\"><table>\n"
             "<tr><th>Read</th><th>Cycles</th><th>Content</th>"
-            "<th>Include in sequence analysis?</th></tr>\n" + body + "\n</table></div>\n")
+            "<th>Include in sequence analysis?</th></tr>\n" + body + "\n</table></div></section>\n")
 
 
 def read_spec(read: str, cycles: int | str | None, content: str,
@@ -607,10 +619,10 @@ def read_spec_table(rows, note: str = "") -> str:
         for x in rows)
     explanation = (note or "Read roles and contents are source-declared because exact "
                    "sequencing-primer geometry is unavailable.")
-    return ("<h3>Read content and handling</h3>\n"
+    return (READ_CONTENT_BLOCK + "\n" + READ_CONTENT_HEADING + "\n"
             f"<p><info>{html.escape(explanation)}</info></p>\n<div class=\"tw\"><table>\n"
             "<tr><th>Read</th><th>Cycles</th><th>Content</th>"
-            "<th>Include in sequence analysis?</th></tr>\n" + body + "\n</table></div>\n")
+            "<th>Include in sequence analysis?</th></tr>\n" + body + "\n</table></div></section>\n")
 
 
 def nanopore_read_content_table(lib: Construct | None,
@@ -646,25 +658,67 @@ def nanopore_read_content_table(lib: Construct | None,
         "Nanopore sequencing is motor-driven and does not use a synthesis sequencing primer.")
 
 
-def ensure_read_content(page_html: str, reason: str) -> str:
+def sequencing_run_at_end(page_html: str) -> str:
+    """Place generated read tables after the last molecular reaction diagram."""
+    heading = ""
+    disclosure_depth = 0
+    sections = []
+    for match in _READ_CONTENT_SECTIONS.finditer(page_html):
+        if match.group("heading") is not None:
+            heading = re.sub(r"<[^>]*>", "", match.group("heading")).strip()
+        elif details := match.group("details"):
+            disclosure_depth += -1 if details.startswith("</") else 1
+        else:
+            sections.append((match, heading, disclosure_depth > 0))
+    if not sections:
+        raise ValueError("sequencing page must render read content from its graph or source-declared read rows")
+    if (sections[0][0].start() > page_html.rfind(REACTION_LABEL)
+            and not any(folded for _, _, folded in sections)):
+        return page_html
+
+    pieces, runs = [], []
+    cursor = 0
+    for match, heading, _ in sections:
+        pieces.append(page_html[cursor:match.start()])
+        cursor = match.end()
+        block = match.group()
+        if len(sections) > 1 and heading:
+            block = block.replace(READ_CONTENT_HEADING, f"<h3>{heading}</h3>", 1)
+        runs.append(block)
+    pieces.append(page_html[cursor:])
+    page_html = "".join(pieces)
+    closing = page_html.rfind("</body>")
+    if closing < 0:
+        closing = len(page_html)
+    run = ('<section class="wrap sequencing-run"><h2>Sequencing run</h2>\n'
+           + "\n".join(runs) + "</section>\n")
+    return page_html[:closing] + run + page_html[closing:]
+
+
+def ensure_read_content(page_html: str, reason: str, *, require_declared: bool = False) -> str:
     """Ensure a generated sequencing page cannot silently omit its read description.
 
-    Protocol builders should provide geometry-derived or source-declared rows.  This is
-    the final publication boundary: it adds an explicit unresolved row when a legacy or
-    source-dependent builder provides neither.  It deliberately does not infer read names,
-    orientation or handling from prose. A rendered constructed-DNA endpoint already
-    states its output.
+    Published sequencing pages and direct sequencing previews must render a
+    geometry-derived or source-declared read section. An unavailable-page
+    placeholder or legacy local build can carry a short unresolved notice.
     """
-    if ('data-protocol-output="constructed DNA"' in page_html
-            or "<h3>Read content and handling</h3>" in page_html):
+    if require_declared:
+        if MISSING_READ_CONTENT in page_html:
+            raise ValueError("a sequencing page cannot contain a generic unresolved-read notice")
+        page_html = sequencing_run_at_end(put_output_views_after_reactions(page_html))
+        if early := early_output_views(page_html):
+            raise ValueError("sequencing readout precedes molecular reactions: " + ", ".join(early))
         return page_html
-    fallback = read_spec_table(
-        [read_spec("Sequencing output", None,
-                   "Read structure is not yet represented as structured data on this page",
-                   "undetermined")],
-        "Structured read placement is unresolved: " + reason,
-    )
-    closing = page_html.rfind("</div>")
+    if ('data-protocol-output="constructed DNA"' in page_html
+            or DECLARED_READ_CONTENT in page_html
+            or READ_CONTENT_HEADING in page_html):
+        return page_html
+    fallback = (READ_CONTENT_HEADING + "\n"
+                f"<p {MISSING_READ_CONTENT}><info>Structured read placement is unresolved: "
+                f"{html.escape(reason)}</info></p>\n")
+    closing = page_html.rfind("</main>")
+    if closing < 0:
+        closing = page_html.rfind("</div>")
     if closing < 0:
         return page_html + "\n" + fallback
     return page_html[:closing] + fallback + "\n" + page_html[closing:]
@@ -738,7 +792,8 @@ def unresolved_read_content_table(lib: Construct | None, reason: str,
 
 
 def diagram(lib: Construct, primers, caption: str = "Sequencing primers on the final library", *,
-            short_labels: bool = False) -> str:
+            short_labels: bool = False,
+            feature_labels: Mapping[str, str] | None = None) -> str:
     """Draw every declared sequencing primer at its computed site on the final duplex."""
     located = [(p, locate(lib, p)) for p in primers]
     label = "final library  "
@@ -776,7 +831,7 @@ def diagram(lib: Construct, primers, caption: str = "Sequencing primers on the f
                             None, False)]) for p, h in located if h is None]
     top = strand_row(lib, "top", prefix="final library  5'- ", suffix=" -3'")
     bottom = strand_row(lib, "bottom", prefix="               3'- ", suffix=" -5'")
-    semantics = feature_rows(lib, prefix_width=sequence_column)
+    semantics = feature_rows(lib, prefix_width=sequence_column, labels=feature_labels)
     return panel([*above, top, bottom, *below, *semantics, *missing],
                  cls="long", caption=caption)
 

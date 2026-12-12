@@ -128,13 +128,10 @@ class SourceRead:
     role: str
     cycles: str
     content: str
-    spec_role: str
     use: str
 
     def spec(self):
-        fixed = int(self.cycles) if self.cycles.isdigit() else None
-        return sp.read_spec(self.spec_role, fixed, self.content.replace(" + ", "; "),
-                            self.use)
+        return sp.read_spec(self.role, self.cycles, self.content, self.use)
 
 
 @dataclass(frozen=True)
@@ -153,11 +150,10 @@ class ReadLayoutSection:
         if sp.verify(plan.library, plan.primers,
                      required_roles=plan.acquired_roles):
             raise ValueError("read layout does not match final library")
-        if tuple(read.spec_role for read in self.reads) != plan.acquired_roles:
+        if tuple(read.role for read in self.reads) != plan.acquired_roles:
             raise ValueError("source read rows disagree with graph sequencing roles")
-        rows = [(read.role, read.cycles, read.content) for read in self.reads]
-        return ('<h2>Read layout</h2>' + sp.diagram(plan.library, plan.primers)
-                + table(("Read", "Cycles", "Content"), rows)
+        label = html.escape(graph.materials[self.terminal].label)
+        return (f'<h2>Read layout — {label}</h2>' + sp.diagram(plan.library, plan.primers)
                 + sp.read_spec_table([read.spec() for read in self.reads], self.note)
                 + self.after_html)
 

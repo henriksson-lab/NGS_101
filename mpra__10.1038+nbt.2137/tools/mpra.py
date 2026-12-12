@@ -17,7 +17,7 @@ from protocol_graph import (AnnotationSlot, DetailView, InputRole as R, Material
                             ProtocolGraph, SequencingPlan, StepKind as S)
 from protocol_model import closed_circle, role
 from protocol_views import (OligoEntry, OligoSection, PrimerBindingSection,
-                            ReadLayoutSection, SourceRead, assemble_page)
+                            assemble_page)
 import seqprimers as sp
 
 TITLE = "MPRA — reporter construction and Tag-Seq"
@@ -437,10 +437,6 @@ def render_page():
              "with the reporter identifier in reverse-complement orientation relative to the "
              "synthesis strand. The following bases are used to check the upstream construct. "
              "In indexed runs, i7 is a separate sample identifier with unassigned acquisition cycles."),
-        sp.read_spec_table((
-            sp.read_spec("Read 1", READ1_CYCLES, f"{TAG_LENGTH}-base reporter identifier followed by upstream construct", "extract"),
-            sp.read_spec("Index 1 (i7)", None, "sample index in indexed runs", "demultiplex"),
-        )),
         "<h2>From the recovered DNA and reporter cDNA to Tag-Seq libraries</h2>",
         info("INFERRED — the reporter-side Tag-Seq landing comes from the written primer and final-library "
              "figure. Full vector maps and RT primer species remain unassigned. The drawings use a "
@@ -466,13 +462,17 @@ def render_page():
     for sample in ("dna", "rna"):
         content.extend((f"<details><summary>{sample.upper()} library primer sites and read geometry</summary>",
             PrimerBindingSection(sample + "_library", sample.upper() + " sample sequencing primers",
-            "Computed primer sites for " + sample.upper()),
-            ReadLayoutSection(sample + "_library", (
-                SourceRead("Read 1", str(READ1_CYCLES), "reporter tag + upstream construct sequence", "Read 1", "extract"),
-                SourceRead("Index 1 (i7)", "unassigned", "sample index", "Index 1 (i7)", "demultiplex")),
-                "The source counts only reads with a designed ten-base tag and the expected subsequent construct sequence."),
+            "Computed primer sites for " + sample.upper(), show_read_content=False),
             "</details>"))
-    content.append("</div>")
+    content.extend((
+        '<section class="sequencing-run"><h2>DNA and RNA Tag-Seq runs</h2>',
+        sp.read_spec_table((
+            sp.read_spec("Read 1", READ1_CYCLES,
+                         f"{TAG_LENGTH}-base reporter identifier followed by upstream construct", "extract"),
+            sp.read_spec("Index 1 (i7)", "Unassigned", "sample index in indexed runs", "demultiplex"),
+        ), "The source counts reads with a designed reporter tag and the expected subsequent construct sequence."),
+        "</section></div>",
+    ))
     return assemble_page(g, content)
 
 

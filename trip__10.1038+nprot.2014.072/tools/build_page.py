@@ -12,7 +12,7 @@ OUT = HERE.parent / "trip.html"
 
 if __name__ == "__main__":
     OUT.write_text(render(
-        trip, compact_first_view=True, readout_first=True,
+        trip, compact_first_view=True, link_readout=True,
         first_view=(("expression_library", "expression_cdna"),),
     ), encoding="utf-8")
     print(f"wrote {OUT}")

@@ -13,7 +13,7 @@ OUT = HERE.parent / "invadeseq.html"
 
 def render_page() -> str:
     return render(
-        M, compact_first_view=True, readout_first=True,
+        M, compact_first_view=True, link_readout=True,
         first_view=(("gex_final_cleanup_clean", "host_aliquot"),),
     )
 
