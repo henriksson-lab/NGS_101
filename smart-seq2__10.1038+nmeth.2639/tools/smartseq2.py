@@ -32,6 +32,13 @@ ISPCR = rt.SMART_HANDLE
 SEQ_PRIMERS = tuple(sp.NEXTERA[k] for k in ("R1", "I1", "I2", "R2"))
 DOI = "10.1038/nmeth.2639"
 PAGE_FILE = "smart-seq2.html"
+PPC_SOURCE = "https://patents.google.com/patent/US20180127804A1/en"
+PPC_REFERENCE = (
+    "Dean et al., US20180127804A1, Fig. 1d and SEQ IDs 193–196. "
+    "Example 1 names Nextera FC-121-1031 and uses IDT-ordered primers."
+)
+PPC_P5 = PCRPrimer("PPC i5 terminal", "AATGATACGGCGACCACCGA", anneal_nt=20, inferred=True)
+PPC_P7 = PCRPrimer("PPC i7 terminal", "CAAGCAGAAGACGGCATACGA", anneal_nt=21, inferred=True)
 TEMPLATE_SWITCH_CAPTION = (
     "INFERRED — Template-switch at the transcript 5-prime end; the TSO "
     "linker's final AT is the Nature Protocols form, not the defining paper's")
@@ -267,8 +274,14 @@ def protocol_graph() -> ProtocolGraph:
     graph.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
         "The source specifies the transferred amount but leaves the amount and fate of any remainder open."))
 
-    index_f_primer = PCRPrimer("N5xx", nx.n5xx_primer("N" * 8), anneal_nt=len(nx.S5))
-    index_r_primer = PCRPrimer("N7xx", nx.n7xx_primer("N" * 8), anneal_nt=len(nx.S7))
+    index_f_stock = Construct([Segment("P5", P5, "p5"),
+                              Segment("i5", "N" * 8, placeholder=True),
+                              Segment("s5", nx.S5, "s5")], name="N5xx primer family")
+    index_r_stock = Construct([Segment("P7", P7, "p7"),
+                              Segment("i7", "N" * 8, placeholder=True),
+                              Segment("s7", nx.S7, "s7")], name="N7xx primer family")
+    index_f_primer = PCRPrimer("N5xx", index_f_stock.top(), anneal_nt=len(nx.S5))
+    index_r_primer = PCRPrimer("N7xx", index_r_stock.top(), anneal_nt=len(nx.S7))
     transposome = graph.input("transposome",
                               "s5/s7-loaded transposome, Nextera DNA sample preparation kit "
                               "(FC-121-1031)",
@@ -314,18 +327,25 @@ def protocol_graph() -> ProtocolGraph:
     final = final_library()
     index_forward = graph.input("index_forward",
                                 "Nextera Index Kit (FC-121-1011) N5xx index 2 primer, 5 ul",
-                                MaterialKind.OLIGO)
+                                MaterialKind.OLIGO, state=index_f_stock)
     index_reverse = graph.input("index_reverse",
                                 "Nextera Index Kit (FC-121-1011) N7xx index 1 primer, 5 ul",
-                                MaterialKind.OLIGO)
-    ppc = graph.input("ppc", "Nextera PCR Primer Cocktail (PPC), 5 ul (kit primers; bases not printed)",
-                      MaterialKind.OLIGO)
+                                MaterialKind.OLIGO, state=index_r_stock)
+    ppc = graph.input(
+        "ppc", "Nextera PCR Primer Cocktail (PPC), 5 ul, inferred terminal pair",
+        MaterialKind.OLIGO,
+        state=tuple(Construct([Segment(primer.name, primer.sequence, tag, inferred=True)],
+                              name=primer.name)
+                    for primer, tag in ((PPC_P5, "p5"), (PPC_P7, "p7"))),
+        source=PPC_REFERENCE, inferred=True,
+    )
     index_mix = ((index_forward, InputRole.STRUCTURAL), (index_reverse, InputRole.STRUCTURAL),
                  (ppc, InputRole.STRUCTURAL), (index_polymerase, InputRole.CATALYST))
     index_source = "Picelli et al. 2013 Online Methods, Tagmentation reaction and final PCR amplification"
     index_carried = tuple(
         (graph.product(material.id + "_after_fill", material.label + " in the same reaction",
-                       material.kind, state=material.state, source=index_source), role_)
+                       material.kind, state=material.state, source=material.source or index_source,
+                       inferred=material.inferred), role_)
         for material, role_ in index_mix
     )
     filled_view = gap_filled()
@@ -500,7 +520,8 @@ def protocol_graph() -> ProtocolGraph:
                      "The contents of the same FC-121-1031 kit list Nextera PCR Master Mix (NPM) and PCR Primer Cocktail (PPC).")),
         "The schematic labels NPM as the PCR master mix and keeps PPC as a separate primer stock.",
         "The two sources use the same NPM and PPC abbreviations for distinct reagents in the same kit family.",
-        "The study-era formulations and complete PPC oligo orders remain unresolved."))
+        "A later description of the same kit supports an inferred terminal PPC pair. "
+        "The study-era stock composition remains open."))
     graph.annotate(Highlight(
         "index_pcr", "Kit identities and read plan",
         "The Online Methods use the Nextera DNA Sample Preparation kit (5 ng cDNA, 55 &deg;C "
@@ -562,6 +583,15 @@ def nextera_index_geometry(final_library: Construct) -> PCRGeometry:
                    "windows show the invariant landing geometry."))
 
 
+def ppc_geometry(indexed: Construct) -> PCRGeometry:
+    """Conditional outer-primer contacts on indexed copies from the existing PCR."""
+    return PCRGeometry.exact(
+        indexed, PPC_P5, PPC_P7,
+        statement="Inferred P5 and P7 terminal primers on copies made by N5xx and N7xx. "
+                  "The composition of the 2013 stock remains unverified.",
+    )
+
+
 def oligo_section() -> OligoSection:
     """The page's oligos, assembled from this protocol's molecular constructors."""
     def seg(sequence: str, tag: str | None = None, **kw) -> Segment:
@@ -584,6 +614,10 @@ def oligo_section() -> OligoSection:
         OligoEntry("Nextera Index Kit N7xx index primer",
                    (seg(P7, "p7"), seg("[8-bp i7]", placeholder=True),
                     seg(nx.S7, "s7"))),
+        OligoEntry("Inferred PPC i5 terminal primer",
+                   (seg(PPC_P5.sequence, "p5", inferred=True),)),
+        OligoEntry("Inferred PPC i7 terminal primer",
+                   (seg(PPC_P7.sequence, "p7", inferred=True),)),
     ]
     return OligoSection(
         "Adapter and primer sequences", tuple(rows), multiline=True,
@@ -615,6 +649,8 @@ def source_section() -> str:
         "Hahaut et al. 2022 Supplementary Note 2: the same handle oligo-dT and the "
         "biotinylated ISPCR primer, attributed to Picelli et al. 2013",
         "Illumina adapter sequences (via <code>lib/nextera.py</code>) for the Nextera back end",
+        "Fig. 1d and Example 1 give terminal and index primers for the same Nextera kit. "
+        f'<a href="{PPC_SOURCE}">Dean et al., US20180127804A1</a>',
     ]
     return ('<details class="sources"><summary>Sources read for these bases</summary><ul>'
             + ''.join(f"<li>{item}</li>" for item in read)
@@ -634,13 +670,7 @@ def render_page() -> str:
         '<h1>SMART-seq2 — full-length single-cell mRNA</h1>',
         info(f'Defining source: <a href="https://doi.org/{DOI}">doi:{DOI}</a>.'),
         '<p class="research-notes"><a href="01_smart-seq2.html">Research notes</a></p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        info("Read 1 reports cDNA. The original HiSeq 2000 data contain 43-base "
-             "Read 1 records after demultiplexing. The i5/i7 pair identifies the "
-             "source well. Acquired read and index cycle counts remain open."),
-        sp.read_content_table(plan.library, plan.primers, plan.read_lengths, plan.read_uses,
-                              plan.acquired_roles),
-        final_section(graph),
+        '<p><a href="#sequencing-readout">Sequencing readout</a></p>',
         '<h2>From full-length cDNA to well-indexed fragments</h2>',
         info("Oligo(dT)-primed reverse transcription copies the RNA. Template switching "
              "installs the 5′ handle for preamplification. Tn5 fragments the cDNA and adds "
@@ -658,10 +688,24 @@ def render_page() -> str:
         AnnotationSlot.INTRO, '</details>',
         '<details><summary>Nextera workup and original read-plan sources</summary>',
         AnnotationSlot.AFTER_WORKFLOW, '</details>',
+        '<details><summary>Inferred PPC contacts on indexed copies</summary>',
+        info("The source added PPC to the same PCR mix as N5xx and N7xx. The "
+             "inferred PPC terminal pair binds P5 and P7 after the index primers have copied "
+             "those ends. The later example used independently ordered primers."),
+        panel(ppc_geometry(plan.library).rows(), cls="long",
+              caption="Inferred terminal PPC sites on the indexed PCR product"), '</details>',
+        '<section id="sequencing-readout" class="sequencing-run">',
+        '<h2>Sequencing readout</h2>',
+        info("Read 1 reports cDNA. The original HiSeq 2000 data contain 43-base "
+             "Read 1 records after demultiplexing. The i5/i7 pair identifies the "
+             "source well. Acquired read and index cycle counts remain open."),
+        sp.read_content_table(plan.library, plan.primers, plan.read_lengths, plan.read_uses,
+                              plan.acquired_roles),
+        final_section(graph),
         '<details><summary>Compatible Nextera sequencing primer sites</summary>',
         PrimerBindingSection("hiseq_submission", "Library sequencing",
                              "Sequencing primers: SMART-seq2", show_read_content=False),
-        '</details>',
+        '</details></section>',
         '<details><summary>Adapter and primer orders</summary>', oligo_section(), '</details>',
         source_section(), '</div>',
     ))
@@ -679,4 +723,17 @@ def selftest() -> None:
           preamp_template().get("TSO linker").inferred)
     check("a source-printed ACAT linker can be declared established",
           preamp_template(linker_inferred=False).get("TSO linker").inferred, False)
+    graph = protocol_graph()
+    geometry = graph.steps["index_pcr"].geometry
+    check("carried index stocks supply the exact N5xx and N7xx primer declarations",
+          tuple(graph.materials[key].state.top() for key in
+                ("index_forward_after_fill", "index_reverse_after_fill")),
+          (geometry.forward.sequence, geometry.reverse.sequence))
+    stock = graph.materials["ppc_after_fill"]
+    check("the inferred PPC stock carries the two reported terminal oligos",
+          (stock.inferred, tuple(primer.top() for primer in stock.state)),
+          (True, ("AATGATACGGCGACCACCGA", "CAAGCAGAAGACGGCATACGA")))
+    outer = ppc_geometry(final_library())
+    check("PPC contacts face inward on copies after index incorporation",
+          (outer.forward_hit.strand, outer.reverse_hit.strand), ("bottom", "top"))
     check.report()

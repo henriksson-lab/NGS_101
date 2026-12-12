@@ -105,3 +105,16 @@ Relative recovery of ATAC and cDNA products remains unassigned.
 ### Recovery-well transfer before GEM incubation
 
 CG000338 Rev G §2.4 transfers intact GEMs from the recovery wells into the chilled incubation tube strip. The graph now separates chip partitioning from that transfer and uses the transferred mixed ATAC/RNA emulsion for incubation. The DNA barcode joining reagent and contact remain unassigned. [10x Multiome guide](https://www.10xgenomics.com/support/epi-multiome/documentation/steps/library-prep/chromium-next-gem-single-cell-multiome-atac-gene-expression-reagent-kits-user-guide)
+
+## Index PCR primer families
+
+CG000338 Rev G names the TT Set A plate PN-3000431 for GEX and the Single
+Index N Set A plate PN-3000427 for ATAC. The same catalogue plates have
+primer families printed in the
+[CG000399 Rev B appendix](https://cdn.10xgenomics.com/image/upload/v1660261286/support-documents/CG000399_ChromiumNextGEMSingleCell3-_LT_v3.1_RevB.pdf#page=63)
+and the [CG000496 Rev B appendix](https://assets.ctfassets.net/an68im79xiti/1ODkFaTHtzqZSdpDIj6634/1e9e1a9a6b4e4f341ee9d514560cb2d1/CG000496_Chromium_NextGEM_SingleCell_ATAC_ReagentKits_v2_UserGuide_RevB.pdf#page=52),
+respectively. The GEX pair has two ten-base index windows. The ATAC reverse
+family has an eight-base window and the Nextera S7 landing arm. Rev G
+specifies four i7 sequences in an ATAC well. The model leaves well choice,
+native precursor occupancy and the earlier preamplification primer
+assignments open.

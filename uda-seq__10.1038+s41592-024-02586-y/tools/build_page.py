@@ -37,7 +37,8 @@ def render() -> str:
         '<p>The droplet and well barcodes jointly identify each cell. After the indexed wells '
         'are pooled, the RNA aliquot goes through cDNA capture and library finishing. '
         'The published i7-only Tn5 oligo supplies s7 and the mosaic end at the drawn cDNA junction. '
-        'The Nextera-i7 PCR primer adds the sample index at that end.</p>',
+        'The Nextera-i7 PCR primer adds the sample index at that end. The printed P5 '
+        'order is shown as the inferred Partial P5 candidate for downstream PCR.</p>',
         workflow_panel(workflow_from_protocol_graph(
             graph, "rna_library", stop_steps={"describe_gem_constituents"},
         ), caption="RNA in the GEM through well indexing to the finished RNA library"),
@@ -53,8 +54,9 @@ def render() -> str:
         '<details><summary>Full preparation, pooling, and other material outcomes</summary>',
         protocol_graph_panels(graph, collapse_precursors=True), '</details>',
         '<details><summary>Bead oligos, index primers and source evidence</summary>',
-        info("The Methods name Partial P5 during finishing. Supplementary Table 7 lists P5 primer. "
-             "Their relationship remains open."),
+        info("The 22-base P5 order in Supplementary Table 7 matches the retained P5 end "
+             "of both representative libraries. The downstream Partial P5 assignment is "
+             "an inference. The source's exact ordered primer remains open."),
         info(chem.CAVEAT), AnnotationSlot.INTRO,
         AnnotationSlot.BEFORE_WORKFLOW, AnnotationSlot.AFTER_WORKFLOW,
         '<seq>', *oligo_rows(chem.oligos()), '</seq>', '</details>',

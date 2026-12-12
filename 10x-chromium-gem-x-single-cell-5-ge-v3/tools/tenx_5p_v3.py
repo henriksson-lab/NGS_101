@@ -57,6 +57,29 @@ def cdna_primers():
     return (Construct([seg("cDNA forward", CDNA_FORWARD, "r1")], name="PN-2000089 forward"),
             Construct([seg("cDNA reverse", CDNA_REVERSE, "tso")], name="PN-2000089 reverse"))
 
+# Same TT Set A catalogue kit as in CG000399 Rev B, p. 63.
+TT_SOURCE = "10x CG000399 Rev B, p. 63, Dual Index Plate TT Set A (PN-1000215)"
+TT_GUIDE = (
+    "https://cdn.10xgenomics.com/image/upload/v1660261286/support-documents/"
+    "CG000399_ChromiumNextGEMSingleCell3-_LT_v3.1_RevB.pdf#page=63"
+)
+
+
+def tt_index_primers():
+    return (
+        Construct([
+            Segment("P5", il.P5, "p5"),
+            Segment("TT i5", "N" * 10, "cbc", placeholder=True, feature=I5_FEATURE),
+            Segment("Partial Read 1", "ACACTCTTTCCCTACACGACGCTC", "r1"),
+        ], name="TT Set A i5 primer"),
+        Construct([
+            Segment("P7", il.P7, "p7"),
+            Segment("TT i7", "N" * 10, "cbc", placeholder=True, feature=I7_FEATURE),
+            Segment("Partial Read 2", "GTGACTGGAGTTCAGACGTGTG", "r2"),
+        ], name="TT Set A i7 primer"),
+    )
+
+
 def protocol_graph():
     authority = "10x Genomics CG000733 Rev A; manual singleplex GEX workflow"
     graph = ProtocolGraph("10x Chromium GEM-X Single Cell 5-prime Gene Expression v3", authority=authority)
@@ -227,10 +250,11 @@ def protocol_graph():
                       "unligated adapter and ligation reagents in the 0.8X supernatant")
     index_stock = graph.input("index_stock", "20 µL from one Dual Index Plate TT Set A well (PN-3000431)",
                               MaterialKind.MOLECULAR)
-    index_f = graph.product("index_forward", "Forward oligo in the selected TT Set A well",
-                            MaterialKind.OLIGO)
-    index_r = graph.product("index_reverse", "Reverse oligo in the same TT Set A well",
-                            MaterialKind.OLIGO)
+    tt_i5, tt_i7 = tt_index_primers()
+    index_f = graph.product("index_forward", tt_i5.name, MaterialKind.OLIGO,
+                            state=tt_i5, inferred=True, source=TT_SOURCE)
+    index_r = graph.product("index_reverse", tt_i7.name, MaterialKind.OLIGO,
+                            state=tt_i7, inferred=True, source=TT_SOURCE)
     graph.react("index_stock_components", "Identify the two primer contributions from one selected well",
                 StepKind.GENERIC, ((index_stock, InputRole.TEMPLATE),),
                 (index_f, index_r), changes_molecule=False)
@@ -250,8 +274,9 @@ def protocol_graph():
                  (index_pol, InputRole.CATALYST), (cycle_input, InputRole.CONDITION),
                  (index_program, InputRole.CONDITION)),
                 (indexed,), geometry=PCRGeometry.unavailable(ligated.state,
-                    reason="The TT table supplies index pairs. Whole ordered PCR oligos and their "
-                           "contacts on the retained adapter-ligated cDNA remain unassigned."),
+                    reason="The CG000399 appendix supplies both TT Set A primer families. "
+                           "The selected well supplies the ten-base index values. "
+                           "Occupied sites on the native adapter-ligated precursor remain open."),
                 source=index_source)
     library = double_sided(graph, indexed, "library_size_selection",
                            "Recover indexed library from the second bead cut (§5.6)", "size_selected_library",

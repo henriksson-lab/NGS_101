@@ -1,6 +1,4 @@
 protocol	catalogue_status	graph_file	step	finding	geometry	inputs_without_sequence
-10x-chromium-gem-x-single-cell-3-ge-v4	documented	10x-chromium-gem-x-single-cell-3-ge-v4/tools/tenx_v4.py	index_pcr	missing_primer	unavailable	index_forward, index_reverse
-10x-chromium-gem-x-single-cell-5-ge-v3	documented	10x-chromium-gem-x-single-cell-5-ge-v3/tools/tenx_5p_v3.py	index_pcr	missing_primer	unavailable	index_forward, index_reverse
 10x-chromium-gem-x-single-cell-5-vdj-v3	documented	10x-chromium-gem-x-single-cell-5-vdj-v3/tools/vdj_v3.py	outer_vdj_pcr	missing_primer	regional	outer_vdj_pcr_reverse
 10x-chromium-gem-x-single-cell-5-vdj-v3	documented	10x-chromium-gem-x-single-cell-5-vdj-v3/tools/vdj_v3.py	inner_vdj_pcr	missing_primer	regional	inner_vdj_pcr_reverse
 10x-chromium-single-cell-3-ge-v1__10.1038+ncomms14049	documented	10x-chromium-single-cell-3-ge-v1__10.1038+ncomms14049/tools/chromium_v1.py	preamp	missing_primer	unavailable	after_copy_preamp_forward, after_copy_preamp_reverse
@@ -9,8 +7,6 @@ protocol	catalogue_status	graph_file	step	finding	geometry	inputs_without_sequen
 10x-chromium-single-cell-5-vdj-v2	documented	10x-chromium-single-cell-5-vdj-v2/tools/vdj_v2.py	inner_vdj_pcr	missing_primer	regional	inner_vdj_pcr_reverse
 10x-chromium-single-cell-multiome-atac-gene-expression	documented	10x-chromium-single-cell-multiome-atac-gene-expression/tools/multiome.py	preamp_pcr	missing_primer	unavailable	preamp_primers_2_carried, preamp_primers_carried
 10x-chromium-single-cell-multiome-atac-gene-expression	documented	10x-chromium-single-cell-multiome-atac-gene-expression/tools/multiome.py	cdna_amplification	missing_primer	unavailable	cdna_forward, cdna_reverse
-10x-chromium-single-cell-multiome-atac-gene-expression	documented	10x-chromium-single-cell-multiome-atac-gene-expression/tools/multiome.py	gex_pcr	missing_primer	unavailable	gex_forward, gex_reverse
-10x-chromium-single-cell-multiome-atac-gene-expression	documented	10x-chromium-single-cell-multiome-atac-gene-expression/tools/multiome.py	atac_pcr	missing_primer	unavailable	atac_reverse
 10x-fixed-rna-profiling-flex	documented	10x-fixed-rna-profiling-flex/tools/flex.py	preamp_pcr	missing_primer	unavailable	preamp_forward_role, preamp_reverse_role
 10x-fixed-rna-profiling-flex	documented	10x-fixed-rna-profiling-flex/tools/flex.py	flex_pcr	missing_primer	unavailable	flex_forward, flex_reverse
 10x-fixed-rna-profiling-flex	documented	10x-fixed-rna-profiling-flex/tools/flex.py	flex_protein_pcr	missing_primer	unavailable	flex_protein_forward, flex_protein_reverse
@@ -267,9 +263,9 @@ pixel-seq__10.1016+j.cell.2022.10.021	documented	pixel-seq__10.1016+j.cell.2022.
 plac-seq__10.1038+cr.2016.137	documented	plac-seq__10.1038+cr.2016.137/tools/chem.py	library_pcr	missing_primer	unavailable	library_forward, library_reverse
 plate-scatac-seq__10.1038+s41467-018-07771-0	documented	plate-scatac-seq__10.1038+s41467-018-07771-0/tools/plate_scatac.py	optimization_preamplify	missing_primer	unavailable	optimization_initial_forward, optimization_initial_reverse
 plate-scatac-seq__10.1038+s41467-018-07771-0	documented	plate-scatac-seq__10.1038+s41467-018-07771-0/tools/plate_scatac.py	optimization_qpcr	missing_primer	unavailable	optimization_carried_forward, optimization_carried_reverse
-playr__10.1038+nmeth.3742	assay			no_graph—	—
+playr__10.1038+nmeth.3742	assay			no_graph	—	—
 point__10.1016+j.molcel.2021.02.034	documented	point__10.1016+j.molcel.2021.02.034/tools/point.py	kit_pcr	missing_primer	unavailable	pcr_forward, pcr_reverse
-primeflow-rna-assay__10.1038+ncomms6641	assay			no_graph—	—
+primeflow-rna-assay__10.1038+ncomms6641	assay			no_graph	—	—
 pro-cap__10.1126+science.1229386	documented	pro-cap__10.1126+science.1229386/tools/pro_cap.py	trial_pcr	missing_primer	unavailable	trial_forward, trial_reverse
 pro-cap__10.1126+science.1229386	documented	pro-cap__10.1126+science.1229386/tools/pro_cap.py	library_pcr	missing_primer	unavailable	pcr_reverse, production_rt_primer
 pro-seq__10.1126+science.1229386	documented	pro-seq__10.1126+science.1229386/tools/pro_seq.py	trial_pcr	missing_primer	unavailable	trial_reverse
@@ -292,7 +288,7 @@ redeem__10.1038+s41586-024-07066-z	documented	redeem__10.1038+s41586-024-07066-z
 redeem__10.1038+s41586-024-07066-z	documented	redeem__10.1038+s41586-024-07066-z/tools/chem.py	rna_index_pcr	missing_primer	unavailable	rna_index_forward, rna_index_reverse
 repli-g-single-cell	documented	repli-g-single-cell/tools/repli_g_single_cell.py	index_pcr	missing_primer	exact	carried_n5xx, carried_n7xx, carried_ppc
 ribomethseq-illumina__10.1093+nar+gkw547	documented	ribomethseq-illumina__10.1093+nar+gkw547/tools/chem.py	library_pcr	missing_primer	unavailable	library_forward, library_reverse
-rnascope__10.1016+j.jmoldx.2011.08.002	assay			no_graph—	—
+rnascope__10.1016+j.jmoldx.2011.08.002	assay			no_graph	—	—
 safe-seqs__10.1073+pnas.1105422108	documented	safe-seqs__10.1073+pnas.1105422108/tools/chem.py	assign_uid	missing_primer	unavailable	opposing_primer, uid_primer
 sc-end5-seq__10.1101+2021.04.04.438388	documented	sc-end5-seq__10.1101+2021.04.04.438388/tools/chem.py	dt_cdna_pcr	missing_primer	unavailable	dt_cdna_primers, dt_cdna_primers_rt_end
 sc-end5-seq__10.1101+2021.04.04.438388	documented	sc-end5-seq__10.1101+2021.04.04.438388/tools/chem.py	dt_gex_index_pcr	missing_primer	unavailable	dt_i7_primer, dt_opposing_primer
@@ -356,7 +352,6 @@ slide-tags__10.1038+s41586-023-06837-4	documented	slide-tags__10.1038+s41586-023
 slide-tags__10.1038+s41586-023-06837-4	documented	slide-tags__10.1038+s41586-023-06837-4/tools/slide_tags.py	multi_gex_index_pcr	missing_primer	strand_contacts	multi_gex_index_pcr_forward
 slim__10.1093+nar+gnh172	construct	slim__10.1093+nar+gnh172/tools/slim.py	inverse_pcr	missing_primer	unavailable	fs, ft, rs, rt
 smart-3seq__10.1101+gr.234807.118	documented	smart-3seq__10.1101+gr.234807.118/tools/chem.py	measure_qpcr	missing_primer	unavailable	qpcr_forward, qpcr_probe, qpcr_reverse
-smart-seq2__10.1038+nmeth.2639	documented	smart-seq2__10.1038+nmeth.2639/tools/smartseq2.py	index_pcr	missing_primer	exact	index_forward_after_fill, index_reverse_after_fill, ppc_after_fill
 smart-seq3__10.1038+s41587-020-0497-0	documented	smart-seq3__10.1038+s41587-020-0497-0/tools/chem.py	index_pcr	missing_primer	unavailable	carried_index_primers, carried_index_reverse
 smart-seq__10.1038+nbt.2282	documented	smart-seq__10.1038+nbt.2282/tools/chem.py	index_pcr	missing_primer	unavailable	carried_index_reverse
 sn-m3c-seq__10.1038+s41592-019-0547-z	documented	sn-m3c-seq__10.1038+s41592-019-0547-z/tools/snm3c.py	library_pcr	missing_primer	regional	forward, reverse
@@ -365,15 +360,13 @@ snmc2t-seq__10.1016+j.xgen.2022.100107	documented	snmc2t-seq__10.1016+j.xgen.202
 snrandom-seq__10.1038+s41467-023-38409-5	documented	snrandom-seq__10.1038+s41467-023-38409-5/tools/snrandom_seq.py	library_pcr	missing_primer	unavailable	kit_forward, kit_reverse
 snu-seq__10.1093+nar+gkag652	documented	snu-seq__10.1093+nar+gkag652/tools/chem.py	ion_pcr	missing_primer	unavailable	ion_pcr_forward, ion_pcr_reverse
 snu-seq__10.1093+nar+gkag652	documented	snu-seq__10.1093+nar+gkag652/tools/chem.py	fwd_pcr	missing_primer	unavailable	fwd_pcr_forward, fwd_pcr_reverse
-spatial-atac-rna-seq__10.1038+s41586-023-05795-1	documented	spatial-atac-rna-seq__10.1038+s41586-023-05795-1/tools/chem.py	qpcr	missing_primer	unavailable	qpcr_p5, qpcr_p7
-spatial-atac-rna-seq__10.1038+s41586-023-05795-1	documented	spatial-atac-rna-seq__10.1038+s41586-023-05795-1/tools/chem.py	rna_index_pcr	missing_primer	unavailable	rna_index_p5, rna_index_p7
 spindrop__10.1038+s41467-023-40322-w	documented	spindrop__10.1038+s41467-023-40322-w/tools/chem.py	reference_library_pcr	missing_primer	unavailable	reference_library_pcr_primer_1, reference_library_pcr_primer_2
 splash__10.1016+j.molcel.2016.04.028	documented	splash__10.1016+j.molcel.2016.04.028/tools/chem.py	library_pcr	missing_primer	unavailable	library_forward, library_reverse
 starr-seq__10.1126+science.1232542	documented	starr-seq__10.1126+science.1232542/tools/starr_seq.py	rna_index_pcr	missing_primer	unavailable	rna_f2, rna_r2
 starr-seq__10.1126+science.1232542	documented	starr-seq__10.1126+science.1232542/tools/starr_seq.py	input_index_pcr	missing_primer	unavailable	input_f2, input_r2
 start-seq__10.1126+science.1181421	documented	start-seq__10.1126+science.1181421/tools/chem.py	five_library_pcr	missing_primer	unavailable	five_pcr_forward, five_pcr_reverse
 start-seq__10.1126+science.1181421	documented	start-seq__10.1126+science.1181421/tools/chem.py	three_library_pcr	missing_primer	unavailable	three_pcr_forward, three_pcr_reverse
-superrca__10.1038+s41467-022-31397-y	assay			no_graph—	—
+superrca__10.1038+s41467-022-31397-y	assay			no_graph	—	—
 surecell-3-wta-for-ddseq	documented	surecell-3-wta-for-ddseq/tools/surecell.py	library_pcr	missing_primer	unavailable	n7xx, tpp1
 sureplex	documented	sureplex/tools/sureplex.py	index_pcr	missing_primer	unavailable	carried_index5, carried_index7
 sureselect-xt-hs2-dna	documented	sureselect-xt-hs2-dna/tools/sureselect.py	precapture_pcr	missing_primer	unavailable	i5_primer, i7_primer
@@ -411,10 +404,6 @@ tri-c__10.1038+s41588-018-0253-2	documented	tri-c__10.1038+s41588-018-0253-2/too
 truseq-stranded-mrna	documented	truseq-stranded-mrna/tools/chem.py	pcr	missing_primer	unavailable	ppc, ppc_reverse
 tt-seq__10.1126+science.aad9841	documented	tt-seq__10.1126+science.aad9841/tools/tt_seq.py	library_pcr	missing_primer	unavailable	pcr_forward, pcr_reverse
 tuc-seq__10.1002+anie.201707465	documented	tuc-seq__10.1002+anie.201707465/tools/chem.py	amplicon_pcr	missing_primer	unavailable	amplicon_forward, amplicon_reverse
-uda-seq__10.1038+s41592-024-02586-y	documented	uda-seq__10.1038+s41592-024-02586-y/tools/chem.py	atac_pcr	missing_primer	unavailable	enrichment_partial_p5
-uda-seq__10.1038+s41592-024-02586-y	documented	uda-seq__10.1038+s41592-024-02586-y/tools/chem.py	cdna_bio_pcr	missing_primer	unavailable	enrichment_partial_p5
-uda-seq__10.1038+s41592-024-02586-y	documented	uda-seq__10.1038+s41592-024-02586-y/tools/chem.py	cdna_pcr	missing_primer	unavailable	enrichment_partial_p5
-uda-seq__10.1038+s41592-024-02586-y	documented	uda-seq__10.1038+s41592-024-02586-y/tools/chem.py	rna_pcr	missing_primer	unavailable	enrichment_partial_p5
 vasa-seq__10.1038+s41587-022-01361-8	documented	vasa-seq__10.1038+s41587-022-01361-8/tools/vasa.py	plate_pcr	missing_primer	unavailable	plate_pcr_forward, plate_pcr_reverse
 wellda-seq__10.1101+2024.09.06.611519	documented	wellda-seq__10.1101+2024.09.06.611519/tools/chem.py	chip_pcr	missing_primer	unavailable	well_n7_primers_carried, well_s5_primers_carried
 yamat-seq__10.1093+nar+gkx005	documented	yamat-seq__10.1093+nar+gkx005/tools/chem.py	pcr	missing_primer	unavailable	forward, reverse
@@ -438,14 +427,14 @@ bisdrip-seq__10.7554+eLife.28306	disabled	bisdrip-seq__10.7554+eLife.28306/tools
 bisdrip-seq__10.7554+eLife.28306	disabled	bisdrip-seq__10.7554+eLife.28306/tools/chem.py	index_pcr	missing_primer	unavailable	index_pcr_primer_b
 bismapr__10.7554+eLife.65146	disabled	bismapr__10.7554+eLife.65146/tools/chem.py	pcr	missing_primer	unavailable	pcr_forward_carried, pcr_reverse_carried
 bridge-capture__10.1016+j.jmoldx.2025.09.006	disabled	bridge-capture__10.1016+j.jmoldx.2025.09.006/tools/bridge_capture.py	index	missing_primer	unavailable	forward, reverse
-calling-card-seq-genomic-ty5-recovery__10.1101+gr.114850.110	disabled			no_graph—	—
+calling-card-seq-genomic-ty5-recovery__10.1101+gr.114850.110	disabled			no_graph	—	—
 cap-seq-long-read-microbiome__10.1101+2024.09.10.612220	disabled	cap-seq-long-read-microbiome__10.1101+2024.09.10.612220/tools/cap_long.py	bulk_pcr	missing_primer	unavailable	pcr_f, pcr_r
 capp-seq__10.1038+nm.3519	disabled	capp-seq__10.1038+nm.3519/tools/chem.py	pre_capture_pcr	missing_primer	unavailable	pre_capture_pcr_p0, pre_capture_pcr_p1
 capseq__10.1126+science.ady7227	disabled	capseq__10.1126+science.ady7227/tools/chem.py	index_pcr	missing_primer	unavailable	forward_index, reverse_index
 carlin__10.1016+j.cell.2020.04.048	disabled	carlin__10.1016+j.cell.2020.04.048/tools/chem.py	target_pcr1	missing_primer	unavailable	biotin_forward, p5_pr1
 carlin__10.1016+j.cell.2020.04.048	disabled	carlin__10.1016+j.cell.2020.04.048/tools/chem.py	target_pcr2	missing_primer	unavailable	nested_forward, p5_pr1
 carlin__10.1016+j.cell.2020.04.048	disabled	carlin__10.1016+j.cell.2020.04.048/tools/chem.py	index_pcr	missing_primer	unavailable	chromium_i7, si_primer
-cast-seq__10.1016+j.stem.2021.02.002	disabled			no_graph—	—
+cast-seq__10.1016+j.stem.2021.02.002	disabled			no_graph	—	—
 cat-atac__10.1016+j.crmeth.2025.101222	disabled	cat-atac__10.1016+j.crmeth.2025.101222/tools/chem.py	gex_index_pcr	missing_primer	unavailable	gex_pcr_forward, gex_pcr_reverse
 cat-atac__10.1016+j.crmeth.2025.101222	disabled	cat-atac__10.1016+j.crmeth.2025.101222/tools/chem.py	atac_index_pcr	missing_primer	unavailable	atac_index_n, atac_primer_b
 chip-bs-seq__10.1101+gr.133728.111	disabled	chip-bs-seq__10.1101+gr.133728.111/tools/chem.py	low_pre_qc_amplify	missing_primer	unavailable	low_pre_qc_f, low_pre_qc_r
@@ -461,7 +450,7 @@ cirseq__10.1038+nprot.2014.118	disabled	cirseq__10.1038+nprot.2014.118/tools/che
 claps-seq__10.1093+nar+gkab1022	disabled	claps-seq__10.1093+nar+gkab1022/tools/chem.py	pcr	missing_primer	strand_contacts	pcr_reverse
 clash__10.1073+pnas.1017386108	disabled	clash__10.1073+pnas.1017386108/tools/clash.py	amplify_library	missing_primer	unavailable	pcr_fwd, pcr_rev
 clickseq__10.1016+j.jmb.2015.06.011	disabled	clickseq__10.1016+j.jmb.2015.06.011/tools/clickseq.py	pcr	missing_primer	unavailable	pcr_f, pcr_r
-comrades__10.1038+s41592-018-0121-0	disabled			no_graph—	—
+comrades__10.1038+s41592-018-0121-0	disabled			no_graph	—	—
 constellation-seq__10.1016+j.isci.2021.102147	disabled	constellation-seq__10.1016+j.isci.2021.102147/tools/chem.py	library_finishing	missing_primer	unavailable	finishing_forward, finishing_reverse
 cp-rna-seq__10.1073+pnas.1510077112	disabled	cp-rna-seq__10.1073+pnas.1510077112/tools/chem.py	original_library_preparation	missing_primer	unavailable	original_pcr_forward, original_pcr_reverse
 crac__10.1073+pnas.0901997106	disabled	crac__10.1073+pnas.0901997106/tools/crac.py	pcr	missing_primer	unavailable	pcr_forward, pcr_reverse
@@ -554,7 +543,7 @@ methyl-seq-brunner__10.1101+gr.088773.108	disabled	methyl-seq-brunner__10.1101+g
 methyl-seq-brunner__10.1101+gr.088773.108	disabled	methyl-seq-brunner__10.1101+gr.088773.108/tools/chem.py	second_pcr	missing_primer	unavailable	second_pcr_fwd, second_pcr_rev
 methyl-snp-seq__10.1101+gr.277080.122	disabled	methyl-snp-seq__10.1101+gr.277080.122/tools/chem.py	pcr	missing_primer	unavailable	pcr_forward, pcr_reverse
 miclip-nsun2-m5c__10.1016+j.celrep.2013.06.029	disabled	miclip-nsun2-m5c__10.1016+j.celrep.2013.06.029/tools/chem.py	pcr	missing_primer	unavailable	pcr_f, pcr_r
-mosaic-seq__10.1016+j.molcel.2017.03.007	disabled			no_graph—	—
+mosaic-seq__10.1016+j.molcel.2017.03.007	disabled			no_graph	—	—
 mpe-seq__10.1073+pnas.1424804112	disabled	mpe-seq__10.1073+pnas.1424804112/tools/chem.py	estimate_concentration	missing_primer	unavailable	qpcr_forward, qpcr_reverse
 mpe-seq__10.1073+pnas.1424804112	disabled	mpe-seq__10.1073+pnas.1424804112/tools/chem.py	pcr	missing_primer	unavailable	pcr_forward, pcr_reverse
 mscc__10.1038+nbt.1533	disabled	mscc__10.1038+nbt.1533/tools/chem.py	pcr	missing_primer	unavailable	pcr_f, pcr_r
@@ -632,8 +621,8 @@ scgr-seq__10.1016+j.isci.2021.102882	disabled	scgr-seq__10.1016+j.isci.2021.1028
 scgr-seq__10.1016+j.isci.2021.102882	disabled	scgr-seq__10.1016+j.isci.2021.102882/tools/chem.py	rna_qa	missing_primer	unavailable	rna_qa_forward, rna_qa_reverse
 sci-l3-wgs__10.1016+j.molcel.2019.08.002	disabled	sci-l3-wgs__10.1016+j.molcel.2019.08.002/tools/chem.py	pcr	missing_primer	unavailable	pcr_oligo_0, pcr_oligo_1
 scope-seq__10.1186+s13059-018-1607-x	disabled	scope-seq__10.1186+s13059-018-1607-x/tools/chem.py	regional_index_pcr	missing_primer	unavailable	region_i7
-select-seq__10.64898+2026.07.07.736965	disabled			no_graph—	—
-send-seq__10.1038+s41564-019-0500-z	disabled			no_graph—	—
+select-seq__10.64898+2026.07.07.736965	disabled			no_graph	—	—
+send-seq__10.1038+s41564-019-0500-z	disabled			no_graph	—	—
 seqrs__10.1016+j.celrep.2012.04.003	disabled	seqrs__10.1016+j.celrep.2012.04.003/tools/chem.py	round1_library_pcr	missing_primer	unavailable	round1_adapter_forward, round1_adapter_reverse
 seqrs__10.1016+j.celrep.2012.04.003	disabled	seqrs__10.1016+j.celrep.2012.04.003/tools/chem.py	round2_library_pcr	missing_primer	unavailable	round2_adapter_forward, round2_adapter_reverse
 seqrs__10.1016+j.celrep.2012.04.003	disabled	seqrs__10.1016+j.celrep.2012.04.003/tools/chem.py	round3_library_pcr	missing_primer	unavailable	round3_adapter_forward, round3_adapter_reverse
@@ -642,7 +631,7 @@ seqrs__10.1016+j.celrep.2012.04.003	disabled	seqrs__10.1016+j.celrep.2012.04.003
 shape-jump__10.1021+acs.biochem.1c00270	disabled	shape-jump__10.1021+acs.biochem.1c00270/tools/chem.py	pcr1	missing_primer	unavailable	pcr1_f, pcr1_r
 shape-jump__10.1021+acs.biochem.1c00270	disabled	shape-jump__10.1021+acs.biochem.1c00270/tools/chem.py	pcr2	missing_primer	unavailable	pcr2_f, pcr2_r
 sharc-exo__10.1038+s41467-022-28602-3	disabled	sharc-exo__10.1038+s41467-022-28602-3/tools/chem.py	pcr_boundary	missing_primer	unavailable	pcr_forward, pcr_reverse
-silent-cptm-phage-encoding__10.1021+jacs.5b10390	disabled			no_graph—	—
+silent-cptm-phage-encoding__10.1021+jacs.5b10390	disabled			no_graph	—	—
 single-cell-tcr-phenotype-sequencing-han__10.1038+nbt.2938	disabled	single-cell-tcr-phenotype-sequencing-han__10.1038+nbt.2938/tools/chem.py	first_pcr	missing_primer	unavailable	rt_forward_carried, rt_reverse_carried
 single-cell-tcr-phenotype-sequencing-han__10.1038+nbt.2938	disabled	single-cell-tcr-phenotype-sequencing-han__10.1038+nbt.2938/tools/chem.py	tcr_nested	missing_primer	unavailable	tcr_nested_forward, tcr_nested_reverse
 single-cell-tcr-phenotype-sequencing-han__10.1038+nbt.2938	disabled	single-cell-tcr-phenotype-sequencing-han__10.1038+nbt.2938/tools/chem.py	phenotype_nested	missing_primer	unavailable	phenotype_nested_forward, phenotype_nested_reverse

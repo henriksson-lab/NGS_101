@@ -1,7 +1,7 @@
 # UDA-seq — research notes
 
-> **Evidence marking.** 🟢 verbatim from the source · 🟡 derived or inferred · 🔴 not
-> published in the sources inspected. The construction model is `tools/chem.py`.
+> **Evidence marking.** 🟢 from the source · 🟡 derived or inferred · 🔴 open
+> source question. The construction model is `tools/chem.py`.
 
 ## Sources read
 
@@ -12,9 +12,11 @@
   construction); preprocessing paragraph on round-1/round-2 barcodes (lines 433, 445).
 - 🟢 Supplementary Table 7 (`MOESM8`, sheets "primer summary", "Truseq-i5 index primer",
   "Nextera-i7 index primer").
-- Not read (deferred): protocols.io refs 62 (sc RNA UDA-seq, doi:10.17504/protocols.io.n2bvjne15gk5/v1)
-  and 63 (Multiome UDA-seq, doi:10.17504/protocols.io.5qpvokd4xl4o/v1), both `(manual)`
-  in the source manifest; 10x Multiome (PN-1000283), 3′ (PN-1000268), 5′ (PN-1000263),
+- 🟢 [UDA-Multiome protocol v1](https://doi.org/10.17504/protocols.io.5qpvokd4xl4o/v1),
+  steps 7, 11, 13, 15 and 17 (PDF text lines 275–290, 323–329, 354–360, 390–397 and
+  422–429). It calls the well-indexing oligo P5 primer and the downstream oligo Partial P5.
+- Not read (deferred): protocols.io ref. 62 (sc RNA UDA-seq,
+  doi:10.17504/protocols.io.n2bvjne15gk5/v1), and the 3′ (PN-1000268), 5′ (PN-1000263),
   GEM-X 5′ v3 and VDJ user guides; Supplementary Information PDF (`MOESM1`, image-only text).
 
 ## Protocol boundary
@@ -58,9 +60,12 @@ Partial TSO is `rt.SMART_HANDLE` without its 3′ T.
 Published naming discrepancy (shown on the page): the Methods use "Partial P5",
 "Partial TSO/IS", "Bio-Tso/ISPCR", "Tso/ISPCR" and "TN5_R2_index", whereas Table 7 prints
 only "P5 primer", "Partial TSO", "Bio-Partial TSO" and "Tn5-bottom_Read2N".
-The model uses the printed P5 in well indexing and keeps the later
-Partial P5 supply unassigned. Its identity relative to the printed P5
-primer remains open.
+The model uses the printed P5 in well indexing. It shows the same 22-base order as
+an inferred candidate for the separately supplied Partial P5 in ATAC enrichment,
+biotinylated cDNA enrichment, on-bead cDNA PCR, and RNA library index PCR.
+Full-length matching gives one site at the P5 end of each representative final
+library. This compatibility supports the candidate. The original order and
+occupied sites on the native PCR inputs remain open.
 
 ## Multiome UDA-seq, step by step 🟢 (Methods lines 325–395)
 
@@ -123,7 +128,10 @@ primers or index-read lengths are given in the inspected text.
 
 ## Open questions
 
-- 🔴 Whether "Partial P5" is a distinct oligo; MGI conversion and read lengths of the index reads.
+- 🔴 The original downstream Partial P5 order could confirm the candidate.
+  Final-library read sequence alone would not distinguish the alternative
+  primer lengths that could have copied this P5 interval. MGI conversion
+  and index-read lengths also remain open.
 - 🔴 sc3′/sc5′ RNA, VDJ and CRISPR routes are not drawn; their step-by-step protocol is
   protocols.io ref 62 (not read). The sc RNA route uses the Truseq-i5 index + Partial TSO/IS
   well PCR (KAPA, 10–11 cycles) followed by the same i7-only Tn5 library (Methods 349–355).

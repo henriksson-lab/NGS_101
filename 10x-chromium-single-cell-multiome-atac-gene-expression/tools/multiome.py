@@ -26,7 +26,7 @@ SUMMARY = ("The two libraries share a 16-base GEM barcode. In gene expression, R
            "gives the GEM barcode after an 8-base spacer in the standard recipe.")
 CAVEAT = ("CG000338 RevG prints both gel-bead structures and complete final-library layouts. "
           "Selected barcode/UMI/index values stay variable. Full physical transposon, TSO, "
-          "preamp/cDNA/index primer and adaptor structures and the ATAC barcode-joining "
+          "preamp/cDNA primer and adaptor structures and the ATAC barcode-joining "
           "mechanism remain unassigned in this model. Their inferred regions and source-limited "
           "reactions remain explicit. SI-PCR PrimerB is catalog-linked to PN-2000128 in CG000168 RevA.")
 
@@ -93,6 +93,8 @@ def oligos():
         "ATAC gel-bead oligo: 5′-AATGATACGGCGACCACCGAGATCTACAC-[16-bp cell barcode]-CGCGTCTG-3′",
         "Final GEX shell: P5-[10-bp i5]-TruSeq Read 1-[cell barcode]-[UMI]-T30VN-cDNA-Index 1/Read 2 arm-[10-bp i7]-P7′",
         "Final ATAC shell: P5-[cell barcode]-CGCGTCTG-s5-ME-insert-ME′-s7′-[8-bp i7]-P7′",
+        *(f"Catalog-linked {primer.name}: 5′-{primer.top()}-3′"
+          for primer in (GEX_TT_I5, GEX_TT_I7, ATAC_N_I7)),
     ]
 
 def sections():
@@ -127,6 +129,23 @@ GEX_READ_LENGTHS = {"Read 1": 28, "Index 1 (i7)": 10, "Index 2 (i5)": 10, "Read 
 # the same part number is printed as AATGATACGGCGACCACCGAGA in CG000168 Rev A Appendix
 # (10x scATAC v1). Catalog-linked assignment, not a Rev G reprint.
 SI_PCR_PRIMER_B = il.P5[:22]
+
+# CG000338 names the same plates as the two vendor oligo appendices.
+TT_PRIMER_SOURCE = "10x CG000399 Rev B, p. 63, Dual Index Plate TT Set A PN-3000431"
+ATAC_PRIMER_SOURCE = "10x CG000496 Rev B, p. 52, Single Index Plate N Set A PN-3000427"
+GEX_TT_I5 = Construct([
+    seg("P5", il.P5), seg("TT sample i5", "N" * 10, placeholder=True),
+    seg("TT partial Read 1", "ACACTCTTTCCCTACACGACGCTC"),
+], name="TT Set A i5 primer")
+GEX_TT_I7 = Construct([
+    seg("P7", il.P7), seg("TT sample i7", "N" * 10, placeholder=True),
+    seg("TT partial Read 2", "GTGACTGGAGTTCAGACGTGTG"),
+], name="TT Set A i7 primer")
+ATAC_N_I7 = Construct([
+    seg("P7", il.P7), seg("N Set A sample i7", "N" * 8, placeholder=True),
+    seg("N Set A Nextera annealing arm", nx.S7),
+], name="Single Index N Set A i7 primer family")
+
 
 def mixed_population(label, *populations):
     """Independent DNA/RNA populations share a container, never a covalent strand."""
@@ -239,13 +258,20 @@ def protocol_graph():
             ((silane_eluate, InputRole.TEMPLATE), (spri, InputRole.SELECTION)),
             (recovered, spri_waste), changes_molecule=False)
     g.discard(spri_waste, "Rev G step 3.2 recovers the purified products and discards the supernatant and washes.")
-    def primer_stock(stock_id, label, left_id, right_id, section):
+    def primer_stock(stock_id, label, left_id, right_id, section, *, assigned=None):
         source = SOURCE + " " + section
         stock = g.input(stock_id, label, MaterialKind.MOLECULAR, source=source)
-        left = g.product(left_id, "Priming role at one end; individual oligo unassigned",
-                         MaterialKind.OLIGO, inferred=True)
-        right = g.product(right_id, "Opposite priming role from the same stock",
-                          MaterialKind.OLIGO, inferred=True)
+        if assigned is None:
+            left = g.product(left_id, "Priming role at one end; individual oligo unassigned",
+                             MaterialKind.OLIGO, inferred=True)
+            right = g.product(right_id, "Opposite priming role from the same stock",
+                              MaterialKind.OLIGO, inferred=True)
+        else:
+            forward, reverse, primer_source = assigned
+            left = g.product(left_id, forward.name, MaterialKind.OLIGO, state=forward,
+                             inferred=True, source=primer_source)
+            right = g.product(right_id, reverse.name, MaterialKind.OLIGO, state=reverse,
+                              inferred=True, source=primer_source)
         step_id = stock_id + "_components"
         g.react(step_id, "Identify primer contributions of " + label, StepKind.GENERIC,
                 ((stock, InputRole.TEMPLATE),), (left, right),
@@ -537,14 +563,15 @@ def protocol_graph():
     # Guide-specific index PCR declarations use the actual precursor states.
     # A complete final-library arm cannot supply an unassigned pre-PCR primer site.
     gex_f, gex_r = primer_stock("gex_primer_stock", "one Dual Index TT Set A well",
-                                "gex_forward", "gex_reverse", "Step 7.5")
+                                "gex_forward", "gex_reverse", "Step 7.5",
+                                assigned=(GEX_TT_I5, GEX_TT_I7, TT_PRIMER_SOURCE))
     gex_pol=g.input("gex_polymerase","Amp Mix PN-2000047/2000131",MaterialKind.CATALYST)
     gex_library=g.product("gex_library","gene-expression indexing PCR products",MaterialKind.MOLECULAR,state=GEX)
     g.react("gex_pcr","Sample Index PCR with one Dual Index TT Set A pair (§7.5)",StepKind.PCR,
         ((cleaned_adapter_dna,InputRole.TEMPLATE),(gex_f,InputRole.STRUCTURAL),(gex_r,InputRole.STRUCTURAL),
          (gex_pol,InputRole.CATALYST),(gex_cycles,InputRole.CONDITION)),(gex_library,),
         geometry=PCRGeometry.unavailable(cleaned_adapter_dna.state,
-            reason="RevG §7.5 names Dual Index TT SetA; complete physical primers and the ligated precursor ends remain unassigned. Final-library TruSeq sites do not establish these input coordinates."))
+            reason="The same catalogue plate has printed TT Set A primers. The ligated precursor ends and their occupied sites remain open."))
     gex_selected = double_sided_selection("gex", "gene-expression library", gex_library, "7.6", "0.8×", MaterialKind.MOLECULAR)
     g.sequence(allocate_library_qc("gex", gex_selected, "7.7",
         "1 µL of 1:3 diluted gene-expression library for Bioanalyzer sizing"),SequencingPlan(library=GEX,primers=GEX_PRIMERS,
@@ -556,7 +583,8 @@ def protocol_graph():
     atac_f=g.input("atac_forward","SI-PCR Primer B PN-2000128 (catalog-linked)",MaterialKind.OLIGO,
         state=Construct([seg("SI-PCR PrimerB",SI_PCR_PRIMER_B)]),
         source="CG000338 RevG PN-2000128; same-PN oligo printed in CG000168 RevA Appendix")
-    atac_r=g.input("atac_reverse","Single Index Kit N SetA i7 primer mix (physical member unassigned)",MaterialKind.OLIGO)
+    atac_r=g.input("atac_reverse",ATAC_N_I7.name,MaterialKind.OLIGO,
+                   state=ATAC_N_I7,inferred=True,source=ATAC_PRIMER_SOURCE)
     atac_pol=g.input("atac_polymerase","Amp Mix PN-2000047/2000103",MaterialKind.CATALYST)
     atac_cycle_source = "CG000338 Rev G §5.1, Sample Index PCR"
     atac_program = g.input(
@@ -569,7 +597,7 @@ def protocol_graph():
     g.react("atac_pcr","Sample Index PCR with SI-PCR PrimerB and Single Index N SetA (§5.1)",StepKind.PCR,
         ((atac,InputRole.TEMPLATE),(atac_f,InputRole.STRUCTURAL),(atac_r,InputRole.STRUCTURAL),
          (atac_pol,InputRole.CATALYST),(atac_program,InputRole.CONDITION)),(atac_library,),geometry=PCRGeometry.unavailable(atac.state,
-            reason="PrimerB is catalog-linked but the complete preamplified ATAC precursor and physical Single Index N primer mixture are unassigned. Final ATAC primer sites cannot stand in for that input."))
+            reason="Both primer families are catalogue-linked. The N Set A well supplies four i7 sequences in the eight-base window. Their occupied sites on the preamplified ATAC precursor remain open."))
     atac_selected = double_sided_selection("atac", "ATAC library", atac_library, "5.2", "1.55×", MaterialKind.MOLECULAR)
     g.sequence(allocate_library_qc("atac", atac_selected, "5.3",
         "1 µL ATAC library for Bioanalyzer sizing"),SequencingPlan(library=ATAC,primers=ATAC_PRIMERS,

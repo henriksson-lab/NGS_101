@@ -102,3 +102,14 @@ The actual instrument, dilution, aliquot sizes and contributions
 remain unassigned. The optional repeat SPRIselect cleanup for peaks
 below 200 bp is outside the illustrated route.
 [10x CG000731 Rev A, §3.7, Sequencing, and KAPA qPCR appendix](https://www.10xgenomics.com/support/single-cell-gene-expression/documentation/steps/library-prep/chromium-gem-x-single-cell-3-reagent-kits-v-4-user-guide)
+
+
+## TT Set A indexing primers
+
+The current guide's sample-index PCR (§3.5) uses plate PN-3000431 in kit
+PN-1000215. The [CG000399 Rev B oligo appendix](https://cdn.10xgenomics.com/image/upload/v1660261286/support-documents/CG000399_ChromiumNextGEMSingleCell3-_LT_v3.1_RevB.pdf#page=63)
+prints the P5–i5–partial Read 1 and P7–i7–partial Read 2 primer families for the
+same kit. The model uses those catalog-linked oligos with ten-base variable
+index windows. The [vendor well table](https://cdn.10xgenomics.com/raw/upload/v1655151897/support/in-line%20documents/Dual_Index_Kit_TT_Set_A.csv)
+assigns the sequences by well. No specific well is selected in this schematic.
+The native pre-PCR ligated substrate still leaves full landing geometry open.

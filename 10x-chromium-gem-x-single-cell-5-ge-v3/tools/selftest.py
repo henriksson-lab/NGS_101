@@ -32,4 +32,12 @@ if have(check, predecessor, label="catalog-linked cDNA primer originals"):
     text = predecessor.path.read_text()
     for primer in V.cdna_primers():
         check(primer.name + " source transcription", "5’-" + primer.top() + "-3’" in text)
+index_graph = V.protocol_graph()
+tt_primers = V.tt_index_primers()
+check("index PCR uses the two assigned TT Set A primer families",
+      tuple(index_graph.materials[key].state.top() for key in ("index_forward", "index_reverse")),
+      tuple(primer.top() for primer in tt_primers))
+check("TT Set A primer 3-prime arms match the standard read arms",
+      tuple(primer.segments[-1].top for primer in tt_primers),
+      (V.il.TRUSEQ_READ1[:24], V.il.TRUSEQ_READ2[:22]))
 check.report()

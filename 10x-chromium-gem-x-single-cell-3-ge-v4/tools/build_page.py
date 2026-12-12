@@ -57,6 +57,11 @@ def render():
               caption="INFERRED — both catalog-linked primers face inward on the derived duplex."),
         panel([*Scene.duplex(list(cdna), label="amplified cDNA").rows(), *annotation_rows(cdna)],
               cls="small", caption="INFERRED — amplified cDNA retains the gel-bead end and the conditional TSO-derived end."),
+        '<h3>TT Set A indexing primers</h3>',
+        info(f'The current guide calls for plate PN-3000431. The <a href="{V.TT_GUIDE}">'
+             'CG000399 Rev B appendix</a> prints both primer families for that plate. '
+             'The chosen well defines the two index sequences.'),
+        '<seq>', *(oligo(primer.name, primer.segments) for primer in V.tt_index_primers()), '</seq>',
         sp.section(plan.library, plan.primers, required_roles=plan.required_roles,
                    read_lengths=plan.read_lengths, read_uses=plan.read_uses,
                    show_read_content=False, read_length_basis=plan.read_length_basis),

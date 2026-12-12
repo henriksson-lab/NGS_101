@@ -80,6 +80,20 @@ for the FC-121-1031 kit named in Supplementary Table 5. The schematic uses
 the manufacturer reagent names for the two inputs. The later kit guide does
 not establish the study-era stock formulations.
 
+The 2013 Online Methods (text lines 675–692) add PPC alongside N5xx and N7xx
+in the same reaction. The May 2012 Illumina letter (printed p. 3, text lines
+85–183) supplies the full N5xx and N7xx orders with eight-base indexes.
+An independent description identifies a terminal pair, SEQ IDs 193 and 194,
+beside N5xx and N7xx, SEQ IDs 195 and 196. Example 1 names the Nextera
+FC-121-1031 kit and uses independently ordered primers.
+[Dean et al., US20180127804A1, Fig. 1d and Example 1](https://patents.google.com/patent/US20180127804A1/en).
+
+The schematic uses this evidence to infer the PPC terminal pair
+(`AATGATACGGCGACCACCGA` and `CAAGCAGAAGACGGCATACGA`, both 5′→3′).
+It shows each full indexed primer on the gap-filled fragment and the terminal
+contacts on copies that already carry P5 and P7. The exact composition and
+modifications of the 2013 PPC stock remain unverified.
+
 The2013 Online Methods print the oligo-dT30VN and ISPCR bases and say both were
 ordered from Biomers.net, so the earlier question about the commercial *SMARTer dT30VN*
 identity no longer affects the drawn oligos.
@@ -173,7 +187,8 @@ MgCl₂ as the optimisations. 🟢 From the 2013 Online Methods (lines 600–700
    AMPure XP 1:1; Qubit; 2 nM pools, 10 pmol on HiSeq 2000.
 
 🟡 The 72 °C 3-min opening of the enrichment PCR is drawn as the Nextera gap-fill
-extension; the PPC outer primers are a declared input without printed bases.
+extension. The PPC outer contacts are shown separately on indexed copies using
+the inferred pair described above.
 
 ## Bounded pass 2026-10-17 (round breadth-first-18)
 

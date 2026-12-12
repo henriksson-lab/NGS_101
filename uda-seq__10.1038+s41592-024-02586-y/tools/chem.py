@@ -40,6 +40,10 @@ AUTH="https://doi.org/10.1038/s41592-024-02586-y"
 KIT=AUTH+" (kit-derived regions and study implementation)"
 ATAC_KIT="10x Genomics CG000338 Rev B Appendix, Multiome Gel Beads A (PN-2000261)"
 ATAC_SPACER="CGCGTCTG"
+PARTIAL_P5_SOURCE = (
+    "Published Multiome Methods; Supplementary Table 7 P5 primer; "
+    "UDA-Multiome protocol v1 steps 7, 11, 13, 15 and 17"
+)
 
 # Supplementary Table 7, sheet "primer summary".
 P5_PRIMER=il.P5[:22]                   # "P5 primer" AATGATACGGCGACCACCGAGA
@@ -126,7 +130,7 @@ def oligos():
         return f"<b>{name}</b> (Supplementary Table 7, 5′→3′): <code>{mods}{text}</code>"
     return [show("Truseq-i5 index primer (C-s-T 3′ phosphorothioate)", truseq_i5_index_primer()),
             show("Nextare-i7 index primer", nextera_i7_index_primer()),
-            show("P5 primer", [seg("", P5_PRIMER)]),
+            show("P5 primer (also the inferred Partial P5 candidate)", [seg("", P5_PRIMER)]),
             show("P7 primer", [seg("", P7_PRIMER)]),
             show("Partial TSO (Bio-Partial TSO is 5′-biotinylated)", [seg("", PARTIAL_TSO)]),
             f"<b>Tn5-top_ME</b> (Supplementary Table 7): <code>[5Phos]{nx.ME_RC}[3ddC]</code>",
@@ -484,15 +488,17 @@ def protocol_graph():
             ((pooled,InputRole.TEMPLATE),(allocation,InputRole.CONDITION)),(atac_in,rna_in),changes_molecule=False)
 
     partial_p5 = g.input(
-        "enrichment_partial_p5", "Partial P5 primer named for downstream enrichment and library PCR",
-        O, source="Published Multiome sc-ATAC/cDNA enrichment and sc-RNA library Methods",
+        "enrichment_partial_p5", "INFERRED Partial P5 candidate (Table 7 P5 primer)",
+        O, state=(seg("Partial P5 candidate", P5_PRIMER, "p5", inferred=True),),
+        inferred=True, source=PARTIAL_P5_SOURCE,
     )
     kapa=g.input("kapa","KAPA HiFi HotStart ReadyMix",MaterialKind.CATALYST)
     p7=g.input("p7_primer","P7 primer",O,state=(seg("P7 primer",P7_PRIMER,"p7"),))
     atac_amp=g.product("atac_amplified","amplified ATAC library",MaterialKind.MOLECULAR,inferred=True,source=KIT)
     _pcr(g,"atac_pcr","Enrich the ATAC library with Partial P5 and P7",
          atac_in,(partial_p5,p7),kapa,atac_amp,
-         "Methods name a 'Partial P5' primer absent from Supplementary Table 7; exact post-indexing PCR precursor and effective primer identity remain unresolved.",
+         "The 22-base Table 7 P5 order is a candidate for Partial P5. "
+         "The exact occupied sites on the post-indexing precursor remain unresolved.",
          program="98 °C 45 s, 7–9 × 98 °C 20 s / 67 °C 30 s / 72 °C 20 s, 72 °C 1 min")
     atac_lib=g.product("atac_library",ATAC.name,MaterialKind.LIBRARY,state=ATAC,inferred=True,source=KIT)
     atac_size_waste=g.product("atac_size_waste","fragments outside 0.5–1.4× XP",MaterialKind.WASTE)
@@ -507,7 +513,8 @@ def protocol_graph():
     biotin_cdna=g.product("biotin_cdna","5′-biotinylated amplified cDNA",MaterialKind.MOLECULAR,inferred=True,source=KIT)
     _pcr(g,"cdna_bio_pcr","Enrich cDNA with Partial P5 and biotinylated Bio-Tso/ISPCR",
          rna_in,(partial_p5,bio_tso),kapa,biotin_cdna,
-         "The TSO-side 10x template end and the Methods 'Partial P5' identity are not disclosed.",
+         "The Table 7 P5 order is the inferred candidate. Its native contact and the "
+         "TSO-side contact on the 10x cDNA precursor remain unassigned.",
          program="98 °C 3 min, 4–5 × 98 °C 15 s / 63 °C 20 s / 72 °C 1 min")
     capture_source = "Published UDA-seq Methods, cDNA enrichment"
     c1 = g.input("streptavidin_c1", "Prepared Dynabeads MyOne Streptavidin C1 in 2× B&W buffer",
@@ -534,7 +541,9 @@ def protocol_graph():
     g.discard(washes, "Separated washes preceding on-bead PCR.")
     cdna_amp=g.product("cdna_amplified","on-bead amplified cDNA",MaterialKind.MOLECULAR,inferred=True,source=KIT)
     _pcr(g,"cdna_pcr","Amplify the bead-bound cDNA with Partial P5 and Tso/ISPCR",
-         prepared_cdna,(partial_p5,tso),kapa,cdna_amp,"As for the biotinylated enrichment PCR.",
+         prepared_cdna,(partial_p5,tso),kapa,cdna_amp,
+         "The Table 7 P5 order is the inferred candidate. Native occupied sites on "
+         "the captured cDNA remain unassigned.",
          program="4–5 cycles")
     cdna=g.product("cdna","Purified cDNA for tagmentation",MaterialKind.MOLECULAR,inferred=True,source=KIT)
     _cleanup(g,"cdna_cleanup","Recover the amplified cDNA",cdna_amp,cdna,"0.6× XP supernatant",
@@ -579,8 +588,8 @@ def protocol_graph():
     rna_amp=g.product("rna_amplified","amplified RNA library",MaterialKind.MOLECULAR,inferred=True,source=KIT)
     _pcr(g,"rna_pcr","Add the sample index and amplify the RNA library with Partial P5",
          recovered_fragments,(partial_p5,i7s),q5,rna_amp,
-         "Methods name a 'Partial P5' primer absent from Supplementary Table 7. A conditional "
-         "copied s7 contact is shown separately. Native occupied PCR geometry remains open.",
+         "The Table 7 P5 order is the inferred candidate. A conditional copied s7 "
+         "contact is shown separately. Native occupied PCR geometry remains open.",
          program="72 °C 5 min, 98 °C 45 s, 8–9 × 98 °C 20 s / 60 °C 30 s / 72 °C 1 min, 72 °C 5 min")
     i7_contact = rna_i7_copy_contact()
     g.annotate(DetailView("rna_pcr", "Conditional Nextera-i7 contact on a copied cDNA end",
@@ -600,9 +609,10 @@ def protocol_graph():
                     "'Partial P5', 'Partial TSO/IS', 'Bio-Tso/ISPCR', 'Tso/ISPCR' and 'TN5_R2_index'"),
         SourceClaim("Supplementary Table 7, primer summary",
                     "only 'P5 primer' AATGATACGGCGACCACCGAGA, 'Partial TSO', 'Bio-Partial TSO' and 'Tn5-bottom_Read2N'")),
-        model_choice="The Table 7 P5 order is retained in well indexing. The later Partial P5 supply remains separately identified by the Methods; the disclosed TSO and adapter variants remain source-labelled.",
-        evidence="Table 7 is the only printed oligo list and the Methods cite it for every primer.",
-        uncertainty="Whether 'Partial P5' is a distinct, unprinted oligo is not resolved from the inspected sources."))
+        model_choice="The separately supplied downstream Partial P5 uses the Table 7 P5 order as an inferred candidate.",
+        evidence="Multiome protocol v1 uses the same naming distinction. The printed 22-base P5 order "
+                 "matches the retained P5 end of both representative libraries.",
+        uncertainty="Exact equivalence of the two named orders and native occupied contacts remain unresolved."))
     g.annotate(Highlight("truseq_i5","Truseq-i5 primer as printed",
         f"Every Truseq-i5 index primer joins {I5_P5_PART} directly to the 8-bp index, without the "
         "ACAC that precedes the i5 index in standard dual-index P5 adapters; the model keeps the printed sequence.",

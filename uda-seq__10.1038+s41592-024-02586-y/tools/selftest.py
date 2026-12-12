@@ -7,6 +7,8 @@ import chem as P
 from build_page import render
 from checks import Check, Source, have
 from presentation_audit import measure
+from protocol_graph import InputRole
+from seqprimers import SeqPrimer, locate_all
 from storage import sources_root
 
 def joined(parts):
@@ -36,6 +38,21 @@ if have(c, guide):
     c("UDA ATAC retains the vendor bead prefix before S5",
       P.ATAC.top().startswith(order.replace("-", "").replace("N16", "N" * 16) + P.nx.S5), True)
 graph = P.protocol_graph()
+candidate = graph.materials["enrichment_partial_p5"]
+c("Partial P5 is an explicitly inferred Table 7 candidate",
+  (candidate.inferred, candidate.state[0].inferred, candidate.state[0].top),
+  (True, True, P.P5_PRIMER))
+c("All four downstream PCRs use the separate Partial P5 supply",
+  {step.id for step in graph.steps.values()
+   if any(port.material == candidate.id and port.role == InputRole.STRUCTURAL
+          for port in step.inputs)},
+  {"atac_pcr", "cdna_bio_pcr", "cdna_pcr", "rna_pcr"})
+primer = SeqPrimer("P5", "Partial P5 candidate", candidate.state[0].top)
+for library in (P.ATAC, P.RNA):
+    hits = locate_all(library, primer, min_anneal=len(primer.seq))
+    c(f"{library.name} has one full-length P5-side contact for the candidate",
+      [(hit.strand, hit.start, hit.end, hit.free5) for hit in hits],
+      [("bottom", 0, len(primer.seq), 0)])
 transferred = graph.materials["tagmented_cdna"].state.strands["transferred"]
 c("The retained RNA tagmentation view carries the published s7–ME strand",
   list(transferred.segs[:2]), P.tn5_bottom())

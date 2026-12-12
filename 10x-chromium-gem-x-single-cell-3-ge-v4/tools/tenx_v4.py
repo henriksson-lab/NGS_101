@@ -70,6 +70,29 @@ def preamp_geometry(recovered_strand, forward, reverse):
     return first_copy, geometry
 
 
+# Same TT Set A catalogue kit as in CG000399 Rev B, p. 63.
+TT_SOURCE = "10x CG000399 Rev B, p. 63, Dual Index Plate TT Set A (PN-1000215)"
+TT_GUIDE = (
+    "https://cdn.10xgenomics.com/image/upload/v1660261286/support-documents/"
+    "CG000399_ChromiumNextGEMSingleCell3-_LT_v3.1_RevB.pdf#page=63"
+)
+
+
+def tt_index_primers():
+    return (
+        Construct([
+            Segment("P5", il.P5, "p5"),
+            Segment("TT i5", "N" * 10, "cbc", placeholder=True, feature=I5_FEATURE),
+            Segment("Partial Read 1", "ACACTCTTTCCCTACACGACGCTC", "r1"),
+        ], name="TT Set A i5 primer"),
+        Construct([
+            Segment("P7", il.P7, "p7"),
+            Segment("TT i7", "N" * 10, "cbc", placeholder=True, feature=I7_FEATURE),
+            Segment("Partial Read 2", "GTGACTGGAGTTCAGACGTGTG", "r2"),
+        ], name="TT Set A i7 primer"),
+    )
+
+
 def protocol_graph():
     authority = "10x Genomics CG000731 Rev A; manual singleplex GEX workflow"
     graph = ProtocolGraph("10x Chromium GEM-X Single Cell 3-prime Gene Expression v4", authority=authority)
@@ -272,8 +295,11 @@ def protocol_graph():
     index_source = authority + " §3.5, Sample Index PCR"
     index_pair = graph.input("index_well", "One well of Dual Index Plate TT Set A (PN-3000431)",
                              MaterialKind.MOLECULAR, source=index_source)
-    index_f = graph.product("index_forward", "i5 oligo in the selected well", MaterialKind.OLIGO)
-    index_r = graph.product("index_reverse", "i7 oligo in the selected well", MaterialKind.OLIGO)
+    tt_i5, tt_i7 = tt_index_primers()
+    index_f = graph.product("index_forward", tt_i5.name, MaterialKind.OLIGO,
+                            state=tt_i5, inferred=True, source=TT_SOURCE)
+    index_r = graph.product("index_reverse", tt_i7.name, MaterialKind.OLIGO,
+                            state=tt_i7, inferred=True, source=TT_SOURCE)
     graph.react("index_inventory", "Identify the two co-present index oligos (§3.5)",
                 StepKind.GENERIC, ((index_pair, InputRole.TEMPLATE),),
                 (index_f, index_r), changes_molecule=False, source=index_source)
@@ -291,9 +317,9 @@ def protocol_graph():
                 ((ligated, InputRole.TEMPLATE), (index_f, InputRole.STRUCTURAL), (index_r, InputRole.STRUCTURAL),
                  (index_pol, InputRole.CATALYST), (index_program, InputRole.CONDITION)),
                 (indexed,), geometry=PCRGeometry.unavailable(ligated.state,
-                    reason="The recovered adapter-ligated cDNA enters this reaction with retained cell "
-                           "barcode and UMI. The TT table establishes sample-index pairs. Full ordered "
-                           "primers and their occupied sites on this precursor remain unresolved."),
+                    reason="The CG000399 appendix supplies both TT Set A primer families. "
+                           "The selected well supplies the ten-base index values. "
+                           "Occupied sites on the native adapter-ligated precursor remain open."),
                 source=index_source)
     library = double_sided(graph, indexed, "library_size_selection",
                            "Recover indexed library from the second bead cut (§3.6)", "library",

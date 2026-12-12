@@ -56,6 +56,17 @@ TSO_DNA='AAGCAGTGGTATCAACGCAGAGTGAATGGG'
 PCR2='AAGCAGTGGTATCAACGCAGAGT'
 N501=il.P5+'TAGATCGC'+nx.S5+nx.ME
 N701=il.P7+'TCGCCTTA'+nx.S7+nx.ME+B_PREFIX
+# Published Methods line 282 names Nextera XT, P5, and indexed P7. The
+# Illumina Nextera PCR primer table supplies this compatible reference family.
+def rna_xt_index_primer(name, flow_cell_arm, annealing_arm):
+ return Construct([
+  Segment('Flow-cell arm',flow_cell_arm,inferred=True),
+  Segment('Example XT index window','N'*8,placeholder=True,inferred=True),
+  Segment('Template-binding arm',annealing_arm,inferred=True),
+ ],name=name)
+
+RNA_XT_P5=rna_xt_index_primer('Nextera XT N5xx reference',il.P5,nx.S5)
+RNA_XT_P7=rna_xt_index_primer('Nextera XT N7xx reference',il.P7,nx.S7)
 # The obligatory substrate5′P in this neutral nick constructor is local source
 # evidence: RT/Tn5ME-B carry5P, and Table5 barcodeA carries5P for the second nick.
 A_ROUND=HybridizationLigationRound('barcode A',RT_HANDLE,A_PREFIX,A_SUFFIX,LINKER1,A_FEATURE,phosphorylated_5=True,barcode_length=8)
@@ -138,6 +149,8 @@ def rna_tagged(stage, source, *, indexed=False):
 
 def oligos():
  for name,seq,mods in [('Tn5ME-A',TN5_A,''),('Tn5ME-B',TN5_B,'/5Phos/'),('Tn5MErev',TN5_REV,'/5Phos/'),('A1',A_PREFIX+A1+A_SUFFIX,'/5Phos/'),('B1',B_PREFIX+B1+B_SUFFIX,''),('linker1',LINKER1,''),('linker2',LINKER2,''),('PCR Primer1',B_PREFIX,''),('PCR Primer2',PCR2,''),('N501 reference',N501,''),('N701 reference',N701,'')]:yield f'{name}:5′-{mods}{seq}-3′'
+ for primer in (RNA_XT_P5,RNA_XT_P7):
+  yield oligo('INFERRED RNA '+primer.name,primer.segments)
  yield 'RT primer:5′-/5Phos/'+RT_HANDLE+RT_UMI+'/iBiodT/'+RT_POLYT+'-3′'
  yield 'Template switch primer:5′-'+TSO_WRITTEN+'-3′;terminal rG/rG/LNA-G'
 
@@ -271,12 +284,18 @@ def protocol_graph():
  g.react('qpcr_sample','Withdraw an analytical aliquot for qPCR',K.SAMPLING,
          ((dna,I.TEMPLATE),(allocation,I.CONDITION),*pcr_ports(preamp_components)),
          (qc,rest,*remaining_components),changes_molecule=False)
- newp5=inp('qpcr_p5','Fresh new P5 PCR primer; ordered identity unassigned',M.OLIGO)
- newp7=inp('qpcr_p7','Fresh indexed i7 PCR primer for the analytical aliquot',M.OLIGO)
+ newp5=inp('qpcr_p5','Fresh P5 primer · inferred N501 example',M.OLIGO,p5.state,inferred=True)
+ newp7=inp('qpcr_p7','Fresh indexed i7 primer · inferred N701 example',M.OLIGO,p7.state,inferred=True)
  qpcr_mix=inp('qpcr_mix','Fresh NEBNext Master Mix for the analytical qPCR',M.CATALYST)
  dye=inp('dna_qpcr_dye','SYBR Green for the 20-cycle analytical qPCR')
- amplified_qc=amp('qpcr','Amplify the separate DNA aliquot for qPCR',
-                  qc,dna_copies(),newp5,newp7,qpcr_mix,conditions=(dye,))
+ qc_contacts=StrandPCRGeometry(qc.state, (
+  PCRStrandContact('bottom',newp5.id,p5.state,len(N501)),
+  PCRStrandContact('top',newp7.id,p7.state,len(N701)),
+ ),'The published Methods call for newly added P5 and indexed i7 primers in this aliquot. '
+    'Table 4 N501/N701 are a compatible representative pair on already amplified daughters. '
+    'The identity of the source’s “new P5 PCR primer” and the selected i7 member remain open.')
+ amplified_qc=amp('qpcr','INFERRED — amplify the analytical aliquot for qPCR',
+                  qc,dna_copies(),newp5,newp7,qpcr_mix,conditions=(dye,),geometry=qc_contacts)
  measurement=g.product('dna_qpcr_measured','Measured analytical qPCR fraction',M.QC)
  threshold=g.product('additional_cycles','Additional cycles selected at one-third of saturated signal',
                      M.CONDITION)
@@ -412,9 +431,14 @@ def protocol_graph():
            rna_tagged('tag-bearing fragment', aliquot.state),((xt,I.STRUCTURAL),(xtpol,I.CATALYST)))
  nt=inp('nt','NTbuffer5minRT')
  tagged=op('rna_stop','Neutralize nativeXT',K.QUENCHING,tagged,tagged.state,((nt,I.CONDITION),))
- fp=inp('rna_index_p5','sourceP5PCRprimer orderedstrandunassigned',M.OLIGO);rp=inp('rna_index_p7','sourceindexedP7PCRprimer orderedstrandunassigned',M.OLIGO);npm=inp('npm','sourcePCRmix;12cycle programme begins95°C30s; no extra72°Cprehold imposed',M.CATALYST)
+ fp=inp('rna_index_p5','INFERRED Nextera XT N5xx-compatible P5 primer',M.OLIGO,RNA_XT_P5,inferred=True)
+ rp=inp('rna_index_p7','INFERRED Nextera XT N7xx-compatible indexed P7 primer',M.OLIGO,RNA_XT_P7,inferred=True)
+ npm=inp('npm','sourcePCRmix;12cycle programme begins95°C30s; no extra72°Cprehold imposed',M.CATALYST)
  tagged=amp('rna_index_pcr','Index and amplify the RNA-derived library',tagged,
-            rna_tagged('indexed tag-bearing library strand', tagged.state, indexed=True),fp,rp,npm)
+            rna_tagged('indexed tag-bearing library strand', tagged.state, indexed=True),fp,rp,npm,
+            geometry=PCRGeometry.unavailable(tagged.state,reason='Methods name Nextera XT, P5 and indexed P7. '
+                'The compatible index-primer pair uses the vendor arms with symbolic index windows. '
+                'The native cut sites, first-cycle gap geometry and actual index members remain open.'))
  tagged=recover('rna_final_cleanup','0.7×AMPureXP',tagged,
                 action='Recover the indexed RNA-derived library',
                 product_name='RNA-derived library')

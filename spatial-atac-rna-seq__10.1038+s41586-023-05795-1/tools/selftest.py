@@ -49,4 +49,12 @@ for step_id, stage in (
 c('Analytical qPCR receives its own newly added primer pair and mix',
   {port.material for port in graph.steps['qpcr'].inputs
    if port.role in (P.I.STRUCTURAL, P.I.CATALYST)}, {'qpcr_p5', 'qpcr_p7', 'qpcr_mix'})
+c('Analytical qPCR checks both inferred primers on the preamplified aliquot',
+  tuple((contact.strand,contact.primer_id,contact.primer.top())
+        for contact in graph.steps['qpcr'].geometry.contacts),
+  (('bottom','qpcr_p5',P.N501),('top','qpcr_p7',P.N701)))
+c('RNA indexing has compatible kit primer arms with variable index windows',
+  tuple((graph.materials[key].state.top(),graph.materials[key].inferred)
+        for key in ('rna_index_p5','rna_index_p7')),
+  ((P.nx.n5xx_primer('N'*8),True),(P.nx.n7xx_primer('N'*8),True)))
 c.report()

@@ -45,6 +45,11 @@ def render():
       '<h3>(2) INFERRED &mdash; template-switch onto the barcoded gel-bead oligo</h3>'+panel(V.switch_scene().rows(),cls="small",caption="INFERRED — the source-listed bead TSO writes the cell barcode and UMI at the transcript 5' end; dotted bases belong to the conditionally reconstructed RT-primer side.")+panel([*Scene.duplex(list(cdna),label="amplified cDNA").rows(),*annotation_rows(cdna)],cls="small",caption="INFERRED — the bead-derived end is source-listed; the far cDNA end is a conditional predecessor-based reconstruction."),
       '<h3>(3) Fragment, end-repair, A-tail, and ligate adapters</h3><p>Fragmentation (32 &deg;C) and end repair/A-tailing (65 &deg;C) run in one Fragmentation Mix on 25% of the purified cDNA; the workflow above also shows the source bead cleanups and both double-sided SPRIselect 0.6X/0.8X size selections with their discarded fractions. The workflow above records unresolved physical geometry for Ligation Mix PN-2001109. The final library sequence does not identify the supplied adapter strands or their ligating ends.</p>',
       '<h3>(4) Add dual sample indexes by PCR</h3><p>CG000733 Rev A §2.4 (p. 52) points to §3.5 for cycle selection. For the manual GEX workflow, use the cycle table in §5.5 (p. 81), which refers back to the cDNA yield from §2.4. The actual cycle count depends on the measured cDNA.</p>',
+      '<h3>TT Set A indexing primers</h3>',
+      info(f'The current guide calls for plate PN-3000431. The <a href="{V.TT_GUIDE}">'
+           'CG000399 Rev B appendix</a> prints both primer families for that plate. '
+           'The chosen well defines the two index sequences.'),
+      '<seq>', *(oligo(primer.name, primer.segments) for primer in V.tt_index_primers()), '</seq>',
       sp.section(lib, plan.primers, required_roles=plan.required_roles,
                  show_read_content=False, read_length_basis=plan.read_length_basis),
       '</details></div>'])

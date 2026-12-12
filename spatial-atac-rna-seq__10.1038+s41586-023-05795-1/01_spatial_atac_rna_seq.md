@@ -37,8 +37,8 @@
 
 ## Open questions
 
-- 🔴 Which "P5 PCR primer" (and "new P5 PCR primer" in the qPCR) the DNA PCR used is named but not sequence-identified beyond the Table 4 N501 entry; the model uses N501.
-- 🔴 Which P5 and indexed P7 primers the RNA Nextera XT 12-cycle PCR used is not printed, so the RNA final library stays role-level and its tagmentation off-product fate unresolved.
+- 🔴 The study-specific P5 and i7 primer selections and the identity of the qPCR's “new P5 PCR primer” remain open. The model checks the Table 4 N501/N701 reference pair on representative preamplified daughters.
+- 🔴 The RNA Nextera XT PCR uses a compatible reference primer family with symbolic index windows. The actual primer orders, native RNA-library boundaries, and tagmentation off-product fate remain open.
 - 🟡 Candidate A–A / non-B-tagged transposition products stay with the DNA branch (no physical separation); fate not observed in the source.
 - Deferred: 2025 Nature Protocols main text; DBiT-seq predecessor (doi:10.1016/j.cell.2020.10.026); Diagenode Tn5/pA-Tn5 assembly guidelines; Nextera XT kit primers.
 
@@ -111,3 +111,26 @@ and the UMI as one interval cut from the amplified cDNA. The indexed
 library preserves that order. The exact Nextera XT cut and gap coordinates
 remain open, and separate fragments and co-carried products are drawn
 independently. [Published methods and oligo table](https://pmc.ncbi.nlm.nih.gov/articles/PMC10076218/)
+
+### ATAC analytical qPCR and RNA indexing primers, 2026-12-12
+
+The published ATAC Methods (PMC10076218 JATS line 278) add fresh P5 and
+indexed i7 primers to an aliquot of the five-cycle DNA preamplification.
+Supplementary Table 4 (lines 616–655) supplies N501 and the N701–N707
+family. The model checks N501 and representative N701 on the completed
+daughter strands of the analytical aliquot. The exact “new P5 PCR primer”
+and the selected i7 member remain open, as does native first-cycle gap
+completion in the preceding ATAC preamplification.
+[Defining paper and supplement](https://pmc.ncbi.nlm.nih.gov/articles/PMC10076218/)
+
+The RNA preparation (JATS line 282) names Nextera XT, P5, and indexed P7.
+Illumina Adapter Sequences #1000000002694 v22, “PCR Primers,” gives the
+common fixed arms used in the compatible P5–index–S5 and P7–index–S7
+models. The symbolic index windows represent the standard family. The
+study-specific P5-side connector, actual index members, native cut sites,
+and primer occupancy remain open.
+[Illumina Nextera PCR primer table](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/Nextera_Illumina-Sequences.htm#PCRPrimers)
+
+This capped pass inspected the published ATAC and RNA Methods, their
+Supplementary Table 4, and the manufacturer primer table. The 2025
+follow-on protocol’s qPCR and RNA-indexing sections are follow-up targets.
