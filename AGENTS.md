@@ -37,6 +37,7 @@ python3 small-seq__10.1038+nbt.3701/tools/selftest.py   # a single protocol's su
 python3 tools/selftest.py          # Markdown renderer, computed facts, docs build
 python3 tools/selftest_sources.py  # source fetcher: DOI routing, download validation, fetchers (offline)
 python3 tools/selftest_source_oligos.py [protocol-dir ...]  # local source-text transcription guard
+python3 tools/audit_pcr_primers.py [protocol-dir ...]  # PCR primer assignment and coverage audit
 python3 tools/check_chemistry.py --details  # scoped molecular claims across ten pilots + five boundary examples
 python3 tools/lint_pairing.py [page.html ...]   # drawn duplex columns must base-pair
 
@@ -370,6 +371,12 @@ preserves the standard applied at the time.
   give strands 5'→3' and place them with `sc.anneal(..., pair=(segA, segB))`; the Scene
   computes columns and raises if bases don't pair. Anchor marks/arrows to segments.
   `Row(indent=...)` and `markers([(col, ...)])` are legacy — don't add new uses.
+- **Assign PCR primers even when binding geometry is open.** Give each PCR
+  an ordered primer sequence, source-backed family with variable positions,
+  or a step-specific source explanation in the graph-owning module's
+  `PCR_PRIMER_EXCEPTIONS` mapping. Names and geometry limitations alone
+  do not satisfy the primer audit. Run `tools/audit_pcr_primers.py` for
+  affected protocols and use the catalogue queue for existing errors.
 - **Show library chemistry before sequencing.** The default page shows a
   concise introduction, the connected molecular workflow and then the
   sequencing readout. A jump link can point to the readout from the intro.

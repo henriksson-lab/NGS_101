@@ -12,7 +12,7 @@ from protocol_model import Drawing,role
 from protocol_graph import ProtocolGraph,MaterialKind as M,InputRole as I,StepKind as K,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 from multimodal_spatial import HybridizationLigationRound
-from pcr import PCRGeometry,PCRPrimer,PrimerExtension
+from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 import illumina as il
 import nextera as nx
 import seqprimers as sp
@@ -106,7 +106,7 @@ DNA_REFERENCE=dna_reference()
 NEXTERA_READ_PRIMERS=(sp.NEXTERA['R1'],sp.NEXTERA['R2'])
 FINAL_CAPTIONS={'dna_library':'INFERRED — N501/N701 representative DNA product and compatible standardNextera readout. The source prints these ordered oligos; actual sample assignment, native first-cycle completion and loaded sequencing primers remain unverified. Genomic length is unassigned.'}
 RNA_XT_CAPTION = ('INFERRED — compatible Nextera XT read sites on one RNA-derived library. '
-                  'The insert boundaries, exact ordered PCR primers and installed sequencing primers remain open.')
+                  'The insert boundaries, actual PCR index members and installed sequencing primers remain open.')
 
 def dna_copies():
  sc=Scene.duplex(list(DNA_REFERENCE),label='INFERRED representative DNA PCR daughter',unpaired=tuple(s.name+"'" for s in DNA_REFERENCE if s.is_role_token()))
@@ -149,6 +149,16 @@ def rna_xt_reference(source_copies):
   Segment('P5 rc',revcomp(il.P5),inferred=True),
  ],name='INFERRED representative Nextera XT RNA library')
 
+def rna_xt_index_primer(name, flow_cell_arm, annealing_arm):
+ return Construct([
+  Segment('Flow-cell arm',flow_cell_arm,inferred=True),
+  Segment('Example XT index window','N'*8,placeholder=True,inferred=True),
+  Segment('Template-binding arm',annealing_arm,inferred=True),
+ ],name=name)
+
+RNA_XT_P5 = rna_xt_index_primer('N5xx reference',il.P5,nx.S5)
+RNA_XT_P7 = rna_xt_index_primer('N7xx reference',il.P7,nx.S7)
+
 def rna_tagged(source_copies, reference=None):
  if reference is None:
   sc=ss('INFERRED — barcode-side Nextera XT tag',[
@@ -164,6 +174,8 @@ def rna_tagged(source_copies, reference=None):
 
 def oligos():
  for name,seq,mods in [('Tn5ME-A',TN5_A,''),('Tn5ME-B',TN5_B,'/5Phos/'),('Tn5MErev',TN5_REV,'/5Phos/'),('A1',A_PREFIX+A1+A_SUFFIX,'/5Phos/'),('B1',B_PREFIX+B1+B_SUFFIX,''),('linker1',LINKER1,''),('linker2',LINKER2,''),('PCR Primer1',B_PREFIX,''),('PCR Primer2',PCR2,''),('N501 reference',N501,''),('N701 reference',N701,'')]:yield f'{name}:5′-{mods}{seq}-3′'
+ for primer in (RNA_XT_P5,RNA_XT_P7):
+  yield oligo('INFERRED RNA Nextera XT '+primer.name,primer.segments)
  yield 'RT primer:5′-/5Phos/'+RT_HANDLE+RT_UMI+'/iBiodT/'+RT_POLYT+'-3′'
  yield 'Template switch primer:5′-'+TSO_WRITTEN+'-3′;terminal rG/rG/LNA-G'
 
@@ -217,10 +229,10 @@ def protocol_graph():
           ('Forward primer', 'Reverse primer', 'PCR mix', 'Added water'), components)
   )
   return carried
- def amp(key,label,x,state,fwd,rev,pol,conditions=(),geometry=None):
+ def amp(key,label,x,state,fwd,rev,pol,conditions=(),geometry=None,carried=()):
   out=g.product(key+'_out',label,M.MOLECULAR,state=state,inferred=True)
   rest=g.product(key+'_originals','original templates/nonselected molecular classes',M.MOLECULAR,state=x.state)
-  g.react(key,label,K.PCR,((x,I.TEMPLATE),(fwd,I.STRUCTURAL),(rev,I.STRUCTURAL),(pol,I.CATALYST),*tuple((c,I.CONDITION) for c in conditions)),(out,rest),geometry=geometry or PCRGeometry.unavailable(x.state,reason='Actual incoming native ss/gapped source material shown; complete first-cycle/native end geometry unassigned. A conditional completed-product reference is a separate output.'))
+  g.react(key,label,K.PCR,((x,I.TEMPLATE),(fwd,I.STRUCTURAL),(rev,I.STRUCTURAL),(pol,I.CATALYST),*tuple((c,I.CONDITION) for c in conditions)),(out,rest,*carried),geometry=geometry or PCRGeometry.unavailable(x.state,reason='Actual incoming native ss/gapped source material shown; complete first-cycle/native end geometry unassigned. A conditional completed-product reference is a separate output.'))
   unresolved(rest,'PCR does not erase original templates or physically remove co-carried molecular classes; later recovery unassigned.');return out
  tissue=g.input('tissue','fresh-frozen tissue section',M.BIOLOGICAL,state=native_state(),primary=True)
  fix=inp('fixative','0.2% formaldehyde5min;glycine quench')
@@ -264,8 +276,8 @@ def protocol_graph():
  cdna=g.product('rna_bound','biotinylated original cDNA-enriched bead fraction',M.MOLECULAR,state=native_state(2,tagged=False,rt=True,rna_only=True))
  g.react('separate','Separate biotinylated cDNA on beads from DNA in the supernatant',K.AFFINITY_CAPTURE,((x,I.TEMPLATE),(strept,I.SELECTION)),(dna,cdna))
  dna=recover('dna_cleanup','DNA supernatantZymoDCC-5;elute20µl',dna)
- p5=inp('dna_p5','source P5PCR primer;N501 conditional reference',M.OLIGO,ss('Table4N501 reference',[Segment('N501',N501)]),inferred=True)
- p7=inp('dna_p7','source indexed i7PCR primer;N701 conditional reference',M.OLIGO,ss('Table4N701 reference',[Segment('N701',N701)]),inferred=True)
+ p5=inp('dna_p5','N501 P5 primer',M.OLIGO,Construct([Segment('N501',N501)],name='N501'),inferred=True)
+ p7=inp('dna_p7','N701 example i7 primer',M.OLIGO,Construct([Segment('N701',N701)],name='N701'),inferred=True)
  pol=inp('dna_pol','NEBNextMasterMix;source assay-specific PCR programme',M.CATALYST)
  dna_components = (p5, p7, pol)
 
@@ -286,8 +298,17 @@ def protocol_graph():
          (extended,*extended_components),
          reason='The source defines the opening extension; exact native gap completion remains open.')
 
- dna=amp('dna_pcr','INFERRED — amplify the CUT&Tag DNA library for 12 cycles',
-         extended,dna_copies(),*extended_components)
+ cycling_components=carry_pcr_components('dna_cycling','in the ongoing PCR',extended_components)
+ founders=amp('dna_founders','INFERRED — make N501/N701 PCR daughters',
+              extended,dna_copies(),*extended_components,carried=cycling_components)
+ cycling=StrandPCRGeometry(founders.state,(
+     PCRStrandContact('bottom',cycling_components[0].id,p5.state,len(N501)),
+     PCRStrandContact('top',cycling_components[1].id,p7.state,len(N701)),
+ ),'Supplementary Table 4 prints N501 and the N701–N707 family. '
+   'N701 represents the i7 choice. These contacts are on inferred completed daughters '
+   'during the same reported 12-cycle PCR. The first-cycle native gaps remain open.')
+ dna=amp('dna_pcr','Amplify the CUT&Tag library with N501 and N701',
+         founders,founders.state,*cycling_components,geometry=cycling)
  dna=recover('dna_final_cleanup','1.3×AMPureXP' if CUTTAG else '1×AMPureXP',dna)
  library=g.product('dna_library','INFERRED representative nativeDNA library',M.LIBRARY,state=dna.state,inferred=True)
  _measure_and_present_library(g, 'dna', dna, library, 'allocate_dna_qc')
@@ -393,9 +414,15 @@ def protocol_graph():
  tagged=op('rna_tagment','Tagment the amplified cDNA with Nextera XT',K.TAGMENTATION,aliquot,rna_tagged(free_template),((xt,I.STRUCTURAL),(xtpol,I.CATALYST)))
  nt=inp('nt','NTbuffer5minRT')
  tagged=op('rna_stop','Neutralize nativeXT',K.QUENCHING,tagged,tagged.state,((nt,I.CONDITION),))
- fp=inp('rna_index_p5','sourceP5PCRprimer orderedstrandunassigned',M.OLIGO);rp=inp('rna_index_p7','sourceindexedP7PCRprimer orderedstrandunassigned',M.OLIGO);npm=inp('npm','sourcePCRmix;12cycle programme begins95°C30s; no extra72°Cprehold imposed',M.CATALYST)
+ fp=inp('rna_index_p5','INFERRED Nextera XT N5xx-compatible P5 primer',M.OLIGO,
+        RNA_XT_P5,inferred=True)
+ rp=inp('rna_index_p7','INFERRED Nextera XT N7xx-compatible indexed P7 primer',M.OLIGO,
+        RNA_XT_P7,inferred=True)
+ npm=inp('npm','sourcePCRmix;12cycle programme begins95°C30s; no extra72°Cprehold imposed',M.CATALYST)
  xt_reference=rna_xt_reference(free_template)
- tagged=amp('rna_index_pcr','Index and amplify the RNA-derived library',tagged,rna_tagged(free_template,xt_reference),fp,rp,npm);tagged=recover('rna_final_cleanup','0.7×AMPureXP',tagged)
+ tagged=amp('rna_index_pcr','Index the RNA library with Nextera XT primers',
+            tagged,rna_tagged(free_template,xt_reference),fp,rp,npm)
+ tagged=recover('rna_final_cleanup','0.7×AMPureXP',tagged)
  lib=g.product('rna_library','native RNA-derived library;exactorderedendsunassigned',M.LIBRARY,state=tagged.state)
  _measure_and_present_library(g, 'rna', tagged, lib, 'allocate_rna_qc')
  g.sequence(lib,SequencingPlan(library=xt_reference,primers=NEXTERA_READ_PRIMERS,
@@ -405,6 +432,7 @@ def protocol_graph():
                       limitation='NovaSeq 6000 PE150. RNA preprocessing aligns Read 1 and extracts A/B coordinates and the UMI from Read 2. The source names Nextera XT and an indexed P7 primer. Compatible arm sequences come from the Illumina Nextera family; exact ordered primer stocks, junction coordinates, the P5-side index and acquired indexes remain unassigned.'))
  reviewed=list(REVIEWED_SHARED)
  reviewed+=list(REVIEWED_CUT if CUTTAG else REVIEWED_ATAC)
+ reviewed.append('dna_founders')
  g.declare_reviewed_scope(reviewed,SOURCE)
  return g.require_publishable()
 

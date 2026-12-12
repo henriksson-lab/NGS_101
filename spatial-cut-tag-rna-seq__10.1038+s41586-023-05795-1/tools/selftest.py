@@ -57,11 +57,15 @@ c('one default CUT&Tag DNA route and a findable separate RNA branch',
 for step_id, stage in (
     ('rna_first_pcr', 'rna_copy_two'),
     ('rna_more_pcr', 'rna_monitored'),
-    ('dna_pcr', 'dna_after_extension'),
+    ('dna_founders', 'dna_after_extension'),
+    ('dna_pcr', 'dna_cycling'),
 ):
     step=graph.steps[step_id]
     reagents={port.material for port in step.inputs
               if port.role in (P.I.STRUCTURAL, P.I.CATALYST)}
     c(step_id + ' uses the reagents carried in the existing reaction',
       reagents, {f'{stage}_{role}' for role in ('forward', 'reverse', 'mix')})
+c('CUT&Tag production PCR checks both source-printed primers on the representative daughters',
+  tuple((contact.strand, contact.primer.name) for contact in graph.steps['dna_pcr'].geometry.contacts),
+  (('bottom', 'N501'), ('top', 'N701')))
 c.report()

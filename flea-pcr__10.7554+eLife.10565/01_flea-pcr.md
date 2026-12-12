@@ -92,7 +92,6 @@ at unique, full-length contacts on the read-backed final-library model in
 both insert orientations. Read 1 and Read 2 enter from opposite arms and
 start with the Exponential or Transposon2 sequence. The computed starts
 agree with the archive pairs above. Index 1 reads the eight-base i7
-`AAGAGATC` in the archived sample. Its eight cycles are inferred from the
-observed index length and the standard MiSeq sample-sheet rule. The paper
-reports 300 cycles per mate. Verification of the loaded index settings
-requires the original sample sheet.
+`AAGAGATC` in the archived sample. The paper reports 300 cycles per mate.
+The eight-base i7 interval comes from adapter read-through. The original
+run's index-cycle count is unreported.

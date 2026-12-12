@@ -40,13 +40,21 @@ def main() -> None:
     if not isinstance(rendered, str) or not rendered.strip():
         raise ValueError("render_page() must return nonempty HTML")
     if args.action == "audit":
+        from audit_pcr_primers import inspect_pcr
         from lint_pairing import lint_text
         from presentation_audit import has_sequence_step, split_graph_flows
 
         graph = getattr(module, "protocol_graph", None)
         if not callable(graph):
             parser.error("protocol audit requires protocol_graph()")
-        problems = graph().publication_problems()
+        model = graph()
+        problems = model.publication_problems()
+        primer_audit = inspect_pcr(model, getattr(module, "PCR_PRIMER_EXCEPTIONS", {}))
+        problems.extend(
+            f"{row['step']}: PCR primers lack sequence declarations "
+            f"({', '.join(row['inputs_without_sequence'])})"
+            for row in primer_audit if row["assignment"] == "missing_primer"
+        )
         for problem in problems:
             print(f"Graph: {problem}")
         visible_sequence = has_sequence_step(rendered)

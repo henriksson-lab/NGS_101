@@ -26,10 +26,6 @@ TRANSPOSON2 = "ATGCACAGCGACGGATTCG"
 OBSERVED_I7 = "AAGAGATC"
 MATE_CYCLES = 300
 READ_ROLES = ("Read 1", "Index 1 (i7)", "Read 2")
-MISEQ_GUIDE = (
-    "https://support.illumina.com/content/dam/illumina-support/documents/documentation/"
-    "system_documentation/miseq/miseq-sample-sheet-quick-ref-guide-15028392-j.pdf#page=7"
-)
 OPEN_CONTACT = (
     "The published exponential primer disagrees at its last two bases with the "
     "first 15 bases of the copied anchor's corresponding primer site. The MiSeq "
@@ -104,7 +100,7 @@ def sequencing_readout():
             raise ValueError(f"{role}: standard primer does not reproduce the archived read start")
         first, opposite = hits
         if role == "Index 1 (i7)":
-            read_rows.append(sp.read_spec(role, f"{len(first.reads)} (inferred)",
+            read_rows.append(sp.read_spec(role, "Unreported",
                                          f"{first.reads} · sample index for SRR2131871", "demultiplex"))
         else:
             read_rows.append(sp.read_spec(role, MATE_CYCLES,
@@ -120,9 +116,6 @@ def sequencing_readout():
         sp.read_spec_table(read_rows, "The paper reports 300 cycles per mate. Standard TruSeq "
                            "primer placement and the archived pairs determine the shown read starts. "
                            "The eight-base i7 comes from adapter read-through."),
-        f'<p>The <a href="{MISEQ_GUIDE}">MiSeq sample-sheet guide</a> ties index cycles to the '
-        "entered index length. Eight index cycles are inferred for the observed sample. "
-        "The original run settings would require the study's sample sheet.</p>",
         "</section>",
     ))
 
@@ -194,10 +187,10 @@ def selftest():
     check("no fabricated sequencing lineage", list(protocol_graph().sequencing), [])
     page = render_page()
     check("preview duplex pairing", lint_text(page), [])
-    check("readout includes both reported 300-cycle mates and the inferred index cycle count",
+    check("readout includes both reported 300-cycle mates and keeps index cycles unreported",
           ("<td>Read 1</td><td>300</td>" in page,
            "<td>Read 2</td><td>300</td>" in page,
-           "<td>Index 1 (i7)</td><td>8 (inferred)</td>" in page),
+           "<td>Index 1 (i7)</td><td>Unreported</td>" in page),
           (True, True, True))
     library = observed_library()
     primers = sp.standard_primers(library, READ_ROLES)

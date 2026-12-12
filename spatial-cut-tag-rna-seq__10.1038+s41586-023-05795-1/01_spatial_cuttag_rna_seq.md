@@ -50,14 +50,19 @@ contains a physical internal biotin-dT followed by T15VN; its ordinary DNA copie
 retain that nucleotide without inheriting biotin. Modified TSO originals and their
 DNA copies likewise have distinct chemistry.
 
-The DNA PCR receives the actual native gapped material after the published initial
-extension. N501/N701 and compatible standard Nextera sequencing primers form an
-**inferred reference**, with sample assignment and first-cycle completion unresolved.
+The DNA PCR receives the native gapped material after the published initial
+extension. Published Supplementary Table 4 prints N501 and the N701–N707
+family. The schematic uses N501/N701 as a representative pair and checks both
+contacts on completed PCR daughters during the same reported amplification.
+Sample assignment and the first-cycle native gaps remain unresolved.
 The RNA branch retains on-bead template switching, five PCR cycles, physical bead
 removal, free-solution amplification, 0.8× recovery, a 1ng aliquot, XT tagmentation,
 neutralization, twelve PCR cycles and 0.7× recovery. Possible free RNA, fragments,
 primers and non-target DNA remain explicit; bead removal alone does not prove their
-complete removal. Native final RNA primer ends and index acquisition stay unassigned.
+complete removal. The Methods identify the Nextera XT kit and a P5 primer
+with an indexed P7 primer. The standard Nextera XT N5xx/N7xx arms give a
+compatible example with symbolic index windows. The example does not assign
+the native P5-side connector or a sample index to the experiment.
 Both preparations retain the source paired-end150 acquisition; physical identifier
 widths do not supply index-read cycle counts.
 

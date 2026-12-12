@@ -1029,6 +1029,13 @@ without requiring a completed duplex or assigning a full amplicon. A closed
 circle can carry a footprint across its closure. The check pairs only the
 supported site and makes no strand traversal claim. A reaction with several
 template inputs names the material carrying the checked contacts.
+Every PCR needs assigned primer sequences or a source-scoped exception for
+that step. Use source-backed inferred primer families where the evidence
+supports them, with variable index windows and provenance marked. Keep
+assignment separate from placement. Known primers can enter an incompletely
+resolved template. A geometry limitation alone does not excuse a missing
+primer. The catalogue PCR audit reports these as errors while the existing
+site builds continue during follow-up.
 Published deoxyuridines in a DNA primer are declared at their actual
 positions. The contact preserves the physical U bases and any verified
 terminal group. A local pairing check leaves polymerase behavior and

@@ -25,6 +25,9 @@ results belong in the audit ledger. Only a user review adds a manual checkoff.
 | 2026-12-11 | [MPRA](https://henriksson-lab.github.io/NGS_101/mpra__10.1038+nbt.2137/mpra.html) | OK |
 | 2026-12-11 | [stLFR](https://henriksson-lab.github.io/NGS_101/stlfr__10.1101+gr.245126.118/stlfr.html) | OK |
 | 2026-12-11 | [UDA-seq](https://henriksson-lab.github.io/NGS_101/uda-seq__10.1038+s41592-024-02586-y/uda-seq.html) | OK apart from sequencing-readout placement |
+| 2026-12-12 | [FLEA-PCR](https://henriksson-lab.github.io/NGS_101/flea-pcr__10.7554+eLife.10565/flea-pcr.html) | OK. Keep the evidentiary basis for the index sequence and leave the cycle count unreported. |
+| 2026-12-12 | [sci-ATAC-seq (2018)](https://henriksson-lab.github.io/NGS_101/sci-atac-seq-2018__10.1038+nature25981/sci-atac-seq-2018.html) | OK |
+| 2026-12-12 | [Spatial CUT&Tag–RNA-seq](https://henriksson-lab.github.io/NGS_101/spatial-cut-tag-rna-seq__10.1038+s41586-023-05795-1/spatial-cuttag-rna-seq.html) | OK apart from the primer assignment in the CUT&Tag DNA amplification step. |
 
 ## Dated feedback requiring follow-up
 
