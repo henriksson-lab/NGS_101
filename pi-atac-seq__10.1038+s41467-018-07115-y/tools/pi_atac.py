@@ -16,8 +16,9 @@ def tagmented_scene():
  top=[inferred("s5",nx.S5,"s5"),inferred("left ME",nx.ME,"me"),seg("left genomic interval opposite gap","X"*gap,placeholder=True),core]
  bot=[inferred("s7",nx.S7,"s7"),inferred("right ME",nx.ME,"me"),seg("right genomic interval opposite gap","X"*gap,placeholder=True),*complement_segments([core])]
  sc=Scene(); sc.strand("top",top,label="fixed nuclear DNA"); sc.anneal("bottom",bot,to="top",pair=("genomic core'","genomic core"),label="fixed nuclear DNA")
- sc.anneal("left ME bottom",[inferred("left ME'",nx.ME_RC,"me")],to="top",pair=("left ME'","left ME"),label="",mod5="p")
- sc.anneal("right ME bottom",[inferred("right ME'",nx.ME_RC,"me")],to="bottom",pair=("right ME'","right ME"),label="",mod5="p",above=True); return sc
+ sc.anneal("left ME bottom",[inferred("left ME'",nx.ME_RC,"me")],to="top",pair=("left ME'","left ME"),label="",mod5="p", above=True)
+ sc.anneal("right ME bottom",[inferred("right ME'",nx.ME_RC,"me")],to="bottom",pair=("right ME'","right ME"),label="",mod5="p")
+ return sc
 
 AD1_REFERENCE = "AATGATACGGCGACCACCGAGATCTACACTAGATCGCTCGTCGGCAGCGTCAGATGTGTAT"
 AD2_REFERENCE = "CAAGCAGAAGACGGCATACGAGATTCGCCTTAGTCTCGTGGGCTCGGAGATGTG"

@@ -27,9 +27,11 @@ def tagmented_scene():
     bot=[seg("s7",nx.S7,"s7"),seg("right ME",nx.ME,"me"),seg("right gap","X"*gap,placeholder=True),*complement_segments([core])]
     sc=Scene(); sc.strand("top",top,label="nuclear DNA")
     sc.anneal("bottom",bot,to="top",pair=("genomic core'","genomic core"),label="nuclear DNA")
-    sc.anneal("left ME bottom",[seg("left ME'",nx.ME_RC,"me")],to="top",pair=("left ME'","left ME"),label="",mod5="p")
-    sc.anneal("right ME bottom",[seg("right ME'",nx.ME_RC,"me")],to="bottom",pair=("right ME'","right ME"),label="",mod5="p",above=True)
-    sc.mark("top","left gap","9-nt gap"); sc.mark("bottom","right gap","9-nt gap"); return sc
+    sc.anneal("left ME bottom",[seg("left ME'",nx.ME_RC,"me")],to="top",pair=("left ME'","left ME"),label="",mod5="p", above=True)
+    sc.anneal("right ME bottom",[seg("right ME'",nx.ME_RC,"me")],to="bottom",pair=("right ME'","right ME"),label="",mod5="p")
+    sc.footer("9-nt gap at each recessed 3′ end", "top")
+    return sc
+
 
 SEQ_PRIMERS=tuple(sp.NEXTERA[k] for k in ("R1","I1","I2","R2"))
 def final_library(insert_nt=34):

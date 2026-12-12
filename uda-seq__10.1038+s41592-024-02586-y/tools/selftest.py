@@ -35,9 +35,18 @@ if have(c, guide):
     c("Source ATAC bead ordering", order in text, True)
     source_layout = order + "-" + P.nx.S5 + P.nx.ME
     c("Source ATAC final library places spacer before S5", source_layout in text, True)
+    c("Source ATAC library prints the opposite mosaic end and S7 interval",
+      "--" + P.nx.ME_RC + P.nx.S7_RC + "-N8-" in text, True)
     c("UDA ATAC retains the vendor bead prefix before S5",
       P.ATAC.top().startswith(order.replace("-", "").replace("N16", "N" * 16) + P.nx.S5), True)
 graph = P.protocol_graph()
+gem_atac = graph.materials["gem_atac"].state
+barcoded_atac = graph.materials["gem_barcoded_atac"].state
+c("Barcode ligation preserves the inferred opposite S7–ME transferred strand",
+  [(seg.top, seg.inferred) for seg in barcoded_atac.strands["opposite"].segs[:2]],
+  [(P.nx.S7, True), (P.nx.ME, True)])
+c("The representative opposite strand is carried unchanged into the barcoded duplex",
+  barcoded_atac.strands["opposite"].segs, gem_atac.strands["opposite"].segs)
 candidate = graph.materials["enrichment_partial_p5"]
 c("Partial P5 is an explicitly inferred Table 7 candidate",
   (candidate.inferred, candidate.state[0].inferred, candidate.state[0].top),

@@ -186,16 +186,16 @@ def tagmented_pair(left: str, right: str) -> Scene:
            *complement_segments([top[-1]])]
     left_name = f"{left} end" if left != right else f"left {left} end"
     right_name = f"{right} end" if left != right else f"right {right} end"
-    sc = Scene(); sc.strand(left_name, top)
-    sc.anneal(right_name, bot, to=left_name, pair=("core'", "core"))
+    sc = Scene(); sc.strand(left_name, top, label="")
+    sc.anneal(right_name, bot, to=left_name, pair=("core'", "core"), label="")
     left_ments = f"{left} pMENTS" if left != right else f"left {left} pMENTS"
     right_ments = f"{right} pMENTS" if left != right else f"right {right} pMENTS"
     sc.anneal(left_ments, [seg("ME", nx.ME_RC, "me")],
-              to=left_name, pair=("ME", "ME"), label="")
+              to=left_name, pair=("ME", "ME"), label="", mod5="p")
     sc.anneal(right_ments, [seg("ME", nx.ME_RC, "me")],
-              to=right_name, pair=("ME", "ME"), label="", above=True)
-    sc.mark(left_name, "gap-facing A", "9-nt gap")
-    sc.mark(right_name, "gap-facing B", "9-nt gap")
+              to=right_name, pair=("ME", "ME"), label="", mod5="p")
+    sc.stack(left_ments, left_name, right_name, right_ments)
+    sc.footer("9-nt gap at each recessed 3′ end", left_name)
     return sc
 
 

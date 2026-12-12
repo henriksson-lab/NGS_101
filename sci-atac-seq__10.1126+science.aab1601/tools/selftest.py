@@ -14,5 +14,9 @@ if __name__ == "__main__":
     check("sequencing route starts at the tracked nuclei before first-well pooling",
           route.initial.name, graph.materials["nuclei"].label)
     check("one open graphical library route", measure(render())["visible_workflows"], 1)
+    tagged = graph.materials["tagmented_fragments"].state
+    check("The tagmented genomic duplex stays together in the drawing",
+          [row.visual[0].strand for row in tagged.rows() if row.visual],
+          ["T5 pMENTS", "T5 end", "T7 end", "T7 pMENTS"])
     check.report()
 

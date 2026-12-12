@@ -128,3 +128,14 @@ primer loading remain open. No archive reads were sampled.
 The open route follows tissue DNA through the separation to indexing.
 The RNA-route diagram starts from the bead-bound cDNA made by that same
 separation. Both final readouts remain visible before the workflow.
+
+### Representative DNA fragment before library PCR
+
+The published Methods, “Preparation of transposome,” print Tn5ME-A,
+5′-phosphorylated Tn5ME-B and Tn5MErev for the two assays. The representative
+DNA route shows a B/A end pair because the B handle accepts the spatial
+barcodes and the A handle matches the P5 side of the DNA product. The
+diagram pairs the shared genomic insert with an inferred Tn5 stagger and
+carries the opposite A arm through both barcode ligations. The particular
+end combination and continued occupancy of Tn5MErev were not measured on
+that intermediate.

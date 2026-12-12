@@ -460,6 +460,9 @@ preserves the standard applied at the time.
   manually assembled diagrams whose graph identities are unavailable.
   Review the reported material handoffs and visible Nextera or Tn5
   uncertainties against the study's actual adapter and sequencing sources.
+  Keep the two insert strands of a duplex on adjacent rows. Place short
+  adapter strands at the ends they bind, and keep annotations outside
+  the paired insert rows. Preserve real gaps and nicks in the geometry.
 - **Show each distinct library readout once.** Use one primary diagram for each
   distinct library and readout. Put the sequenced construct and read directions
   on that diagram when the model supports them. Keep one visible label per

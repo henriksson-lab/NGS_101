@@ -108,16 +108,15 @@ def gapped_ab_scene():
     ):
         entry = Segment(f'{arm} entry', adapter[:-len(nx.ME)], tag, inferred=True)
         mosaic_end = Segment(f'{arm} mosaic end', adapter[-len(nx.ME):], 'me', inferred=True)
-        exposed = Segment(f'{arm}-side DNA opposite the gap', 'X' * gap, placeholder=True, inferred=True)
+        exposed = Segment(f'{arm}-side DNA opposite the gap', 'X' * gap, placeholder=True,
+                          inferred=True, note='The preceding mosaic end is covalently transferred.')
         parts = [entry, mosaic_end, exposed, interior]
         if arm == 'A':
             sc.strand(arm, parts, label='INFERRED — A-bearing target strand')
         else:
             sc.anneal(arm, parts, to='A', pair=(interior.name, core.name),
                       label='INFERRED — B-bearing opposite strand')
-        sc.junction(arm, mosaic_end.name, exposed.name, 'Covalent transfer junction')
-        sc.mark(arm, exposed.name, 'Opposite strand contains the 9-nt gap')
-    sc.note('A', 'The genomic sequence and fragment length vary. Only transferred adapter strands are shown.')
+    sc.footer('9-nt gap at each recessed 3′ end', 'A')
     return sc
 
 def same_end_scene():

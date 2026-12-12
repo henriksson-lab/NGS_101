@@ -92,11 +92,10 @@ def tagmented_scene() -> Scene:
     sc.anneal("bottom", bottom, to="top", pair=("genomic core'", "genomic core"),
               label="DNA")
     sc.anneal("left ME bottom", [seg("left ME'", nx.ME_RC, "me")], to="top",
-              pair=("left ME'", "left ME"), label="", mod5="p")
+              pair=("left ME'", "left ME"), label="", mod5="p", above=True)
     sc.anneal("right ME bottom", [seg("right ME'", nx.ME_RC, "me")], to="bottom",
-              pair=("right ME'", "right ME"), label="", mod5="p", above=True)
-    sc.mark("top", "left 9-nt gap", "gap on opposite strand")
-    sc.mark("bottom", "right 9-nt gap", "gap on opposite strand")
+              pair=("right ME'", "right ME"), label="", mod5="p")
+    sc.footer("9-nt gap at each recessed 3′ end", "top")
     return sc
 
 

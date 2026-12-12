@@ -139,6 +139,9 @@ def tagmented(a: str, b: str) -> Scene:
               label="")
     sc.anneal("nt-bottom", complement_segments([me], suffix=""), to="bottom",
               pair=("ME", "ME"), label="", above=True)
+    sc.stack("top", "nt-top", "bottom", "nt-bottom")
+    sc.same_line("top", "nt-bottom")
+    sc.same_line("bottom", "nt-top")
     return sc
 
 

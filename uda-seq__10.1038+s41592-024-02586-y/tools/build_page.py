@@ -47,6 +47,9 @@ def render() -> str:
             graph, "atac_library", stop_steps={"split_modalities"},
         ), caption="Accessible-DNA aliquot to its selected ATAC library"), '</details>',
         '<details><summary>ATAC barcode attachment in the same droplet</summary>',
+        info("The inferred fragment has S5 and a mosaic end on the barcode side, "
+             "and S7 and a mosaic end on the opposite strand. The matched 10x guide "
+             "prints both arms in the final library. The barcode ligation contact remains open."),
         workflow_panel(workflow_from_protocol_graph(
             graph, "gem_barcoded_atac", stop_steps={"describe_gem_constituents"}),
             caption="ATAC barcode attachment in the same GEM"),

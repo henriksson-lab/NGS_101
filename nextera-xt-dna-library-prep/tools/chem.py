@@ -65,16 +65,22 @@ N701 = feature("nextera_xt.n701_example", "sample_index", "fixed",
 PCR_PROGRAM=((72,180),(95,30),('12 cycles',((95,10),(55,30),(72,30))),(72,300))
 def partial_state(input_scene=None):
  sc=Scene()
+ core=Segment('paired genomic insert','X'*30,placeholder=True)
  for k in ('A','B'):
   strand_name='native'+k
   if input_scene is None:
-   end=role('native partial ATM end '+k+'; loaded strand/ends unassigned')
-   genomic=role('source genomic strand '+k)
-   boundary=role('opposite partial boundary; gap/junction geometry unassigned')
+   end=role('ATM end '+k)
+   genomic=core if k=='A' else complement_segments([core])[0]
+   boundary=role('junction open')
   else:
    end,genomic,_=input_scene.strands[strand_name].segs
-   boundary=role('opposite partial boundary; source 72 °C extension applied, completion geometry unassigned')
-  sc.strand(strand_name,(end,genomic,boundary),label='actual native tagged DNA strand '+k)
+   boundary=role('extension extent open')
+  parts=(end,genomic,boundary)
+  if k=='A':
+   sc.strand(strand_name,parts,label='Representative genomic duplex')
+  else:
+   sc.anneal(strand_name,parts,to='nativeA',pair=(genomic.name,core.name),
+             unpaired=(end.name,boundary.name),label='')
  companions=(role('Co-carried tagmentation classes; end and later recovery unassigned'),)
  if input_scene is not None:
   companions=input_scene.strands['other_native'].segs

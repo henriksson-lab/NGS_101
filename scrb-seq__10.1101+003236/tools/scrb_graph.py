@@ -73,7 +73,7 @@ def tagmented_enrichment_scene(template: Construct) -> Scene:
        label="s7-tagged opposite strand")
     scene.anneal("short transposon strand", [seg("short ME complement", nx.ME_RC, "me")],
                  to="transferred s7 strand", pair=("short ME complement", "mosaic end"),
-                 above=True, mod5="p")
+                 mod5="p")
     return scene
 
 

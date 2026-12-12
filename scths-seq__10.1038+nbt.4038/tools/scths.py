@@ -92,7 +92,7 @@ def second_tagmented_scene(insert_nt: int = 28) -> Scene:
     ], to="retained strand", pair=("genomic DNA'", "genomic DNA"), label="s7-tagged opposite strand")
     scene.anneal("non-transfer strand", [seg("short ME complement", nx.ME_RC, "me")],
                  to="transferred s7 strand", pair=("short ME complement", "mosaic end"),
-                 above=True, mod5="p", label="short transposon strand")
+                 mod5="p", label="short transposon strand")
     return scene
 
 

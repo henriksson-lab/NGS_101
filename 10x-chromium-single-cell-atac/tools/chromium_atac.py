@@ -57,9 +57,9 @@ def transposed_scene(insert_nt: int = 28 - 2 * nx.TAGMENTATION_GAP) -> Scene:
     sc.strand("top", top, label="DNA")
     sc.anneal("bottom", bottom, to="top", pair=("shared genomic duplex'", "shared genomic duplex"), label="DNA")
     sc.anneal("left ME bottom", [seg("left ME'", nx.ME_RC, "me")], to="top",
-              pair=("left ME'", "left ME"), label="", mod5="p")
+              pair=("left ME'", "left ME"), label="", mod5="p", above=True)
     sc.anneal("right ME bottom", [seg("right ME'", nx.ME_RC, "me")], to="bottom",
-              pair=("right ME'", "right ME"), label="", mod5="p", above=True)
+              pair=("right ME'", "right ME"), label="", mod5="p")
     return sc
 
 

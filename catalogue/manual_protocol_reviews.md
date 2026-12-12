@@ -28,6 +28,7 @@ results belong in the audit ledger. Only a user review adds a manual checkoff.
 | 2026-12-12 | [FLEA-PCR](https://henriksson-lab.github.io/NGS_101/flea-pcr__10.7554+eLife.10565/flea-pcr.html) | OK. Keep the evidentiary basis for the index sequence and leave the cycle count unreported. |
 | 2026-12-12 | [sci-ATAC-seq (2018)](https://henriksson-lab.github.io/NGS_101/sci-atac-seq-2018__10.1038+nature25981/sci-atac-seq-2018.html) | OK |
 | 2026-12-12 | [Spatial CUT&Tag–RNA-seq](https://henriksson-lab.github.io/NGS_101/spatial-cut-tag-rna-seq__10.1038+s41586-023-05795-1/spatial-cuttag-rna-seq.html) | OK apart from the primer assignment in the CUT&Tag DNA amplification step. |
+| 2026-12-12 | [Spatial ATAC–RNA-seq](https://henriksson-lab.github.io/NGS_101/spatial-atac-rna-seq__10.1038+s41586-023-05795-1/spatial-atac-rna-seq.html) | OK |
 
 ## Dated feedback requiring follow-up
 
@@ -49,6 +50,8 @@ results belong in the audit ledger. Only a user review adds a manual checkoff.
 | 2026-12-11 | FLEA-PCR | Resolve the sequencing structure using common primers where supported. |
 | 2026-12-11 | sci-ATAC-seq (2018) | Remove duplicated barcode labels and make the T5/T7 correspondence clear. |
 | 2026-12-11 | Spatial CUT&Tag–RNA-seq, UDA-seq and ReDeeM | Put sequencing information after the reactions that produce the depicted libraries. |
+| 2026-12-12 | UDA-seq | Show the sequence of the opposite ATAC transposase end where it can be inferred. |
+| 2026-12-12 | SMART-seq2 | Make the connected cDNA fragment clear through tagmentation and the next step. |
 
 scMNase-seq was on the review list. Its item received no judgment. The
 quoted “Conditional adapter junction” label was found on scMNase-seq

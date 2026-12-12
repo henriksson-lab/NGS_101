@@ -14,7 +14,7 @@ import nextera as nx
 import rt
 import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct, Scene, Segment, feature
+from chemdraw import Construct, Scene, Segment, complement_segments, feature
 from protocol_model import role
 from pcr import PCRGeometry, PrimerExtension
 from protocol_graph import (AnnotationSlot, DetailView, Disposition, Highlight, InputRole, MaterialKind,
@@ -176,17 +176,33 @@ def atac_bead_scene():
     return scene
 
 
-def atac_barcode_product(substrate, barcode):
-    """Representative ATAC barcode-bearing product in the reacted GEM."""
+def atac_transferred_ends():
+    """Representative unlike-ended fragment inferred from the Multiome library."""
+    core = seg("genomic insert", "X" * 24, placeholder=True)
     scene = Scene()
     scene.strand("atac", [
-        *barcode.strands["bead"].segs,
         seg("S5", nx.S5, "s5", inferred=True),
         seg("mosaic end", nx.ME, "me", inferred=True),
-        *substrate.strands["Tagmented chromatin inside the GEM"].segs,
-        role("opposite native transposase end", inferred=True),
-    ], label="inferred ATAC barcode-bearing strand")
-    scene.junction("atac", "10x ATAC spacer", "S5", "inferred spacer-to-S5 boundary")
+        seg("left stagger", "X" * nx.TAGMENTATION_GAP, placeholder=True),
+        core,
+    ], label="")
+    scene.anneal("opposite", [
+        seg("S7", nx.S7, "s7", inferred=True),
+        seg("mosaic end", nx.ME, "me", inferred=True),
+        seg("right stagger", "X" * nx.TAGMENTATION_GAP, placeholder=True),
+        *complement_segments([core]),
+    ], to="atac", pair=("genomic insert'", "genomic insert"), label="")
+    return scene
+
+
+def atac_barcode_product(substrate, barcode):
+    """Add the barcode to the S5-side strand while retaining the other strand."""
+    scene = Scene()
+    scene.strand("atac", [*barcode.strands["bead"].segs, *substrate.strands["atac"].segs],
+                 label="")
+    scene.anneal("opposite", substrate.strands["opposite"].segs, to="atac",
+                 pair=("genomic insert'", "genomic insert"), label="")
+    scene.footer("Inferred spacer-to-S5 junction", "atac", "10x ATAC spacer")
     return scene
 
 
@@ -286,10 +302,11 @@ def protocol_graph():
             StepKind.GENERIC, ((washed, InputRole.TEMPLATE), (nuclei_buffer, InputRole.CONDITION)),
             (fixed,), changes_molecule=False, source=fixation_source)
 
-    atac_tn5=g.input("atac_transposome","10x ATAC enzyme B (loaded adapters not disclosed)",
+    atac_tn5=g.input("atac_transposome","10x ATAC enzyme B",
                      MaterialKind.ADAPTER,inferred=True,source=KIT)
     atac_tn5_enzyme=g.input("atac_tn5","Tn5 transposase in ATAC enzyme B",MaterialKind.CATALYST)
-    tagged=g.product("tagged","fixed nuclei with tagmented chromatin",MaterialKind.MOLECULAR)
+    tagged=g.product("tagged","fixed nuclei with tagmented chromatin",MaterialKind.MOLECULAR,
+                     state=atac_transferred_ends(), inferred=True, source=ATAC_KIT)
     tag_waste=g.product("tagment_waste","fragments outside the bead-ligatable end-pair class",MaterialKind.MOLECULAR)
     g.react("tagment","Tagment chromatin in nuclei before loading (7 µL ATAC buffer B + 3 µL "
             "ATAC enzyme B, 37 °C 60 min)",StepKind.TAGMENTATION,
@@ -309,15 +326,8 @@ def protocol_graph():
     enzymes = g.input("gem_enzymes", "Source in-GEM reverse transcriptase and ligase inventory",
                       MaterialKind.MOLECULAR, source=gem_source)
     rna = g.product("gem_rna", "RNA contribution within the same GEMs", MaterialKind.MOLECULAR)
-    atac_substrate = Scene()
-    atac_substrate.strand("Tagmented chromatin inside the GEM", [
-        role("retained genomic interval of Tn5-tagmented DNA"),
-    ], label="Native chromatin substrate; terminal transposase arms remain unassigned")
-    atac_substrate.note("Tagmented chromatin inside the GEM",
-                        "This retained genomic interval receives the barcode on an installed "
-                        "transposase end. End occupancy and splint geometry remain unassigned.")
     atac = g.product("gem_atac", "Tagmented DNA contribution within the same GEMs",
-                     MaterialKind.MOLECULAR, state=atac_substrate)
+                     MaterialKind.MOLECULAR, state=tagged.state, inferred=True, source=ATAC_KIT)
     gex_source = "10x CG000338 Rev B Appendix, Multiome Gel Beads A (PN-2000261), GEX oligo"
     gex_stock = Scene()
     gex_parts = [

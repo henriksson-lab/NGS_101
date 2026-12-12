@@ -22,7 +22,7 @@ TITLE = 'spatial-CUT&amp;Tag–RNA-seq'
 NOTES = '01_spatial_cuttag_rna_seq.html'
 SOURCE = 'Zhang et al., <a href="https://doi.org/10.1038/s41586-023-05795-1">Nature2023, published Methods244–292 and SupplementaryTables4–6</a>.'
 SUMMARY = 'Independent tissue DNA and RNA-derived cDNA receive the same two channel coordinates; streptavidin separates biotinylated originals before distinct native library preparations. In both PE150 libraries, Read 2 carries spatial coordinates. Read 1 supplies genomic sequence for CUT&amp;Tag or transcript sequence for RNA. The RNA barcode read also carries the UMI. Native index acquisition is unassigned.'
-CAVEAT = ('The graph follows the 2023 preparation. The CUT&Tag DNA readout uses the published N501/N701 primer orders on a representative product. The RNA readout uses the standard Nextera XT arms on a selected barcode-bearing product. Both read-primer placements are inferred. Native junctions, exact RNA indexing primer orders and acquired index roles remain open. Original RT-primer cDNA retains its biotin; PCR daughters do not inherit that modification.')
+CAVEAT = ('The graph follows the 2023 preparation. The CUT&Tag DNA readout uses the published N501/N701 primer orders on a representative product. The RNA readout uses the standard Nextera XT arms on a selected barcode-bearing product. Both read-primer placements are inferred. The B/A-ended fragment is representative. Native end occupancy, exact RNA indexing primer orders and acquired index roles remain open. Original RT-primer cDNA retains its biotin; PCR daughters do not inherit that modification.')
 XT_ADAPTER_SOURCE = ('https://support-docs.illumina.com/SHARE/AdapterSequences/Content/'
                      'Nextera_Illumina-Sequences.htm')
 FINAL_LIBRARY = None
@@ -68,9 +68,21 @@ def rt_parts(*,copied=False):
 def native_state(stage=0,*,tagged=False,rt=False,switched=False,rna_only=False,dna_only=False):
  sc=Scene()
  if not rna_only:
-  dna=([Segment('transferred B5P handle',RT_HANDLE),Segment('transferred mosaic end',nx.ME),role('genomic DNA; opposite transferred/nontransfer/gap geometry unassigned')] if tagged else [role('original tissue genomic DNA')])
-  sc.strand('DNA',barcode_parts(stage)+dna,label='native DNA population; disclosed5′ arm' if tagged else 'native genomic DNA',mod5='p' if tagged and stage<2 else '')
-  if tagged:sc.strand('opposite DNA',[role('opposite genomic strand and nontransfer/gap geometry unassigned')],label='independent complementary DNA component')
+  if tagged:
+   core=Segment('genomic insert','X'*24,placeholder=True)
+   transferred_b=[Segment('transferred B5P handle',RT_HANDLE),
+                  Segment('transferred mosaic end',nx.ME),
+                  Segment('B-side stagger','X'*nx.TAGMENTATION_GAP,placeholder=True),core]
+   transferred_a=[Segment('transferred A handle',TN5_A[:-len(nx.ME)],inferred=True),
+                  Segment('A mosaic end',nx.ME,inferred=True),
+                  Segment('A-side stagger','X'*nx.TAGMENTATION_GAP,placeholder=True),
+                  *complement_segments([core])]
+   sc.strand('DNA',barcode_parts(stage)+transferred_b,
+             label='INFERRED — B/A-ended DNA',mod5='p' if stage<2 else '')
+   sc.anneal('opposite DNA',transferred_a,to='DNA',
+             pair=("genomic insert'",'genomic insert'),label='')
+  else:
+   sc.strand('DNA',[role('original tissue genomic DNA')],label='native genomic DNA')
  if not dna_only:
   sc.strand('RNA',[role('original RNA and possible RNA-derived fragments; recovery unassigned')],label='independent RNA population')
   if rt:
@@ -82,8 +94,12 @@ def native_state(stage=0,*,tagged=False,rt=False,switched=False,rna_only=False,d
   sc.strand('carried classes',[role('possible unconverted DNA/RNA/nonproductive and reaction constituents; partition unassigned')],label='independent co-carried populations')
  for key in ('DNA','cDNA'):
   if key not in sc.strands:continue
-  if stage>=1:sc.junction(key,'A ligating arm','transferred B5P handle' if key=='DNA' else 'RT handle','sealed ligation A')
-  if stage>=2:sc.junction(key,'B ligating arm','A outgoing arm','sealed ligation B')
+  if key=='DNA':
+   if stage>=1:sc.footer('Sealed ligation A',key,'A ligating arm')
+   if stage>=2:sc.footer('Sealed ligation B',key,'B ligating arm')
+  else:
+   if stage>=1:sc.junction(key,'A ligating arm','RT handle','sealed ligation A')
+   if stage>=2:sc.junction(key,'B ligating arm','A outgoing arm','sealed ligation B')
  return sc
 
 def transposome_scene():

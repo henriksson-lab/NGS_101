@@ -311,7 +311,7 @@ def protocol_graph() -> ProtocolGraph:
     zymo = graph.input("zymo", "DNA Clean & Concentrator-5 column; elution in 20 ul RSB",
                        MaterialKind.SELECTION)
     tagmented_clean = graph.product("tagmented_clean", "column eluate, with dual-site fragments shown",
-                                    MaterialKind.MOLECULAR, state=tagmented("s5", "s7"))
+                                    MaterialKind.MOLECULAR, state=tagmented_product.state)
     zymo_waste = graph.product("zymo_flowthrough", "column flow-through and washes",
                                MaterialKind.WASTE)
     graph.react("tagment_cleanup", "Purify tagmented cDNA on a Zymo DCC-5 column",
@@ -724,6 +724,17 @@ def selftest() -> None:
     check("a source-printed ACAT linker can be declared established",
           preamp_template(linker_inferred=False).get("TSO linker").inferred, False)
     graph = protocol_graph()
+    tagged = graph.materials["tagmented"].state
+    check("Column cleanup carries the same gapped duplex into gap fill",
+          graph.materials["tagmented_clean"].state is tagged)
+    rows = tagged.rows()
+    check("The tagmented duplex has two rows with the free ME complements on their partner rows",
+          [tuple(v.strand for v in row.visual) for row in rows],
+          [("top", "nt-bottom"), ("nt-top", "bottom")])
+    check("Both recipient 3′ ends are nine bases short of the non-transferred strands",
+          (tagged.strands["nt-bottom"].span("ME")[0] - tagged.strands["top"].span("core")[1],
+           tagged.strands["bottom"].span("core'")[0] - tagged.strands["nt-top"].span("ME")[1]),
+          (nx.TAGMENTATION_GAP, nx.TAGMENTATION_GAP))
     geometry = graph.steps["index_pcr"].geometry
     check("carried index stocks supply the exact N5xx and N7xx primer declarations",
           tuple(graph.materials[key].state.top() for key in

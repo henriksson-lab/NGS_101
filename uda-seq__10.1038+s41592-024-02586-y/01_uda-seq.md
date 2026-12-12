@@ -104,10 +104,15 @@ steps 3.2–3.3, identifies gel beads PN-2000261. The 10x CG000338 Rev B
 Appendix (p. 80) prints the ATAC bead oligo as P5–N16–CGCGTCTG and places
 this spacer immediately before s5 in the ATAC library. The inferred UDA
 precursor follows that barcode-bearing strand through the pre-PCR cleanup
-and shows the separate RNA modality. The kit manual does not establish
-the actual occupied splint or opposite native ATAC terminus. The spacer
-is included in the inferred UDA ATAC library. The exact MGI index-read
-mask remains unassigned.
+and shows the separate RNA modality. The same kit guide prints the
+ME′–S7′ interval on the opposite side of the final ATAC insert, consistent
+with the S7 annealing arm in the published Nextera-i7 PCR primer
+(Supplementary Table 7). The representative pre-PCR duplex therefore
+shows inferred S5–ME and S7–ME on opposite transferred strands, with
+the barcode added to the S5 side. The selected end pair and its placement
+are an inference for this retained fragment. The short untransferred
+strands and the occupied ligation splint remain open. The exact MGI
+index-read mask remains unassigned.
 
 - RNA: P5[:25] · well index (8, round 2, i5 position) · TruSeq Read 1 · 10x barcode (16) ·
   UMI (12) · poly(dT) · cDNA · ME′ · s7′ · sample i7 (8) · P7′.

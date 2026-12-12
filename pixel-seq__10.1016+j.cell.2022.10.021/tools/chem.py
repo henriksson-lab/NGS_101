@@ -109,7 +109,7 @@ def pixel_tagmented_scene():
        label="3′-fragment class with the transferred Nextera end")
     scene.anneal("short transposon strand", [seg("mosaic-end complement", nx.ME_RC, "me")],
                  to="transferred Nextera side",pair=("mosaic-end complement","transferred mosaic end"),
-                 above=True,mod5="p")
+                 mod5="p")
     return scene
 
 

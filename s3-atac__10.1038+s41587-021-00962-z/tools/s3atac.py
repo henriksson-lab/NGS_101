@@ -89,12 +89,10 @@ def tagmented_scene() -> Scene:
     sc.anneal("bottom", bottom, to="top", pair=("genomic core'", "genomic core"),
               label="DNA")
     sc.anneal("left ME bottom", tn5_bottom(), to="top",
-              pair=("mosaic end reverse complement", "mosaic end"), label="", mod5="p")
+              pair=("mosaic end reverse complement", "mosaic end"), label="", mod5="p", above=True)
     sc.anneal("right ME bottom", tn5_bottom(), to="bottom",
-              pair=("mosaic end reverse complement", "mosaic end"), label="", mod5="p",
-              above=True)
-    sc.mark("top", "left 9-nt gap", "unfilled on the opposite strand")
-    sc.mark("bottom", "right 9-nt gap", "unfilled on the opposite strand")
+              pair=("mosaic end reverse complement", "mosaic end"), label="", mod5="p")
+    sc.footer("9-nt gap at each recessed 3′ end", "top")
     return sc
 
 

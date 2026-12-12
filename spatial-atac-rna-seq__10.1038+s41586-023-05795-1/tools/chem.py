@@ -22,7 +22,7 @@ TITLE = 'spatial-ATAC–RNA-seq'
 NOTES = '01_spatial_atac_rna_seq.html'
 SOURCE = 'Zhang et al., <a href="https://doi.org/10.1038/s41586-023-05795-1">Nature2023, published Methods244–292 and SupplementaryTables4–6</a>.'
 SUMMARY = 'Independent tissue DNA and RNA-derived cDNA receive the same two channel coordinates; streptavidin separates biotinylated originals before distinct native library preparations. In the PE150 ATAC library, both raw reads contribute genomic sequence and raw Read 2 also carries spatial coordinates. In the PE150 RNA library, Read 1 supplies transcript sequence and Read 2 supplies spatial coordinates and the UMI. Native index acquisition is unassigned. The released DNA workflow gives the read assignments above; the author README reverses the raw-read names.'
-CAVEAT = ('The graph uses the2023 publication. A1/B1 and N501/N701 are source-printed reference members; actual study-specific primer/index assignments remain unverified. The DNA reference readout is INFERRED, including compatible standardNextera sequencing primers. Native DNA transposition gaps, full first-cycle completion and exact RNA-library indexing ends remain unassigned. Biotin stays on the original RT-primer cDNA; PCR copying does not reproduce that modification. Residual RNA/DNA and other molecular classes have unresolved recovery unless a physical separation is specified.')
+CAVEAT = ('The graph uses the2023 publication. A1/B1 and N501/N701 are source-printed reference members; actual study-specific primer/index assignments remain unverified. The DNA reference readout is INFERRED, including compatible standardNextera sequencing primers. The B/A-ended fragment is representative. Native end occupancy, full first-cycle completion and exact RNA-library indexing ends remain unassigned. Biotin stays on the original RT-primer cDNA; PCR copying does not reproduce that modification. Residual RNA/DNA and other molecular classes have unresolved recovery unless a physical separation is specified.')
 FINAL_LIBRARY = None
 SEQ_PRIMERS = ()
 SEQUENCING_INTRO = (
@@ -86,9 +86,21 @@ def rt_parts(*,copied=False):
 def native_state(stage=0,*,tagged=False,rt=False,switched=False,rna_only=False,dna_only=False):
  sc=Scene()
  if not rna_only:
-  dna=([Segment('transferred B5P handle',RT_HANDLE),Segment('transferred mosaic end',nx.ME),role('genomic DNA; opposite transferred/nontransfer/gap geometry unassigned')] if tagged else [role('original tissue genomic DNA')])
-  sc.strand('DNA',barcode_parts(stage)+dna,label='native DNA population; disclosed5′ arm' if tagged else 'native genomic DNA',mod5='p' if tagged and stage<2 else '')
-  if tagged:sc.strand('opposite DNA',[role('opposite genomic strand and nontransfer/gap geometry unassigned')],label='independent complementary DNA component')
+  if tagged:
+   core=Segment('genomic insert','X'*24,placeholder=True)
+   transferred_b=[Segment('transferred B5P handle',RT_HANDLE),
+                  Segment('transferred mosaic end',nx.ME),
+                  Segment('B-side stagger','X'*nx.TAGMENTATION_GAP,placeholder=True),core]
+   transferred_a=[Segment('transferred A handle',TN5_A[:-len(nx.ME)],inferred=True),
+                  Segment('A mosaic end',nx.ME,inferred=True),
+                  Segment('A-side stagger','X'*nx.TAGMENTATION_GAP,placeholder=True),
+                  *complement_segments([core])]
+   sc.strand('DNA',barcode_parts(stage)+transferred_b,
+             label='INFERRED — B/A-ended DNA',mod5='p' if stage<2 else '')
+   sc.anneal('opposite DNA',transferred_a,to='DNA',
+             pair=("genomic insert'",'genomic insert'),label='')
+  else:
+   sc.strand('DNA',[role('original tissue genomic DNA')],label='native genomic DNA')
  if not dna_only:
   sc.strand('RNA',[role('original RNA and possible RNA-derived fragments; recovery unassigned')],label='independent RNA population')
   if rt:
@@ -100,8 +112,12 @@ def native_state(stage=0,*,tagged=False,rt=False,switched=False,rna_only=False,d
   sc.strand('carried classes',[role('possible unconverted DNA/RNA/nonproductive and reaction constituents; partition unassigned')],label='independent co-carried populations')
  for key in ('DNA','cDNA'):
   if key not in sc.strands:continue
-  if stage>=1:sc.junction(key,'A ligating arm','transferred B5P handle' if key=='DNA' else 'RT handle','sealed ligation A')
-  if stage>=2:sc.junction(key,'B ligating arm','A outgoing arm','sealed ligation B')
+  if key=='DNA':
+   if stage>=1:sc.footer('Sealed ligation A',key,'A ligating arm')
+   if stage>=2:sc.footer('Sealed ligation B',key,'B ligating arm')
+  else:
+   if stage>=1:sc.junction(key,'A ligating arm','RT handle','sealed ligation A')
+   if stage>=2:sc.junction(key,'B ligating arm','A outgoing arm','sealed ligation B')
  return sc
 
 def transposome_scene():
