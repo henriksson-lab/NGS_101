@@ -7,11 +7,10 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / "lib")]
 
 import pi_atac as P
-import seqprimers as sp
-from chemdraw import Scene, annotation_rows, panel, protocol_graph_panels
+from chemdraw import protocol_graph_panels
 from page import caveat, head, info
 from protocol_graph import AnnotationSlot
-from protocol_views import PrimerBindingSection, render_annotations
+from protocol_views import SequencingReadout, SourceRead, render_annotations
 
 OUT = HERE.parent / "pi-atac-seq.html"
 
@@ -20,9 +19,8 @@ def render() -> str:
     graph = P.protocol_graph()
     terminal = "loaded_sequencing_pool"
     plan = graph.sequencing[terminal]
-    lib = plan.library
     reads = tuple(
-        sp.read_spec(role, plan.read_lengths.get(role), content, plan.read_uses[role])
+        SourceRead(role, plan.read_lengths.get(role), content, plan.read_uses[role])
         for role, content in (
             ("Read 1", "One end of the accessible chromatin fragment"),
             ("Read 2", "Opposite end of the same fragment"),
@@ -33,14 +31,6 @@ def render() -> str:
         '<h1>Pi-ATAC-seq — protein indexing and chromatin accessibility</h1>',
         info('<a href="https://doi.org/10.1038/s41467-018-07115-y">Chen et al., Nature Communications (2018)</a>.'),
         '<p><a href="01_pi-atac-seq.html">Research notes</a></p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        '<p>Two 75-base HiSeq 4000 mates read opposite ends of each accessible '
-        'genomic fragment. A well identifier links the ATAC library to the protein '
-        'measurements recorded by FACS for the same cell. The well-to-primer '
-        'mapping and index acquisition remain unassigned.</p>',
-        sp.read_spec_table(reads),
-        panel([*Scene.duplex(list(lib), label="library").rows(), *annotation_rows(lib)],
-              cls="long", caption="Inferred Nextera-compatible library from the Ad1/Ad2 comparator."),
         render_annotations(graph, AnnotationSlot.INTRO),
         '<h2>From index-sorted cells to the ATAC library</h2>',
         '<p>Bulk tagmentation marks accessible DNA. Index sorting records antibody '
@@ -57,12 +47,17 @@ def render() -> str:
             ("released_fragments", "single_cell_wells"), ("library", "released_fragments"),
             ("excised_library", "minelute_pool"),
         )),
-        '<details><summary>Primer placement and source scope</summary>',
+        SequencingReadout(
+            terminal, reads=reads,
+            note="Two 75-base HiSeq 4000 mates cover accessible DNA. A well identifier links "
+                 "the library to the protein measurements recorded by FACS. The study's "
+                 "well-to-primer mapping and index acquisition remain open.",
+            caption="Inferred Nextera-compatible library and primers from the Ad1/Ad2 comparator.",
+        ).render(graph),
+        '<details><summary>Primer source scope</summary>',
         '<p>The author protocol names Ad1/Ad2 stocks and cites the '
         '<a href="https://doi.org/10.1038/nature14590">Buenrostro scATAC predecessor</a>. '
         'Its Supplementary Table 1 prints the primer family used as the reference for this diagram.</p>',
-        PrimerBindingSection(terminal, "Sequencing primer placement", "Conditional Nextera reference").render(graph),
-        info(plan.limitation),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
         '</details>',
         '<details><summary>Crosslink reversal and primer-stock discrepancies</summary>',

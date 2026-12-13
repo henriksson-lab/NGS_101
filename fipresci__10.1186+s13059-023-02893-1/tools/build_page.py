@@ -10,9 +10,9 @@ sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parents[1] / "lib"))
 
 import fipresci as F
-import seqprimers as sp
 from chemdraw import annotation_rows, oligo, panel, protocol_graph_panels, strand_row
 from page import head, info
+from protocol_views import SequencingReadout
 
 OUT = HERE.parent / "fipresci.html"
 
@@ -48,7 +48,6 @@ def construction() -> str:
 
 def main() -> None:
     graph = F.protocol_graph().require_publishable()
-    plan = graph.sequencing["cleaned_library"]
     page = "\n".join([
         head("FIPRESCI library chemistry"),
         '<div class="wrap" data-protocol-complete="true">',
@@ -63,24 +62,17 @@ def main() -> None:
         'Biotin-directed enrichment and final PCR retain the dual-marked fragment.</p>',
         protocol_graph_panels(graph, cls="long", collapse_precursors=True,
                               first_view=(("library", "rna_cdna_hybrids"),)),
-        '<section id="sequencing-readout" class="sequencing-run">',
-        '<h2>Sequencing readout</h2>',
-        '<p>Read 1 starts with the 16-base droplet barcode and 10-base UMI, then enters the '
-        'transcript’s 5′ region. Read 2 starts with the six-base well barcode. The separate '
-        'i7 sequence identifies the library sample in the illustrated Illumina layout.</p>',
-        sp.read_content_table(plan.library, plan.primers, plan.read_lengths, plan.read_uses,
-                              acquired_roles=plan.acquired_roles),
-        sp.diagram(plan.library, plan.primers, short_labels=True, label_segments=True,
-              caption="Selected transcript 5′ fragment carrying both cell-index components "
-                      "and the PCR-supplied sample index."),
-        '<p>The article’s Results and Methods name different cell lines in the three-line '
-        'benchmark. That identity is unresolved and does not determine the molecular path.</p>',
-        '</section>',
-        '<details><summary>Calculated sequencing-primer placement</summary>',
-        sp.section(plan.library, plan.primers, heading="Sequencing primers",
-                   required_roles=plan.acquired_roles, read_lengths=plan.read_lengths,
-                   read_uses=plan.read_uses, show_read_content=False, show_diagram=False),
-        '</details>',
+        SequencingReadout(
+            "cleaned_library",
+            note="Read 1 starts with the 16-base droplet barcode and 10-base UMI, then enters "
+                 "the transcript’s 5′ region. Read 2 starts with the six-base well barcode. "
+                 "The separate i7 sequence identifies the library sample in the illustrated Illumina layout.",
+            caption="Selected transcript 5′ fragment carrying both cell-index components "
+                    "and the PCR-supplied sample index.",
+            after_html="<p>The article’s Results and Methods name different cell lines in the "
+                       "three-line benchmark. That identity is unresolved and does not determine "
+                       "the molecular path.</p>",
+        ).render(graph),
         '<details><summary>Oligo orders</summary>', oligos(), '</details>',
         '<details><summary>Supporting molecular diagrams</summary>', construction(), '</details>',
         '<details><summary>Original benchmark cell-line discrepancy</summary>',

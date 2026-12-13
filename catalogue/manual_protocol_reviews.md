@@ -35,6 +35,10 @@ results belong in the audit ledger. Only a user review adds a manual checkoff.
 | 2026-12-13 | [Plate scATAC-seq](https://henriksson-lab.github.io/NGS_101/plate-scatac-seq__10.1038+s41467-018-07771-0/plate-scatac-seq.html) | OK |
 | 2026-12-13 | [HyDrop-ATAC](https://henriksson-lab.github.io/NGS_101/hydrop-atac__10.7554+eLife.73971/hydrop-atac.html) | OK |
 | 2026-12-13 | [s3-ATAC](https://henriksson-lab.github.io/NGS_101/s3-atac__10.1038+s41587-021-00962-z/s3-atac.html) | Almost OK. The sequencing readout needs visible labels beneath the library. |
+| 2026-12-13 | [s3-ATAC](https://henriksson-lab.github.io/NGS_101/s3-atac__10.1038+s41587-021-00962-z/s3-atac.html) | OK with the catalogue-wide sequencing-primer presentation follow-up. |
+| 2026-12-13 | [FIPRESCI](https://henriksson-lab.github.io/NGS_101/fipresci__10.1186+s13059-023-02893-1/fipresci.html) | OK with the catalogue-wide sequencing-primer presentation follow-up. |
+| 2026-12-13 | [sci-ATAC-seq (2018)](https://henriksson-lab.github.io/NGS_101/sci-atac-seq-2018__10.1038+nature25981/sci-atac-seq-2018.html) | OK with the catalogue-wide sequencing-primer presentation follow-up. |
+| 2026-12-13 | [SMART-seq2](https://henriksson-lab.github.io/NGS_101/smart-seq2__10.1038+nmeth.2639/smart-seq2.html) | OK with the catalogue-wide sequencing-primer presentation follow-up. |
 
 ## Dated feedback requiring follow-up
 
@@ -59,6 +63,7 @@ results belong in the audit ledger. Only a user review adds a manual checkoff.
 | 2026-12-12 | UDA-seq | Show the sequence of the opposite ATAC transposase end where it can be inferred. |
 | 2026-12-12 | SMART-seq2 | Make the connected cDNA fragment clear through tagmentation and the next step. |
 | 2026-12-12 | Chromium Single Cell ATAC v1 | The revised tagmentation diagram still makes the fragment look disconnected. Reopened the presentation review and checked the same layout across the catalogue. |
+| 2026-12-13 | Sequencing readouts across the catalogue | Standardize how primer landings and read layout are shown. SMART-seq2 makes the primer layout explicit, and the reviewed pages differ in what they show and where. |
 
 scMNase-seq was on the review list. Its item received no judgment. The
 quoted “Conditional adapter junction” label was found on scMNase-seq

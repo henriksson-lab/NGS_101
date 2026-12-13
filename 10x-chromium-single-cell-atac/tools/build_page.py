@@ -11,9 +11,9 @@ sys.path.insert(0, str(HERE.parents[1] / "lib"))
 
 import chromium_atac as C
 import nextera as nx
-import seqprimers as sp
-from chemdraw import annotation_rows, oligo, panel, protocol_graph_panels
+from chemdraw import oligo, protocol_graph_panels
 from page import head, info
+from protocol_views import SequencingReadout
 
 OUT = HERE.parent / "10x-chromium-single-cell-atac.html"
 
@@ -29,19 +29,8 @@ def oligos() -> str:
     return "<h2>Key oligos</h2><seq>" + "".join(rows) + "</seq>"
 
 
-def sequencing(graph) -> str:
-    plan, = graph.sequencing.values()
-    return sp.section(
-        plan.library, plan.primers, heading="Sequencing",
-        intro=("Read 1 and Read 2 cover accessible genomic DNA. Index 1 carries the "
-               "sample index and Index 2 carries the 10x cell barcode. " + plan.limitation),
-        required_roles=plan.required_roles, show_read_content=False,
-        read_length_basis=plan.read_length_basis)
-
-
 def render() -> str:
     graph = C.protocol_graph()
-    plan, = graph.sequencing.values()
     return "\n".join([head("10x Chromium Single Cell ATAC chemistry"), '<main class="wrap" data-protocol-complete="true">',
         '<h1>10x Chromium Single Cell ATAC v1</h1>',
         info('Authoritative source: 10x Genomics <a href="https://www.10xgenomics.com/support/single-cell-atac/documentation/steps/library-prep/chromium-single-cell-atac-reagent-kits-user-guide-v-1-chemistry">CG000168 Rev A user guide</a>.'),
@@ -57,23 +46,18 @@ def render() -> str:
             ("index_pcr_product", "spri_cleanup_retained"),
             ("selected_library", "index_pcr_product"),
         )),
-        '<section id="sequencing-readout" class="sequencing-run">',
-        '<h2>Sequencing readout</h2>',
-        '<p>Both 50-base mates read accessible genomic DNA from opposite ends '
-        'of a tagmented fragment. Index 1 identifies the sample and Index 2 '
-        'carries the 16-base gel-bead barcode that identifies the nucleus. '
-        'The instrument’s i5 workflow determines the reported barcode orientation.</p>',
-        sp.read_content_table(plan.library, plan.primers, plan.read_lengths, plan.read_uses,
-                              plan.acquired_roles, read_length_basis=plan.read_length_basis),
-        panel([*C.final_scene().rows(), *annotation_rows(plan.library)], cls="long",
-              caption="Standalone v1 Nextera library. The Set A well supplies a mixture "
-                      "of four 8-base i7 sample-index words."),
-        info(plan.limitation),
-        '</section>',
-        '<details><summary>Oligo orders, primer sites and evidence</summary>',
+        SequencingReadout(
+            "pooled_atac_library",
+            note="Both 50-base mates read accessible genomic DNA. Index 1 identifies the sample "
+                 "and Index 2 carries the 16-base gel-bead barcode that identifies the nucleus. "
+                 "The instrument’s i5 workflow determines the reported barcode orientation.",
+            caption="Standalone v1 Nextera library. The Set A well supplies a mixture "
+                    "of four 8-base i7 sample-index words.",
+        ).render(graph),
+        '<details><summary>Oligo orders and evidence</summary>',
         info('The first GEM hold is interpreted as gap fill-in. The guide leaves the '
              'Tn5 release mechanism and the fate of same-adapter fragments open.'),
-        oligos(), sequencing(graph), '</details></main>'])
+        oligos(), '</details></main>'])
 
 
 def main() -> None:

@@ -15,7 +15,10 @@ from dumbbell import Dumbbell
 from presentation_audit import has_contiguous_sequence_step,has_sequence_step,measure,priority,split_graph_flows
 from model_completeness import SIGNALS
 from lint_pairing import lint_text
+from audit_sequencing_readouts import closed_details_removed, figures, in_figures
 from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
+from protocol_views import SequencingReadout
+from seqprimers import SeqPrimer
 
 c=Check()
 def row(sequence='ACGTACGT'):
@@ -230,6 +233,29 @@ scene.strand('guest', [Segment('guest placeholder', 'AAAA', placeholder=True)], 
 scene.same_line('host', 'guest')
 c('Collinear placeholder strand cannot supply known bases',
   has_sequence_step(rendered_reaction_rows(scene.rows())), False)
+read_primer = SeqPrimer("Read 1", "fixture read primer", "GATGACCTGTACGGA")
+candidate_primer = SeqPrimer("Index 1 (i7)", "fixture compatible index primer", "TTCGCATCCGTGACT")
+readout_library = Construct([
+    Segment("Read 1 site", read_primer.seq),
+    Segment("insert", "X" * 24, placeholder=True),
+    Segment("index entry", candidate_primer.seq),
+    Segment("sample index", "ATGGCGCC", feature=feature("fixture_index", "sample_index", "fixed")),
+])
+readout_graph = ProtocolGraph("Synthetic sequencing readout")
+readout_graph.input("library", "Example library", MaterialKind.LIBRARY, state=readout_library)
+readout_graph.sequence("library", SequencingPlan(
+    library=readout_library, primers=(read_primer, candidate_primer),
+    acquired_roles=("Read 1",), unassigned_roles=("Index 1 (i7)",)))
+readout_page = SequencingReadout("library").render(readout_graph)
+visible_readout = closed_details_removed(readout_page)
+c("Unified readout shows the primer sequence and marks a candidate index contact",
+  (in_figures(read_primer.role, read_primer.seq, figures(visible_readout)),
+   "Index 1 (i7) (candidate)" in visible_readout, visible_readout.count("<figure"),
+   "fixture compatible index primer" in readout_page),
+  (True, True, 1, True))
+c("The catalogue audit excludes contacts confined to a folded section",
+  in_figures(read_primer.role, read_primer.seq,
+             figures(closed_details_removed("<details>" + readout_page + "</details>"))), False)
 merged = Scene()
 merged.strand("insert top", [Segment("core", "ACCG")], label="")
 merged.anneal("insert bottom", [Segment("core mate", "CGGT")], to="insert top",

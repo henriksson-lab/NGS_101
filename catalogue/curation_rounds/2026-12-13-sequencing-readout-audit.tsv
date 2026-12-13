@@ -1,0 +1,1049 @@
+protocol	catalogue_status	terminal	finding	computed_contacts	visible_contacts	missing_visible_roles	shown_elsewhere	unplaced_roles
+10x-chromium-gem-x-single-cell-3-ge-v4	documented	ge_sequencing_pool	missing_visible_contacts	4	2	Index 1 (i7), Index 2 (i5)	Index 1 (i7), Index 2 (i5)	—
+10x-chromium-gem-x-single-cell-5-ge-v3	documented	library	missing_visible_contacts	4	2	Index 1 (i7), Index 2 (i5)	Index 1 (i7), Index 2 (i5)	—
+10x-chromium-gem-x-single-cell-5-vdj-v3	documented	library	computed_contacts_visible	4	4	—	—	—
+10x-chromium-single-cell-3-ge-v1__10.1038+ncomms14049	documented	library	computed_contacts_visible	4	4	—	—	—
+10x-chromium-single-cell-3-ge-v2	documented	library	missing_visible_contacts	3	2	Index 1 (i7)	Index 1 (i7)	—
+10x-chromium-single-cell-3-ge-v3	documented	library	missing_visible_contacts	3	2	Index 1 (i7)	Index 1 (i7)	—
+10x-chromium-single-cell-3-v3-cell-surface-protein	documented	library	missing_visible_contacts	3	2	Index 1 (i7)	Index 1 (i7)	—
+10x-chromium-single-cell-3-v3-crispr-screening	documented	library	missing_visible_contacts	3	2	Index 1 (i7)	Index 1 (i7)	—
+10x-chromium-single-cell-5-ge-v1	documented	library	missing_visible_contacts	3	2	Index 1 (i7)	Index 1 (i7)	—
+10x-chromium-single-cell-5-vdj-v2	documented	vdj_sequencing_aliquot	computed_contacts_visible	4	4	—	—	—
+10x-chromium-single-cell-atac	documented	pooled_atac_library	computed_contacts_visible	4	4	—	—	—
+10x-chromium-single-cell-multiome-atac-gene-expression	documented	gex_retained_library	missing_visible_contacts	4	2	Index 1 (i7), Index 2 (i5)	Index 1 (i7), Index 2 (i5)	—
+10x-chromium-single-cell-multiome-atac-gene-expression	documented	atac_retained_library	missing_visible_contacts	4	0	Read 1, Index 1 (i7), Index 2 (i5), Read 2	Read 1, Index 1 (i7), Index 2 (i5), Read 2	—
+10x-fixed-rna-profiling-flex	documented	flex_ge_sequencing_stock	missing_visible_contacts	4	2	Index 1 (i7), Index 2 (i5)	Index 1 (i7), Index 2 (i5)	—
+10x-fixed-rna-profiling-flex	documented	flex_pr_sequencing_stock	missing_visible_contacts	4	2	Index 1 (i7), Index 2 (i5)	Index 1 (i7), Index 2 (i5)	—
+10x-visium-spatial-gene-expression	documented	retained_sequencing_library	missing_visible_contacts	4	2	Index 1 (i7), Index 2 (i5)	Index 1 (i7), Index 2 (i5)	—
+2b-rad__10.1038+nmeth.2023	disabled	solid_submitted	no_computed_contact	0	0	—	—	—
+2ome-seq__10.1093+nar+gkw810	documented	library	no_computed_contact	0	0	—	—	—
+3-reads__10.1038+nmeth.2288	disabled	sequencing_input	no_computed_contact	0	0	—	—	—
+3-t-fill__10.1093+nar+gks1249	disabled	library	no_computed_contact	0	0	—	—	—
+3p-seq__10.1038+nature09616	documented	submitted_library	computed_contacts_visible	1	1	—	—	—
+4c-seq__10.1016+j.ymeth.2019.07.014	documented	purified_library	no_computed_contact	0	0	—	—	—
+5-direct-capture-perturb-seq__10.1038+s41587-020-0470-y	documented	purified_library	missing_visible_contacts	3	2	Index 1 (i7)	Index 1 (i7)	—
+5hmc-chemical-label-smrt-sequencing__10.1038+nmeth.1779	disabled	submitted_smrtbell	no_computed_contact	0	0	—	—	—
+5pseq__10.1016+j.cell.2015.05.008	documented	native_library	no_computed_contact	0	0	—	—	—
+6mace-seq__10.1093+nar+gky1104	disabled	sequenced_library	no_computed_contact	0	0	—	—	—
+aa-trna-seq__10.1038+s41467-025-62545-9	disabled	library	no_computed_contact	0	0	—	—	—
+abseq__10.1038+srep44447	documented	sequenced	no_computed_contact	0	0	—	—	—
+ac4c-seq__10.1038+s41586-020-2418-2	disabled	submission	no_computed_contact	0	0	—	—	—
+ace-seq__10.1038+nbt.4204	documented	submitted_ace_library	no_computed_contact	0	0	—	—	—
+act-seq__10.1038+s41467-019-11559-1	documented	library	no_computed_contact	0	0	—	—	—
+adductseq__10.1073+pnas.1907860116	disabled	library	no_computed_contact	0	0	—	—	—
+aharibo__10.7554+eLife.59303	disabled	rna_library_submitted	no_computed_contact	0	0	—	—	—
+airr-umi-5-race__10.1007+978-1-0716-2115-8_19	documented	library	no_computed_contact	0	0	—	—	—
+alkaniline-seq__10.1002+anie.201810946	documented	loaded_library	no_computed_contact	0	0	—	—	—
+ap-seq__10.1186+s13059-018-1582-2	disabled	direct_submitted	no_computed_contact	0	0	—	—	—
+ap-seq__10.1186+s13059-018-1582-2	disabled	direct_input_submitted	no_computed_contact	0	0	—	—	—
+ap-seq__10.1186+s13059-018-1582-2	disabled	ogg_submitted	no_computed_contact	0	0	—	—	—
+ap-seq__10.1186+s13059-018-1582-2	disabled	ogg_input_submitted	no_computed_contact	0	0	—	—	—
+apex-rip__10.7554+eLife.29224	disabled	loaded_pool	no_computed_contact	0	0	—	—	—
+apex-seq__10.1016+j.cell.2019.05.027	disabled	loaded_library	no_computed_contact	0	0	—	—	—
+apt-seq__10.1038+s41598-018-21153-y	disabled	submitted_library	no_computed_contact	0	0	—	—	—
+arm-seq__10.1038+nmeth.3508	documented	treated_loading	no_computed_contact	0	0	—	—	—
+arm-seq__10.1038+nmeth.3508	documented	control_loading	no_computed_contact	0	0	—	—	—
+artic-tiled-amplicon-sequencing__10.1038+nprot.2017.066	documented	ont_library	no_computed_contact	0	0	—	—	—
+artic-tiled-amplicon-sequencing__10.1038+nprot.2017.066	documented	miseq_library	computed_contacts_visible	3	3	—	—	—
+artr-seq__10.1038+s41592-023-02146-w	documented	library	no_computed_contact	0	0	—	—	—
+asap-seq__10.1038+s41587-021-00927-2	documented	atac_library	missing_visible_contacts	4	2	Index 1 (i7), Index 2 (i5)	Index 1 (i7), Index 2 (i5)	—
+asap-seq__10.1038+s41587-021-00927-2	documented	adt_library	missing_visible_contacts	2	1	Index 2 (i5)	Index 2 (i5)	—
+astar-seq__10.1101+829960	documented	atac_library	missing_visible_contacts	4	0	Read 1, Index 1 (i7), Index 2 (i5), Read 2	Read 1, Index 1 (i7), Index 2 (i5), Read 2	—
+astar-seq__10.1101+829960	documented	rna_library	missing_visible_contacts	4	0	Read 1, Index 1 (i7), Index 2 (i5), Read 2	Read 1, Index 1 (i7), Index 2 (i5), Read 2	—
+atac-seq__10.1038+nmeth.2688	documented	hiseq_library	computed_contacts_visible	3	3	—	—	—
+atrandi-wgs__10.1101+2025.06.20.660799	documented	library	missing_visible_contacts	3	0	Read 1, Index 1 (i7), Read 2	Read 1, Index 1 (i7), Read 2	—
+aza-ip__10.1038+nbt.2566	disabled	submitted_library	no_computed_contact	0	0	—	—	—
+bacdrop__10.1016+j.cell.2023.01.002	documented	library	computed_contacts_visible	4	4	—	—	—
+bacs__10.1038+s41592-024-02439-8	disabled	loaded_library	no_computed_contact	0	0	—	—	—
+bali__10.1073+pnas.2527896123	documented	library	no_computed_contact	0	0	—	—	—
+base-seq__10.1186+s13059-014-0517-9	disabled	library	no_computed_contact	0	0	—	—	—
+basic__10.1021+sb500356d	construct	—	no_sequencing_terminal	0	0	—	—	—
+bd-rhapsody__10.1038+s41592-018-0255-0	documented	library	no_computed_contact	0	0	—	—	—
+bid-seq__10.1038+s41587-022-01505-w	documented	input_loading	no_computed_contact	0	0	—	—	—
+bid-seq__10.1038+s41587-022-01505-w	documented	treated_loading	no_computed_contact	0	0	—	—	—
+bind-n-seq__10.1093+nar+gkp802	disabled	pool_product	no_computed_contact	0	0	—	—	—
+biobrick__10.1186+1754-1611-2-5	construct	—	no_sequencing_terminal	0	0	—	—	—
+bisdrip-seq__10.7554+eLife.28306	disabled	submitted_pool	no_computed_contact	0	0	—	—	—
+bismapr__10.7554+eLife.65146	disabled	nextseq_library	no_computed_contact	0	0	—	—	—
+bl-hi-c__10.1038+s41467-017-01754-3	disabled	library	no_computed_contact	0	0	—	—	—
+bless__10.1038+nmeth.2408	documented	retained_hiseq_library	missing_visible_contacts	3	0	Read 1, Index 1 (i7), Read 2	Read 1, Index 1 (i7), Read 2	—
+bliss__10.1038+ncomms15058	documented	retained_library	no_computed_contact	0	0	—	—	—
+boloramis__10.1093+nar+gkab120	documented	library	no_computed_contact	0	0	—	—	—
+botseqs__10.1073+pnas.1607794113	documented	wgs_library	no_computed_contact	0	0	—	—	—
+botseqs__10.1073+pnas.1607794113	documented	botseqs_submitted	missing_visible_contacts	3	0	Read 1, Index 1 (i7), Read 2	Read 1, Index 1 (i7), Read 2	—
+bridge-capture__10.1016+j.jmoldx.2025.09.006	disabled	sequencing_pool	no_computed_contact	0	0	—	—	—
+bubble-seq__10.1101+gr.155218.113	disabled	b1_lane_library	no_computed_contact	0	0	—	—	—
+bubble-seq__10.1101+gr.155218.113	disabled	b1_other_lane	no_computed_contact	0	0	—	—	—
+butt-seq__10.1101+gad.350434.123	documented	nextseq_library	no_computed_contact	0	0	—	—	—
+cabage__10.1371+journal.pone.0241253	documented	loaded_library	no_computed_contact	0	0	—	—	—
+cage__10.1038+nprot.2012.005	documented	library	missing_visible_contacts	1	0	Read 1	Read 1	—
+cagescan__10.1038+nmeth.1470	documented	ga2_ready_library	no_computed_contact	0	0	—	—	—
+calling-card-seq-genomic-ty5-recovery__10.1101+gr.114850.110	disabled	—	no_graph	0	0	—	—	—
+cap-seq-long-read-microbiome__10.1101+2024.09.10.612220	disabled	ont_handoff_mixture	no_computed_contact	0	0	—	—	—
+cap-seq-rna-proximity__10.1038+s41589-019-0368-5	disabled	library_for_ngs	no_computed_contact	0	0	—	—	—
+cap-seq__10.1371+journal.pgen.1001134	disabled	acquired_library	no_computed_contact	0	0	—	—	—
+capp-seq__10.1038+nm.3519	disabled	submitted_library	no_computed_contact	0	0	—	—	—
+cappable-seq__10.1186+s12864-016-2539-z	disabled	library	no_computed_contact	0	0	—	—	—
+capseq__10.1126+science.ady7227	disabled	after_pcr_retained	no_computed_contact	0	0	—	—	—
+captrap-seq__10.1038+s41467-024-49523-3	documented	loaded_ont_library	no_computed_contact	0	0	—	—	—
+captrap-seq__10.1038+s41467-024-49523-3	documented	loaded_pacbio_library	no_computed_contact	0	0	—	—	—
+capzyme-seq__10.1016+j.molcel.2018.03.014	disabled	library_pool	missing_visible_contacts	1	0	Read 1	Read 1	—
+carlin__10.1016+j.cell.2020.04.048	disabled	gene_library	no_computed_contact	0	0	—	—	—
+carlin__10.1016+j.cell.2020.04.048	disabled	index_pcr_product	no_computed_contact	0	0	—	—	—
+cast-seq__10.1016+j.stem.2021.02.002	disabled	—	no_graph	0	0	—	—	—
+cat-atac__10.1016+j.crmeth.2025.101222	disabled	gex_library	no_computed_contact	0	0	—	—	—
+cat-atac__10.1016+j.crmeth.2025.101222	disabled	atac_crispr_library	no_computed_contact	0	0	—	—	—
+catch-cloning__10.1038+ncomms9101	construct	—	no_sequencing_terminal	0	0	—	—	—
+catch-it-ngs-preparation__10.1016+B978-0-12-391938-0.00007-0	disabled	submitted_library	no_computed_contact	0	0	—	—	—
+catch-nanopore__10.1093+nar+gky411	documented	library	no_computed_contact	0	0	—	—	—
+catch-seq-clone-adapted-template-capture__10.1371+journal.pone.0111756	documented	library	no_computed_contact	0	0	—	—	—
+cats__10.4161+rna.29304	documented	library	computed_contacts_visible	1	1	—	—	—
+cc-seq__10.1038+s41467-019-12802-5	disabled	library	no_computed_contact	0	0	—	—	—
+cefra-seq__10.1016+j.ymeth.2017.05.017	disabled	—	no_sequencing_terminal	0	0	—	—	—
+cel-seq2__10.1186+s13059-016-0938-8	documented	hiseq_input	no_computed_contact	0	0	—	—	—
+cel-seq__10.1016+j.celrep.2012.08.003	documented	sequencing_submission	no_computed_contact	0	0	—	—	—
+cello-seq__10.1038+s41587-021-01093-1	documented	ont_loaded_library	no_computed_contact	0	0	—	—	—
+ceu-seq__10.1038+nchembio.1836	disabled	loaded_cdna	no_computed_contact	0	0	—	—	—
+cfmedip-seq__10.1038+s41596-019-0202-2	documented	final_sequencing_stock	no_computed_contact	0	0	—	—	—
+cfms-mrna-display__10.1002+anie.201207005	disabled	input_dna_ngs	no_computed_contact	0	0	—	—	—
+cfms-mrna-display__10.1002+anie.201207005	disabled	fusion_reference_other	no_computed_contact	0	0	—	—	—
+cfms-mrna-display__10.1002+anie.201207005	disabled	selected_pcr_out	no_computed_contact	0	0	—	—	—
+ch-atac-seq__10.1016+j.devcel.2024.01.015	documented	dnb_library	missing_visible_contacts	3	0	Read 1, Index 1 (i7), Read 2	Read 1, Index 1 (i7), Read 2	—
+chair__10.1038+s41592-025-02658-7	documented	dna_sequencing_stock	no_computed_contact	0	0	—	—	—
+chair__10.1038+s41592-025-02658-7	documented	rna_sequencing_stock	no_computed_contact	0	0	—	—	—
+change-seq__10.1038+s41587-020-0555-7	documented	index_library	computed_contacts_visible	4	4	—	—	—
+char-seq__10.7554+eLife.27024	documented	submitted_library	computed_contacts_visible	1	1	—	—	—
+chart-seq__10.1073+pnas.1113536108	disabled	—	no_sequencing_terminal	0	0	—	—	—
+chec-seq__10.1038+ncomms9733	documented	native_library	no_computed_contact	0	0	—	—	—
+chem-map__10.1038+s41587-022-01636-0	documented	library	no_computed_contact	0	0	—	—	—
+chem-seq__10.1038+nbt.2776	documented	loaded_library	computed_contacts_visible	1	1	—	—	—
+chia-drop__10.1038+s41586-019-0949-1	documented	loaded_library	missing_visible_contacts	3	2	Index 1 (i7)	Index 1 (i7)	—
+chil-seq__10.1038+s41596-020-0375-8	documented	standard_chil_loaded	missing_visible_contacts	3	0	Read 1, Index 1 (i7), Read 2	Read 1, Index 1 (i7), Read 2	—
+chip-bs-seq__10.1101+gr.133728.111	disabled	low_submitted	no_computed_contact	0	0	—	—	—
+chip-bs-seq__10.1101+gr.133728.111	disabled	high_submitted	no_computed_contact	0	0	—	—	—
+chip-dip__10.1038+s41588-024-02000-5	documented	joint_library	no_computed_contact	0	0	—	—	—
+chip-exo__10.1016+j.cell.2011.11.013	disabled	submitted_solid_library	no_computed_contact	0	0	—	—	—
+chip-nexus__10.1038+nbt.3121	documented	library	computed_contacts_visible	1	1	—	—	—
+chip-seq__10.1038+nmeth1068	documented	cluster_stock	computed_contacts_visible	1	1	—	—	—
+chipmentation__10.1038+nmeth.3542	documented	loaded_library	no_computed_contact	0	0	—	—	—
+chirp-seq__10.1016+j.molcel.2011.08.027	documented	library	no_computed_contact	0	0	—	—	—
+chor-seq__10.1016+j.molcel.2018.08.010	documented	library	no_computed_contact	0	0	—	—	—
+chro-seq__10.1038+s41588-018-0244-3	documented	jurkat_submitted_library	no_computed_contact	0	0	—	—	—
+chymera__10.1038+s41587-020-0437-z	documented	sequencing_library	missing_visible_contacts	4	0	Read 1, Index 1 (i7), Index 2 (i5), Read 2	Read 1, Index 1 (i7), Index 2 (i5), Read 2	—
+cider-seq__10.1093+nar+gky914	disabled	load_allocate_selected	no_rendered_page	0	0	—	—	—
+circle-damage-seq__10.1126+sciadv.abi6508	documented	library	no_computed_contact	0	0	—	—	—
+circtail-seq__10.1261+rna.054494.115	disabled	submitted_mix	no_computed_contact	0	0	—	—	—
+circulome-seq__10.1534+g3.117.300141	disabled	loading_selected	no_computed_contact	0	0	—	—	—
+cirseq__10.1038+nprot.2014.118	disabled	sequencing_library	no_computed_contact	0	0	—	—	—
+cite-seq__10.1038+nmeth.4380	documented	gex_library	computed_contacts_visible	3	3	—	—	—
+cite-seq__10.1038+nmeth.4380	documented	adt_sequencing_stock	computed_contacts_visible	1	1	—	—	Read 2
+claps-seq__10.1093+nar+gkab1022	disabled	acquired_library	no_computed_contact	0	0	—	—	—
+clash__10.1073+pnas.1017386108	disabled	sequenced_library	no_computed_contact	0	0	—	—	—
+click-code-seq__10.1021+jacs.8b03715	disabled	loaded_yeast_library	no_computed_contact	0	0	—	—	—
+click-display__10.1093+nar+gkad643	disabled	pool_out	no_computed_contact	0	0	—	—	—
+clickseq__10.1016+j.jmb.2015.06.011	disabled	library	no_computed_contact	0	0	—	—	—
+clicktags-fixed-cell-original__10.1038+s41587-019-0372-z	disabled	tag_submission	no_computed_contact	0	0	—	—	—
+clippr-seq__10.1093+nar+gkae058	documented	clippr_library	no_computed_contact	0	0	—	—	—
+clippr-seq__10.1093+nar+gkae058	documented	clipp_library	no_computed_contact	0	0	—	—	—
+cobatch__10.1016+j.molcel.2019.07.015	documented	loaded_library	no_computed_contact	0	0	—	—	—
+codec__10.1038+s41588-023-01376-0	documented	loaded_library	computed_contacts_visible	2	2	—	—	—
+cola-seq__10.1016+j.molcel.2022.11.004	documented	library	no_computed_contact	0	0	—	—	—
+combigem__10.1038+nbt.3326	documented	sequencing_library	no_computed_contact	0	0	—	—	—
+comrades__10.1038+s41592-018-0121-0	disabled	—	no_graph	0	0	—	—	—
+constellation-seq__10.1016+j.isci.2021.102147	disabled	library	no_computed_contact	0	0	—	—	—
+cotech__10.1038+s41592-021-01129-z	documented	dna_library	no_computed_contact	0	0	—	—	—
+cotech__10.1038+s41592-021-01129-z	documented	rna_library	no_computed_contact	0	0	—	—	—
+cp-rna-seq__10.1073+pnas.1510077112	disabled	original_sequencing_library	no_computed_contact	0	0	—	—	—
+cpd-seq__10.1073+pnas.1606667113	documented	loaded_library	no_computed_contact	0	0	—	—	—
+cpec__10.1371+journal.pone.0006441	construct	—	no_sequencing_terminal	0	0	—	—	—
+cpt-seq__10.1038+ng.3119	disabled	library_for_sequencing	computed_contacts_visible	3	3	—	—	Index 2 (i5)
+crac__10.1073+pnas.0901997106	disabled	solexa_library	no_computed_contact	0	0	—	—	—
+crisp-seq__10.1016+j.cell.2016.11.039	disabled	ugi_library	no_computed_contact	0	0	—	—	—
+crispr-circle-seq__10.1038+nmeth.4278	disabled	sequencing_library	no_computed_contact	0	0	—	—	—
+crispr-ds__10.1101+gr.235291.118	disabled	library	no_computed_contact	0	0	—	—	—
+crispr-mip__10.1101+2024.03.28.587082	documented	library	computed_contacts_visible	3	3	—	—	—
+crispr-sciatac__10.1038+s41587-021-00902-x	documented	atac_library	missing_visible_contacts	4	2	Index 1 (i7), Index 2 (i5)	Index 1 (i7), Index 2 (i5)	—
+crispr-sciatac__10.1038+s41587-021-00902-x	documented	guide_library	computed_contacts_visible	1	1	—	—	—
+crispr-umi-schmierer__10.15252+msb.20177834	documented	library	missing_visible_contacts	3	1	Index 1 (i7), Index 2 (i5)	Index 1 (i7), Index 2 (i5)	—
+crop-seq__10.1038+nmeth.4177	documented	library	missing_visible_contacts	3	0	Read 1, Index 1 (i7), Read 2	Read 1, Index 1 (i7), Read 2	—
+cropseq-multi__10.1101+2024.03.17.585235	documented	mrna_rca_product	no_computed_contact	0	0	—	—	—
+cropseq-multi__10.1101+2024.03.17.585235	documented	direct_gex_library	no_computed_contact	0	0	—	—	—
+cropseq-multi__10.1101+2024.03.17.585235	documented	direct_library	no_computed_contact	0	0	—	—	—
+cropseq-multi__10.1101+2024.03.17.585235	documented	t7_rca_product	no_computed_contact	0	0	—	—	—
+cut-run-chip__10.1016+j.molcel.2018.10.046	disabled	histone_library	no_computed_contact	0	0	—	—	—
+cut-run-chip__10.1016+j.molcel.2018.10.046	disabled	input_library	no_computed_contact	0	0	—	—	—
+cut-run__10.7554+eLife.21856	documented	submitted_cut_run_library	no_computed_contact	0	0	—	—	—
+cut-tag__10.1038+s41467-019-09982-5	documented	submitted_pool	no_computed_contact	0	0	—	—	—
+cutac__10.7554+eLife.63274	documented	loaded_pool	no_computed_contact	0	0	—	—	—
+cypherseq__10.1093+nar+gkv915	disabled	load_out	computed_contacts_visible	3	3	—	—	—
+cyphyrna-seq__10.1080+15476286.2021.1999105	disabled	library_cleanup_kept	no_computed_contact	0	0	—	—	—
+d-nascent__10.1038+s41592-019-0394-y	disabled	minion_library	no_computed_contact	0	0	—	—	—
+d-seq-draycott2022__10.1371+journal.pbio.3001622	disabled	library	no_computed_contact	0	0	—	—	—
+dab-seq__10.1038+s41467-021-21810-3	documented	p1_dna_loading	no_computed_contact	0	0	—	—	—
+dab-seq__10.1038+s41467-021-21810-3	documented	p1_antibody_loading	no_computed_contact	0	0	—	—	—
+dab-seq__10.1038+s41467-021-21810-3	documented	p2_dna_loading	no_computed_contact	0	0	—	—	—
+dab-seq__10.1038+s41467-021-21810-3	documented	p2_antibody_loading	no_computed_contact	0	0	—	—	—
+dab-seq__10.1038+s41467-021-21810-3	documented	p3_dna_loading	no_computed_contact	0	0	—	—	—
+dab-seq__10.1038+s41467-021-21810-3	documented	p3_antibody_loading	no_computed_contact	0	0	—	—	—
+dab-seq__10.1038+s41467-021-21810-3	documented	p4_dna_loading	no_computed_contact	0	0	—	—	—
+dab-seq__10.1038+s41467-021-21810-3	documented	p4_antibody_loading	no_computed_contact	0	0	—	—	—
+daf-seq__10.1038+s41587-025-02914-3	disabled	library	no_computed_contact	0	0	—	—	—
+damage-seq__10.1073+pnas.1614430113	disabled	sequencing_input	no_computed_contact	0	0	—	—	—
+dap-seq__10.1016+j.cell.2016.04.038	disabled	library	no_computed_contact	0	0	—	—	—
+dart-seq-targeted-capture__10.1038+s41592-018-0259-9	disabled	submitted_library	no_computed_contact	0	0	—	—	—
+dart-seq__10.1038+s41592-019-0570-0	documented	loaded_library	no_computed_contact	0	0	—	—	—
+dash__10.1186+s13059-016-0904-5	disabled	sequencing_pool	no_computed_contact	0	0	—	—	—
+dbit-seq__10.1016+j.cell.2020.10.026	documented	indexed_size_qc_retained	missing_visible_contacts	2	0	Read 1, Read 2	Read 1, Read 2	—
+ddrad-seq__10.1371+journal.pone.0037135	documented	checked_library	missing_visible_contacts	3	1	Index 1 (i7), Read 2	Index 1 (i7), Read 2	—
+depace-seq__10.1093+nar+gkag784	disabled	l_library	no_computed_contact	0	0	—	—	—
+depace-seq__10.1093+nar+gkag784	disabled	r_library	no_computed_contact	0	0	—	—	—
+digenome-seq__10.1038+nmeth.3284	documented	library	no_computed_contact	0	0	—	—	—
+digital-telomere-measurement__10.1038+s41467-024-49007-4	documented	loaded_library	no_computed_contact	0	0	—	—	—
+dimelo-seq__10.1038+s41592-022-01475-6	documented	loaded_library	no_computed_contact	0	0	—	—	—
+dimple__10.1186+s13059-023-02880-6	documented	sequencing_library	no_computed_contact	0	0	—	—	—
+dip-c__10.1126+science.aat5641	documented	library	no_computed_contact	0	0	—	—	—
+dip-cab-seq-5fc-5cac__10.1038+cr.2015.5	disabled	submitted_library	no_computed_contact	0	0	—	—	—
+direct-seq__10.1186+s13059-020-02044-w	documented	rna_library	computed_contacts_visible	3	3	—	—	—
+direct-seq__10.1186+s13059-020-02044-w	documented	guide_library	computed_contacts_visible	3	3	—	—	—
+disco__10.1038+s41592-021-01391-1	documented	library	missing_visible_contacts	1	0	Read 1	Read 1	—
+discover-seq__10.1126+science.aav9023	documented	library_library	missing_visible_contacts	3	2	Index 1 (i7)	Index 1 (i7)	—
+dlo-hi-c__10.1038+s41588-018-0111-2	disabled	submitted_library	no_computed_contact	0	0	—	—	—
+dm-seq__10.1038+s41589-023-01318-1	disabled	submitted_gbm_library	no_computed_contact	0	0	—	—	—
+dm-trna-seq__10.1038+nmeth.3478	documented	library	no_computed_contact	0	0	—	—	—
+dms-mapseq__10.1038+nmeth.4057	documented	library	missing_visible_contacts	2	1	Index 1 (i7)	Index 1 (i7)	—
+dms-seq__10.1038+nature12894	documented	library_submitted	no_computed_contact	0	0	—	—	—
+dna-assembler__10.1093+nar+gkn991	construct	—	no_sequencing_terminal	0	0	—	—	—
+dna-barcoded-pmhc-multimers__10.1038+nbt.3662	disabled	library	no_computed_contact	0	0	—	—	—
+dna-barcoded-pmhc-multimers__10.1038+nbt.3662	disabled	baseline_library	no_computed_contact	0	0	—	—	—
+dna-circle-sequencing__10.1073+pnas.1319590110	disabled	library	no_computed_contact	0	0	—	—	—
+dna-microscopy__10.1016+j.cell.2019.05.019	documented	library	no_computed_contact	0	0	—	—	—
+dna-typewriter__10.1038+s41586-022-04922-8	disabled	denature_product	no_computed_contact	0	0	—	—	—
+dnase-hi-c__10.1038+nmeth.3205	disabled	library_at_acquisition	no_computed_contact	0	0	—	—	—
+dnase-seq-boyle-2008__10.1016+j.cell.2007.12.014	disabled	solexa_acquisition_library	computed_contacts_visible	1	1	—	—	—
+dnbseq-library-circularization	documented	dna_nanoball	no_computed_contact	0	0	—	—	—
+dntr-seq__10.1016+j.molcel.2020.09.025	disabled	nuclear_library_loaded	no_computed_contact	0	0	—	—	—
+dntr-seq__10.1016+j.molcel.2020.09.025	disabled	mrna_library_loaded	no_computed_contact	0	0	—	—	—
+dogma-seq__10.1038+s41587-021-00927-2	documented	rna_library	missing_visible_contacts	4	2	Index 1 (i7), Index 2 (i5)	Index 1 (i7), Index 2 (i5)	—
+dogma-seq__10.1038+s41587-021-00927-2	documented	atac_library	missing_visible_contacts	4	2	Index 1 (i7), Index 2 (i5)	Index 1 (i7), Index 2 (i5)	—
+dogma-seq__10.1038+s41587-021-00927-2	documented	adt_library	computed_contacts_visible	1	1	—	—	—
+double-stranded-ancient-dna-with-partial-udg__10.1098+rstb.2013.0624	documented	miseq_library	missing_visible_contacts	4	2	Index 1 (i7), Index 2 (i5)	Index 1 (i7), Index 2 (i5)	—
+dpc-seq-endogenous-crosslinks__10.1038+s41556-024-01391-1	disabled	submitted_pool	no_computed_contact	0	0	—	—	—
+dpc-seq-tg-enzyme-trapping__10.1021+jacs.1c10490	disabled	library	no_computed_contact	0	0	—	—	—
+dr-seq__10.1038+nbt.3129	documented	dna_library	no_computed_contact	0	0	—	—	—
+dr-seq__10.1038+nbt.3129	documented	rna_library	no_computed_contact	0	0	—	—	—
+drap3r__10.1038+s41467-025-68230-1	disabled	library	no_computed_contact	0	0	—	—	—
+dream__10.4161+epi.22552	disabled	short_loaded_library	no_computed_contact	0	0	—	—	—
+dream__10.4161+epi.22552	disabled	long_loaded_library	no_computed_contact	0	0	—	—	—
+drip-seq__10.1016+j.molcel.2012.01.017	documented	sequencing_library	no_computed_contact	0	0	—	—	—
+dripc-seq__10.1016+j.molcel.2016.05.032	documented	loaded_library	no_computed_contact	0	0	—	—	—
+drna-seq__10.1038+nature08756	disabled	minus_library	no_rendered_page	0	0	—	—	—
+drna-seq__10.1038+nature08756	disabled	plus_library	no_rendered_page	0	0	—	—	—
+drop-bs__10.1038+s41467-023-40411-w	documented	loaded_library	missing_visible_contacts	2	0	Read 1, Read 2	Read 1, Read 2	—
+drop-chip__10.1038+nbt.3383	documented	library	no_computed_contact	0	0	—	—	—
+drop-scchip-seq__10.1038+s41588-019-0424-9	documented	library	computed_contacts_visible	2	2	—	—	—
+drop-seq__10.1016+j.cell.2015.05.002	documented	nextseq_ready	missing_visible_contacts	3	1	Read 1, Index 1 (i7)	Read 1, Index 1 (i7)	—
+dropsynth__10.1126+science.aao5167	construct	—	no_sequencing_terminal	0	0	—	—	—
+dsb-seq__10.3390+ijms150713111	disabled	library	no_computed_contact	0	0	—	—	—
+dsbcapture__10.1038+nmeth.3960	documented	loaded_library	missing_visible_contacts	3	2	Index 1 (i7)	Index 1 (i7)	—
+dscatac-seq__10.1038+s41587-019-0147-6	documented	loaded_library	no_computed_contact	0	0	—	—	—
+dsciatac-seq__10.1038+s41587-019-0147-6	documented	loaded_library	no_computed_contact	0	0	—	—	—
+duplex-pro-seq__10.1371+journal.pone.0204265	disabled	library	no_computed_contact	0	0	—	—	—
+duplex-repair__10.1093+nar+gkab855	disabled	submitted_library	no_computed_contact	0	0	—	—	—
+duplex-sequencing__10.1073+pnas.1208715109	documented	library	missing_visible_contacts	3	2	Index 1 (i7)	Index 1 (i7)	—
+e-l-repli-seq__10.1038+nprot.2017.148	documented	loaded_lane_pool	missing_visible_contacts	3	0	Read 1, Index 1 (i7), Index 2 (i5)	Read 1, Index 1 (i7), Index 2 (i5)	—
+earth-microbiome-project-its	documented	library	missing_visible_contacts	3	2	Index 1 (i7)	Index 1 (i7)	—
+easyclip__10.1038+s41467-021-21623-4	disabled	library	no_computed_contact	0	0	—	—	—
+easysci__10.1038+s41588-023-01572-y	documented	library_library	no_computed_contact	0	0	—	—	—
+easyshare-seq__10.7554+eLife.110034	documented	rna_library	missing_visible_contacts	4	2	Index 1 (i7), Index 2 (i5)	Index 1 (i7), Index 2 (i5)	—
+easyshare-seq__10.7554+eLife.110034	documented	atac_library	missing_visible_contacts	4	1	Index 1 (i7), Index 2 (i5), Read 2	Index 1 (i7), Index 2 (i5), Read 2	—
+eccdna-circle-seq__10.1073+pnas.1508825112	documented	sequencing_library	no_computed_contact	0	0	—	—	—
+eccite-seq__10.1038+s41592-019-0392-0	documented	gex_library	computed_contacts_visible	3	3	—	—	—
+eccite-seq__10.1038+s41592-019-0392-0	documented	adt_library	computed_contacts_visible	3	3	—	—	—
+eccite-seq__10.1038+s41592-019-0392-0	documented	hto_library	computed_contacts_visible	3	3	—	—	—
+eccite-seq__10.1038+s41592-019-0392-0	documented	guide_library	computed_contacts_visible	3	3	—	—	—
+eclip__10.1038+nmeth.3810	documented	submitted_library	missing_visible_contacts	4	2	Index 1 (i7), Index 2 (i5)	Index 1 (i7), Index 2 (i5)	—
+emp-cloning__10.1371+journal.pone.0053360	construct	—	no_sequencing_terminal	0	0	—	—	—
+emriboseq__10.1038+nature14183	documented	ion_library	no_computed_contact	0	0	—	—	—
+end-seq__10.1016+j.molcel.2016.06.034	documented	library	computed_contacts_visible	1	1	—	—	—
+endoviper-seq__10.1021+jacs.9b13406	disabled	library	no_computed_contact	0	0	—	—	—
+entrap-seq-oxidative-dna__10.1021+acs.biochem.9b00782	disabled	input_submitted	no_computed_contact	0	0	—	—	—
+entrap-seq-oxidative-dna__10.1021+acs.biochem.9b00782	disabled	enriched_submitted	no_computed_contact	0	0	—	—	—
+ep-seq__10.1038+s41467-024-45630-3	disabled	library	no_computed_contact	0	0	—	—	—
+epi-decoder__10.1371+journal.pbio.2005542	documented	library	no_computed_contact	0	0	—	—	—
+epicpcr__10.1038+ismej.2015.124	disabled	library_cleanup_kept	no_computed_contact	0	0	—	—	—
+epidamid__10.1016+j.molcel.2022.03.009	documented	library	no_computed_contact	0	0	—	—	—
+epigbs__10.1038+nmeth.3763	disabled	sequencing_submission	no_computed_contact	0	0	—	—	—
+esega__10.1038+s41467-024-48408-9	disabled	library	no_computed_contact	0	0	—	—	—
+espan__10.1016+j.molcel.2014.09.017	disabled	submitted_library	no_computed_contact	0	0	—	—	—
+et-recombineering__10.1038+2417	construct	—	no_sequencing_terminal	0	0	—	—	—
+etam-seq__10.1038+s41587-022-01587-6	disabled	submitted_library	no_computed_contact	0	0	—	—	—
+etip-seq__10.1038+s41598-020-75004-w	disabled	b_library	no_computed_contact	0	0	—	—	—
+excision-seq__10.1101+gr.174052.114	disabled	pre_loaded	no_computed_contact	0	0	—	—	—
+excision-seq__10.1101+gr.174052.114	disabled	post_loaded	no_computed_contact	0	0	—	—	—
+exseq__10.1126+science.aax2656	documented	library	no_computed_contact	0	0	—	—	—
+faire-seq__10.1016+j.ymeth.2009.03.003	disabled	ga2_acquisition_library	no_computed_contact	0	0	—	—	—
+fast-atac__10.1038+ng.3646	documented	library	computed_contacts_visible	4	4	—	—	—
+fastgro__10.1016+j.celrep.2020.108373	documented	library	no_computed_contact	0	0	—	—	—
+fc-cet__10.1038+nmeth.3569	disabled	library_preai	no_computed_contact	0	0	—	—	—
+fc-cet__10.1038+nmeth.3569	disabled	library_ai	no_computed_contact	0	0	—	—	—
+fc-cet__10.1038+nmeth.3569	disabled	library_output	no_computed_contact	0	0	—	—	—
+fcab-seq__10.1016+j.cell.2013.04.001	disabled	library_protected	no_computed_contact	0	0	—	—	—
+fcab-seq__10.1016+j.cell.2013.04.001	disabled	library_ordinary	no_computed_contact	0	0	—	—	—
+fclip-seq__10.1016+j.molcel.2017.03.013	disabled	library_submitted	no_computed_contact	0	0	—	—	—
+fiber-seq__10.1126+science.aaz1646	documented	library	no_computed_contact	0	0	—	—	—
+ficc-seq__10.1093+nar+gkz658	documented	library	no_computed_contact	0	0	—	—	—
+find-seq__10.1038+s41596-024-01021-y	documented	library	no_computed_contact	0	0	—	—	—
+fipresci__10.1186+s13059-023-02893-1	documented	cleaned_library	computed_contacts_visible	3	3	—	—	—
+fisseq__10.1126+science.1250212	documented	sequencing_library	no_computed_contact	0	0	—	—	—
+five-six-letter-epigenetic-sequencing__10.1038+s41587-022-01652-0	disabled	submitted_library	no_computed_contact	0	0	—	—	—
+flam-seq__10.1038+s41592-019-0503-y	disabled	library	no_computed_contact	0	0	—	—	—
+flash-rna-protein-interactions__10.1093+nar+gkz1141	disabled	library	no_computed_contact	0	0	—	—	—
+flash-seq__10.1038+s41587-022-01312-3	documented	pooled_library	missing_visible_contacts	3	0	Read 1, Index 1 (i7), Index 2 (i5)	Read 1, Index 1 (i7), Index 2 (i5)	—
+flea-pcr__10.7554+eLife.10565	disabled	—	no_sequencing_terminal	0	0	—	—	—
+flep-seq__10.1038+s41477-020-0688-1	disabled	minion_loaded	no_computed_contact	0	0	—	—	—
+foodie__10.1073+pnas.2423270121	disabled	library	no_computed_contact	0	0	—	—	—
+fragseq__10.1038+nmeth.1529	documented	solid_library	no_computed_contact	0	0	—	—	—
+g-t-seq__10.1038+nmeth.3370	documented	rna_submitted_pool	no_computed_contact	0	0	—	—	—
+g-t-seq__10.1038+nmeth.3370	documented	dna_submitted_pool	no_computed_contact	0	0	—	—	—
+g4-seq__10.1038+nbt.3295	disabled	library	no_computed_contact	0	0	—	—	—
+g4access__10.1038+s41588-023-01437-4	disabled	raji_library_at_acquisition	no_computed_contact	0	0	—	—	—
+g4rp-seq__10.1038+s41467-018-07224-8	disabled	library_submitted	no_computed_contact	0	0	—	—	—
+g4rp-seq__10.1038+s41467-018-07224-8	disabled	input_library_submitted	no_computed_contact	0	0	—	—	—
+gage-seq__10.1101+2023.07.20.549578	documented	dna_sequencing_pool	missing_visible_contacts	2	1	Read 1	Read 1	—
+gage-seq__10.1101+2023.07.20.549578	documented	rna_sequencing_pool	missing_visible_contacts	2	1	Read 2	Read 2	—
+gam__10.1038+nature21411	documented	first_pooled_lane_submitted	no_computed_contact	0	0	—	—	—
+gam__10.1038+nature21411	documented	second_pooled_lane_submitted	no_computed_contact	0	0	—	—	—
+gateway__10.1101+gr.143000	construct	—	no_sequencing_terminal	0	0	—	—	—
+gbs__10.1371+journal.pone.0019379	disabled	loaded_library	computed_contacts_visible	1	1	—	—	—
+gel-seq__10.1039+c7lc00430c	disabled	genomic_loaded	no_computed_contact	0	0	—	—	—
+gel-seq__10.1039+c7lc00430c	disabled	transcript_loaded	no_computed_contact	0	0	—	—	—
+genie-atac__10.1093+nar+gkad332	documented	library	computed_contacts_visible	2	2	—	—	—
+genie__10.1093+nar+gkaa960	documented	cdna_library	computed_contacts_visible	2	2	—	—	—
+genie__10.1093+nar+gkaa960	documented	gdna_library	computed_contacts_visible	2	2	—	—	—
+geomx-dsp__10.1038+s41587-020-0472-9	documented	library	computed_contacts_visible	4	4	—	—	—
+gestalt-genomic-recovery__10.1126+science.aaf7907	disabled	amplified	no_computed_contact	0	0	—	—	—
+gibson-assembly__10.1038+nmeth.1318	construct	—	no_sequencing_terminal	0	0	—	—	—
+glass-seq__10.1016+j.bios.2026.118973	disabled	—	no_sequencing_terminal	0	0	—	—	—
+gloe-seq__10.1016+j.molcel.2020.03.027	documented	library	no_computed_contact	0	0	—	—	—
+glori__10.1038+s41587-022-01487-9	documented	submitted_library	no_computed_contact	0	0	—	—	—
+golden-gate__10.1371+journal.pone.0003647	construct	—	no_sequencing_terminal	0	0	—	—	—
+goldenbraid__10.1371+journal.pone.0021622	construct	—	no_sequencing_terminal	0	0	—	—	—
+got-cha__10.1038+s41586-024-07388-y	documented	atac_library	no_computed_contact	0	0	—	—	—
+got-cha__10.1038+s41586-024-07388-y	documented	genotype_library	no_computed_contact	0	0	—	—	—
+got__10.1038+s41586-019-1367-0	documented	expression_index_cleanup_retained	no_computed_contact	0	0	—	—	—
+got__10.1038+s41586-019-1367-0	documented	genotype_library	no_computed_contact	0	0	—	—	—
+grid-seq__10.1038+nbt.3968	documented	submitted_library	computed_contacts_visible	1	1	—	—	—
+gro-cap__10.1038+ng.3142	documented	library_library	no_computed_contact	0	0	—	—	—
+gro-seq__10.1126+science.1162228	documented	library	no_computed_contact	0	0	—	—	—
+guide-seq__10.1038+nbt.3117	documented	library	missing_visible_contacts	4	2	Index 1 (i7), Index 2 (i5)	Index 1 (i7), Index 2 (i5)	—
+hac-seq__10.1093+nar+gkaa1186	disabled	library	no_computed_contact	0	0	—	—	—
+halo-seq__10.1093+nar+gkab1185	disabled	loaded_library	no_computed_contact	0	0	—	—	—
+halo-seq__10.1093+nar+gkab1185	disabled	input_loaded_library	no_computed_contact	0	0	—	—	—
+hdst__10.1038+s41592-019-0548-y	documented	library	no_computed_contact	0	0	—	—	—
+help-tagging__10.1186+gb-2010-11-4-r36	disabled	library	no_computed_contact	0	0	—	—	—
+hi-c-original__10.1126+science.1181369	disabled	sequencing_library	computed_contacts_visible	2	2	—	—	—
+hi-c-original__10.1126+science.1181369	disabled	sequencing_library_lane_2	computed_contacts_visible	2	2	—	—	—
+hicar__10.1016+j.molcel.2022.01.023	documented	submitted_library	missing_visible_contacts	4	1	Index 1 (i7), Index 2 (i5), Read 2	Index 1 (i7), Index 2 (i5), Read 2	—
+hichip__10.1038+nmeth.3999	documented	sequencing_library	missing_visible_contacts	3	2	Index 1 (i7)	Index 1 (i7)	—
+hiclip__10.1038+nature14280	disabled	hiclip_submitted_library	no_computed_contact	0	0	—	—	—
+hicop__10.1186+s13072-020-00348-6	documented	hicop_library	no_computed_contact	0	0	—	—	—
+hicut__10.1371+journal.pgen.1010121	documented	library	no_computed_contact	0	0	—	—	—
+hidef-seq__10.1038+s41586-024-07532-8	disabled	submitted_library	no_computed_contact	0	0	—	—	—
+hires__10.1126+science.adg3797	documented	joint_library	no_computed_contact	0	0	—	—	—
+histone-h4s47c-chemical-mapping__10.1038+nature11142	disabled	library	no_computed_contact	0	0	—	—	—
+hmc-seal__10.1038+nbt.1732	disabled	submitted_library	no_computed_contact	0	0	—	—	—
+holo-seq__10.1186+s13059-018-1553-7	disabled	mrna_library_loaded	no_computed_contact	0	0	—	—	—
+hrf-seq__10.1093+nar+gku167	documented	loaded_library	missing_visible_contacts	3	2	Index 1 (i7)	—	—
+human-net-seq__10.1016+j.cell.2015.03.010	documented	loaded_library	missing_visible_contacts	1	0	Read 1	Read 1	—
+hybrid-bag-seq__10.1186+s13059-025-03790-5	documented	library	computed_contacts_visible	1	1	—	—	—
+hybriseq__10.1038+s42003-025-08702-8	disabled	library	no_computed_contact	0	0	—	—	—
+hyden-seq__10.1038+nsmb.2957	documented	loaded_library	no_computed_contact	0	0	—	—	—
+hydrapsiseq__10.1093+nar+gkaa769	documented	loaded_at_run_concentration	no_computed_contact	0	0	—	—	—
+hydro-trnaseq__10.1016+j.celrep.2017.07.029	documented	library_loaded	no_computed_contact	0	0	—	—	—
+hydrop-atac__10.7554+eLife.73971	documented	submitted_library	computed_contacts_visible	4	4	—	—	—
+hydrop-rna__10.7554+eLife.73971	documented	loaded_library	missing_visible_contacts	4	1	Index 1 (i7), Index 2 (i5), Read 2	Index 1 (i7), Index 2 (i5), Read 2	—
+hypr-seq__10.1073+pnas.2010738117	disabled	library	computed_contacts_visible	3	3	—	—	—
+hypro-seq__10.1016+j.molcel.2021.10.009	disabled	library	no_computed_contact	0	0	—	—	—
+hyrad__10.1371+journal.pone.0151651	disabled	rad_reference_library	no_computed_contact	0	0	—	—	—
+hyrad__10.1371+journal.pone.0151651	disabled	captured_library	no_computed_contact	0	0	—	—	—
+i-bless__10.1038+s42003-018-0165-9	documented	library	no_computed_contact	0	0	—	—	—
+ice-seq__10.1101+gr.162537.113	disabled	acquisition_input	no_computed_contact	0	0	—	—	—
+icicle-seq__10.7554+eLife.63632	documented	atac_sequencing_stock	computed_contacts_visible	3	3	—	—	—
+icicle-seq__10.7554+eLife.63632	documented	adt_sequencing_stock	missing_visible_contacts	1	0	Read 1	Read 1	Index 1 (i7), Read 2
+iclip__10.1038+nsmb.1838	documented	replicate_lane_pool	no_computed_contact	0	0	—	—	—
+icshape__10.1038+nprot.2016.011	documented	retained_library_stock	no_computed_contact	0	0	—	—	—
+id-seq__10.1038+s41467-018-04761-0	disabled	loaded_pkis_library	no_computed_contact	0	0	—	—	—
+illumina-16s-metagenomic-sequencing	documented	library	computed_contacts_visible	4	4	—	—	—
+illumina-dna-prep	documented	library	missing_visible_contacts	4	0	Read 1, Index 1 (i7), Index 2 (i5), Read 2	Read 1, Index 1 (i7), Index 2 (i5), Read 2	—
+illumina-dna-prep-shotgun-metagenomics	documented	library	computed_contacts_visible	4	4	—	—	—
+imargi__10.1073+pnas.1819788116	documented	library	no_computed_contact	0	0	—	—	—
+in-fusion__10.1093+nar+gkm047	construct	—	no_sequencing_terminal	0	0	—	—	—
+in-situ-hi-c__10.1016+j.cell.2014.11.021	documented	submitted_library	no_computed_contact	0	0	—	—	—
+in4mer__10.1038+s41467-024-47795-3	documented	prototype_library	computed_contacts_visible	3	3	—	—	—
+in4mer__10.1038+s41467-024-47795-3	documented	inzolia550_library	missing_visible_contacts	4	0	Read 1, Index 1 (i7), Index 2 (i5), Read 2	Read 1, Index 1 (i7), Index 2 (i5), Read 2	—
+in4mer__10.1038+s41467-024-47795-3	documented	inzolia052_library	missing_visible_contacts	4	0	Read 1, Index 1 (i7), Index 2 (i5), Read 2	Read 1, Index 1 (i7), Index 2 (i5), Read 2	—
+incite-seq__10.1038+s41592-021-01278-1	disabled	library	no_computed_contact	0	0	—	—	—
+indrop-v1__10.1016+j.cell.2015.04.044	documented	illumina_library_stock	missing_visible_contacts	2	1	Read 2	Read 2	—
+indrop-v2__10.1038+nprot.2016.154	documented	loaded_nextseq_pool	missing_visible_contacts	3	2	Index 1 (i7)	Index 1 (i7)	—
+indrops-2__10.1093+nar+gkae1312	documented	ivt_loaded	no_computed_contact	0	0	—	—	—
+indrops-2__10.1093+nar+gkae1312	documented	ts_loading_prep	no_computed_contact	0	0	—	—	—
+ini-seq__10.1093+nar+gkw760	disabled	library	no_computed_contact	0	0	—	—	—
+ini-seq__10.1093+nar+gkw760	disabled	input_library	no_computed_contact	0	0	—	—	—
+insight__10.1126+sciadv.abe5054	documented	library	computed_contacts_visible	3	3	—	—	—
+inspiired__10.1016+j.omtm.2016.11.002	disabled	screen_qpcr_production	no_computed_contact	0	0	—	—	—
+invadeseq__10.1038+s41596-023-00888-7	documented	gex_final_cleanup_clean	no_computed_contact	0	0	—	—	—
+invadeseq__10.1038+s41596-023-00888-7	documented	bacterial_final_size_clean	no_computed_contact	0	0	—	—	—
+inverse-pcr__10.1093+genetics+120.3.621	construct	—	no_sequencing_terminal	0	0	—	—	—
+ipod-hr__10.1371+journal.pbio.3001306	disabled	input_library	no_computed_contact	0	0	—	—	—
+ipod-hr__10.1371+journal.pbio.3001306	disabled	ipod_library	no_computed_contact	0	0	—	—	—
+ipod-hr__10.1371+journal.pbio.3001306	disabled	rnap_library	no_computed_contact	0	0	—	—	—
+irclip__10.1038+nmeth.3840	documented	loading_selected	no_computed_contact	0	0	—	—	—
+iseq__10.1261+rna.036202.112	disabled	i_sequencing	no_computed_contact	0	0	—	—	—
+iseq__10.1261+rna.036202.112	disabled	i_lane_2_sequencing	no_computed_contact	0	0	—	—	—
+iseq__10.1261+rna.036202.112	disabled	b_sequencing	no_computed_contact	0	0	—	—	—
+iseq__10.1261+rna.036202.112	disabled	b_lane_2_sequencing	no_computed_contact	0	0	—	—	—
+issaac-seq__10.1038+s41592-022-01601-4	documented	atac_library	missing_visible_contacts	4	0	Read 1, Index 1 (i7), Index 2 (i5), Read 2	Read 1, Index 1 (i7), Index 2 (i5), Read 2	—
+issaac-seq__10.1038+s41592-022-01601-4	documented	rna_library	missing_visible_contacts	4	1	Index 1 (i7), Index 2 (i5), Read 2	Index 1 (i7), Index 2 (i5), Read 2	—
+itchip-seq__10.1038+s41556-019-0383-5	documented	lane_stock	computed_contacts_visible	4	4	—	—	—
+iva-cloning__10.1038+srep27459	construct	—	no_sequencing_terminal	0	0	—	—	—
+joung-one-pcr-crispr-screen-readout__10.1038+nprot.2017.016	documented	library	computed_contacts_visible	2	2	—	—	—
+kas-seq__10.1038+s41592-020-0797-9	documented	bulk_input_loaded	no_computed_contact	0	0	—	—	—
+kas-seq__10.1038+s41592-020-0797-9	documented	bulk_enriched_loaded	no_computed_contact	0	0	—	—	—
+kas-seq__10.1038+s41592-020-0797-9	documented	low_input_sequenced	no_computed_contact	0	0	—	—	—
+kas-seq__10.1038+s41592-020-0797-9	documented	low_enriched_sequenced	no_computed_contact	0	0	—	—	—
+labs__10.1186+s13059-024-03262-2	disabled	library	no_computed_contact	0	0	—	—	—
+lace-seq__10.1038+s41556-021-00696-9	disabled	library_on_instrument	no_computed_contact	0	0	—	—	—
+laf-seq__10.1074+jbc.M115.676296	disabled	loaded	no_computed_contact	0	0	—	—	—
+lam-htgts__10.1038+nbt.3101	disabled	loading_out	no_computed_contact	0	0	—	—	—
+lamp-seq__10.1038+s41587-021-00966-9	documented	silica2_kept	computed_contacts_visible	4	4	—	—	—
+lampore__10.1101+2020.08.07.20161737	disabled	library	no_computed_contact	0	0	—	—	—
+laser-seq__10.1093+nar+gky1172	disabled	sequencing_input	no_computed_contact	0	0	—	—	—
+last-seq__10.1186+s13059-023-03025-5	documented	submitted_library	no_computed_contact	0	0	—	—	—
+lcr__10.1021+sb4001992	construct	—	no_sequencing_terminal	0	0	—	—	—
+lenticrispr-v1-screening__10.1126+science.1247005	documented	library	no_computed_contact	0	0	—	—	—
+lenticrispr-v2-screening__10.1038+nmeth.3047	documented	qc_library_1	no_computed_contact	0	0	—	—	—
+lenticrispr-v2-screening__10.1038+nmeth.3047	documented	qc_library_2	no_computed_contact	0	0	—	—	—
+lianti__10.1126+science.aak9787	documented	library	no_computed_contact	0	0	—	—	—
+libra-seq__10.1016+j.cell.2019.11.003	documented	bcr_loading	no_computed_contact	0	0	—	—	—
+libra-seq__10.1016+j.cell.2019.11.003	documented	antigen_loading	no_computed_contact	0	0	—	—	—
+lic-pcr__10.1093+nar+18.20.6069	construct	—	no_sequencing_terminal	0	0	—	—	—
+liga__10.1038+s41589-021-00788-5	disabled	library_product	no_computed_contact	0	0	—	—	—
+light-seq__10.1038+s41592-022-01604-1	documented	library	missing_visible_contacts	4	2	Index 1 (i7), Index 2 (i5)	Index 1 (i7), Index 2 (i5)	—
+ligr-seq__10.1016+j.molcel.2016.04.030	documented	library	no_computed_contact	0	0	—	—	—
+limca__10.1038+s41592-024-02239-0	documented	rna_library	no_computed_contact	0	0	—	—	—
+limca__10.1038+s41592-024-02239-0	documented	dna_library	no_computed_contact	0	0	—	—	—
+linnaeus__10.1038+nbt.4124	disabled	gene_library_product	no_computed_contact	0	0	—	—	—
+linnaeus__10.1038+nbt.4124	disabled	scar_pcr2_product	no_computed_contact	0	0	—	—	—
+lish-seq__10.1093+nar+gkx471	disabled	library	no_computed_contact	0	0	—	—	—
+lm-seq__10.1038+srep09570	documented	library	no_computed_contact	0	0	—	—	—
+long-read-chia-pet__10.1038+nprot.2017.012	documented	library_after_qc	missing_visible_contacts	2	0	Read 1, Read 2	Read 1, Read 2	—
+loop-assembly__10.1111+nph.15625	construct	—	no_sequencing_terminal	0	0	—	—	—
+loopseq__10.1186+s40168-021-01072-3	disabled	postindex_cleanup_kept	no_computed_contact	0	0	—	—	—
+m1a-id-seq__10.1038+nchembio.2040	disabled	native_submission	no_computed_contact	0	0	—	—	—
+m1a-map__10.1016+j.molcel.2017.10.019	disabled	input_loaded_library	no_computed_contact	0	0	—	—	—
+m1a-map__10.1016+j.molcel.2017.10.019	disabled	minus_loaded_library	no_computed_contact	0	0	—	—	—
+m1a-map__10.1016+j.molcel.2017.10.019	disabled	plus_loaded_library	no_computed_contact	0	0	—	—	—
+m1a-seq__10.1038+nature16998	disabled	run_input	no_computed_contact	0	0	—	—	—
+m3-seq__10.1038+s41564-023-01462-3	documented	spri_final_2_kept	computed_contacts_visible	4	4	—	—	—
+m6a-label-seq__10.1038+s41589-020-0526-9	disabled	ip_submission	no_computed_contact	0	0	—	—	—
+m6a-label-seq__10.1038+s41589-020-0526-9	disabled	treated_submission	no_computed_contact	0	0	—	—	—
+m6a-orl-seq__10.1039+d2sc03181g	disabled	library	no_computed_contact	0	0	—	—	—
+m6a-ref-seq__10.1126+sciadv.aax0250	disabled	minus_loading	no_computed_contact	0	0	—	—	—
+m6a-ref-seq__10.1126+sciadv.aax0250	disabled	plus_loading	no_computed_contact	0	0	—	—	—
+m6a-sac-seq__10.1038+s41587-022-01243-z	documented	sequencing_facility_library	no_computed_contact	0	0	—	—	—
+m6a-seal__10.1038+s41589-020-0525-x	disabled	input_submitted_library	no_computed_contact	0	0	—	—	—
+m6a-seal__10.1038+s41589-020-0525-x	disabled	enriched_submitted_library	no_computed_contact	0	0	—	—	—
+m6a-seq__10.1038+nature11112	documented	ip_loaded_library	no_computed_contact	0	0	—	—	—
+m6a-seq__10.1038+nature11112	documented	input_loaded_library	no_computed_contact	0	0	—	—	—
+m6ace-seq__10.1038+s41467-019-13561-z	documented	input_loading	no_computed_contact	0	0	—	—	—
+m6ace-seq__10.1038+s41467-019-13561-z	documented	enriched_loading	no_computed_contact	0	0	—	—	—
+m7g-map-seq__10.1093+nar+gkz736	documented	sequencing_input	no_computed_contact	0	0	—	—	—
+m7g-seq-zhang2019__10.1016+j.molcel.2019.03.036	disabled	library	no_computed_contact	0	0	—	—	—
+mab-seq__10.1038+nbt.3073	documented	loaded_library	no_computed_contact	0	0	—	—	—
+mad-dash__10.1093+nar+gkz425	disabled	sequencing_pool	no_computed_contact	0	0	—	—	—
+maester__10.1038+s41587-022-01210-8	documented	library	missing_visible_contacts	3	1	Index 1 (i7), Index 2 (i5)	Index 1 (i7), Index 2 (i5)	Read 2
+maestro__10.1038+s41551-022-00855-9	disabled	submitted_pool	no_computed_contact	0	0	—	—	—
+malbac-dt__10.1101+2019.12.31.892190	documented	original_library	no_computed_contact	0	0	—	—	—
+malbac-dt__10.1101+2019.12.31.892190	documented	automated_library	no_computed_contact	0	0	—	—	—
+malbac__10.1126+science.1229164	documented	library	no_computed_contact	0	0	—	—	—
+mapr__10.1016+j.celrep.2019.09.052	disabled	nextseq_library	no_computed_contact	0	0	—	—	—
+mario__10.1038+ncomms12023	documented	loaded_library	computed_contacts_visible	2	2	—	—	—
+mars-seq2-0__10.1038+s41596-019-0164-4	documented	nextseq_library	computed_contacts_visible	2	2	—	—	—
+mars-seq__10.1126+science.1247651	documented	retained_library	missing_visible_contacts	2	1	Read 2	Read 2	—
+masd-seq__10.1038+s44321-026-00509-2	disabled	library	no_computed_contact	0	0	—	—	—
+matq-seq__10.1038+nmeth.4145	documented	library	no_computed_contact	0	0	—	—	—
+mazter-seq__10.1016+j.cell.2019.06.013	disabled	submitted_library	no_computed_contact	0	0	—	—	—
+mc-4c__10.1038+s41588-018-0161-5	documented	library	no_computed_contact	0	0	—	—	—
+mcscrb-seq__10.1038+s41467-018-05347-6	documented	recovered_library	missing_visible_contacts	3	2	Index 1 (i7)	Index 1 (i7)	—
+medusa__10.1093+clinchem+hvag046	disabled	—	no_sequencing_terminal	0	0	—	—	—
+megawhop__10.2144+02335st03	disabled	—	no_sequencing_terminal	0	0	—	—	—
+meta-cs__10.1073+pnas.2013106118	disabled	long_acquisition	no_computed_contact	0	0	—	—	—
+meta-cs__10.1073+pnas.2013106118	disabled	middle_acquisition	no_computed_contact	0	0	—	—	—
+meta3c__10.7554+eLife.03318	documented	sequencing_library	no_computed_contact	0	0	—	—	—
+methyl-atac-seq__10.1101+gr.245399.118	disabled	nextseq_library	no_computed_contact	0	0	—	—	—
+methyl-codec__10.1093+nar+gkaf482	disabled	library	no_computed_contact	0	0	—	—	—
+methyl-hic__10.1038+s41592-019-0502-z	documented	size_selection_out	no_computed_contact	0	0	—	—	—
+methyl-maps__10.1101+gr.101535.109	disabled	solid_sequencing_slide	no_computed_contact	0	0	—	—	—
+methyl-seq-brunner__10.1101+gr.088773.108	disabled	sequencing_library	no_computed_contact	0	0	—	—	—
+methyl-snp-seq__10.1101+gr.277080.122	disabled	submitted_library	no_computed_contact	0	0	—	—	—
+methylc-seq__10.1038+nprot.2014.114	documented	methylc_library	missing_visible_contacts	3	2	Index 1 (i7)	Index 1 (i7)	—
+methylcap-seq__10.1016+j.ymeth.2010.06.012	disabled	low_submitted	no_computed_contact	0	0	—	—	—
+methylcap-seq__10.1016+j.ymeth.2010.06.012	disabled	medium_submitted	no_computed_contact	0	0	—	—	—
+methylcap-seq__10.1016+j.ymeth.2010.06.012	disabled	high_submitted	no_computed_contact	0	0	—	—	—
+methylrad__10.1098+rsob.150130	documented	library	no_computed_contact	0	0	—	—	—
+methylsaferseqs__10.1073+pnas.2220704120	disabled	lm_sequencing_stock	no_computed_contact	0	0	—	—	—
+methylsaferseqs__10.1073+pnas.2220704120	disabled	la_sequencing_stock	no_computed_contact	0	0	—	—	—
+miclip-nsun2-m5c__10.1016+j.celrep.2013.06.029	disabled	library	no_computed_contact	0	0	—	—	—
+miclip__10.1038+nmeth.3453	documented	library	computed_contacts_visible	1	1	—	—	—
+micro-c__10.1016+j.cell.2015.05.048	documented	library	no_computed_contact	0	0	—	—	—
+microbe-seq__10.1126+science.abm1483	documented	library	no_computed_contact	0	0	—	—	—
+microsplit__10.1126+science.aba5257	documented	selected_library	computed_contacts_visible	3	3	—	—	—
+microwell-seq__10.1016+j.cell.2018.02.001	documented	hiseq_library	missing_visible_contacts	3	0	Read 1, Index 1 (i7), Read 2	Read 1, Index 1 (i7), Read 2	—
+migs__10.1093+nar+gkp992	disabled	submitted_library	no_computed_contact	0	0	—	—	—
+migs__10.1093+nar+gkp992	disabled	submitted_second_lane	no_computed_contact	0	0	—	—	—
+mim-trnaseq__10.1016+j.molcel.2021.01.028	documented	loaded_library	no_computed_contact	0	0	—	—	—
+mince-seq__10.1016+j.cell.2016.02.062	disabled	input_hiseq_clusters	no_computed_contact	0	0	—	—	—
+mince-seq__10.1016+j.cell.2016.02.062	disabled	output_hiseq_clusters	no_computed_contact	0	0	—	—	—
+mint-chip__10.1016+j.molcel.2015.11.003	disabled	submitted_assay_library_pool	no_computed_contact	0	0	—	—	—
+miracl-seq__10.1016+j.cell.2020.08.003	documented	retained_library	missing_visible_contacts	3	2	Index 1 (i7)	Index 1 (i7)	—
+mnet-seq__10.1016+j.cell.2015.03.027	documented	loaded_library	no_computed_contact	0	0	—	—	—
+moclo__10.1371+journal.pone.0016765	construct	—	no_sequencing_terminal	0	0	—	—	—
+mod-seq__10.1261+rna.042218.113	disabled	loaded_library_pool	no_computed_contact	0	0	—	—	—
+modified-smart-seq__10.1007+7651_2021_435	documented	library	missing_visible_contacts	3	2	Index 1 (i7)	Index 1 (i7)	—
+moffat-two-step-crispr-screen-readout	documented	library	computed_contacts_visible	2	2	—	—	Read 1
+molecular-pixelation-mpx__10.1038+s41592-024-02268-9	documented	library	no_computed_contact	0	0	—	—	—
+molseq__10.1038+s41598-026-41186-y	documented	library	no_computed_contact	0	0	—	—	—
+mosaic-seq__10.1016+j.molcel.2017.03.007	disabled	—	no_graph	0	0	—	—	—
+mpe-seq__10.1073+pnas.1424804112	disabled	library	no_computed_contact	0	0	—	—	—
+mpra__10.1038+nbt.2137	documented	dna_library	missing_visible_contacts	2	0	Read 1, Index 1 (i7)	Read 1, Index 1 (i7)	—
+mpra__10.1038+nbt.2137	documented	rna_library	missing_visible_contacts	2	0	Read 1, Index 1 (i7)	Read 1, Index 1 (i7)	—
+mscc__10.1038+nbt.1533	disabled	library	no_computed_contact	0	0	—	—	—
+msr-seq__10.1038+s41467-022-30261-3	disabled	library	no_computed_contact	0	0	—	—	—
+mtag-seq__10.1038+ncomms3190	disabled	sequencing_library	no_computed_contact	0	0	—	—	—
+multi-cut-tag__10.1016+j.molcel.2021.09.019	documented	bulk_sequencing_library	missing_visible_contacts	4	2	Index 1 (i7), Index 2 (i5)	Index 1 (i7), Index 2 (i5)	—
+multi-cut-tag__10.1016+j.molcel.2021.09.019	documented	single_cell_library	no_computed_contact	0	0	—	—	—
+multi-seq__10.1038+s41592-019-0433-8	disabled	endogenous_ready_kept	no_computed_contact	0	0	—	—	—
+multi-seq__10.1038+s41592-019-0433-8	disabled	barcode_loading	no_computed_contact	0	0	—	—	—
+multi-tag__10.1038+s41587-022-01522-9	documented	library	no_computed_contact	0	0	—	—	—
+multiplexed-ht-selex__10.1101+gr.100552.109	disabled	submitted_pool	no_computed_contact	0	0	—	—	—
+music__10.1038+s41586-024-07239-w	documented	rna_library	missing_visible_contacts	3	2	Index 1 (i7)	Index 1 (i7)	—
+music__10.1038+s41586-024-07239-w	documented	dna_library	missing_visible_contacts	3	2	Index 1 (i7)	Index 1 (i7)	—
+nad-captureseq__10.1038+nature14020	disabled	b1_solexa_library	no_computed_contact	0	0	—	—	—
+nagano-single-cell-hi-c__10.1038+nature12593	documented	library	missing_visible_contacts	2	0	Read 1, Read 2	Read 1, Read 2	—
+nail-seq__10.1186+s13059-021-02390-3	disabled	brdu_library	no_computed_contact	0	0	—	—	—
+nail-seq__10.1186+s13059-021-02390-3	disabled	edu_library	no_computed_contact	0	0	—	—	—
+nano-c__10.1038+s41467-023-41265-y	disabled	native_rna_library	no_computed_contact	0	0	—	—	—
+nano-cop__10.1016+j.molcel.2019.11.017	documented	sequencing_rna	no_computed_contact	0	0	—	—	—
+nano-cut-tag__10.1038+s41587-022-01535-4	documented	size_selected_library	computed_contacts_visible	4	4	—	—	—
+nano-trnaseq__10.1038+s41587-023-01743-6	documented	native_library	no_computed_contact	0	0	—	—	—
+nano3p-seq__10.1038+s41592-022-01714-w	documented	loaded_library	no_computed_contact	0	0	—	—	—
+nanonome__10.1038+s41592-020-01000-7	disabled	flow_cell_library	no_computed_contact	0	0	—	—	—
+nanopore-cas9-targeted-sequencing-ncats__10.1038+s41587-020-0407-5	documented	library	no_computed_contact	0	0	—	—	—
+nanoseq__10.1038+s41586-021-03477-4	documented	library	no_computed_contact	0	0	—	—	—
+nanostrand-seq__10.1038+s41421-024-00694-9	disabled	library	no_computed_contact	0	0	—	—	—
+neat-seq__10.1038+s41592-022-01461-y	disabled	gene_recover_library_kept	no_computed_contact	0	0	—	—	—
+neat-seq__10.1038+s41592-022-01461-y	disabled	atac_recover_library_kept	no_computed_contact	0	0	—	—	—
+neat-seq__10.1038+s41592-022-01461-y	disabled	adt_production	no_computed_contact	0	0	—	—	—
+neat-seq__10.1038+s41592-022-01461-y	disabled	hto_production	no_computed_contact	0	0	—	—	—
+nebnext-enzymatic-methyl-seq-v2	documented	library	no_computed_contact	0	0	—	—	—
+nebnext-low-bias-small-rna	documented	library	no_computed_contact	0	0	—	—	—
+nebnext-single-cell-low-input-rna	documented	library	no_computed_contact	0	0	—	—	—
+nebnext-ultra-ii-directional-rna	documented	library	missing_visible_contacts	3	0	Read 1, Index 1 (i7), Read 2	Read 1, Index 1 (i7), Read 2	—
+nebnext-ultra-ii-dna-library-prep-user-adaptor	documented	library_after_qc	computed_contacts_visible	4	4	—	—	—
+nebnext-ultra-ii-fs-dna-pcr-free	documented	library	no_computed_contact	0	0	—	—	—
+nested-patch-pcr__10.1101+gr.078204.108	disabled	submitted_library	no_computed_contact	0	0	—	—	—
+nextera-mate-pair	documented	normalized_library	missing_visible_contacts	3	2	Index 1 (i7)	Index 1 (i7)	—
+nextera-xt-dna-library-prep	documented	library	no_computed_contact	0	0	—	—	—
+ng-capture-c__10.1038+nmeth.3664	documented	sequencing_library	no_computed_contact	0	0	—	—	—
+nggm__10.1021+acs.analchem.9b01988	disabled	lectin_submitted	no_computed_contact	0	0	—	—	—
+nice-seq__10.1186+s13059-017-1247-6	documented	sequencing_library	no_computed_contact	0	0	—	—	—
+niche-seq__10.1126+science.aao4277	disabled	library_at_acquisition	no_computed_contact	0	0	—	—	—
+nick-seq__10.1093+nar+gkaa473	documented	nt_loaded	no_computed_contact	0	0	—	—	—
+nick-seq__10.1093+nar+gkaa473	documented	tdt_loaded	no_computed_contact	0	0	—	—	—
+nju-seq__10.1016+j.crmeth.2024.100721	documented	tr_loading	no_computed_contact	0	0	—	—	—
+nju-seq__10.1016+j.crmeth.2024.100721	documented	nc_loading	no_computed_contact	0	0	—	—	—
+nm-mut-seq__10.1038+s41422-023-00836-w	disabled	permissive_library	no_computed_contact	0	0	—	—	—
+nm-mut-seq__10.1038+s41422-023-00836-w	disabled	restrictive_library	no_computed_contact	0	0	—	—	—
+nm-seq__10.1038+nmeth.4294	documented	sequencing_input	no_computed_contact	0	0	—	—	—
+nm-seq__10.1038+nmeth.4294	documented	control_sequencing_input	no_computed_contact	0	0	—	—	—
+noir-sequencing__10.1093+dnares+dsv010	disabled	ion_load_out	no_computed_contact	0	0	—	—	—
+noir-sequencing__10.1093+dnares+dsv010	disabled	illumina_load_out	no_computed_contact	0	0	—	—	—
+noir-sequencing__10.1093+dnares+dsv010	disabled	ds_finish_out	no_computed_contact	0	0	—	—	—
+nome-hic__10.1186+s13059-023-02889-x	disabled	rna_deep_retained	no_computed_contact	0	0	—	—	—
+nome-hic__10.1186+s13059-023-02889-x	disabled	dna_sequencing_pool	no_computed_contact	0	0	—	—	—
+nome-seq-bulk__10.1101+gr.143008.112	disabled	imr90_acquisition_library	no_computed_contact	0	0	—	—	—
+nscr__10.1101+gr.176099.114	disabled	library	no_computed_contact	0	0	—	—	—
+ntt-seq__10.1038+s41587-022-01588-5	documented	loaded_library	missing_visible_contacts	4	1	Read 1, Index 1 (i7), Index 2 (i5)	Read 1, Index 1 (i7), Index 2 (i5)	—
+o2n-seq__10.1038+ncomms15335	disabled	library	no_computed_contact	0	0	—	—	—
+oak__10.1038+s41467-024-53227-z	documented	rna_library	missing_visible_contacts	1	0	Read 1	Read 1	Index 1 (i7), Index 2 (i5), Read 2
+oak__10.1038+s41467-024-53227-z	documented	multi_rna_library	missing_visible_contacts	1	0	Read 1	Read 1	Index 1 (i7), Index 2 (i5), Read 2
+oak__10.1038+s41467-024-53227-z	documented	atac_size_clean	no_computed_contact	0	0	—	—	—
+og-seq__10.1021+jacs.6b12604	disabled	submitted_library	no_computed_contact	0	0	—	—	—
+ok-seq__10.1038+ncomms10208	documented	library	missing_visible_contacts	1	0	Read 1	Read 1	—
+olink-explore__10.1016+j.mcpro.2021.100168	documented	loaded_library	computed_contacts_visible	1	1	—	—	—
+omni-atac__10.1038+nmeth.4396	documented	size_selected	missing_visible_contacts	3	0	Read 1, Index 1 (i7), Read 2	Read 1, Index 1 (i7), Read 2	—
+organic-profiling__10.1038+nmeth.2766	documented	ip_library	no_computed_contact	0	0	—	—	—
+organic-profiling__10.1038+nmeth.2766	documented	input_library	no_computed_contact	0	0	—	—	—
+os-seq__10.1038+nbt.1996	disabled	library	no_computed_contact	0	0	—	—	—
+ottr-seq__10.1073+pnas.2107900118	documented	library_for_sequencing	no_computed_contact	0	0	—	—	—
+ovation-rna-seq-v2__10.1093+nar+gkr547	documented	ovation_acquisition	no_computed_contact	0	0	—	—	—
+oxbs-seq__10.1126+science.1220671	documented	oxbs_sequencing_stock	no_computed_contact	0	0	—	—	—
+oxbs-seq__10.1126+science.1220671	documented	bs_sequencing_stock	no_computed_contact	0	0	—	—	—
+oxford-nanopore-cdna-pcr-sequencing-v14	documented	loaded_cdna_library	no_computed_contact	0	0	—	—	—
+oxford-nanopore-direct-cdna-sequencing	documented	loaded_cdna_library	no_computed_contact	0	0	—	—	—
+oxford-nanopore-direct-rna-sequencing-rna004	documented	loaded_library	no_computed_contact	0	0	—	—	—
+oxford-nanopore-ligation-sequencing-v14	documented	loaded_library	no_computed_contact	0	0	—	—	—
+oxford-nanopore-native-barcoding-v14	documented	loaded_library	no_computed_contact	0	0	—	—	—
+oxford-nanopore-rapid-sequencing-v14	documented	loaded_library	no_computed_contact	0	0	—	—	—
+oxford-nanopore-ultra-long-v14	documented	loaded_library	no_computed_contact	0	0	—	—	—
+pa-m6a-seq__10.1002+anie.201410647	disabled	library	no_computed_contact	0	0	—	—	—
+pacbio-isoseq-smrtbell-prep-kit-3-0	documented	sequencing_ready_library	no_computed_contact	0	0	—	—	—
+pacbio-kinnex-full-length-rna	documented	sequencing_library	no_computed_contact	0	0	—	—	—
+pacbio-smrtbell-express-template-prep-kit-2-0	documented	sequencing_complex	no_computed_contact	0	0	—	—	—
+pacbio-smrtbell-prep-kit-3-0	documented	revio_library	no_computed_contact	0	0	—	—	—
+pacbio-telobait__10.1038+s41467-023-35823-7	documented	library	no_computed_contact	0	0	—	—	—
+padd-seq__10.1093+nar+gkad008	disabled	library	no_computed_contact	0	0	—	—	—
+padse-seq__10.1073+pnas.2425000122	disabled	library	no_computed_contact	0	0	—	—	—
+paired-damage-seq__10.1038+s41592-025-02632-3	disabled	dna_library	no_computed_contact	0	0	—	—	—
+paired-damage-seq__10.1038+s41592-025-02632-3	disabled	rna_library	no_computed_contact	0	0	—	—	—
+paired-seq__10.1038+s41594-019-0323-x	documented	rna_final_clean	missing_visible_contacts	3	2	Index 1 (i7)	Index 1 (i7)	—
+paired-seq__10.1038+s41594-019-0323-x	documented	atac_final_clean	missing_visible_contacts	3	2	Index 1 (i7)	Index 1 (i7)	—
+paired-vh-vl__10.1038+nbt.2492	documented	library	no_computed_contact	0	0	—	—	—
+pairedtag__10.1038+s41592-021-01060-3	documented	dna_loaded_library	missing_visible_contacts	3	2	Index 1 (i7)	Index 1 (i7)	—
+pairedtag__10.1038+s41592-021-01060-3	documented	rna_loaded_library	missing_visible_contacts	3	2	Index 1 (i7)	Index 1 (i7)	—
+pairseq__10.1126+scitranslmed.aac5624	disabled	submitted_pool	no_computed_contact	0	0	—	—	—
+paiso-seq__10.1038+s41467-019-13228-9	documented	loaded_smrtbell	no_computed_contact	0	0	—	—	—
+pal-seq__10.1038+nature13007	disabled	library	no_computed_contact	0	0	—	—	—
+pandora-seq__10.1038+s41556-021-00652-7	documented	library	no_computed_contact	0	0	—	—	—
+par-clip__10.1016+j.cell.2010.03.009	documented	library_loaded	no_computed_contact	0	0	—	—	—
+pare__10.1038+nbt1417	disabled	sbs_library	no_computed_contact	0	0	—	—	—
+paris__10.1016+j.cell.2016.04.028	documented	loaded_library	no_computed_contact	0	0	—	—	—
+pars__10.1038+nature09322	documented	v1_library	no_computed_contact	0	0	—	—	—
+pars__10.1038+nature09322	documented	s1_library	no_computed_contact	0	0	—	—	—
+pat-seq__10.1261+rna.048355.114	disabled	sequencing_input	no_computed_contact	0	0	—	—	—
+pbat__10.1093+nar+gks454	documented	sequencing_stock	computed_contacts_visible	1	1	—	—	—
+pcl-seq__10.1101+gr.279906.124	documented	library	no_computed_contact	0	0	—	—	—
+pem-seq__10.1038+s41421-019-0088-8	documented	tagging_library	computed_contacts_visible	3	3	—	—	—
+peptide-reverse-translation__10.1038+s41587-026-03061-z	disabled	—	no_sequencing_terminal	0	0	—	—	—
+perturb-dbit__10.1038+s41587-026-03127-y	disabled	wta_library	no_computed_contact	0	0	—	—	—
+perturb-dbit__10.1038+s41587-026-03127-y	disabled	sgrna_library	no_computed_contact	0	0	—	—	—
+perturb-seq-original-barcode-proxy__10.1016+j.cell.2016.11.038	disabled	—	no_sequencing_terminal	0	0	—	—	—
+petri-seq__10.1038+s41564-020-0729-6	documented	library	computed_contacts_visible	4	4	—	—	—
+phage-atac__10.1038+s41587-021-01065-5	disabled	atac_library	no_computed_contact	0	0	—	—	—
+phage-atac__10.1038+s41587-021-01065-5	disabled	pdt_library	no_computed_contact	0	0	—	—	—
+phip-seq__10.1038+nbt.1856	disabled	pooled	missing_visible_contacts	1	0	Read 1	—	—
+phospho-seq__10.1038+s41467-025-56590-7	documented	atac_production	no_computed_contact	0	0	—	—	—
+phospho-seq__10.1038+s41467-025-56590-7	documented	tsa_production	no_computed_contact	0	0	—	—	—
+phospho-seq__10.1038+s41467-025-56590-7	documented	tsb_production	no_computed_contact	0	0	—	—	—
+photag__10.1038+s41589-022-01044-0	disabled	library	no_computed_contact	0	0	—	—	—
+photon__10.1038+s41467-025-59801-3	documented	library	no_computed_contact	0	0	—	—	—
+photoselective-sequencing-pss__10.1038+s41592-023-01845-8	disabled	library_at_acquisition	missing_visible_contacts	3	0	Read 1, Read 2, Index 1 (i7)	—	—
+pi-atac-seq__10.1038+s41467-018-07115-y	documented	loaded_sequencing_pool	computed_contacts_visible	4	4	—	—	—
+pic__10.1038+s41467-021-24691-8	disabled	library	no_computed_contact	0	0	—	—	—
+picoplex-dna-seq	documented	loaded_library	no_computed_contact	0	0	—	—	—
+pip-seq-protein-interaction-profile__10.1186+gb-2014-15-1-r3	documented	bound_ss_library	no_computed_contact	0	0	—	—	—
+pip-seq-protein-interaction-profile__10.1186+gb-2014-15-1-r3	documented	bound_ds_library	no_computed_contact	0	0	—	—	—
+pip-seq-protein-interaction-profile__10.1186+gb-2014-15-1-r3	documented	removed_ss_library	no_computed_contact	0	0	—	—	—
+pip-seq-protein-interaction-profile__10.1186+gb-2014-15-1-r3	documented	removed_ds_library	no_computed_contact	0	0	—	—	—
+pip-seq__10.1038+s41587-023-01685-z	documented	loaded_pool	missing_visible_contacts	3	0	Read 1, Index 1 (i7), Read 2	Read 1, Index 1 (i7), Read 2	—
+pipe__10.1002+prot.21786	construct	—	no_sequencing_terminal	0	0	—	—	—
+pixel-seq__10.1016+j.cell.2022.10.021	documented	sequencing_library	computed_contacts_visible	3	3	—	—	—
+plac-seq__10.1038+cr.2016.137	documented	library_library	no_computed_contact	0	0	—	—	—
+plate-scatac-seq__10.1038+s41467-018-07771-0	documented	sequencing_stock	computed_contacts_visible	4	4	—	—	—
+plato__10.1038+nbt.2539	disabled	pool_out	no_computed_contact	0	0	—	—	—
+playr__10.1038+nmeth.3742	assay	—	no_graph	0	0	—	—	—
+point__10.1016+j.molcel.2021.02.034	documented	loaded_library	no_computed_contact	0	0	—	—	—
+poly-a-seq-yu2020__10.1371+journal.pone.0234696	disabled	library	no_computed_contact	0	0	—	—	—
+pore-c__10.1038+s41587-022-01289-z	documented	library	no_computed_contact	0	0	—	—	—
+pore-cupine__10.1038+s41587-020-0712-z	disabled	library	no_computed_contact	0	0	—	—	—
+prim-seq__10.1038+s41587-025-02780-z	disabled	hek_library	no_computed_contact	0	0	—	—	—
+primeflow-rna-assay__10.1038+ncomms6641	assay	—	no_graph	0	0	—	—	—
+pro-cap__10.1126+science.1229386	documented	purified_library	no_computed_contact	0	0	—	—	—
+pro-seq__10.1126+science.1229386	documented	sequencing_library	no_computed_contact	0	0	—	—	—
+probac-seq__10.1038+s41596-024-01002-1	documented	library	computed_contacts_visible	3	3	—	—	—
+proteinseq__10.1371+journal.pone.0025583	disabled	loaded_pool	no_computed_contact	0	0	—	—	—
+protseq-barcode-cycle-sequencing__10.1016+j.isci.2021.103586	disabled	ready_product	no_computed_contact	0	0	—	—	—
+prox-seq__10.1038+s41592-022-01684-z	documented	library	missing_visible_contacts	3	0	Read 1, Index 1 (i7), Index 2 (i5)	Read 1, Index 1 (i7), Index 2 (i5)	—
+proximid__10.1038+s41592-018-0009-z	disabled	submitted_library	no_computed_contact	0	0	—	—	—
+proximity-barcoding-assay-pba__10.1038+s41467-019-11486-1	documented	library	no_computed_contact	0	0	—	—	—
+proximity-clip__10.1038+s41592-018-0220-y	disabled	intact_library_kept	no_computed_contact	0	0	—	—	—
+proximity-clip__10.1038+s41592-018-0220-y	disabled	pippin_kept	no_computed_contact	0	0	—	—	—
+proximity-network-assay__10.1101+2025.06.19.660329	documented	library	no_computed_contact	0	0	—	—	—
+pseudo-seq__10.1038+nature13802	documented	loaded_library	no_computed_contact	0	0	—	—	—
+pt-seq-platinum__10.1126+sciadv.adx6809	disabled	library	no_computed_contact	0	0	—	—	—
+pta__10.1073+pnas.2024176118	documented	sequencing_stock	no_computed_contact	0	0	—	—	—
+pu-seq__10.1038+nsmb.2962	disabled	submitted_library	no_computed_contact	0	0	—	—	—
+q5-site-directed-mutagenesis	construct	—	no_sequencing_terminal	0	0	—	—	—
+qti-seq__10.1038+nmeth.3208	documented	library	computed_contacts_visible	1	1	—	—	—
+quantm-trnaseq__10.1038+s41467-020-17879-x	documented	library	no_computed_contact	0	0	—	—	—
+quantum-barcoding-qbc__10.1038+s42003-020-0896-2	documented	rna_library	computed_contacts_visible	4	4	—	—	—
+quantum-barcoding-qbc__10.1038+s42003-020-0896-2	documented	protein_library	missing_visible_contacts	3	0	Read 1, Index 1 (i7), Read 2	Read 1, Index 1 (i7), Read 2	—
+quartz-seq2__10.1186+s13059-018-1407-3	documented	submitted_library	missing_visible_contacts	3	1	Read 1, Index 1 (i7)	Read 1, Index 1 (i7)	—
+quartz-seq__10.1186+gb-2013-14-4-r31	documented	submitted_library	missing_visible_contacts	3	2	Index 1 (i7)	Index 1 (i7)	—
+quikchange-ii-site-directed-mutagenesis	construct	—	no_sequencing_terminal	0	0	—	—	—
+qurie-seq__10.1016+j.crmeth.2021.100070	documented	loading_aliquot	no_computed_contact	0	0	—	—	—
+r-chip__10.1016+j.molcel.2017.10.008	documented	sequencing_library	computed_contacts_visible	1	1	—	—	—
+r2c2__10.1073+pnas.1806447115	documented	sirv_loaded_library	no_computed_contact	0	0	—	—	—
+rad-seq__10.1371+journal.pone.0003376	disabled	solexa_submitted	no_computed_contact	0	0	—	—	—
+radd-seq__10.1016+j.bpr.2021.100017	disabled	submitted_library	no_computed_contact	0	0	—	—	—
+rag-seq__10.1093+gpbjnl+qzae072	disabled	library	no_computed_contact	0	0	—	—	—
+rage-seq__10.1038+s41467-019-11049-4	documented	long_loaded	no_computed_contact	0	0	—	—	—
+rage-seq__10.1038+s41467-019-11049-4	documented	expression_loaded	no_computed_contact	0	0	—	—	—
+raid__10.1038+s41598-018-37977-7	disabled	loaded_library	no_computed_contact	0	0	—	—	—
+raisin-rna-seq__10.1016+j.cell.2020.08.003	documented	submitted_pool	no_computed_contact	0	0	—	—	—
+ramda-seq__10.1038+s41467-018-02866-0	documented	loaded_library	computed_contacts_visible	1	1	—	—	—
+rampage__10.1101+gr.139618.112	documented	loaded_library	computed_contacts_visible	2	2	—	—	—
+rap-dna__10.1126+science.1237973	disabled	submitted_rap_library	no_computed_contact	0	0	—	—	—
+rap-rna__10.1016+j.cell.2014.08.018	documented	amt_library_submitted	computed_contacts_visible	2	2	—	—	—
+rapture__10.1534+genetics.115.183665	disabled	library	no_computed_contact	0	0	—	—	—
+rasl-seq__10.1002+0471142727.mb0413s98	disabled	library	no_computed_contact	0	0	—	—	—
+rbs-seq__10.1073+pnas.1817334116	disabled	library	no_computed_contact	0	0	—	—	—
+rca-gip__10.1007+s10529-009-0128-9	construct	—	no_sequencing_terminal	0	0	—	—	—
+rdip-seq__10.1186+s13072-015-0040-6	disabled	library	no_computed_contact	0	0	—	—	—
+reap-seq__10.1038+nbt.3973	disabled	rna_post_index_retained	no_computed_contact	0	0	—	—	—
+reap-seq__10.1038+nbt.3973	disabled	protein_library	missing_visible_contacts	3	0	Read 1, Index 1 (i7), Read 2	Read 1, Index 1 (i7), Read 2	Index 2 (i5)
+record-seq__10.1038+s41586-018-0569-1	disabled	library	no_computed_contact	0	0	—	—	—
+redac-t-seq__10.1016+j.molcel.2022.05.016	disabled	library	no_computed_contact	0	0	—	—	—
+redbs-seq__10.1038+nchem.1893	documented	red_sequencing_library	no_computed_contact	0	0	—	—	—
+redbs-seq__10.1038+nchem.1893	documented	bs_sequencing_library	no_computed_contact	0	0	—	—	—
+redeem__10.1038+s41586-024-07066-z	documented	atac_library	missing_visible_contacts	4	2	Index 1 (i7), Index 2 (i5)	Index 1 (i7), Index 2 (i5)	—
+redeem__10.1038+s41586-024-07066-z	documented	gex_post_index_workup_retained	missing_visible_contacts	4	0	Read 1, Index 1 (i7), Index 2 (i5), Read 2	Read 1, Index 1 (i7), Index 2 (i5), Read 2	—
+redeem__10.1038+s41586-024-07066-z	documented	mt_library	missing_visible_contacts	4	2	Index 1 (i7), Index 2 (i5)	Index 1 (i7), Index 2 (i5)	—
+relacs__10.1038+s42003-018-0219-z	disabled	library	no_computed_contact	0	0	—	—	—
+rend-seq__10.1016+j.cell.2018.03.007	disabled	library	no_computed_contact	0	0	—	—	—
+repair-seq-crispr-outcomes__10.1016+j.cell.2021.10.002	disabled	library	no_computed_contact	0	0	—	—	—
+repair-seq-neuronal-synthesis__10.1126+science.abb9032	disabled	loaded_library_pool	no_computed_contact	0	0	—	—	—
+repli-g-single-cell	documented	library	no_computed_contact	0	0	—	—	—
+replicon-seq__10.1016+j.molcel.2022.02.010	disabled	library	no_computed_contact	0	0	—	—	—
+rf-cloning__10.1016+j.jbbm.2005.12.008	construct	—	no_sequencing_terminal	0	0	—	—	—
+rg4-seq__10.1038+nmeth.3965	disabled	sequencing_pool	no_computed_contact	0	0	—	—	—
+rgen-seq__10.1038+s41598-021-03160-8	disabled	productive_library	no_computed_contact	0	0	—	—	—
+rho-seq__10.1016+j.molcel.2021.11.003	disabled	plus_library	no_computed_contact	0	0	—	—	—
+rho-seq__10.1016+j.molcel.2021.11.003	disabled	minus_library	no_computed_contact	0	0	—	—	—
+ribo-itp__10.1038+s41586-023-06228-9	disabled	sequencing_submission	no_computed_contact	0	0	—	—	—
+ribo-seq__10.1126+science.1168978	documented	ga2_configured_library	no_computed_contact	0	0	—	—	—
+ribolace__10.1016+j.celrep.2018.09.084	disabled	footprint_sequencing_input	no_computed_contact	0	0	—	—	—
+ribomethseq-illumina__10.1093+nar+gkw547	documented	library_pe75	no_computed_contact	0	0	—	—	—
+ribomethseq-illumina__10.1093+nar+gkw547	documented	library_sr50	no_computed_contact	0	0	—	—	—
+ribose-seq__10.1038+nmeth.3259	documented	loaded_library	no_computed_contact	0	0	—	—	—
+ric-seq__10.1038+s41586-020-2249-1	documented	library_library	no_computed_contact	0	0	—	—	—
+rims-seq__10.1093+nar+gkab705	disabled	library	no_computed_contact	0	0	—	—	—
+rna-bind-n-seq__10.1016+j.molcel.2014.04.016	disabled	hiseq_lane_loading	no_computed_contact	0	0	—	—	—
+rna-bs-seq-squires2012__10.1093+nar+gks144	disabled	deposited_beads	no_computed_contact	0	0	—	—	—
+rna-tagging__10.1038+nmeth.3651	disabled	size_kept	no_computed_contact	0	0	—	—	—
+rnascope__10.1016+j.jmoldx.2011.08.002	assay	—	no_graph	0	0	—	—	—
+rnp-map__10.1038+s41587-020-0709-7	disabled	submitted_library	no_computed_contact	0	0	—	—	—
+rock-and-roi__10.1038+s41467-025-66248-z	disabled	submitted_pool	no_computed_contact	0	0	—	—	—
+rrbs-illumina__10.1038+nature07107	disabled	submitted_library	no_computed_contact	0	0	—	—	—
+s1-end-seq__10.1016+j.molcel.2022.08.007	disabled	library	no_computed_contact	0	0	—	—	—
+s1-seq__10.1126+science.aak9704	disabled	loading_selected	no_computed_contact	0	0	—	—	—
+s3-atac__10.1038+s41587-021-00962-z	documented	submitted_library	computed_contacts_visible	4	4	—	—	—
+s3-wgs__10.1038+s41587-021-00962-z	documented	library	missing_visible_contacts	4	2	Index 1 (i7), Index 2 (i5)	Index 1 (i7), Index 2 (i5)	—
+safe-seqs__10.1073+pnas.1105422108	documented	library	missing_visible_contacts	2	1	Index 1 (i7)	Index 1 (i7)	—
+saferseqs__10.1038+s41587-021-00900-z	documented	watson_library	missing_visible_contacts	3	2	Index 1 (i7)	Index 1 (i7)	Index 2 (i5)
+saferseqs__10.1038+s41587-021-00900-z	documented	crick_library	missing_visible_contacts	4	2	Index 1 (i7), Index 2 (i5)	Index 1 (i7), Index 2 (i5)	—
+samosa-tag__10.1038+s41588-024-01748-0	documented	library	no_computed_contact	0	0	—	—	—
+samosa__10.7554+eLife.59404	disabled	sequel_submission	no_computed_contact	0	0	—	—	—
+sc-end5-seq__10.1101+2021.04.04.438388	documented	dt_library	no_computed_contact	0	0	—	—	—
+sc-end5-seq__10.1101+2021.04.04.438388	documented	random_library	no_computed_contact	0	0	—	—	—
+sc-rdseq__10.1093+nar+gkag312	disabled	library	no_computed_contact	0	0	—	—	—
+scartrace__10.1038+nature25969	disabled	rna_library_cleanup_kept	no_computed_contact	0	0	—	—	—
+scartrace__10.1038+nature25969	disabled	scar_adapter_pcr_product	no_computed_contact	0	0	—	—	—
+scbs-seq__10.1038+nmeth.3035	documented	sequencing_pool	missing_visible_contacts	3	1	Index 1 (i7), Read 2	Index 1 (i7), Read 2	—
+sccaps__10.1101+2024.02.12.579864	documented	library	missing_visible_contacts	4	0	Read 1, Index 1 (i7), Index 2 (i5), Read 2	Read 1, Index 1 (i7), Index 2 (i5), Read 2	—
+sccare-seq__10.1038+s41594-023-01066-9	documented	dna_loading_stock	missing_visible_contacts	4	0	Read 1, Index 1 (i7), Index 2 (i5), Read 2	Read 1, Index 1 (i7), Index 2 (i5), Read 2	—
+sccare-seq__10.1038+s41594-023-01066-9	documented	rna_loading_stock	missing_visible_contacts	4	1	Index 1 (i7), Index 2 (i5), Read 2	Index 1 (i7), Index 2 (i5), Read 2	—
+sccat-seq__10.1038+s41467-018-08205-7	documented	rna_loaded_library	no_computed_contact	0	0	—	—	—
+sccat-seq__10.1038+s41467-018-08205-7	documented	atac_loaded_library	no_computed_contact	0	0	—	—	—
+sccc__10.1016+j.cell.2020.06.037	documented	expression_library	no_computed_contact	0	0	—	—	—
+sccc__10.1016+j.cell.2020.06.037	documented	junction_library	no_computed_contact	0	0	—	—	—
+sccomplete-seq__10.1093+nar+gkaf699	disabled	library	no_computed_contact	0	0	—	—	—
+sccool-seq__10.1038+cr.2017.82	documented	library	missing_visible_contacts	3	1	Index 1 (i7), Read 2	Index 1 (i7), Read 2	—
+scdam-t-seq__10.1038+s41587-019-0150-y	documented	rna_library	no_computed_contact	0	0	—	—	—
+scdam-t-seq__10.1038+s41587-019-0150-y	documented	damid_library	no_computed_contact	0	0	—	—	—
+scdamid__10.1016+j.cell.2015.08.040	documented	sequencing_pool	missing_visible_contacts	2	1	Index 1 (i7)	Index 1 (i7)	—
+scdnase-seq__10.1038+nature15740	documented	library	missing_visible_contacts	3	1	Index 1 (i7), Read 2	Index 1 (i7), Read 2	—
+scedu-seq__10.1038+s41592-024-02308-4	disabled	library	no_computed_contact	0	0	—	—	—
+scg2p__10.1158+2159-8290.CD-24-0853	disabled	dna_library	no_computed_contact	0	0	—	—	—
+scg2p__10.1158+2159-8290.CD-24-0853	disabled	rna_library	no_computed_contact	0	0	—	—	—
+scgestalt__10.1038+s41596-018-0058-x	documented	expression_library	no_computed_contact	0	0	—	—	—
+scgestalt__10.1038+s41596-018-0058-x	documented	lineage_sequencing_stock	no_computed_contact	0	0	—	—	—
+scget-seq__10.1038+s41587-021-01031-1	documented	library	missing_visible_contacts	3	2	Index 1 (i7)	Index 1 (i7)	—
+scgr-seq__10.1016+j.isci.2021.102882	disabled	barcode_at_acquisition	no_computed_contact	0	0	—	—	—
+scgr-seq__10.1016+j.isci.2021.102882	disabled	rna_at_acquisition	no_computed_contact	0	0	—	—	—
+scgro-seq__10.1038+s41586-024-07517-7	documented	loaded_library	no_computed_contact	0	0	—	—	—
+sci-atac-seq-2018__10.1038+nature25981	documented	library	computed_contacts_visible	4	4	—	—	—
+sci-atac-seq3__10.1126+science.aba7612	documented	library	missing_visible_contacts	4	0	Read 1, Index 1 (i7), Index 2 (i5), Read 2	Read 1, Index 1 (i7), Index 2 (i5), Read 2	—
+sci-atac-seq__10.1126+science.aab1601	documented	sequencing_library	computed_contacts_visible	4	4	—	—	—
+sci-car-seq__10.1126+science.aau0730	documented	rna_sequencing_stock	missing_visible_contacts	4	1	Index 1 (i7), Index 2 (i5), Read 2	Index 1 (i7), Index 2 (i5), Read 2	—
+sci-car-seq__10.1126+science.aau0730	documented	atac_sequencing_stock	missing_visible_contacts	4	0	Read 1, Index 1 (i7), Index 2 (i5), Read 2	Read 1, Index 1 (i7), Index 2 (i5), Read 2	—
+sci-hi-c__10.1038+nmeth.4155	documented	retained_sequencing_pool	computed_contacts_visible	2	2	—	—	—
+sci-l3-wgs__10.1016+j.molcel.2019.08.002	disabled	library	no_computed_contact	0	0	—	—	—
+sci-plex__10.1126+science.aax6234	documented	library	computed_contacts_visible	1	1	—	—	Read 1
+sci-rna-seq3__10.1038+s41586-019-0969-x	documented	novaseq_library	missing_visible_contacts	4	1	Index 1 (i7), Index 2 (i5), Read 2	Index 1 (i7), Index 2 (i5), Read 2	—
+sci-rna-seq__10.1126+science.aam8940	documented	nextseq_library	missing_visible_contacts	4	1	Index 1 (i7), Index 2 (i5), Read 2	Index 1 (i7), Index 2 (i5), Read 2	—
+sci-seq__10.1038+nmeth.4154	documented	loaded_library	computed_contacts_visible	4	4	—	—	—
+sci-space__10.1126+science.abb9536	documented	nextseq_loading_library	no_computed_contact	0	0	—	—	—
+scid-seq__10.1016+j.isci.2018.11.009	documented	loading_aliquot	no_computed_contact	0	0	—	—	—
+scifi-atac-seq__10.1101+2023.09.17.558155	documented	submitted_library	computed_contacts_visible	4	4	—	—	—
+scifi-rna-seq__10.1101+2019.12.17.879304	documented	submitted_novaseq_pool	missing_visible_contacts	4	1	Index 1 (i7), Index 2 (i5), Read 2	Index 1 (i7), Index 2 (i5), Read 2	—
+sciplex-atac-seq__10.1186+s12864-023-09832-1	documented	atac_sequencing_pool	no_computed_contact	0	0	—	—	—
+sciplex-atac-seq__10.1186+s12864-023-09832-1	documented	hash_sequencing_pool	no_computed_contact	0	0	—	—	—
+scisor-seq2__10.1038+s41593-024-01616-4	documented	pacbio_library	no_computed_contact	0	0	—	—	—
+scisor-seq2__10.1038+s41593-024-01616-4	documented	ont_loaded_library	no_computed_contact	0	0	—	—	—
+scito-seq__10.1038+s41592-021-01222-3	documented	feature_library	no_computed_contact	0	0	—	—	—
+scm-t-seq__10.1038+nmeth.3728	documented	rna_sequencing_pool	no_computed_contact	0	0	—	—	—
+scm-t-seq__10.1038+nmeth.3728	documented	dna_sequencing_pool	no_computed_contact	0	0	—	—	—
+scmethyl-hic__10.1038+s41592-019-0502-z	documented	library	missing_visible_contacts	2	0	Read 1, Read 2	Read 1, Read 2	—
+scmnase-seq__10.1038+s41586-018-0567-3	documented	submitted_library	no_computed_contact	0	0	—	—	—
+scmt-seq__10.1186+s13059-016-0950-z	documented	submitted_cytosol_library	no_computed_contact	0	0	—	—	—
+scmt-seq__10.1186+s13059-016-0950-z	documented	submitted_nuclear_library	no_computed_contact	0	0	—	—	—
+scnmt-seq__10.1038+s41467-018-03149-4	documented	rna_library	no_computed_contact	0	0	—	—	—
+scnmt-seq__10.1038+s41467-018-03149-4	documented	dna_sequencing_pool	no_computed_contact	0	0	—	—	—
+scnome-seq__10.7554+eLife.23203	documented	sequencing_pool	missing_visible_contacts	3	2	Index 1 (i7)	Index 1 (i7)	—
+scone-seq__10.1126+sciadv.abp8901	documented	depleted_library	missing_visible_contacts	3	0	Read 1, Index 1 (i7), Read 2	Read 1, Index 1 (i7), Read 2	—
+scope-seq__10.1186+s13059-018-1607-x	disabled	lookup_library	no_computed_contact	0	0	—	—	—
+scope-seq__10.1186+s13059-018-1607-x	disabled	rna_library	no_computed_contact	0	0	—	—	—
+scrb-seq__10.1101+003236	documented	hiseq_library	missing_visible_contacts	3	1	Index 1 (i7), Read 2	Index 1 (i7), Read 2	—
+scrcat-seq__10.1038+s41467-020-18976-7	documented	sequencing_pool	computed_contacts_visible	2	2	—	—	—
+screpli-seq__10.1038+s41596-020-0378-5	documented	s_phase_sequencing_pool	no_computed_contact	0	0	—	—	—
+screpli-seq__10.1038+s41596-020-0378-5	documented	g1_sequencing_pool	no_computed_contact	0	0	—	—	—
+scribo-seq__10.1038+s41586-021-03887-4	documented	library	missing_visible_contacts	3	1	Index 1 (i7), Index 2 (i5)	Index 1 (i7), Index 2 (i5)	—
+scrica-seq__10.1038+s41467-024-52335-0	documented	tss_long_retained	missing_visible_contacts	4	2	Index 1 (i7), Index 2 (i5)	Index 1 (i7), Index 2 (i5)	—
+scrica-seq__10.1038+s41467-024-52335-0	documented	tss_short_retained	missing_visible_contacts	4	2	Index 1 (i7), Index 2 (i5)	Index 1 (i7), Index 2 (i5)	—
+scrica-seq__10.1038+s41467-024-52335-0	documented	tes_long_retained	missing_visible_contacts	4	2	Index 1 (i7), Index 2 (i5)	Index 1 (i7), Index 2 (i5)	—
+scrica-seq__10.1038+s41467-024-52335-0	documented	tes_short_retained	missing_visible_contacts	4	2	Index 1 (i7), Index 2 (i5)	Index 1 (i7), Index 2 (i5)	—
+scrica-seq__10.1038+s41467-024-52335-0	documented	atac_library	no_computed_contact	0	0	—	—	—
+scrrbs__10.1101+gr.161679.113	documented	qc_released_library	no_computed_contact	0	0	—	—	—
+scsnv-seq__10.1186+s13059-024-03169-y	documented	guide_library	no_computed_contact	0	0	—	—	—
+scsnv-seq__10.1186+s13059-024-03169-y	documented	puro_library	no_computed_contact	0	0	—	—	—
+scsnv-seq__10.1186+s13059-024-03169-y	documented	genotype_library	no_computed_contact	0	0	—	—	—
+scsnv-seq__10.1186+s13059-024-03169-y	documented	rna_final_cleanup_retained	no_computed_contact	0	0	—	—	—
+scsplat__10.1101+2021.10.14.464375	documented	k562_batch1_lane_stock	no_computed_contact	0	0	—	—	—
+scsprite__10.1101+2020.08.11.242081	documented	library	no_computed_contact	0	0	—	—	—
+sctaps__10.1101+2024.02.12.579864	documented	library	missing_visible_contacts	4	0	Read 1, Index 1 (i7), Index 2 (i5), Read 2	Read 1, Index 1 (i7), Index 2 (i5), Read 2	—
+sctem-seq__10.1038+s41598-022-09765-x	documented	dna_sequencing_pool	no_computed_contact	0	0	—	—	—
+sctem-seq__10.1038+s41598-022-09765-x	documented	rna_sequencing_pool	no_computed_contact	0	0	—	—	—
+scths-seq__10.1038+nbt.4038	documented	sequencing_pool	missing_visible_contacts	3	0	Read 1, Index 1 (i7), Index 2 (i5)	Read 1, Index 1 (i7), Index 2 (i5)	—
+sctrio-seq__10.1038+cr.2016.23	documented	rna_loaded_library	no_computed_contact	0	0	—	—	—
+sctrio-seq__10.1038+cr.2016.23	documented	dna_loaded_library	no_computed_contact	0	0	—	—	—
+sdr-seq__10.1038+s41592-025-02805-0	documented	dna_library	no_computed_contact	0	0	—	—	—
+sdr-seq__10.1038+s41592-025-02805-0	documented	rna_library	no_computed_contact	0	0	—	—	—
+sec-seq__10.1038+s41467-023-39367-8	documented	rna_pool_contribution	missing_visible_contacts	4	2	Index 1 (i7), Index 2 (i5)	Index 1 (i7), Index 2 (i5)	—
+sec-seq__10.1038+s41467-023-39367-8	documented	sec_pool_contribution	missing_visible_contacts	4	2	Index 1 (i7), Index 2 (i5)	Index 1 (i7), Index 2 (i5)	—
+select-seq__10.64898+2026.07.07.736965	disabled	—	no_graph	0	0	—	—	—
+send-seq__10.1038+s41564-019-0500-z	disabled	—	no_graph	0	0	—	—	—
+seq-scope-expanded__10.1038+s41467-026-69346-8	disabled	library	no_computed_contact	0	0	—	—	—
+seq-scope__10.1016+j.cell.2021.05.010	documented	submitted_expression_library	missing_visible_contacts	3	2	Index 1 (i7)	Index 1 (i7)	—
+seq-well-s3__10.1016+j.immuni.2020.09.015	documented	configured_nextseq_library	missing_visible_contacts	3	1	Index 1 (i7), Read 2	Index 1 (i7), Read 2	—
+seq-well__10.1038+nmeth.4179	documented	nextseq_library	missing_visible_contacts	3	1	Index 1 (i7), Read 2	Index 1 (i7), Read 2	—
+seqrs__10.1016+j.celrep.2012.04.003	disabled	submitted_pool	no_computed_contact	0	0	—	—	—
+sf4su-seq__10.1093+nar+gkag652	documented	loaded_library	no_computed_contact	0	0	—	—	—
+shape-jump__10.1021+acs.biochem.1c00270	disabled	submitted_library	no_computed_contact	0	0	—	—	—
+shape-map__10.1038+nmeth.3029	documented	library	no_computed_contact	0	0	—	—	—
+shape-seq__10.1073+pnas.1106501108	documented	loaded_library	computed_contacts_visible	2	2	—	—	—
+sharc-exo__10.1038+s41467-022-28602-3	disabled	size_kept	no_computed_contact	0	0	—	—	—
+share-seq__10.1016+j.cell.2020.09.056	documented	rna_library	missing_visible_contacts	4	1	Index 1 (i7), Index 2 (i5), Read 2	Index 1 (i7), Index 2 (i5), Read 2	—
+share-seq__10.1016+j.cell.2020.09.056	documented	atac_library	missing_visible_contacts	4	1	Index 1 (i7), Index 2 (i5), Read 2	Index 1 (i7), Index 2 (i5), Read 2	—
+sherry__10.1073+pnas.1919800117	documented	sequencing_stock	missing_visible_contacts	4	2	Index 1 (i7), Index 2 (i5)	—	—
+sic-seq__10.1038+nbt.3880	documented	loading	no_computed_contact	0	0	—	—	—
+sif-seq__10.1038+nmeth.2886	documented	sorted_library	no_computed_contact	0	0	—	—	—
+sif-seq__10.1038+nmeth.2886	documented	input_library	no_computed_contact	0	0	—	—	—
+silent-cptm-phage-encoding__10.1021+jacs.5b10390	disabled	—	no_graph	0	0	—	—	—
+simple-seq__10.1038+s41587-024-02148-9	documented	library	no_computed_contact	0	0	—	—	—
+simsen-seq__10.1093+nar+gkw224	disabled	loading_production	no_computed_contact	0	0	—	—	—
+single-cell-tcr-phenotype-sequencing-han__10.1038+nbt.2938	disabled	library_at_acquisition	no_computed_contact	0	0	—	—	—
+single-molecule-nucleosome-decoding-with-on-surface-dna-sequencing__10.1126+science.aad7701	disabled	surface_library	no_computed_contact	0	0	—	—	—
+single-stranded-ancient-dna__10.1038+nprot.2013.038	documented	sequencing_stock	missing_visible_contacts	4	2	Index 1 (i7), Index 2 (i5)	Index 1 (i7), Index 2 (i5)	—
+sissor__10.1073+pnas.1707609114	disabled	submitted_cell_pool	no_computed_contact	0	0	—	—	—
+site-seq__10.1038+nmeth.4284	documented	index_library	computed_contacts_visible	2	2	—	—	Index 1 (i7)
+slam-seq__10.1038+nmeth.4435	documented	library	no_computed_contact	0	0	—	—	—
+slic-cage__10.1101+gr.235937.118	disabled	loaded_pool	no_computed_contact	0	0	—	—	—
+slic-seq__10.1093+nar+gkad604	disabled	library	no_computed_contact	0	0	—	—	—
+slic__10.1038+nmeth1010	construct	—	no_sequencing_terminal	0	0	—	—	—
+slice__10.1093+nar+gkr1288	construct	—	no_sequencing_terminal	0	0	—	—	—
+slide-dna-seq__10.1038+s41586-021-04217-4	documented	loaded_spatial_dna_library	computed_contacts_visible	4	4	—	—	—
+slide-seq__10.1126+science.aaw1219	documented	loaded_lane_pool	no_computed_contact	0	0	—	—	—
+slide-seqv2__10.1038+s41587-020-0739-1	documented	normalized_library	missing_visible_contacts	3	2	Index 1 (i7)	Index 1 (i7)	—
+slide-tags__10.1038+s41586-023-06837-4	documented	tags_rna_library	no_computed_contact	0	0	—	—	—
+slide-tags__10.1038+s41586-023-06837-4	documented	tags_tag_library	missing_visible_contacts	3	2	Index 1 (i7)	Index 1 (i7)	—
+slide-tags__10.1038+s41586-023-06837-4	documented	slac_rna_library	no_computed_contact	0	0	—	—	—
+slide-tags__10.1038+s41586-023-06837-4	documented	slac_tag_library	no_computed_contact	0	0	—	—	—
+slide-tags__10.1038+s41586-023-06837-4	documented	multi_atac_library	missing_visible_contacts	4	0	Read 1, Index 1 (i7), Index 2 (i5), Read 2	Read 1, Index 1 (i7), Index 2 (i5), Read 2	—
+slide-tags__10.1038+s41586-023-06837-4	documented	multi_rna_library	no_computed_contact	0	0	—	—	—
+slide-tags__10.1038+s41586-023-06837-4	documented	multi_tag_library	no_computed_contact	0	0	—	—	—
+slim__10.1093+nar+gnh172	construct	—	no_sequencing_terminal	0	0	—	—	—
+smac-seq__10.1038+s41592-019-0730-2	disabled	minion_library	no_computed_contact	0	0	—	—	—
+smadd-seq__10.1093+nar+gkaf671	disabled	library	no_computed_contact	0	0	—	—	—
+small-seq__10.1038+nbt.3701	documented	loading_pool	missing_visible_contacts	2	1	Index 1 (i7)	Index 1 (i7)	—
+smart-3seq__10.1101+gr.234807.118	documented	library	no_computed_contact	0	0	—	—	—
+smart-seq-total__10.1073+pnas.2113568118	disabled	loading_selected	no_computed_contact	0	0	—	—	—
+smart-seq2__10.1038+nmeth.2639	documented	hiseq_submission	computed_contacts_visible	3	3	—	—	—
+smart-seq3__10.1038+s41587-020-0497-0	documented	sequencing_internal_class	no_computed_contact	0	0	—	—	—
+smart-seq3__10.1038+s41587-020-0497-0	documented	sequencing_tso_class	no_computed_contact	0	0	—	—	—
+smart-seq3xpress__10.1038+s41587-022-01311-4	documented	library	missing_visible_contacts	4	0	Read 1, Index 1 (i7), Index 2 (i5), Read 2	Read 1, Index 1 (i7), Index 2 (i5), Read 2	—
+smart-seq3xpress__10.1038+s41587-022-01311-4	documented	internal_library	missing_visible_contacts	4	0	Read 1, Index 1 (i7), Index 2 (i5), Read 2	Read 1, Index 1 (i7), Index 2 (i5), Read 2	—
+smart-seq__10.1038+nbt.2282	documented	indexed	no_computed_contact	0	0	—	—	—
+smash__10.1101+gr.201491.115	disabled	library	no_computed_contact	0	0	—	—	—
+smile-seq__10.1038+nmeth.4143	disabled	library	no_computed_contact	0	0	—	—	—
+smm-seq__10.1126+sciadv.abm3259	disabled	library	no_computed_contact	0	0	—	—	—
+smmip__10.1101+gr.147686.112	documented	library	missing_visible_contacts	3	1	Read 1, Index 1 (i7)	Read 1, Index 1 (i7)	—
+smol-seq__10.1038+s41587-025-02554-7	documented	rel_library	computed_contacts_visible	1	1	—	—	—
+smol-seq__10.1038+s41587-025-02554-7	documented	boil_library	computed_contacts_visible	1	1	—	—	—
+smrf-seq__10.1016+j.jmb.2020.02.014	disabled	rsii_library	no_computed_contact	0	0	—	—	—
+sn-m3c-seq__10.1038+s41592-019-0547-z	documented	submitted_pool	no_computed_contact	0	0	—	—	—
+snap-seq__10.1038+s41557-019-0279-9	disabled	library_loading	no_computed_contact	0	0	—	—	—
+snaptotal-seq__10.1038+s41467-024-50291-3	documented	library	missing_visible_contacts	4	2	Index 1 (i7), Index 2 (i5)	Index 1 (i7), Index 2 (i5)	—
+snare-seq__10.1038+s41587-019-0290-0	documented	rna_hiseq_input	missing_visible_contacts	2	0	Read 1, Read 2	Read 1, Read 2	—
+snare-seq__10.1038+s41587-019-0290-0	documented	atac_hiseq_input	missing_visible_contacts	3	0	Read 1, Index 1 (i7), Read 2	Read 1, Index 1 (i7), Read 2	Index 2 (i5)
+snatac-seq__10.1038+s41593-018-0079-3	documented	loaded_main_lane	missing_visible_contacts	4	2	Index 1 (i7), Index 2 (i5)	—	—
+snhi-c__10.1038+nature21711	documented	lane_pool	no_computed_contact	0	0	—	—	—
+snmc-seq2__10.1038+s41467-018-06355-2	documented	library	no_computed_contact	0	0	—	—	—
+snmc2t-seq__10.1016+j.xgen.2022.100107	documented	library	no_computed_contact	0	0	—	—	—
+snrandom-seq__10.1038+s41467-023-38409-5	documented	sequencing_stock	no_computed_contact	0	0	—	—	—
+sns-seq__10.1101+gr.124644.111	disabled	library	no_computed_contact	0	0	—	—	—
+snu-seq__10.1093+nar+gkag652	documented	ion_library	no_computed_contact	0	0	—	—	—
+snu-seq__10.1093+nar+gkag652	documented	fwd_library	no_computed_contact	0	0	—	—	—
+snubar-atac__10.1016+j.molcel.2021.09.026	documented	mixed_atac_component	missing_visible_contacts	4	0	Read 1, Index 1 (i7), Index 2 (i5), Read 2	Read 1, Index 1 (i7), Index 2 (i5), Read 2	—
+snubar-atac__10.1016+j.molcel.2021.09.026	documented	mixed_sbo_component	missing_visible_contacts	2	1	Index 2 (i5)	Index 2 (i5)	Index 1 (i7), Read 2
+soe-pcr__10.1016+0378-1119(89)90359-4	construct	—	no_sequencing_terminal	0	0	—	—	—
+space-seq__10.1016+j.stem.2026.05.017	disabled	host_sequence_library	no_computed_contact	0	0	—	—	—
+space-seq__10.1016+j.stem.2026.05.017	disabled	submitted_library	no_computed_contact	0	0	—	—	—
+spacecat__10.1038+s41467-021-25279-y	disabled	library	no_computed_contact	0	0	—	—	—
+spatac-seq__10.1038+s41556-024-01449-0	documented	library_a	missing_visible_contacts	4	2	Index 1 (i7), Index 2 (i5)	Index 1 (i7), Index 2 (i5)	—
+spatac-seq__10.1038+s41556-024-01449-0	documented	library_b	missing_visible_contacts	4	2	Index 1 (i7), Index 2 (i5)	Index 1 (i7), Index 2 (i5)	—
+spatial-atac-hi-c__10.1038+s41592-026-03217-4	disabled	joint_library	no_computed_contact	0	0	—	—	—
+spatial-atac-rna-seq__10.1038+s41586-023-05795-1	documented	dna_library	missing_visible_contacts	2	0	Read 1, Read 2	Read 1, Read 2	—
+spatial-atac-rna-seq__10.1038+s41586-023-05795-1	documented	rna_library	no_computed_contact	0	0	—	—	—
+spatial-atac-seq__10.1101+2021.06.06.447244	documented	sequencing_library	missing_visible_contacts	3	1	Index 1 (i7), Read 2	Index 1 (i7), Read 2	—
+spatial-cut-tag-rna-seq__10.1038+s41586-023-05795-1	documented	dna_library	computed_contacts_visible	2	2	—	—	—
+spatial-cut-tag-rna-seq__10.1038+s41586-023-05795-1	documented	rna_library	computed_contacts_visible	2	2	—	—	—
+spatial-cut-tag__10.1126+science.abg7216	documented	loaded_library	missing_visible_contacts	3	1	Index 1 (i7), Read 2	Index 1 (i7), Read 2	—
+spatial-hi-c-rna__10.1016+j.cell.2026.07.039	disabled	hic_library	no_computed_contact	0	0	—	—	—
+spatial-hi-c-rna__10.1016+j.cell.2026.07.039	disabled	rna_library	no_computed_contact	0	0	—	—	—
+spatial-vdj__10.1126+science.adf8486	documented	library	no_computed_contact	0	0	—	—	—
+speac-seq__10.1038+s41596-024-01056-1	documented	positive_library	no_computed_contact	0	0	—	—	—
+speac-seq__10.1038+s41596-024-01056-1	documented	control_library	no_computed_contact	0	0	—	—	—
+spear-atac__10.1038+s41467-021-23213-w	documented	atac_library	missing_visible_contacts	4	0	Read 1, Index 1 (i7), Index 2 (i5), Read 2	Read 1, Index 1 (i7), Index 2 (i5), Read 2	—
+spear-atac__10.1038+s41467-021-23213-w	documented	guide_library	missing_visible_contacts	3	1	Index 1 (i7), Index 2 (i5)	Index 1 (i7), Index 2 (i5)	—
+spec-seq__10.1534+genetics.114.170100	documented	shifted_library	missing_visible_contacts	1	0	Read 1	Read 1	—
+spec-seq__10.1534+genetics.114.170100	documented	unshifted_library	missing_visible_contacts	1	0	Read 1	Read 1	—
+spidr__10.1016+j.cell.2025.06.042	disabled	submitted_tags	no_computed_contact	0	0	—	—	—
+spidr__10.1016+j.cell.2025.06.042	disabled	submitted_cdna	no_computed_contact	0	0	—	—	—
+spindrop__10.1038+s41467-023-40322-w	documented	loaded_library	no_computed_contact	0	0	—	—	—
+splash__10.1016+j.molcel.2016.04.028	documented	loaded_library	no_computed_contact	0	0	—	—	—
+splinkerette-pcr__10.1371+journal.pone.0010168	construct	—	no_sequencing_terminal	0	0	—	—	—
+split-seq__10.1126+science.aam8999	documented	library	no_computed_contact	0	0	—	—	—
+spots__10.1038+s41587-022-01536-3	disabled	gene_library_product	no_computed_contact	0	0	—	—	—
+spots__10.1038+s41587-022-01536-3	disabled	adt_sequencing_library	no_computed_contact	0	0	—	—	—
+sprite__10.1016+j.cell.2018.05.024	documented	library_after_qc	missing_visible_contacts	3	0	Read 1, Index 1 (i7), Read 2	Read 1, Index 1 (i7), Read 2	—
+sprox-seq__10.1016+j.cell.2026.06.034	disabled	loaded_rna	no_computed_contact	0	0	—	—	—
+ssb-seq__10.3390+ijms150713111	disabled	library	no_computed_contact	0	0	—	—	—
+ssdna-seq-permanganate__10.1016+j.cell.2013.04.033	disabled	ssdna_acquisition	no_computed_contact	0	0	—	—	—
+ssgap-seq__10.1093+nar+gkad263	disabled	library	no_computed_contact	0	0	—	—	—
+ssingle-illumina__10.1038+s41467-019-13602-7	disabled	library_loading	no_computed_contact	0	0	—	—	—
+stamp__10.1038+s41592-021-01128-0	disabled	rebalanced_pool	no_computed_contact	0	0	—	—	—
+stapleton-synthetic-long-reads__10.1371+journal.pone.0147229	disabled	run_pool	no_computed_contact	0	0	—	—	—
+starmap__10.1126+science.aat5691	documented	sedal_imaging_complex	no_computed_contact	0	0	—	—	—
+starr-seq__10.1126+science.1232542	documented	rna_library	no_computed_contact	0	0	—	—	—
+starr-seq__10.1126+science.1232542	documented	input_library	no_computed_contact	0	0	—	—	—
+start-seq__10.1126+science.1181421	documented	five_loaded_library	no_computed_contact	0	0	—	—	—
+start-seq__10.1126+science.1181421	documented	three_loaded_library	no_computed_contact	0	0	—	—	—
+stereo-seq__10.1016+j.cell.2022.04.003	documented	library	no_computed_contact	0	0	—	—	—
+stevens-single-cell-hi-c__10.1038+nature21429	documented	library	missing_visible_contacts	2	0	Read 1, Read 2	Read 1, Read 2	—
+stlfr__10.1101+gr.245126.118	documented	library	no_computed_contact	0	0	—	—	—
+strand-seq__10.1038+nmeth.2206	documented	library	missing_visible_contacts	3	2	Index 1 (i7)	Index 1 (i7)	—
+strt-c1__10.1038+nmeth.2772	documented	hiseq_187ss	missing_visible_contacts	2	0	Read 1, Index 1 (i7)	Read 1, Index 1 (i7)	—
+strt-seq-2i__10.1038+s41598-017-16546-4	documented	sequencing_stock_on_instrument	missing_visible_contacts	2	0	Index 1 (i7), Index 2 (i5)	Index 1 (i7), Index 2 (i5)	Read 1
+strt-seq__10.1101+gr.110882.110	documented	loaded_strt_library	missing_visible_contacts	1	0	Read 1	Read 1	—
+structure-seq2__10.1093+nar+gkx533	documented	final_page_recovered	missing_visible_contacts	2	0	Read 1, Index 1 (i7)	Read 1, Index 1 (i7)	—
+subassembly-hiatt__10.1038+nmeth.1416	disabled	merging_library	no_computed_contact	0	0	—	—	—
+subassembly-hiatt__10.1038+nmeth.1416	disabled	ad1_paired_acquisition	no_computed_contact	0	0	—	—	—
+subassembly-hiatt__10.1038+nmeth.1416	disabled	ad2_paired_acquisition	no_computed_contact	0	0	—	—	—
+sugar-seq__10.1126+sciadv.abe3610	disabled	gex_library_product	no_computed_contact	0	0	—	—	—
+sugar-seq__10.1126+sciadv.abe3610	disabled	tcr_enrichment_product	no_computed_contact	0	0	—	—	—
+sugar-seq__10.1126+sciadv.abe3610	disabled	feature_post_index_kept	no_computed_contact	0	0	—	—	—
+sum-seq__10.1038+s41592-025-02700-8	documented	rna_sequencing_stock	missing_visible_contacts	4	2	Index 1 (i7), Index 2 (i5)	Index 1 (i7), Index 2 (i5)	—
+sum-seq__10.1038+s41592-025-02700-8	documented	atac_sequencing_stock	missing_visible_contacts	4	1	Index 1 (i7), Index 2 (i5), Read 2	Index 1 (i7), Index 2 (i5), Read 2	—
+superrca__10.1038+s41467-022-31397-y	assay	—	no_graph	0	0	—	—	—
+surecell-3-wta-for-ddseq	documented	library	no_computed_contact	0	0	—	—	—
+sureplex	documented	library	no_computed_contact	0	0	—	—	—
+sureselect-xt-hs2-dna	documented	library	missing_visible_contacts	4	2	Index 1 (i7), Index 2 (i5)	Index 1 (i7), Index 2 (i5)	—
+t-scan__10.1016+j.cell.2019.07.009	disabled	library	no_rendered_page	0	0	—	—	—
+tab-seq__10.1016+j.cell.2012.04.027	disabled	h1_submission	no_computed_contact	0	0	—	—	—
+tadrim-seq__10.1038+s41467-024-53534-5	disabled	library	no_computed_contact	0	0	—	—	—
+tail-seq__10.1016+j.molcel.2014.02.007	documented	loaded_pool	missing_visible_contacts	2	1	Read 2	Read 2	—
+tam-seq__10.1126+scitranslmed.3003726	disabled	library	no_computed_contact	0	0	—	—	—
+tamc-seq__10.1038+ncomms2527	disabled	hiscan_library	no_computed_contact	0	0	—	—	—
+tang-2009__10.1038+nmeth.1315	documented	library_cleanup_retained	no_computed_contact	0	0	—	—	—
+tap-seq__10.1038+s41592-020-0837-5	disabled	marrow_library	no_computed_contact	0	0	—	—	—
+taps__10.1038+s41587-019-0041-2	documented	loaded_library	missing_visible_contacts	3	2	Index 1 (i7)	Index 1 (i7)	—
+tar-circular__10.1073+pnas.93.24.13925	construct	—	no_sequencing_terminal	0	0	—	—	—
+target-seq__10.1016+j.molcel.2019.01.009	documented	transcriptome_library	no_computed_contact	0	0	—	—	—
+target-seq__10.1016+j.molcel.2019.01.009	documented	genotype_library	no_computed_contact	0	0	—	—	—
+tcc__10.1038+nbt.2057	disabled	library	no_computed_contact	0	0	—	—	—
+tcp-seq__10.1038+nature18647	documented	library	no_computed_contact	0	0	—	—	—
+tcr-map__10.1038+s41587-024-02248-6	disabled	library	no_rendered_page	0	0	—	—	—
+tea-seq__10.7554+eLife.63632	documented	rna_library	missing_visible_contacts	4	2	Index 1 (i7), Index 2 (i5)	Index 1 (i7), Index 2 (i5)	—
+tea-seq__10.7554+eLife.63632	documented	atac_library	missing_visible_contacts	4	2	Index 1 (i7), Index 2 (i5)	Index 1 (i7), Index 2 (i5)	—
+tea-seq__10.7554+eLife.63632	documented	adt_library	no_computed_contact	0	0	—	—	—
+tell-seq__10.1101+gr.260380.119	documented	human_novaseq_pool	no_computed_contact	0	0	—	—	—
+telo-seq__10.1038+s41467-024-48917-7	documented	loaded_library	no_computed_contact	0	0	—	—	—
+telomere-profiling__10.1126+science.ado0431	documented	loaded_library	no_computed_contact	0	0	—	—	—
+telopcr-seq__10.1002+1873-3468.12444	documented	submitted_library	no_computed_contact	0	0	—	—	—
+tera-seq__10.1093+nar+gkab713	disabled	loaded_library	no_computed_contact	0	0	—	—	—
+term-seq__10.1126+science.aad9822	disabled	library	no_computed_contact	0	0	—	—	—
+tettcr-seq__10.1038+nbt.4282	disabled	tcr_pool_gel_kept	no_computed_contact	0	0	—	—	—
+tettcr-seq__10.1038+nbt.4282	disabled	dna_pool_gel_kept	no_computed_contact	0	0	—	—	—
+tf-chrdp__10.3389+fcell.2025.1561540	documented	dna_library	no_computed_contact	0	0	—	—	—
+tf-chrdp__10.3389+fcell.2025.1561540	documented	rna_library	no_computed_contact	0	0	—	—	—
+tgirt-seq__10.1261+rna.054809.115	documented	library	no_computed_contact	0	0	—	—	—
+tif-seq__10.1038+nature12121	disabled	library	no_computed_contact	0	0	—	—	—
+time-chip__10.7554+eLife.15316	disabled	submitted	no_computed_contact	0	0	—	—	—
+time-seq__10.1038+s43587-023-00555-2	documented	sequencing_library	missing_visible_contacts	4	1	Read 1, Index 1 (i7), Index 2 (i5)	Read 1, Index 1 (i7), Index 2 (i5)	—
+timelapse-seq__10.1038+nmeth.4582	documented	sequencing_handoff	no_computed_contact	0	0	—	—	—
+tip-seq__10.1083+jcb.202103078	documented	sequencing_library	missing_visible_contacts	4	0	Read 1, Index 1 (i7), Index 2 (i5), Read 2	Read 1, Index 1 (i7), Index 2 (i5), Read 2	—
+tirtl-seq__10.1038+s41592-025-02907-9	documented	sequencing_library	computed_contacts_visible	4	4	—	—	—
+tla__10.1038+nbt.2959	documented	loading	no_computed_contact	0	0	—	—	—
+top-seq__10.1016+j.molcel.2016.12.012	disabled	proton_library	no_computed_contact	0	0	—	—	—
+topo-seq-gyrase-cleavage-complexes__10.1093+nar+gky1222	disabled	library	no_computed_contact	0	0	—	—	—
+topo-ta-cloning	construct	—	no_sequencing_terminal	0	0	—	—	—
+trac-looping__10.1038+s41592-018-0107-y	documented	sequencing_library	missing_visible_contacts	4	2	Index 1 (i7), Index 2 (i5)	Index 1 (i7), Index 2 (i5)	—
+trac-seq__10.1016+j.molcel.2018.06.001	disabled	trac_submission	no_computed_contact	0	0	—	—	—
+trael-seq__10.1371+journal.pbio.3000886	documented	submitted_library	no_computed_contact	0	0	—	—	—
+traps-seq__10.1038+s41592-023-01841-y	disabled	hiseq_pool	no_computed_contact	0	0	—	—	—
+traps-seq__10.1038+s41592-023-01841-y	disabled	surface_library_miseq	no_computed_contact	0	0	—	—	—
+traps-seq__10.1038+s41592-023-01841-y	disabled	cytokine_library_miseq	no_computed_contact	0	0	—	—	—
+tri-c__10.1038+s41588-018-0253-2	documented	sequencing_library	no_computed_contact	0	0	—	—	—
+tribe__10.1016+j.cell.2016.03.007	disabled	wt_s2_library	no_computed_contact	0	0	—	—	—
+trip__10.1038+nprot.2014.072	documented	expression_library	computed_contacts_visible	1	1	—	—	—
+trip__10.1038+nprot.2014.072	documented	normalization_library	computed_contacts_visible	1	1	—	—	—
+trip__10.1038+nprot.2014.072	documented	mapping_library	computed_contacts_visible	2	2	—	—	—
+trueprime-single-cell__10.1038+ncomms13296	disabled	submitted_library	no_computed_contact	0	0	—	—	—
+trueprime__10.1038+ncomms13296	disabled	submitted_library	no_computed_contact	0	0	—	—	—
+truseq-dna-pcr-free	documented	library	no_computed_contact	0	0	—	—	—
+truseq-stranded-mrna	documented	library	no_computed_contact	0	0	—	—	—
+tsa-seq__10.1083+jcb.201807108	disabled	hiseq_library	no_computed_contact	0	0	—	—	—
+tt-seq__10.1126+science.aad9841	documented	library	missing_visible_contacts	3	0	Read 1, Index 1 (i7), Read 2	Read 1, Index 1 (i7), Read 2	—
+tuc-seq__10.1002+anie.201707465	documented	submitted_hiseq_library	no_computed_contact	0	0	—	—	—
+txci-atac-seq__10.1101+2023.05.11.540245	documented	library	computed_contacts_visible	4	4	—	—	—
+ucaps-seq__10.1021+jacs.1c11269	disabled	submitted_library	no_computed_contact	0	0	—	—	—
+uda-seq__10.1038+s41592-024-02586-y	documented	atac_library	no_computed_contact	0	0	—	—	—
+uda-seq__10.1038+s41592-024-02586-y	documented	rna_library	no_computed_contact	0	0	—	—	—
+uditas__10.1186+s12864-018-4561-9	documented	index_library	computed_contacts_visible	4	4	—	—	—
+umi-4c__10.1038+nmeth.3922	documented	retained_library	missing_visible_contacts	3	2	Index 1 (i7)	—	—
+user-cloning__10.1093+nar+gkm041	construct	—	no_sequencing_terminal	0	0	—	—	—
+uvclap__10.1038+s41467-018-03575-4	disabled	library	no_computed_contact	0	0	—	—	—
+vasa-seq__10.1038+s41587-022-01361-8	documented	plate_pcr_cleanup_2_library	no_computed_contact	0	0	—	—	—
+vasa-seq__10.1038+s41587-022-01361-8	documented	drop_pcr_cleanup_2_library	no_computed_contact	0	0	—	—	—
+volumetric-dna-microscopy__10.1038+s41587-025-02613-z	disabled	cdna_library	no_computed_contact	0	0	—	—	—
+volumetric-dna-microscopy__10.1038+s41587-025-02613-z	disabled	uei_library	no_computed_contact	0	0	—	—	—
+wellda-seq__10.1101+2024.09.06.611519	documented	atac_library	missing_visible_contacts	4	0	Read 1, Index 1 (i7), Index 2 (i5), Read 2	Read 1, Index 1 (i7), Index 2 (i5), Read 2	—
+wellda-seq__10.1101+2024.09.06.611519	documented	dna_library	no_computed_contact	0	0	—	—	—
+xdrop__10.1002+humu.24063	disabled	rsii_loading_contribution	no_computed_contact	0	0	—	—	—
+xr-seq__10.1101+gad.261271.115	documented	loaded_library	no_computed_contact	0	0	—	—	—
+xyzeq__10.1126+sciadv.abg4755	disabled	library	no_computed_contact	0	0	—	—	—
+yamat-seq__10.1093+nar+gkx005	documented	sequencing_handoff	no_computed_contact	0	0	—	—	—
+yeast-telotag__10.1101+gr.275868.121	documented	sequencing_library	no_computed_contact	0	0	—	—	—
+yeast-toolkit__10.1021+sb500366v	construct	—	no_sequencing_terminal	0	0	—	—	—
+zipseq__10.1038+s41592-020-0880-2	documented	sequencing_pool	no_computed_contact	0	0	—	—	—

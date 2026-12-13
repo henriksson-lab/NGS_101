@@ -794,14 +794,16 @@ def unresolved_read_content_table(lib: Construct | None, reason: str,
 def diagram(lib: Construct, primers, caption: str = "Sequencing primers on the final library", *,
             short_labels: bool = False,
             feature_labels: Mapping[str, str] | None = None,
-            label_segments: bool = False) -> str:
+            label_segments: bool = False,
+            role_labels: Mapping[str, str] | None = None) -> str:
     """Draw primer sites with segment labels or just identifier labels below the duplex."""
     located = [(p, locate(lib, p)) for p in primers]
     label = "final library  "
     sequence_column = len(label + "5'- ")
 
     def primer_row(p: SeqPrimer, hit: Landing) -> Row:
-        role = p.role if short_labels else f"{p.role} / {p.name}"
+        shown_role = role_labels.get(p.role, p.role) if role_labels else p.role
+        role = shown_role if short_labels else f"{shown_role} / {p.name}"
         tag = "r1" if p.role == "Read 1" else "r2" if p.role == "Read 2" else "cbc"
         if hit.strand == "bottom":
             # Same sense as the top strand; a 5' flap extends to the left of the match.

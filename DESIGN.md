@@ -431,10 +431,11 @@ assembled from graph data and a short list of selected views. `OligoSection` and
 segment constructors and the latter renders the existing graph. They add no chemical
 claim or source authority.
 
-The three pilot readout sections now use graph-linked view declarations as well:
-`PrimerBindingSection` for an exact run, `ReadLayoutSection` for source-declared cycle
-recipes beside exact primer sites, and `OffsetPrimerSection` for FISSEQ's five primers
-on repeated rolony units. The last requires an explicit sequencing-plan limitation.
+The sequencing views use graph-linked declarations. `SequencingReadout` combines
+the final library, visible primer contacts and the run table, including an optional
+source-declared cycle recipe. `PrimerBindingSection` supports older detailed
+primer tables. `OffsetPrimerSection` shows FISSEQ's five primers on repeated rolony
+units and requires an explicit sequencing-plan limitation.
 These views check that they target a declared plan, but only molecular states and the
 independent chemistry checker can establish a reaction or binding claim.
 

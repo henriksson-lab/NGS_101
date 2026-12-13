@@ -126,7 +126,7 @@ class SourceRead:
     """One source-declared read; display cycles may include dark-cycle recipes."""
 
     role: str
-    cycles: str
+    cycles: int | str | None
     content: str
     use: str
 
@@ -135,27 +135,65 @@ class SourceRead:
 
 
 @dataclass(frozen=True)
-class ReadLayoutSection:
-    """Show exact primer sites beside a source-declared run recipe."""
+class SequencingReadout:
+    """Render one terminal library and its displayed primer sites from the same plan."""
 
     terminal: str
-    reads: tuple[SourceRead, ...]
-    note: str
+    note: str = ""
+    caption: str = "Final library and sequencing primers"
+    reads: tuple[SourceRead, ...] = ()
+    label_segments: bool = True
     after_html: str = ""
 
     def render(self, graph: ProtocolGraph) -> str:
         plan = _sequencing_plan(graph, self.terminal)
-        if plan.library is None or not plan.primers:
-            raise ValueError("read layout view needs exact graph sequencing geometry")
-        if sp.verify(plan.library, plan.primers,
-                     required_roles=plan.acquired_roles):
-            raise ValueError("read layout does not match final library")
-        if tuple(read.role for read in self.reads) != plan.acquired_roles:
+        if self.reads and tuple(read.role for read in self.reads) != plan.acquired_roles:
             raise ValueError("source read rows disagree with graph sequencing roles")
-        label = html.escape(graph.materials[self.terminal].label)
-        return (f'<h2>Read layout — {label}</h2>' + sp.diagram(plan.library, plan.primers)
-                + sp.read_spec_table([read.spec() for read in self.reads], self.note)
-                + self.after_html)
+        body = ['<section id="sequencing-readout" class="sequencing-run">',
+                '<h2>Sequencing readout</h2>']
+        if self.note:
+            body.append(info(html.escape(self.note)))
+        if plan.primers:
+            roles = plan.required_roles
+            labels = {p.role: f"{p.role} (candidate)" for p in plan.primers
+                      if plan.acquisition_unspecified or p.role not in roles
+                      or p.role in plan.unassigned_roles}
+            body.append(sp.diagram(plan.library, plan.primers, caption=self.caption,
+                                   short_labels=True, label_segments=self.label_segments,
+                                   role_labels=labels))
+        elif graph.materials[self.terminal].state is not None:
+            body.append(_detail_panel(graph.materials[self.terminal].state, self.caption))
+        if self.reads:
+            body.append(sp.read_spec_table([read.spec() for read in self.reads],
+                                           "Read layout declared from the protocol sources."))
+        elif plan.primers:
+            body.append(sp.read_content_table(
+                plan.library, plan.primers, plan.read_lengths, plan.read_uses,
+                plan.acquired_roles, unplaced_reads=plan.unplaced_reads,
+                acquisition_unspecified=plan.acquisition_unspecified,
+                unassigned_roles=plan.unassigned_roles, read_length_basis=plan.read_length_basis))
+        elif plan.unplaced_reads:
+            body.append(sp.read_spec_table(plan.unplaced_reads))
+        else:
+            raise ValueError("sequencing readout needs primer geometry or source-declared reads")
+        if plan.limitation:
+            body.append(sequencing_limitation(plan))
+        if plan.deposited_reads:
+            body.append(deposited_read_layouts(plan))
+        body.append(self.after_html)
+        if plan.primers:
+            body.extend(('<details><summary>Sequencing primer orders and binding sites</summary>',
+                         sp.section(
+                             plan.library, plan.primers, heading="",
+                             required_roles=plan.required_roles,
+                             read_lengths=plan.read_lengths, read_uses=plan.read_uses,
+                             show_read_content=False, show_diagram=False,
+                             unplaced_reads=plan.unplaced_reads,
+                             acquisition_unspecified=plan.acquisition_unspecified,
+                             unassigned_roles=plan.unassigned_roles,
+                             read_length_basis=plan.read_length_basis),
+                         '</details>'))
+        return "\n".join((*body, '</section>'))
 
 
 @dataclass(frozen=True)
@@ -294,7 +332,7 @@ def export_section(export) -> str:
 
 def assemble_page(graph: ProtocolGraph, parts: Iterable[str | AnnotationSlot |
                                                        OligoSection | WorkflowSection |
-                                                       PrimerBindingSection | ReadLayoutSection |
+                                                       PrimerBindingSection | SequencingReadout |
                                                        OffsetPrimerSection |
                                                        PlanLimitationSection | HandoffSection], *,
                   collapse_detail_views: bool = False) -> str:
@@ -312,8 +350,8 @@ def assemble_page(graph: ProtocolGraph, parts: Iterable[str | AnnotationSlot |
             output.append(render_annotations(graph, part, collapse_detail_views=collapse_detail_views))
         elif isinstance(part, OligoSection):
             output.append(part.render())
-        elif isinstance(part, (WorkflowSection, PrimerBindingSection,
-                               ReadLayoutSection, OffsetPrimerSection,
+        elif isinstance(part, (WorkflowSection, PrimerBindingSection, SequencingReadout,
+                               OffsetPrimerSection,
                                PlanLimitationSection,HandoffSection)):
             output.append(part.render(graph))
         elif isinstance(part, str):

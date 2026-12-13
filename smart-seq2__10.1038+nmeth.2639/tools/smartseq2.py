@@ -5,7 +5,7 @@ instead of restating its oligos or calling them unavailable.
 """
 from __future__ import annotations
 
-from chemdraw import (Construct, Scene, Segment, annotation_rows, feature,
+from chemdraw import (Construct, Scene, Segment, feature,
                       panel, revcomp, complement_segments)
 from illumina import P5, P7, P7_RC
 import nextera as nx
@@ -19,7 +19,7 @@ from protocol_graph import (AnnotationSlot, Disposition, Highlight, InputRole, M
                             ProtocolGraph, SequencingPlan, SourceClaim,
                             SourceDiscrepancy, StepKind, Terminal)
 from protocol_model import molecule, role
-from protocol_views import (OligoEntry, OligoSection, PrimerBindingSection,
+from protocol_views import (OligoEntry, OligoSection, SequencingReadout,
                             assemble_page)
 
 DT_LEN = 30
@@ -625,16 +625,6 @@ def oligo_section() -> OligoSection:
             handle. <code>rG</code> denotes RNA. <code>+G</code> denotes the SMART-seq2 LNA.""")
 
 
-def final_section(graph: ProtocolGraph) -> str:
-    con = graph.sequencing["hiseq_submission"].library
-    duplex = Scene.duplex(con.segments)
-    duplex.strands["top"].label = duplex.strands["bottom"].label = ""
-    rows = duplex.rows() + annotation_rows(con, prefix_width=4)
-    return ("<h3>Index PCR, AMPure cleanup and the final library</h3>\n"
-            + panel(rows, cls="long")
-            + info(f"{len(con)}&nbsp;bp excluding the insert; no UMI or cell barcode."))
-
-
 def source_section() -> str:
     read = [
         "Picelli et al. 2013 Online Methods: reverse transcription, PCR preamplification, "
@@ -694,18 +684,12 @@ def render_page() -> str:
              "those ends. The later example used independently ordered primers."),
         panel(ppc_geometry(plan.library).rows(), cls="long",
               caption="Inferred terminal PPC sites on the indexed PCR product"), '</details>',
-        '<section id="sequencing-readout" class="sequencing-run">',
-        '<h2>Sequencing readout</h2>',
-        info("Read 1 reports cDNA. The original HiSeq 2000 data contain 43-base "
-             "Read 1 records after demultiplexing. The i5/i7 pair identifies the "
-             "source well. Acquired read and index cycle counts remain open."),
-        sp.read_content_table(plan.library, plan.primers, plan.read_lengths, plan.read_uses,
-                              plan.acquired_roles),
-        final_section(graph),
-        '<details><summary>Compatible Nextera sequencing primer sites</summary>',
-        PrimerBindingSection("hiseq_submission", "Library sequencing",
-                             "Sequencing primers: SMART-seq2", show_read_content=False),
-        '</details></section>',
+        SequencingReadout(
+            "hiseq_submission",
+            note="Read 1 reports cDNA. The i5/i7 pair identifies the source well. "
+                 "Primer sequences on the diagram are compatible Nextera references.",
+            caption="Final indexed SMART-seq2 library with compatible Nextera primer sites",
+        ),
         '<details><summary>Adapter and primer orders</summary>', oligo_section(), '</details>',
         source_section(), '</div>',
     ))

@@ -20,7 +20,7 @@ from pcr import PCRGeometry, PCRPrimer
 from protocol_graph import (AnnotationSlot, DetailView, Highlight, InputRole, MaterialKind,
                             Disposition, MolecularRelation, ProtocolGraph, SequencingPlan,
                             SourceClaim, SourceDiscrepancy, StepKind, Terminal)
-from protocol_views import (OligoEntry, OligoSection, ReadLayoutSection, SourceRead,
+from protocol_views import (OligoEntry, OligoSection, SequencingReadout, SourceRead,
                             assemble_page)
 
 PROTOCOL = S.SCI18
@@ -361,9 +361,8 @@ def render_page() -> str:
         protocol_graph_panels(graph, collapse_precursors=True), '</details>',
         '<details><summary>Source discrepancies and full oligo orders</summary>',
         AnnotationSlot.INTRO, oligo_section(), AnnotationSlot.AFTER_WORKFLOW, '</details>',
-        '<section id="sequencing-readout" class="sequencing-run">',
-        ReadLayoutSection("library", READ_ROWS, note),
-        '</section></div>',
+        SequencingReadout("library", note=note, reads=READ_ROWS, label_segments=False),
+        '</div>',
     ], collapse_detail_views=True)
 
 

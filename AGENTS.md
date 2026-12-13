@@ -402,9 +402,12 @@ preserves the standard applied at the time.
   checks the order for finished sequencing pages and direct previews.
   Give each identifier one label per diagram. Use the same short name
   in the read description when it helps locate that identifier.
-  Put coordinate-aligned segment or identifier labels beneath the primary
-  readout molecule. Use the shared annotated diagram when primer
-  landings are declared, and keep the full primer table folded.
+  Use the graph-driven `SequencingReadout` for linear library readouts.
+  Show supported sequencing-primer sequences and their entry directions
+  on the open final-library diagram, with coordinate-aligned labels beneath
+  the molecule. Label candidate contacts and keep full primer orders folded.
+  Use `tools/audit_sequencing_readouts.py` to check the catalogue for
+  modelled contacts that are missing from the open readout.
   Distinguish an identifier carried
   by the molecule from an index read actually reported by the source.
   At the diagram, say which preparation it represents and which parts of

@@ -33,7 +33,7 @@ from protocol_graph import (AnnotationSlot, DepositedReadLayout, DetailView, Dis
                             SourceClaim, SourceDiscrepancy, Step, StepKind,
                             Terminal)  # noqa: E402
 from protocol_views import (OffsetPrimerSection, OligoEntry, OligoSection,
-                            PrimerBindingSection, ReadLayoutSection, SourceRead,
+                            PrimerBindingSection, SequencingReadout, SourceRead,
                             WorkflowSection,
                             assemble_page, deposited_read_layouts, render_annotations)  # noqa: E402
 from chemistry_validation import (Status, check_graph as check_chemistry,
@@ -896,10 +896,9 @@ check.raises("an empty declared oligo section is rejected",
 check.raises("exact-primer view rejects a graph without exact sequencing geometry",
              lambda: PrimerBindingSection("library", "Reads", "Primers").render(
                  _complete_graph()))
-check.raises("source run rows reject a graph without exact sequencing geometry",
-             lambda: ReadLayoutSection("library", (
-                 SourceRead("Read 1", "50", "insert", "include"),),
-                 "source run").render(_complete_graph()))
+check.raises("source run rows must match declared acquisition roles",
+             lambda: SequencingReadout("library", reads=(
+                 SourceRead("Read 1", "50", "insert", "include"),)).render(_complete_graph()))
 check("source-declared dark cycles remain in the final structured run",
       SourceRead("Index 1 (i7)", "8 + 27 dark + 10", "index", "demultiplex").spec().cycles,
       "8 + 27 dark + 10")
