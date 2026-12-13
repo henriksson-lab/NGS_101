@@ -1,6 +1,7 @@
 """Molecular model for Pi-ATAC-seq; unmapped primer-pair choices infer by default."""
 from __future__ import annotations
 import illumina as il
+from tagmentation import compact_gapped_duplex
 import nextera as nx
 import seqprimers as sp
 from chemdraw import Construct,Scene,Segment,complement_segments,feature
@@ -18,7 +19,9 @@ def tagmented_scene():
  sc=Scene(); sc.strand("top",top,label="fixed nuclear DNA"); sc.anneal("bottom",bot,to="top",pair=("genomic core'","genomic core"),label="fixed nuclear DNA")
  sc.anneal("left ME bottom",[inferred("left ME'",nx.ME_RC,"me")],to="top",pair=("left ME'","left ME"),label="",mod5="p", above=True)
  sc.anneal("right ME bottom",[inferred("right ME'",nx.ME_RC,"me")],to="bottom",pair=("right ME'","right ME"),label="",mod5="p")
- return sc
+ return compact_gapped_duplex(sc, top="top", bottom="bottom",
+                             left_short="left ME bottom", right_short="right ME bottom",
+                             gap_nt=gap)
 
 AD1_REFERENCE = "AATGATACGGCGACCACCGAGATCTACACTAGATCGCTCGTCGGCAGCGTCAGATGTGTAT"
 AD2_REFERENCE = "CAAGCAGAAGACGGCATACGAGATTCGCCTTAGTCTCGTGGGCTCGGAGATGTG"

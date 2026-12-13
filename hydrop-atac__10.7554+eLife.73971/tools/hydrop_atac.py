@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import illumina as il
+from tagmentation import compact_gapped_duplex
 import nextera as nx
 import rt
 import seqprimers as sp
@@ -95,8 +96,9 @@ def tagmented_scene() -> Scene:
               pair=("left ME'", "left ME"), label="", mod5="p", above=True)
     sc.anneal("right ME bottom", [seg("right ME'", nx.ME_RC, "me")], to="bottom",
               pair=("right ME'", "right ME"), label="", mod5="p")
-    sc.footer("9-nt gap at each recessed 3′ end", "top")
-    return sc
+    return compact_gapped_duplex(sc, top="top", bottom="bottom",
+                                left_short="left ME bottom", right_short="right ME bottom",
+                                gap_nt=gap)
 
 
 def gap_filled_template(insert_nt: int = 28) -> Construct:

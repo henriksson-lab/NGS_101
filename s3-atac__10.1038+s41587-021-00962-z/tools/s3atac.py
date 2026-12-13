@@ -9,6 +9,7 @@ from __future__ import annotations
 from dataclasses import replace
 
 import illumina as il
+from tagmentation import compact_gapped_duplex
 import nextera as nx
 import seqprimers as sp
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
@@ -92,8 +93,9 @@ def tagmented_scene() -> Scene:
               pair=("mosaic end reverse complement", "mosaic end"), label="", mod5="p", above=True)
     sc.anneal("right ME bottom", tn5_bottom(), to="bottom",
               pair=("mosaic end reverse complement", "mosaic end"), label="", mod5="p")
-    sc.footer("9-nt gap at each recessed 3′ end", "top")
-    return sc
+    return compact_gapped_duplex(sc, top="top", bottom="bottom",
+                                left_short="left ME bottom", right_short="right ME bottom",
+                                gap_nt=gap)
 
 
 def gap_filled_strand(insert_nt: int = 28) -> Construct:

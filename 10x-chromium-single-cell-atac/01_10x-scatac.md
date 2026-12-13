@@ -320,6 +320,13 @@ size-selection cleanups remain outside the graph.
 
 CG000168 Rev A gives the GEM linear product as a single strand. The graph now calculates that product from the released bead primer and carries the recovered DNA through emulsion recovery, SILANE cleanup and SPRIselect cleanup. The i7 primer makes the first indexed copy within the Sample Index PCR. That copy carries the complement of the bead P5 arm and provides the site for SI-PCR Primer B.
 
+The tagmentation diagram follows one inferred s5/s7 fragment through the
+GEM hold. Both transferred arms remain on their original strands. The
+short mosaic-end complements are separated from the recessed 3′ ends by
+nine bases. The fill model extends those same 3′ ends using the opposite
+transferred arms. The guide specifies the hold and prints the final
+library in the appendix. It leaves the activity during the hold inferred.
+
 [10x CG000168 Rev A, Steps 2.5–4.1 and Oligonucleotide Sequences appendix](https://www.10xgenomics.com/support/single-cell-atac/documentation/steps/library-prep/chromium-single-cell-atac-reagent-kits-user-guide-v-1-chemistry)
 
 ### Sizing, concentration and the pooled sequencing option

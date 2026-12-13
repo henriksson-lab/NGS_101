@@ -536,6 +536,15 @@ class ProtocolGraph:
             if material.id in self.materials or material.id in self.steps:
                 raise ValueError(f"output {material.id!r} already exists")
         self._validate_step_shape(step)
+        if step.kind is StepKind.TAGMENTATION:
+            from tagmentation import check_canonical_gapped_duplexes
+
+            for material in made:
+                try:
+                    check_canonical_gapped_duplexes(material.state)
+                except ValueError as exc:
+                    raise ValueError(
+                        f"Tagmentation step {step.id!r}, output {material.id!r}: {exc}") from exc
         self.steps[step.id] = step
         for port in step.inputs:
             self._consumers[port.material].append(step.id)

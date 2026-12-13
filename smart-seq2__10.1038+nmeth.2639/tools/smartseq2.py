@@ -729,7 +729,7 @@ def selftest() -> None:
           graph.materials["tagmented_clean"].state is tagged)
     rows = tagged.rows()
     check("The tagmented duplex has two rows with the free ME complements on their partner rows",
-          [tuple(v.strand for v in row.visual) for row in rows],
+          [tuple(v.strand for v in row.visual) for row in rows if row.visual],
           [("top", "nt-bottom"), ("nt-top", "bottom")])
     check("Both recipient 3′ ends are nine bases short of the non-transferred strands",
           (tagged.strands["nt-bottom"].span("ME")[0] - tagged.strands["top"].span("core")[1],

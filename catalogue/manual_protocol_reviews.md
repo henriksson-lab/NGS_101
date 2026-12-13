@@ -52,6 +52,7 @@ results belong in the audit ledger. Only a user review adds a manual checkoff.
 | 2026-12-11 | Spatial CUT&Tag–RNA-seq, UDA-seq and ReDeeM | Put sequencing information after the reactions that produce the depicted libraries. |
 | 2026-12-12 | UDA-seq | Show the sequence of the opposite ATAC transposase end where it can be inferred. |
 | 2026-12-12 | SMART-seq2 | Make the connected cDNA fragment clear through tagmentation and the next step. |
+| 2026-12-12 | Chromium Single Cell ATAC v1 | The revised tagmentation diagram still makes the fragment look disconnected. Reopened the presentation review and checked the same layout across the catalogue. |
 
 scMNase-seq was on the review list. Its item received no judgment. The
 quoted “Conditional adapter junction” label was found on scMNase-seq

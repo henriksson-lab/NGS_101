@@ -8,6 +8,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
 import illumina as il
+from tagmentation import compact_gapped_duplex
 import nextera as nx
 import seqprimers as sp
 from protocol_graph import InputRole, MaterialKind, ProtocolGraph, StepKind
@@ -194,9 +195,8 @@ def tagmented_pair(left: str, right: str) -> Scene:
               to=left_name, pair=("ME", "ME"), label="", mod5="p")
     sc.anneal(right_ments, [seg("ME", nx.ME_RC, "me")],
               to=right_name, pair=("ME", "ME"), label="", mod5="p")
-    sc.stack(left_ments, left_name, right_name, right_ments)
-    sc.footer("9-nt gap at each recessed 3′ end", left_name)
-    return sc
+    return compact_gapped_duplex(sc, top=left_name, bottom=right_name,
+                                 left_short=left_ments, right_short=right_ments, gap_nt=g)
 
 
 def two_tagmented() -> Scene:

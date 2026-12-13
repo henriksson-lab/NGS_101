@@ -15,6 +15,7 @@ Exit status 1 if anything is found.
 from __future__ import annotations
 
 import html
+import json
 import re
 import sys
 from pathlib import Path
@@ -132,7 +133,11 @@ def lint_text(text: str) -> list[tuple[str, str, str, int]]:
                 )
                 span = tuple(map(int, bounds.groups())) if bounds else None
                 explicit.append((*relationship.groups(), plain, span))
-            lines.append("" if relationship else plain)
+            spans = re.search(r'data-chem-strand-spans="([^"]+)"', attrs)
+            if spans:
+                for scope, name, partner, start, end in json.loads(html.unescape(spans[1])):
+                    explicit.append((str(scope), name, partner, plain, (start, end)))
+            lines.append("" if relationship or spans else plain)
         check_state()
         if not workflow:
             blocks.append((caption, lines))

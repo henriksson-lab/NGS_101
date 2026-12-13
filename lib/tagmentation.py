@@ -33,3 +33,62 @@ def loaded_tn5_adapter(top: list[Segment], *, mosaic_end: str,
               mod5=mod5, mod3=mod3)
     sc.labels("Tn5 top")
     return sc
+
+
+def _check_geometry(scene, top, bottom, left_short, right_short, gap_nt):
+    a, b, left, right = (scene.strands[name] for name in (top, bottom, left_short, right_short))
+    if (a.rev or not b.rev or left.rev != b.rev or right.rev != a.rev
+            or b.partner != top or left.partner != top or right.partner != bottom):
+        raise ValueError("Tagmentation requires one antiparallel insert and its two short adapter strands")
+    if not a.col < b.col < a.end() < b.end():
+        raise ValueError("Tagmentation requires a shared insert and a recessed 3′ end on each side")
+    if (b.col - left.end(), right.col - a.end()) != (gap_nt, gap_nt) or gap_nt <= 0:
+        raise ValueError(f"Tagmentation must leave two {gap_nt}-nt gaps at the recessed 3′ ends")
+    if not (a.col <= left.col < left.end() <= a.end()
+            and b.col <= right.col < right.end() <= b.end()):
+        raise ValueError("The short adapter strands must pair entirely to the transferred strands")
+    for one, other in ((a, b), (a, left), (b, right)):
+        if one.unpaired or other.unpaired:
+            raise ValueError("A fully drawn tagmented duplex cannot exempt bases from pairing")
+        scene._verify(one, other)
+
+
+def compact_gapped_duplex(scene, *, top, bottom, left_short, right_short, gap_nt):
+    """Draw the checked insert and its separate short strands together."""
+    _check_geometry(scene, top, bottom, left_short, right_short, gap_nt)
+    scene.stack(top, left_short, bottom, right_short)
+    scene.same_line(top, right_short, inner_ends=False)
+    scene.same_line(bottom, left_short, inner_ends=False)
+    scene.footer(f"{gap_nt}-nt gap at each recessed 3′ end", top)
+    return scene
+
+
+def check_canonical_gapped_duplexes(state):
+    """Check depicted canonical Tn5 products with both short ME complements."""
+    if not isinstance(state, Scene):
+        return
+    short_by_partner = {
+        strand.partner: name for name, strand in state.strands.items()
+        if strand.partner and "".join(part.top for part in strand.segs) == nx.ME_RC
+    }
+    for bottom, strand in state.strands.items():
+        top = strand.partner
+        if top not in short_by_partner or bottom not in short_by_partner:
+            continue
+        left, right = short_by_partner[top], short_by_partner[bottom]
+        _check_geometry(state, top, bottom, left, right, nx.TAGMENTATION_GAP)
+        for extended, short in ((top, left), (bottom, right)):
+            parent, adapter = state.strands[extended], state.strands[short]
+            contact = parent.text()[adapter.col - parent.col:adapter.end() - parent.col]
+            if contact != (nx.ME[::-1] if parent.rev else nx.ME):
+                raise ValueError("The short adapter strand must pair to the transferred mosaic end")
+        expected = [(top, right), (left, bottom)]
+        rows = [row.visual if isinstance(row.visual, tuple) else () for row in state.rows()]
+        matching = next(((a, b) for a, b in zip(rows, rows[1:])
+                         if [tuple(v.strand for v in row) for row in (a, b)] == expected),
+                        None)
+        if matching is None:
+            raise ValueError("Tagmentation must render the retained duplex on two adjacent rows")
+        if any(following.start - first.end != nx.TAGMENTATION_GAP
+               for first, following in matching):
+            raise ValueError("Tagmentation must preserve both nine-base breaks in the drawing")

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import illumina as il
+from tagmentation import compact_gapped_duplex
 import nextera as nx
 import seqprimers as sp
 from chemdraw import Construct, Scene, Segment, complement_segments, feature
@@ -54,45 +55,28 @@ def transposed_scene(insert_nt: int = 28 - 2 * nx.TAGMENTATION_GAP) -> Scene:
               seg("right 9-nt gap", "X" * gap, placeholder=True),
               *complement_segments([core])]
     sc = Scene()
-    sc.strand("top", top, label="DNA")
-    sc.anneal("bottom", bottom, to="top", pair=("shared genomic duplex'", "shared genomic duplex"), label="DNA")
+    sc.strand("top", top, label="")
+    sc.anneal("bottom", bottom, to="top",
+              pair=("shared genomic duplex'", "shared genomic duplex"), label="")
     sc.anneal("left ME bottom", [seg("left ME'", nx.ME_RC, "me")], to="top",
               pair=("left ME'", "left ME"), label="", mod5="p", above=True)
     sc.anneal("right ME bottom", [seg("right ME'", nx.ME_RC, "me")], to="bottom",
               pair=("right ME'", "right ME"), label="", mod5="p")
-    return sc
+    return compact_gapped_duplex(sc, top="top", bottom="bottom",
+                                left_short="left ME bottom", right_short="right ME bottom",
+                                gap_nt=gap)
 
 
-def gap_filled_template(insert_nt: int = 28) -> Construct:
-    return Construct([seg("s7", nx.S7, "s7"), seg("mosaic end", nx.ME, "me"),
-                      seg("accessible genomic DNA", "X" * insert_nt, placeholder=True),
-                      seg("opposite ME reverse complement", nx.ME_RC, "me"),
-                      seg("s5 reverse complement", nx.S5_RC, "s5")],
-                     name="gap-filled 10x ATAC fragment")
-
-
-def gap_filled_duplex() -> Scene:
-    """Distinguish each transferred arm from the copy added opposite it."""
-    s7, me, insert, me_rc, s5_rc = gap_filled_template().segments
-    gap = nx.TAGMENTATION_GAP
-    left = seg("Genomic interval beside transferred s7", insert.top[:gap], placeholder=True)
-    middle = seg("Shared genomic duplex", insert.top[gap:-gap], placeholder=True)
-    right = seg("Genomic interval copied toward s5", insert.top[-gap:], placeholder=True)
-    scene = Scene.duplex([s7, me, left, middle, right, me_rc, s5_rc],
-                         label="INFERRED — selected filled ATAC duplex")
-    scene.mark("top", right.name, "new copy toward the s5 arm", through=s5_rc.name)
-    scene.mark("bottom", left.name + "'", "new copy toward the s7 arm", through=s7.name + "'")
+def gap_filled_duplex(tagged: Scene) -> Scene:
+    """Extend each existing 3′ end across its gap and along the transferred arm."""
+    top = tagged.strands["top"].segs
+    bottom = tagged.strands["bottom"].segs
+    top_copy = complement_segments(bottom[:-1])
+    bottom_copy = complement_segments(top[:-1])
+    scene = Scene.duplex([*top, *top_copy], on=top[-1].name,
+                         bottom=[*bottom, *bottom_copy])
+    scene.footer("Each 3′ end now copies the gap and opposite adapter", "top")
     return scene
-
-
-def capture_scene(insert_nt: int = 28) -> Scene:
-    template = gap_filled_template(insert_nt)
-    sc = Scene()
-    sc.strand("template", list(template), label="template")
-    sc.anneal("bead primer", bead_oligo(), to="template", pair=("s5", "s5 reverse complement"),
-              label="released gel-bead oligo")
-    sc.arrow("bead primer", "linear extension through the accessible fragment")
-    return sc
 
 
 SEQ_PRIMERS = tuple(sp.NEXTERA[k] for k in ("R1", "I1", "I2", "R2"))
@@ -165,7 +149,8 @@ def protocol_graph():
     buffer = g.input("tagmentation_buffer", "10x ATAC Buffer", MaterialKind.CONDITION)
     g.declare_reviewed_scope((stock.id,"atac_enzyme_roles",buffer.id),tagmentation_source)
     tagged=g.product("tagged","tagmented accessible chromatin",MaterialKind.MOLECULAR,
-                     state=transposed_scene())
+                     state=transposed_scene(), inferred=True,
+                     source=authority + " (representative unlike-ended product from the ATAC library)")
     off=g.product("off_products","candidate s5/s5 and s7/s7 tagmentation products",
                   MaterialKind.MOLECULAR,inferred=True,
                   source=authority+" (candidate end classes derived from the two adaptors; not described in CG000168)")
@@ -197,14 +182,14 @@ def protocol_graph():
     fill_pol=g.input("fill_polymerase","Shared GEM Barcoding Enzyme (gap-fill activity inferred)",
                      MaterialKind.CATALYST)
     filled=g.product("filled","gap-filled accessible-chromatin fragments",
-                     MaterialKind.MOLECULAR,state=gap_filled_duplex(),inferred=True,
+                     MaterialKind.MOLECULAR,state=gap_filled_duplex(transferred.state),inferred=True,
                      source=authority+" (GEM incubation starts 72 C 5 min; its gap-fill purpose is inferred, not stated)")
     g.react("gap_fill","INFERRED: fill both nine-nucleotide Tn5 gaps at 72 C before denaturation",StepKind.EXTENSION,
             ((transferred,InputRole.TEMPLATE),(fill_pol,InputRole.CATALYST)),(filled,))
     denature_source = authority + ", GEM Incubation overview, p. 11"
     denaturation = g.input("gem_denaturation", "Denaturation in the GEM incubation program",
                            MaterialKind.CONDITION, source=denature_source)
-    template = gap_filled_template()
+    template = Construct(filled.state.strands["bottom"].segs, name="Exposed s7-bearing strand")
     exposed = g.product("gem_copy_template", "Selected exposed strand for gel-bead copying",
                         MaterialKind.MOLECULAR, state=single_strand_scene(template),
                         chemical_state=template, inferred=True)

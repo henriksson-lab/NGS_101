@@ -16,7 +16,7 @@ if __name__ == "__main__":
     check("one open graphical library route", measure(render())["visible_workflows"], 1)
     tagged = graph.materials["tagmented_fragments"].state
     check("The tagmented genomic duplex stays together in the drawing",
-          [row.visual[0].strand for row in tagged.rows() if row.visual],
-          ["T5 pMENTS", "T5 end", "T7 end", "T7 pMENTS"])
+          [tuple(v.strand for v in row.visual) for row in tagged.rows() if row.visual],
+          [("T5 end", "T7 pMENTS"), ("T5 pMENTS", "T7 end")])
     check.report()
 

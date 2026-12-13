@@ -1621,6 +1621,14 @@ def _svg_row(row: Row, *, x: float, y: float, font: float, cell: float,
                    f' data-chem-partner="{partner}"'
                    f' data-chem-sequence-start="{strand_visual.start}"'
                    f' data-chem-sequence-end="{strand_visual.end}"')
+    elif pairing_scopes is not None and len(native) > 1:
+        spans = [
+            (pairing_scopes.setdefault(v.pairing_scope, len(pairing_scopes)),
+             v.strand, v.partner, v.start, v.end)
+            for v in native if v.pairing_scope is not None
+        ]
+        if spans:
+            pairing = f' data-chem-strand-spans="{html.escape(json.dumps(spans), quote=True)}"'
     out.append(f'<text{text_class}{pairing} x="{x:g}" y="{baseline:.2f}" xml:space="preserve">'
                + "".join(pieces) + "</text>")
     return out
@@ -2002,7 +2010,7 @@ class Scene:
         self.strands: dict[str, _Strand] = {}
         self.order: list[tuple[str, str]] = []      # ("strand"|"mark"|"arrow"|"blank", key)
         self.extras: dict[str, tuple] = {}
-        self._same_line: list[tuple[str, str]] = []
+        self._same_line: list[tuple[str, str, bool]] = []
         self._footers: set[str] = set()
         self._components: dict[str, list[ComponentVisual]] = {}
         self._ligation_ends: list[LigationEndRecord] = []
@@ -2220,10 +2228,12 @@ class Scene:
             raise ValueError(f"stack() needs every strand exactly once: {sorted(groups)}")
         self.order = head + [it for n in names for it in groups[n]] + feet
 
-    def same_line(self, host: str, guest: str) -> None:
+    def same_line(self, host: str, guest: str, *, inner_ends: bool = True) -> None:
         """Draw two collinear but unjoined strands on one line (e.g. a Tn5 non-transferred
-        strand 9 nt beyond a fragment's 3' end). Refuses at render if they would collide."""
-        self._same_line.append((host, guest))
+        strand 9 nt beyond a fragment's 3' end). Refuses at render if they would collide.
+        For short gaps the inner end labels can be moved to the terminal sequence tooltips.
+        """
+        self._same_line.append((host, guest, inner_ends))
 
     def blank(self, before: str) -> None:
         """An empty line directly above strand `before`."""
@@ -2282,10 +2292,15 @@ class Scene:
 
         pairing_scope = object()
         groups = {name: root(name) for name in self.strands}
-        for host, guest in self._same_line:
+        suppress_left, suppress_right = set(), set()
+        for host, guest, inner_ends in self._same_line:
             replaced = groups[guest]
             groups = {name: groups[host] if group == replaced else group
                       for name, group in groups.items()}
+            if not inner_ends:
+                left, right = sorted((host, guest), key=lambda name: self.strands[name].col)
+                suppress_left.add(right)
+                suppress_right.add(left)
 
         previous_group = None
         separated = False
@@ -2299,8 +2314,18 @@ class Scene:
                         keys.append(None)
                     previous_group, separated = group, False
                 l_end, r_end = st.ends()
-                lead = st.label.ljust(gutter) + " " * (shift - gutter + st.col - len(l_end))
+                if key in suppress_left:
+                    l_end = " " * len(l_end)
+                if key in suppress_right:
+                    r_end = ""
+                label = "" if key in suppress_left else st.label
+                lead = label.ljust(gutter) + " " * (shift - gutter + st.col - len(l_end))
                 drawn = [s for s in st.drawn() if s.top]
+                titles = [s.hover_text() for s in drawn]
+                if key in suppress_left and titles:
+                    titles[0] = f"{titles[0]} · {st.ends()[0].strip()}"
+                if key in suppress_right and titles:
+                    titles[-1] = f"{titles[-1]} · {st.ends()[1].strip()}"
                 seq_start = len(lead) + len(l_end)
                 seq_len = sum(len(s.top) for s in drawn)
                 strand_visual = StrandVisual(seq_start, seq_start + seq_len,
@@ -2317,7 +2342,7 @@ class Scene:
                                + [(r_end, None, False)],
                                visual=(strand_visual, *component_visuals),
                                chunk_titles=[None]
-                               + [s.hover_text() for s in drawn] + [None],
+                               + titles + [None],
                                placeholder_chunks=frozenset(i for i, s in enumerate(drawn, 1)
                                                             if s.placeholder)))
                 keys.append(key)
@@ -2337,7 +2362,7 @@ class Scene:
                 out.append(Row(chunks=[(" " * (shift + c) + text, None, False)],
                                visual=visual))
                 keys.append(None)
-        for host, guest in self._same_line:
+        for host, guest, _ in self._same_line:
             hi, gi = keys.index(host), keys.index(guest)
             if self.strands[host].col > self.strands[guest].col:
                 hi, gi = gi, hi

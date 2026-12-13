@@ -29,22 +29,6 @@ def oligos() -> str:
     return "<h2>Key oligos</h2><seq>" + "".join(rows) + "</seq>"
 
 
-def construction() -> str:
-    lib = C.final_library()
-    return f'''<h2>Library construction</h2>
-<h3>(1) Tagment accessible chromatin in intact nuclei</h3>
-{panel(C.transposed_scene().rows(), cls="small",
-       caption="Bulk Nextera transposition creates s5/s7 fragments with the characteristic two 9-nt gaps.")}
-<h3>(2) Partition nuclei with dissolving barcoded gel beads</h3>
-{panel(C.gap_filled_duplex().rows(), cls="small",
-       caption="INFERRED — the recovered GEMs move to the incubation strip and begin with a 72 °C hold; CG000168 does not state its purpose, and gap fill-in by the Barcoding Enzyme is the model's interpretation.")}
-{panel(C.capture_scene().rows(), cls="small",
-       caption="The bead oligo's 3' s5 end primes linearly from s5' and attaches P5 plus the 16-nt cell barcode.")}
-<h3>(3) Sample-index PCR completes the s7 end</h3>
-{panel([*C.final_scene().rows(), *annotation_rows(lib)], cls="small",
-       caption="Final dual-index Nextera library: cell barcode in the i5 position and an 8-nt sample index in i7 (each Set A well is a mix of four index words, so the index is shown as a placeholder).")}'''
-
-
 def sequencing(graph) -> str:
     plan, = graph.sequencing.values()
     return sp.section(
@@ -62,7 +46,19 @@ def render() -> str:
         '<h1>10x Chromium Single Cell ATAC v1</h1>',
         info('Authoritative source: 10x Genomics <a href="https://www.10xgenomics.com/support/single-cell-atac/documentation/steps/library-prep/chromium-single-cell-atac-reagent-kits-user-guide-v-1-chemistry">CG000168 Rev A user guide</a>.'),
         '<p><a href="01_10x-scatac.html">Research notes</a></p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        '<h2>From accessible chromatin to a cell-barcoded library</h2>',
+        '<p>The drawing follows one inferred s5/s7 fragment. Each transferred adapter '
+        'is attached to the genomic strand beside it. The two short adapter strands '
+        'remain separate across the nine-base gaps. Inside the GEM, gap filling '
+        'precedes the bead primer copy that adds P5 and the cell barcode.</p>',
+        protocol_graph_panels(graph, collapse_precursors=True, first_view=(
+            ("tagged", "nuclei"), ("occupied", "tagged"),
+            ("barcoded", "transferred_gems"),
+            ("index_pcr_product", "spri_cleanup_retained"),
+            ("selected_library", "index_pcr_product"),
+        )),
+        '<section id="sequencing-readout" class="sequencing-run">',
+        '<h2>Sequencing readout</h2>',
         '<p>Both 50-base mates read accessible genomic DNA from opposite ends '
         'of a tagmented fragment. Index 1 identifies the sample and Index 2 '
         'carries the 16-base gel-bead barcode that identifies the nucleus. '
@@ -73,23 +69,11 @@ def render() -> str:
               caption="Standalone v1 Nextera library. The Set A well supplies a mixture "
                       "of four 8-base i7 sample-index words."),
         info(plan.limitation),
-        '<h2>From accessible chromatin to a cell-barcoded library</h2>',
-        '<p>Tagmentation precedes partitioning. Inside the GEM, a gel-bead '
-        'primer creates a copy carrying P5 and the cell barcode. After recovery, '
-        'sample-index PCR completes the opposite end and double-sided selection '
-        'determines which fragment sizes enter the library.</p>',
-        info('Inferred step: the purpose of the first 72 °C, 5 min GEM step (gap fill-in) and the '
-             'mechanism releasing Tn5 inside GEMs are not stated in CG000168. Same-adaptor '
-             '(s5/s5, s7/s7) tagmentation products are drawn as candidate classes with an '
-             'unassigned physical fate.'),
-        protocol_graph_panels(graph, collapse_precursors=True, first_view=(
-            ("tagged", "nuclei"), ("occupied", "tagged"),
-            ("barcoded", "transferred_gems"),
-            ("index_pcr_product", "spri_cleanup_retained"),
-            ("selected_library", "index_pcr_product"),
-        )),
-        '<details><summary>Oligo orders, supporting reactions and primer sites</summary>',
-        oligos(), construction(), sequencing(graph), '</details></main>'])
+        '</section>',
+        '<details><summary>Oligo orders, primer sites and evidence</summary>',
+        info('The first GEM hold is interpreted as gap fill-in. The guide leaves the '
+             'Tn5 release mechanism and the fate of same-adapter fragments open.'),
+        oligos(), sequencing(graph), '</details></main>'])
 
 
 def main() -> None:

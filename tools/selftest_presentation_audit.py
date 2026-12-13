@@ -230,6 +230,16 @@ scene.strand('guest', [Segment('guest placeholder', 'AAAA', placeholder=True)], 
 scene.same_line('host', 'guest')
 c('Collinear placeholder strand cannot supply known bases',
   has_sequence_step(rendered_reaction_rows(scene.rows())), False)
+merged = Scene()
+merged.strand("insert top", [Segment("core", "ACCG")], label="")
+merged.anneal("insert bottom", [Segment("core mate", "CGGT")], to="insert top",
+              pair=("core mate", "core"), label="")
+merged.strand("right satellite", [Segment("short DNA", "AAGT")], label="", at=20)
+merged.same_line("insert top", "right satellite", inner_ends=False)
+merged_markup = rendered_reaction_rows(merged.rows())
+c("Pairing lint checks the insert even when a short strand shares its row",
+  (lint_text(merged_markup), bool(lint_text(merged_markup.replace(">ACCG</tspan>", ">GCCG</tspan>")))),
+  ([], True))
 insert = Construct([Segment('unknown insert', 'AAAA', placeholder=True)])
 for unavailable in (True, False):
     cap = Dumbbell(insert, 'ACGT', 'ACGT', insert_overhang='', adapter_overhang='',

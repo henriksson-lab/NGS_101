@@ -1,6 +1,7 @@
 """Molecular construct model for Plate_scATAC-seq (Chen et al., 2018)."""
 from __future__ import annotations
 import illumina as il
+from tagmentation import compact_gapped_duplex
 import nextera as nx
 import seqprimers as sp
 from chemdraw import Construct,Scene,Segment,complement_segments,feature,revcomp
@@ -29,8 +30,9 @@ def tagmented_scene():
     sc.anneal("bottom",bot,to="top",pair=("genomic core'","genomic core"),label="nuclear DNA")
     sc.anneal("left ME bottom",[seg("left ME'",nx.ME_RC,"me")],to="top",pair=("left ME'","left ME"),label="",mod5="p", above=True)
     sc.anneal("right ME bottom",[seg("right ME'",nx.ME_RC,"me")],to="bottom",pair=("right ME'","right ME"),label="",mod5="p")
-    sc.footer("9-nt gap at each recessed 3′ end", "top")
-    return sc
+    return compact_gapped_duplex(sc, top="top", bottom="bottom",
+                                left_short="left ME bottom", right_short="right ME bottom",
+                                gap_nt=gap)
 
 
 SEQ_PRIMERS=tuple(sp.NEXTERA[k] for k in ("R1","I1","I2","R2"))

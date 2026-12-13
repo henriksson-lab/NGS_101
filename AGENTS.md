@@ -463,6 +463,11 @@ preserves the standard applied at the time.
   Keep the two insert strands of a duplex on adjacent rows. Place short
   adapter strands at the ends they bind, and keep annotations outside
   the paired insert rows. Preserve real gaps and nicks in the geometry.
+  For a canonical Tn5 product that depicts both non-transferred mosaic-end
+  strands, use `compact_gapped_duplex` and keep each short strand on the
+  row of the recessed strand across the nine-base gap. The graph verifier
+  checks the paired regions, both gaps and the rendered rows. Trace gap
+  filling from the two incoming strands and preserve their orientation.
 - **Show each distinct library readout once.** Use one primary diagram for each
   distinct library and readout. Put the sequenced construct and read directions
   on that diagram when the model supports them. Keep one visible label per

@@ -11,6 +11,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "lib"))
 sys.path.insert(0, str(HERE.parents[1] / "smart-seq2__10.1038+nmeth.2639" / "tools"))
 
+from tagmentation import compact_gapped_duplex
 import nextera as nx
 import rt
 import smartseq as ss
@@ -139,10 +140,8 @@ def tagmented(a: str, b: str) -> Scene:
               label="")
     sc.anneal("nt-bottom", complement_segments([me], suffix=""), to="bottom",
               pair=("ME", "ME"), label="", above=True)
-    sc.stack("top", "nt-top", "bottom", "nt-bottom")
-    sc.same_line("top", "nt-bottom")
-    sc.same_line("bottom", "nt-top")
-    return sc
+    return compact_gapped_duplex(sc, top="top", bottom="bottom",
+                                 left_short="nt-top", right_short="nt-bottom", gap_nt=g)
 
 
 def gap_filled() -> Scene:
