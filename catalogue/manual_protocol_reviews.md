@@ -40,6 +40,8 @@ results belong in the audit ledger. Only a user review adds a manual checkoff.
 | 2026-12-13 | [sci-ATAC-seq (2018)](https://henriksson-lab.github.io/NGS_101/sci-atac-seq-2018__10.1038+nature25981/sci-atac-seq-2018.html) | OK with the catalogue-wide sequencing-primer presentation follow-up. |
 | 2026-12-13 | [SMART-seq2](https://henriksson-lab.github.io/NGS_101/smart-seq2__10.1038+nmeth.2639/smart-seq2.html) | OK with the catalogue-wide sequencing-primer presentation follow-up. |
 | 2026-12-13 | [Chromium GEM-X 3′ v4](https://henriksson-lab.github.io/NGS_101/10x-chromium-gem-x-single-cell-3-ge-v4/10x-3prime-v4.html) | OK |
+| 2026-12-13 | [FIPRESCI](https://henriksson-lab.github.io/NGS_101/fipresci__10.1186+s13059-023-02893-1/fipresci.html) | OK on re-review. |
+| 2026-12-13 | [Chromium Single Cell ATAC](https://henriksson-lab.github.io/NGS_101/10x-chromium-single-cell-atac/10x-chromium-single-cell-atac.html) | OK on re-review. |
 
 ## Dated feedback requiring follow-up
 
