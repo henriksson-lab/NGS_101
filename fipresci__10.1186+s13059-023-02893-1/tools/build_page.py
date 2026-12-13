@@ -34,7 +34,6 @@ def oligos() -> str:
 
 
 def construction() -> str:
-    lib = F.final_library()
     return f'''<h3>First-strand cDNA</h3>
 {panel([strand_row([F.seg("first-strand cDNA", "X" * 28, placeholder=True),
                     F.seg("untemplated C", "CCC")])], cls="small",
@@ -44,10 +43,7 @@ def construction() -> str:
        caption="A homodimeric Tn5 adaptor installs the 6-nt round-1 barcode and TruSeq Read-2 handle.")}
 <h3>Gel-bead template switch oligo</h3>
 {panel([strand_row(F.bead_tso()), *annotation_rows(F.bead_tso())], cls="small",
-       caption="The 16-nt droplet barcode and 10-nt UMI form the second cell index on the transcript's 5' fragment.")}
-<h3>Selected 5′ transcript fragment</h3>
-{panel([*F.final_scene().rows(), *annotation_rows(lib)], cls="small",
-       caption="Only the 5'-terminal transcript fragment carries both the indexed Tn5 end and the droplet TSO end.")}'''
+       caption="The 16-nt droplet barcode and 10-nt UMI form the second cell index on the transcript's 5' fragment.")}'''
 
 
 def main() -> None:
@@ -60,17 +56,6 @@ def main() -> None:
         '<p>Profile cellular RNA with a cell identifier assembled from a plate barcode and a '
         'droplet barcode. <a href="https://doi.org/10.1186/s13059-023-02893-1">'
         'Luo et al. (2023)</a>.</p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        '<p>Read 1 starts with the 16-base droplet barcode and 10-base UMI, then enters the '
-        'transcript’s 5′ region. Read 2 starts with the six-base well barcode. The separate '
-        'i7 sequence identifies the library sample in the illustrated Illumina layout.</p>',
-        sp.read_content_table(plan.library, plan.primers, plan.read_lengths, plan.read_uses,
-                              acquired_roles=plan.acquired_roles),
-        panel(F.final_scene().rows(), cls="long",
-              caption="Selected transcript 5′ fragment carrying both cell-index components "
-                      "and the PCR-supplied sample index."),
-        '<p>The article’s Results and Methods name different cell lines in the three-line '
-        'benchmark. That identity is unresolved and does not determine the molecular path.</p>',
         '<h2>Retained molecular route</h2>',
         '<p>In-cell reverse transcription produces a hybrid with a terminal cDNA C tail. '
         'Well-indexed tagmentation adds the first cell identifier before droplet '
@@ -78,10 +63,23 @@ def main() -> None:
         'Biotin-directed enrichment and final PCR retain the dual-marked fragment.</p>',
         protocol_graph_panels(graph, cls="long", collapse_precursors=True,
                               first_view=(("library", "rna_cdna_hybrids"),)),
+        '<section id="sequencing-readout" class="sequencing-run">',
+        '<h2>Sequencing readout</h2>',
+        '<p>Read 1 starts with the 16-base droplet barcode and 10-base UMI, then enters the '
+        'transcript’s 5′ region. Read 2 starts with the six-base well barcode. The separate '
+        'i7 sequence identifies the library sample in the illustrated Illumina layout.</p>',
+        sp.read_content_table(plan.library, plan.primers, plan.read_lengths, plan.read_uses,
+                              acquired_roles=plan.acquired_roles),
+        sp.diagram(plan.library, plan.primers, short_labels=True, label_segments=True,
+              caption="Selected transcript 5′ fragment carrying both cell-index components "
+                      "and the PCR-supplied sample index."),
+        '<p>The article’s Results and Methods name different cell lines in the three-line '
+        'benchmark. That identity is unresolved and does not determine the molecular path.</p>',
+        '</section>',
         '<details><summary>Calculated sequencing-primer placement</summary>',
         sp.section(plan.library, plan.primers, heading="Sequencing primers",
                    required_roles=plan.acquired_roles, read_lengths=plan.read_lengths,
-                   read_uses=plan.read_uses, show_read_content=False),
+                   read_uses=plan.read_uses, show_read_content=False, show_diagram=False),
         '</details>',
         '<details><summary>Oligo orders</summary>', oligos(), '</details>',
         '<details><summary>Supporting molecular diagrams</summary>', construction(), '</details>',

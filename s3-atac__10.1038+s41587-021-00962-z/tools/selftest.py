@@ -10,6 +10,7 @@ sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parents[1] / "lib"))
 
 import s3atac as S
+from build_page import render
 from checks import Check
 
 check = Check()
@@ -26,4 +27,14 @@ check("Q5U installs A opposite original uracil",
       next(part.top for part in copied if part.name == "base copied opposite dU"), "A")
 check("i7 PCR consumes the i5-first-copy duplex",
       graph.steps["library_pcr"].inputs[0].material, "i5_first_copy")
+page = render()
+readout = page.split('<section id="sequencing-readout"', 1)[1].split('<details>', 1)[0]
+check("The open final duplex locates each barcode beneath the molecule",
+      [label for label in ("^ i5", "^ Tn5 barcode, read orientation", "^ i7, read orientation")
+       if f">{label}</tspan>" in readout],
+      ["^ i5", "^ Tn5 barcode, read orientation", "^ i7, read orientation"])
+check("The visible readout shows all four directions on one library figure",
+      (readout.count('class="chem-process-label"'), readout.count('<figure')), (4, 1))
+check("The primer detail table does not repeat the readout diagram",
+      page.count(">^ Tn5 barcode, read orientation</tspan>"), 1)
 check.report()

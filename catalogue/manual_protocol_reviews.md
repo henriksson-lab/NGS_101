@@ -29,6 +29,12 @@ results belong in the audit ledger. Only a user review adds a manual checkoff.
 | 2026-12-12 | [sci-ATAC-seq (2018)](https://henriksson-lab.github.io/NGS_101/sci-atac-seq-2018__10.1038+nature25981/sci-atac-seq-2018.html) | OK |
 | 2026-12-12 | [Spatial CUT&Tag–RNA-seq](https://henriksson-lab.github.io/NGS_101/spatial-cut-tag-rna-seq__10.1038+s41586-023-05795-1/spatial-cuttag-rna-seq.html) | OK apart from the primer assignment in the CUT&Tag DNA amplification step. |
 | 2026-12-12 | [Spatial ATAC–RNA-seq](https://henriksson-lab.github.io/NGS_101/spatial-atac-rna-seq__10.1038+s41586-023-05795-1/spatial-atac-rna-seq.html) | OK |
+| 2026-12-13 | [Chromium Single Cell ATAC](https://henriksson-lab.github.io/NGS_101/10x-chromium-single-cell-atac/10x-chromium-single-cell-atac.html) | OK |
+| 2026-12-13 | [sci-ATAC-seq (2015)](https://henriksson-lab.github.io/NGS_101/sci-atac-seq__10.1126+science.aab1601/sci-atac-seq.html) | OK |
+| 2026-12-13 | [Pi-ATAC](https://henriksson-lab.github.io/NGS_101/pi-atac-seq__10.1038+s41467-018-07115-y/pi-atac-seq.html) | OK |
+| 2026-12-13 | [Plate scATAC-seq](https://henriksson-lab.github.io/NGS_101/plate-scatac-seq__10.1038+s41467-018-07771-0/plate-scatac-seq.html) | OK |
+| 2026-12-13 | [HyDrop-ATAC](https://henriksson-lab.github.io/NGS_101/hydrop-atac__10.7554+eLife.73971/hydrop-atac.html) | OK |
+| 2026-12-13 | [s3-ATAC](https://henriksson-lab.github.io/NGS_101/s3-atac__10.1038+s41587-021-00962-z/s3-atac.html) | Almost OK. The sequencing readout needs visible labels beneath the library. |
 
 ## Dated feedback requiring follow-up
 

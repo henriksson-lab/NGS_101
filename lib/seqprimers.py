@@ -22,7 +22,7 @@ import nextera as nx
 from readout_order import (
     DECLARED_READ_CONTENT, REACTION_LABEL, early_output_views, put_output_views_after_reactions,
 )
-from chemdraw import (ArrowVisual, Construct, MolecularFeature, Row, Segment, StrandVisual,
+from chemdraw import (ArrowVisual, Construct, MolecularFeature, Row, Segment, StrandVisual, annotation_rows,
                       feature_rows, inline_sequence, panel, revcomp, strand_row)
 
 ROLES = ("Read 1", "Index 1 (i7)", "Index 2 (i5)", "Read 2")
@@ -793,8 +793,9 @@ def unresolved_read_content_table(lib: Construct | None, reason: str,
 
 def diagram(lib: Construct, primers, caption: str = "Sequencing primers on the final library", *,
             short_labels: bool = False,
-            feature_labels: Mapping[str, str] | None = None) -> str:
-    """Draw every declared sequencing primer at its computed site on the final duplex."""
+            feature_labels: Mapping[str, str] | None = None,
+            label_segments: bool = False) -> str:
+    """Draw primer sites with segment labels or just identifier labels below the duplex."""
     located = [(p, locate(lib, p)) for p in primers]
     label = "final library  "
     sequence_column = len(label + "5'- ")
@@ -831,7 +832,10 @@ def diagram(lib: Construct, primers, caption: str = "Sequencing primers on the f
                             None, False)]) for p, h in located if h is None]
     top = strand_row(lib, "top", prefix="final library  5'- ", suffix=" -3'")
     bottom = strand_row(lib, "bottom", prefix="               3'- ", suffix=" -5'")
-    semantics = feature_rows(lib, prefix_width=sequence_column, labels=feature_labels)
+    if label_segments:
+        semantics = annotation_rows(lib, prefix_width=sequence_column, mark_features=True)
+    else:
+        semantics = feature_rows(lib, prefix_width=sequence_column, labels=feature_labels)
     return panel([*above, top, bottom, *below, *semantics, *missing],
                  cls="long", caption=caption)
 

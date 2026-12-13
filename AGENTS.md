@@ -402,6 +402,9 @@ preserves the standard applied at the time.
   checks the order for finished sequencing pages and direct previews.
   Give each identifier one label per diagram. Use the same short name
   in the read description when it helps locate that identifier.
+  Put coordinate-aligned segment or identifier labels beneath the primary
+  readout molecule. Use the shared annotated diagram when primer
+  landings are declared, and keep the full primer table folded.
   Distinguish an identifier carried
   by the molecule from an index read actually reported by the source.
   At the diagram, say which preparation it represents and which parts of
