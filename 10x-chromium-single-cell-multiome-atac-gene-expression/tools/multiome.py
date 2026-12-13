@@ -1,6 +1,7 @@
 """10x Chromium Next GEM Single Cell Multiome ATAC + Gene Expression."""
 from __future__ import annotations
 import sys
+from copy import deepcopy
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 from chemdraw import Construct, Row, Scene, Segment, complement_segments, feature, revcomp
@@ -26,8 +27,9 @@ SUMMARY = ("The two libraries share a 16-base GEM barcode. In gene expression, R
            "gives the GEM barcode after an 8-base spacer in the standard recipe.")
 CAVEAT = ("CG000338 RevG prints both gel-bead structures and complete final-library layouts. "
           "Selected barcode/UMI/index values stay variable. Full physical transposon, TSO, "
-          "preamp/cDNA primer and adaptor structures and the ATAC barcode-joining "
-          "mechanism remain unassigned in this model. Their inferred regions and source-limited "
+          "preamp primer and adaptor structures and the ATAC barcode-joining "
+          "mechanism remain unassigned in this model. The same catalogue number in CG000331 Rev E "
+          "supplies the cDNA primer pair. Inferred regions and source-limited "
           "reactions remain explicit. SI-PCR PrimerB is catalog-linked to PN-2000128 in CG000168 RevA.")
 
 CELL_BARCODE = feature("cell_barcode", "cell_barcode", "whitelist",
@@ -94,7 +96,7 @@ def oligos():
         "Final GEX shell: P5-[10-bp i5]-TruSeq Read 1-[cell barcode]-[UMI]-T30VN-cDNA-Index 1/Read 2 arm-[10-bp i7]-P7′",
         "Final ATAC shell: P5-[cell barcode]-CGCGTCTG-s5-ME-insert-ME′-s7′-[8-bp i7]-P7′",
         *(f"Catalog-linked {primer.name}: 5′-{primer.top()}-3′"
-          for primer in (GEX_TT_I5, GEX_TT_I7, ATAC_N_I7)),
+          for primer in (CDNA_FORWARD, CDNA_REVERSE, GEX_TT_I5, GEX_TT_I7, ATAC_N_I7)),
     ]
 
 def sections():
@@ -155,23 +157,55 @@ def mixed_population(label, *populations):
     return sc
 
 
-def atac_gap_window(*, filled):
-    """One local schematic gap. Extent and exact transferred ends are unassigned."""
-    template = [
-        seg("exposed template", "X" * 10, placeholder=True, inferred=True),
-        seg("existing duplex", "X" * 14, placeholder=True, inferred=True),
-    ]
-    copy = complement_segments(template if filled else template[1:])
+CDNA_PRIMER_SOURCE = "10x CG000331 Rev E, Appendix, Step 2.2, cDNA Primers PN-2000089"
+CDNA_FORWARD = Construct([GEX_BEAD.segments[0]], name="cDNA partial Read 1 primer")
+CDNA_REVERSE = Construct([
+    seg("Non-poly(dT) primer", "AAGCAGTGGTATCAACGCAGAG"),
+], name="cDNA non-poly(dT) primer")
+GEX_BARCODED = Construct([
+    *GEX_BEAD.segments, GEX.get("cDNA insert"),
+    seg("copied cDNA primer site", revcomp(CDNA_REVERSE.top()), inferred=True),
+], name="GEX cDNA, inferred distal primer footprint")
+
+
+def atac_intermediate(*, barcoded: bool) -> Scene:
+    """Follow a representative S5/S7 fragment and its source-printed bead end."""
+    prefix = list(ATAC_BEAD) if barcoded else []
+    genomic = ATAC.get("accessible genomic DNA")
+    left = [seg("S5", nx.S5, "s5", inferred=True),
+            seg("left mosaic end", nx.ME, "me", inferred=True)]
+    right = [seg("S7", nx.S7, "s7", inferred=True),
+             seg("right mosaic end", nx.ME, "me", inferred=True)]
+    gap = nx.TAGMENTATION_GAP
+    core = seg("shared genomic DNA", genomic.top[gap:-gap], placeholder=True)
+    top = [*prefix, *left, seg("left stagger", "X" * gap, placeholder=True), core]
+    bottom = [*right, seg("right stagger", "X" * gap, placeholder=True),
+              *complement_segments([core])]
     scene = Scene()
-    scene.strand("ATAC template", template)
-    scene.anneal("ATAC complementary strand", copy, to="ATAC template",
-                 pair=("existing duplex'", "existing duplex"))
-    if filled:
-        scene.mark("ATAC complementary strand", "exposed template'", "newly copied region")
-    else:
-        scene.mark("ATAC template", "exposed template", "template across a local gap")
+    scene.strand("top", top, label="Inferred ATAC")
+    scene.anneal("bottom", bottom, to="top", pair=("shared genomic DNA'", "shared genomic DNA"),
+                 label="")
     return scene
 
+
+def fill_atac_region(template: Scene) -> Scene:
+    """Copy the exposed intervals and opposite arms of the representative duplex."""
+    top = template.strands["top"].segs
+    bottom = template.strands["bottom"].segs
+    return Scene.duplex([*top, *complement_segments(bottom[:-1])], on=top[-1].name,
+                        bottom=[*bottom, *complement_segments(top[:-1])],
+                        label="Inferred filled ATAC")
+
+
+def barcoded_mixture(atac: Scene, *, cdna_duplex: bool = False) -> Scene:
+    """Keep the two molecular populations separate in the same preparation."""
+    scene = deepcopy(atac)
+    scene.strand("GEX", GEX_BARCODED.segments, label="GEX cDNA")
+    if cdna_duplex:
+        bottom = complement_segments(GEX_BARCODED.segments)
+        scene.anneal("GEX complement", bottom, to="GEX",
+                     pair=(bottom[-1].name, GEX_BARCODED.segments[0].name), label="")
+    return scene
 
 
 def protocol_graph():
@@ -179,7 +213,7 @@ def protocol_graph():
     nucleus=g.input("nucleus","nucleus containing accessible chromatin and poly(A) RNA",MaterialKind.BIOLOGICAL,state=mixed_population("intact nucleus","accessible chromatin","poly(A) RNA"),primary=True)
     transposome=g.input("transposome","ATAC Enzyme B PN-2000265 (loaded transposome)",MaterialKind.ADAPTER,inferred=True,source=SOURCE+" (transposon oligos not printed; Read 1N/Read 2N arms appear only in the final ATAC layout)")
     tn5=g.input("tn5","Tn5 transposase",MaterialKind.CATALYST)
-    tagged=g.product("tagged_nucleus","nucleus retaining tagmented chromatin and RNA",MaterialKind.MOLECULAR,state=mixed_population("tagged nucleus","adapter-tagged accessible DNA","poly(A) RNA"))
+    tagged=g.product("tagged_nucleus","nucleus retaining tagmented chromatin and RNA",MaterialKind.MOLECULAR,state=atac_intermediate(barcoded=False), inferred=True, source=SOURCE)
     waste=g.product("tn5_waste","candidate same-adaptor tagmentation products",MaterialKind.MOLECULAR,inferred=True,source=SOURCE+" (candidate end classes; not described in CG000338)")
     g.react("tagment","Tagment accessible chromatin before partitioning",StepKind.TAGMENTATION,((nucleus,InputRole.TEMPLATE),(transposome,InputRole.STRUCTURAL),(tn5,InputRole.CATALYST)),(tagged,waste))
     g.mark_terminal(Terminal(waste.id,Disposition.UNRESOLVED,"Candidate insertion products stay in the nuclei through partitioning; no physical separation of them is described and their recovery is not assigned."))
@@ -214,8 +248,7 @@ def protocol_graph():
     barcoded = g.product(
         "barcoded_gem", "GEM mixture with barcoded cDNA and barcoded ATAC fragments",
         MaterialKind.MOLECULAR,
-        state=mixed_population("GEM products", "cell barcode + UMI + cDNA + TSO-derived end",
-                               "ATAC DNA carrying the P5, cell barcode and spacer contribution"),
+        state=barcoded_mixture(atac_intermediate(barcoded=True)),
         inferred=True, source=incubation_source)
     g.react("reverse_transcribe", "INFERRED local ends — incubate the GEMs to copy RNA and barcode ATAC DNA",
             StepKind.REVERSE_TRANSCRIPTION, ((transferred, InputRole.TEMPLATE),
@@ -285,10 +318,10 @@ def protocol_graph():
     pre_pol = g.input("preamp_mix", "Pre-Amp Mix PN-2000270/2000274", MaterialKind.CATALYST)
     pre_reagents = ((pre_primers, InputRole.STRUCTURAL),
                     (pre_other_end, InputRole.STRUCTURAL), (pre_pol, InputRole.CATALYST))
+    filled_atac = fill_atac_region(recovered.state)
     filled = g.product("preamp_filled", "mixed ATAC and cDNA preparation after the initial hold",
                        MaterialKind.MOLECULAR,
-                       state=mixed_population("after the initial hold", "selected gap-filled ATAC fragments",
-                                              "co-carried barcoded cDNA"), inferred=True)
+                       state=barcoded_mixture(filled_atac), inferred=True)
     remaining = tuple(
         (g.product(port.id + "_carried", port.label + " in the same incubation", port.kind,
                    inferred=True), role)
@@ -307,15 +340,9 @@ def protocol_graph():
             StepKind.EXTENSION, ((recovered, InputRole.TEMPLATE), *pre_reagents, (preamp_hold, InputRole.CONDITION)),
             (filled, *(port for port, _ in remaining)),
             source=SOURCE+" Step 4 overview and Step 4.2")
-    g.annotate(DetailView(recovered.id, "INFERRED — local ATAC template before gap fill",
-                          "Rev G says the mixed pre-amplification fills gaps. This local view represents one ATAC template carried with barcoded cDNA. Native adapter arms and gap length remain unassigned.",
-                          state=atac_gap_window(filled=False)))
-    g.annotate(DetailView(filled.id, "INFERRED — copied ATAC region after gap fill",
-                          "The selected window shows newly copied ATAC DNA opposite the previously exposed template. Assignment to the initial 72 °C hold is inferred.",
-                          state=atac_gap_window(filled=True)))
     preamp = g.product("preamp", "pre-amplified ATAC and cDNA products",
-                        MaterialKind.MOLECULAR, state=mixed_population(
-                            "pre-amplified products", "ATAC DNA", "barcoded cDNA"))
+                        MaterialKind.MOLECULAR, state=barcoded_mixture(filled_atac, cdna_duplex=True),
+                        inferred=True, source=preamp_source)
     g.react("preamp_pcr", "Co-amplify barcoded cDNA and tagged ATAC DNA",
             StepKind.PCR, ((filled, InputRole.TEMPLATE), *remaining, (preamp_program, InputRole.CONDITION)), (preamp,),
             geometry=PCRGeometry.unavailable(filled.state,
@@ -341,7 +368,8 @@ def protocol_graph():
     g.mark_terminal(Terminal(preamp_reserve.id, Disposition.STORED,
                              "Reserved for potential additional libraries."))
     cf, cr = primer_stock("cdna_primer_stock", "cDNA Primers PN-2000089",
-                          "cdna_forward", "cdna_reverse", "Step 6.1")
+                          "cdna_forward", "cdna_reverse", "Step 6.1",
+                          assigned=(CDNA_FORWARD, CDNA_REVERSE, CDNA_PRIMER_SOURCE))
     camp=g.input("cdna_amp","Amp Mix PN-2000047",MaterialKind.CATALYST)
     cdna_pcr_source = "CG000338 Rev G §6.1, cDNA Amplification"
     cdna_program = g.input(
@@ -351,13 +379,14 @@ def protocol_graph():
         MaterialKind.CONDITION, source=cdna_pcr_source,
     )
     g.declare_reviewed_scope((cdna_program.id,), cdna_pcr_source)
-    cdna=g.product("cdna","amplified cell-barcoded cDNA",MaterialKind.MOLECULAR,state=molecule("Multiome cDNA",(role("cell barcode"),role("UMI"),role("cDNA"))))
+    cdna=g.product("cdna","amplified cell-barcoded cDNA",MaterialKind.MOLECULAR,state=Scene.duplex(GEX_BARCODED.segments, label="GEX cDNA"),
+                   inferred=True, source=CDNA_PRIMER_SOURCE)
     g.react("cdna_amplification","Amplify barcoded cDNA",StepKind.PCR,
             ((rna,InputRole.TEMPLATE),(cf,InputRole.STRUCTURAL),(cr,InputRole.STRUCTURAL),
              (camp,InputRole.CATALYST),(cdna_program,InputRole.CONDITION)),
             (cdna,),geometry=PCRGeometry.unavailable(rna.state,reason="The allocated cDNA preparation carries products of shared pre-amplification. "
-                   "Rev G names PN-2000089 but does not establish ordered primer ends and contacts "
-                   "on that cDNA population."),source=cdna_pcr_source)
+                   "The linked PN-2000089 oligos match the representative regions. Native occupied sites "
+                   "on the mixed precursor remain open."),source=cdna_pcr_source)
     def double_sided_selection(prefix, material_label, sample, section, second_cut, output_kind):
         source = f"CG000338 Rev G §{section}, double-sided SPRIselect"
         first = g.input(prefix + "_first_beads", "SPRIselect, first 0.6× cut",
@@ -506,8 +535,8 @@ def protocol_graph():
                           MaterialKind.CONDITION, source=fragmentation_source)
     eb = g.input("fragmentation_eb", "Buffer EB for the carried-forward cDNA",
                  MaterialKind.CONDITION, source=fragmentation_source)
-    fragment = Construct([Segment("cDNA insert", "XXXX", placeholder=True,
-                                  note="Representative region of unknown sequence and length")])
+    fragment = Construct(GEX_BARCODED.segments[:-1],
+                         name="Barcode-retaining cDNA fragment after loss of distal TSO region")
     prepared = dA_tailed_scene(repair_and_dA_tail(fragment), "End-prepared cDNA duplex")
     tailed = g.product("tailed", "fragmented, end-repaired, A-tailed cDNA",
                        MaterialKind.MOLECULAR, state=prepared)
@@ -529,9 +558,10 @@ def protocol_graph():
     adapted_view = Scene()
     top = selected_cdna.state.strands["top"].segs
     bottom = selected_cdna.state.strands["bottom"].segs
-    read2_side = role("TruSeq Read 2-side adapter region; terminal register unassigned", inferred=True)
+    read2_side = seg("inferred Read 2-side contact", revcomp(GEX_TT_I7.segments[-1].top),
+                     "r2", inferred=True)
     opposite = role("Opposing adapter region; order unassigned", inferred=True)
-    adapted_view.strand("top", (*top, read2_side),
+    adapted_view.strand("top", (*top, role("adapter junction open"), read2_side),
                         label="INFERRED — retained cDNA carrying the Read 2-side region")
     adapted_view.anneal("bottom", (*bottom, opposite), to="top",
                         pair=(bottom[-2].name, top[0].name),

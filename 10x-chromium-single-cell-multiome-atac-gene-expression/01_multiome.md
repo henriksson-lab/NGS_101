@@ -118,3 +118,26 @@ family has an eight-base window and the Nextera S7 landing arm. Rev G
 specifies four i7 sequences in an ATAC well. The model leaves well choice,
 native precursor occupancy and the earlier preamplification primer
 assignments open.
+## 2026-12-13 direct preview
+
+CG000338 Rev G, Introduction pp. 17–19 and Appendix p. 81, establish the
+two GEM outputs, the shared preamplification, the two ordered bead
+oligos and the final library sequences. The open workflow now follows
+those bead-derived intervals into the GEM and preamplified products.
+The ATAC view uses a representative S5/S7 product inferred from the
+final architecture and a standard Tn5 stagger. The tests compare the
+retained interval before indexing with the guide's final ATAC layout.
+The native join between the ATAC bead spacer and the transposed
+fragment remains unproved.
+
+CG000331 Rev E, Appendix, Step 2.2 (lines 6814–6825), prints the same
+PN-2000089 cDNA primer pair. Its partial Read 1 arm matches the Multiome
+GEX bead oligo. The model uses the reverse primer to bound a candidate
+cDNA footprint. The barcode-bearing fragment retains the partial
+Read 1, barcode, UMI and poly(dT) intervals through fragmentation.
+The GEX adaptor model shows only a compatible Read 2-side contact and
+an open junction. The Pre-Amp Primers PN-2000271 contacts and the exact
+steps creating both ends of the index-ready GEX fragment remain open.
+
+The final panels are independent guide references. The page is a direct
+preview pending evidence for the transitions above.

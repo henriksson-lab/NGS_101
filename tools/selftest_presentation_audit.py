@@ -33,6 +33,13 @@ c('Closed workflow stays available in separate hidden metrics',measure(hidden)['
 c('Opening details makes its steps visible',measure(hidden.replace('<details>','<details open>'))['visible_steps'],3)
 c('Open inner details do not override a closed outer details',measure('<details><details open>'+visible+'</details></details>')['visible_steps'],0)
 c('Repeated display spines do not inflate unique coverage',measure(visible+visible)['visible_steps'],3)
+weak_output = workflow(('ACGTACGT','[barcoded cDNA]','AGTC'))
+c('One sequenced reaction does not excuse a later placeholder-only product',
+  (has_sequence_step(weak_output), measure(weak_output)['visible_placeholder_outputs']),
+  (True, ['Extend0']))
+c('Folded and standalone reference workflows do not enter the output check',
+  measure('<details>' + weak_output + '</details>' + weak_output.replace(
+      '<svg ', '<svg data-chem-reference="true" '))['visible_placeholder_outputs'], [])
 flow = measure(visible + '<p>Incubate for 20 min.</p>' + hidden + '<p>Transfer.</p>' +
                workflow(label='Hold at 42 °C, step ') +
                visible.replace('<svg ', '<svg data-chem-reference="true" '))

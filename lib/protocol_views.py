@@ -146,11 +146,16 @@ class SequencingReadout:
     after_html: str = ""
 
     def render(self, graph: ProtocolGraph) -> str:
+        return ('<section id="sequencing-readout" class="sequencing-run">\n'
+                '<h2>Sequencing readout</h2>\n'
+                + self.render_library(graph) + '\n</section>')
+
+    def render_library(self, graph: ProtocolGraph) -> str:
+        """Render a library inside a page's shared, possibly multimodal readout."""
         plan = _sequencing_plan(graph, self.terminal)
         if self.reads and tuple(read.role for read in self.reads) != plan.acquired_roles:
             raise ValueError("source read rows disagree with graph sequencing roles")
-        body = ['<section id="sequencing-readout" class="sequencing-run">',
-                '<h2>Sequencing readout</h2>']
+        body = []
         if self.note:
             body.append(info(html.escape(self.note)))
         if plan.primers:
@@ -193,7 +198,7 @@ class SequencingReadout:
                              unassigned_roles=plan.unassigned_roles,
                              read_length_basis=plan.read_length_basis),
                          '</details>'))
-        return "\n".join((*body, '</section>'))
+        return "\n".join(body)
 
 
 @dataclass(frozen=True)

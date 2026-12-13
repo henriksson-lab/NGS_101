@@ -354,6 +354,13 @@ preserves the standard applied at the time.
   strand in the input or output of a visible reaction before publication.
   Final-library panels, closed details and placeholder-only reactions do not
   satisfy this check. Use reviewed source evidence for the displayed sequence.
+  When auditing an open production workflow, inspect every output for
+  carried sequence and molecular continuity. The presentation audit reports
+  placeholder-only outputs. Mark checked pages with
+  `data-check-reaction-output-sequence="true"` to require concrete sequence in
+  every open production output at build time. Test that the retained sequence
+  features survive their handoffs, and state which final junctions the
+  available intermediates can establish.
   Mark standalone analytical or comparison workflows with
   `workflow_panel(..., reference=True)`. They remain visible and do not supply
   sequence for publication. Graph rendering derives this distinction for

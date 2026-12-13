@@ -63,7 +63,8 @@ THIRD_PARTY_TYPES = {".pdf", ".xls", ".xlsx", ".doc", ".docx", ".pptx", ".txt", 
                      ".fa", ".fasta"}
 PROTOCOL_COMPLETE = 'data-protocol-complete="true"'
 # Disabled previews explicitly approved for access by direct URL.
-DIRECT_PREVIEWS = {"flea-pcr__10.7554+eLife.10565"}
+DIRECT_PREVIEWS = {"flea-pcr__10.7554+eLife.10565",
+                   "10x-chromium-single-cell-multiome-atac-gene-expression"}
 NOINDEX = '<meta name="robots" content="noindex">\n'
 
 
@@ -102,6 +103,12 @@ def build_pages() -> dict[str, tuple[bool, str]]:
             page_out = build_index.diagram_out(d)
             if page_out is not None and page_out.exists():
                 rendered = page_out.read_text(encoding="utf-8")
+                if 'data-check-reaction-output-sequence="true"' in rendered:
+                    from presentation_audit import placeholder_outputs
+
+                    if missing := placeholder_outputs(rendered):
+                        raise ValueError(f"{d}: visible reaction outputs lack concrete sequence: "
+                                         + ", ".join(missing))
                 if d in finished and not build_index.has_sequence_step(rendered):
                     last = NO_SEQUENCE_STEP
                     out[d] = (False, last)

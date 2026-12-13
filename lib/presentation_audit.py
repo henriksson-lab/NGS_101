@@ -323,6 +323,7 @@ class Presentation(HTMLParser):
             if level(report)!='unassessed':
                 for key in SIGNALS:result['model_signals'][key]+=report['signals'][key]
         result['visible_sequence_gate'] = self.has_sequence_step()
+        result['visible_placeholder_outputs'] = self.placeholder_outputs()
         return result
 
     def has_sequence_step(self):
@@ -334,6 +335,22 @@ class Presentation(HTMLParser):
                     for input_state, output in zip(diagram['groups'], diagram['groups'][1:]))
             for diagram in self.diagrams
         )
+
+    def placeholder_outputs(self):
+        """Find visible production reactions whose output has no concrete sequence."""
+        return list(dict.fromkeys(
+            group['label']
+            for _, diagram in self.open_workflows()
+            for group in diagram['groups'][1:]
+            if group['label'] and group['longest_sequence'] < MIN_PUBLISHED_SEQUENCE
+        ))
+
+
+def placeholder_outputs(text: str) -> list[str]:
+    presentation = Presentation()
+    presentation.feed(text)
+    presentation.close()
+    return presentation.placeholder_outputs()
 
 
 def measure(text):
