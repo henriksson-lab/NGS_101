@@ -88,7 +88,7 @@ def protocol_graph():
     step("lyse", "2. Release genomic DNA inside the capsule", StepKind.GENERIC,
          "Intracapsular genomic DNA", contents="The shell retains the released genome.")
     step("amplify", "3. Copy the retained genome by MDA", StepKind.GENERIC,
-         "Amplified genomic DNA in the capsule",
+         "MDA-amplified genomic DNA in the capsule",
          state=Scene.duplex((Segment("Genomic DNA", "N" * 31, "insert", placeholder=True),),
                             label="Local duplex window in the amplified genomic DNA"))
     adapters = graph.input("tn5_adapters", "N7 and N5 adapter intervals", MaterialKind.ADAPTER,
@@ -118,7 +118,7 @@ def protocol_graph():
          "Amplified barcode-bearing fragments",
          (forward, InputRole.STRUCTURAL), (reverse, InputRole.STRUCTURAL),
          state=Scene.duplex(AMPLICON_INTERVAL, on="PCR handle",
-                            label="Inferred amplicon bounded by the two PCR primers"),
+                            label="Inferred PCR duplex"),
          geometry=PCRGeometry.unavailable(
              Scene(), reason="The workbook identifies the primer sequences and the two read "
              "handles. The pre-PCR strand geometry is unresolved.",
@@ -150,7 +150,7 @@ def render_page():
         '<p>CAP-seq gives the genomic fragments from one microbial compartment a shared '
         'barcode, so their long reads can be grouped after the capsules are pooled.</p>',
         '<h2 id="step-by-step-protocol">Step-by-step protocol</h2>',
-        '<details><summary>1–3. Prepare the amplified genomic DNA inside capsules</summary>'
+        '<details><summary>1–3. Encapsulation, lysis and genome amplification (MDA)</summary>'
         '<ol><li>Enclose microbial cells in permeable hydrogel capsules.</li>'
         '<li>Lyse the cells and retain the released genomes inside the capsules.</li>'
         '<li>Copy the genomic DNA by multiple displacement amplification.</li></ol></details>',
