@@ -21,9 +21,10 @@ from seqprimers import read_spec, read_spec_table
 PAGE_FILE = "cap-long.html"
 TITLE = "CAP-seq (long-read microbiome)"
 ARTICLE = "https://doi.org/10.1038/s41592-026-03360-y"
-FIGURES = "Li et al., Nature Methods (2026), Figure 1 and Extended Data Figure 1"
+METHODS = "Li et al., Nature Methods (2026), Figure 1 and library preparation Methods"
 OLIGOS = "Li et al., Nature Methods (2026), Supplementary Table 1, Primers_&_sequences"
-HOLD = "Full journal Methods and the applicable Nanopore preparation instructions remain unreviewed."
+PROTOCOL = "https://doi.org/10.17504/protocols.io.yxmvm8rp6g3p/v1"
+HOLD = "The MDA priming reagent and exact Nanopore end preparation remain unresolved."
 
 N7 = "GTCTCGTGGGCTCGGAGATGTGTATAAGAGACAG"
 N5 = "CTGTCTCTTATACACATCTGACGCTGCCGACGA"
@@ -63,7 +64,7 @@ def inventory(label, contents):
 
 
 def protocol_graph():
-    graph = ProtocolGraph(TITLE, authority=FIGURES)
+    graph = ProtocolGraph(TITLE, authority=METHODS)
     current = graph.input(
         "sample", "Microbial cell suspension", MaterialKind.MOLECULAR, primary=True,
         state=inventory("Microbial cell suspension", "Genomic DNA inside intact cells"),
@@ -87,8 +88,11 @@ def protocol_graph():
          contents="Genomic DNA remains inside the cell.", changes_molecule=False)
     step("lyse", "2. Release genomic DNA inside the capsule", StepKind.GENERIC,
          "Intracapsular genomic DNA", contents="The shell retains the released genome.")
-    step("amplify", "3. Copy the retained genome by MDA", StepKind.GENERIC,
+    phi29 = graph.input("phi29", "Phi29 polymerase", MaterialKind.CATALYST)
+    pyrophosphatase = graph.input("pyrophosphatase", "Inorganic pyrophosphatase", MaterialKind.CATALYST)
+    step("amplify", "3. Copy the retained genome by MDA", StepKind.EXTENSION,
          "MDA-amplified genomic DNA in the capsule",
+         (phi29, InputRole.CATALYST), (pyrophosphatase, InputRole.CATALYST),
          state=Scene.duplex((Segment("Genomic DNA", "N" * 31, "insert", placeholder=True),),
                             label="Local duplex window in the amplified genomic DNA"))
     adapters = graph.input("tn5_adapters", "N7 and N5 adapter intervals", MaterialKind.ADAPTER,
@@ -128,12 +132,13 @@ def protocol_graph():
          state=molecule("Reported read interval", READ_INTERVAL), reason=HOLD,
          product_kind=MaterialKind.LIBRARY)
     graph.sequence(current, SequencingPlan(acquired_roles=("Nanopore long read",), limitation=HOLD))
-    graph.declare_reviewed_scope(tuple(graph.steps), FIGURES)
-    graph.declare_reviewed_scope(("sample",), FIGURES)
+    graph.declare_reviewed_scope(tuple(graph.steps), METHODS)
+    graph.declare_reviewed_scope(("sample", "phi29", "pyrophosphatase"), METHODS)
     graph.declare_reviewed_scope(
         ("tn5_adapters", "tn5", "bead_oligo", "forward", "reverse", "nanopore_product"), OLIGOS,
     )
-    graph.add_source_item(SourceItem("journal_methods", "Journal library-preparation Methods", ARTICLE))
+    graph.add_source_item(SourceItem("mda_initiation", "Study-specific MDA priming reagent", PROTOCOL))
+    graph.add_source_item(SourceItem("nanopore_ends", "Exact Nanopore preparation for the CAP-seq amplicons", ARTICLE))
     return graph
 
 
@@ -145,7 +150,7 @@ def render_page():
     return "\n".join((
         head(TITLE),
         f'<main class="wrap" data-check-reaction-output-sequence="true"><h1>{TITLE}</h1>',
-        caveat("Source-limited preview. The journal figures establish the order of the steps. "
+        caveat("Source-limited preview based on the published Methods and detailed protocol. "
                "The oligo workbook supplies the displayed read sequence. " + HOLD),
         '<p>CAP-seq gives the genomic fragments from one microbial compartment a shared '
         'barcode, so their long reads can be grouped after the capsules are pooled.</p>',
@@ -153,7 +158,11 @@ def render_page():
         '<details><summary>1–3. Encapsulation, lysis and genome amplification (MDA)</summary>'
         '<ol><li>Enclose microbial cells in permeable hydrogel capsules.</li>'
         '<li>Lyse the cells and retain the released genomes inside the capsules.</li>'
-        '<li>Copy the genomic DNA by multiple displacement amplification.</li></ol></details>',
+        '<li>Copy the genomic DNA by multiple displacement amplification using Phi29 polymerase '
+        'and pyrophosphatase. The initiating primer is unresolved.</li></ol>'
+        '<p>The article and protocol v1 give different dNTP entries for the MDA mix '
+        '(20 mM and 2 mM, respectively). The concentration basis remains open. '
+        f'<a href="{PROTOCOL}">Protocol v1, steps 31–36</a></p></details>',
         '<p>The drawings follow a local DNA interval. The N7-bearing strand, '
         'barcode-bearing copy and PCR duplex are inferred from the oligo table and '
         'workflow. The precise pre-PCR contacts and opposite-strand ends remain unresolved. '
@@ -180,7 +189,7 @@ def selftest():
     check("reverse primer matches the N5 end in read orientation", N5.endswith(revcomp(REVERSE)), True)
     check("cell barcode span including linkers", len(CELL_BARCODE), 29)
     graph = protocol_graph()
-    check("unreviewed Methods keep the graph unpublished", graph.publishable, False)
+    check("unresolved chemistry keeps the graph unpublished", graph.publishable, False)
     tagged = graph.materials["tagment_product"].state
     barcoded = graph.materials["barcode_product"].state
     pooled = graph.materials["release_product"].state

@@ -2487,28 +2487,62 @@
       "discovery_only": "Ranked candidate comparison used chemistry facets and exact known components only as a work queue; no relation was created from the score alone."
     },
     "cap-seq-long-read-microbiome__10.1038+s41592-026-03360-y": {
-      "status": "source_blocked",
-      "formal_assignment": "cannot_formally_assign",
-      "reason": "The version-of-record preview lists capsule and barcode-bead references. The Methods body is needed to establish which steps use these designs.",
+      "status": "reviewed",
+      "formal_assignment": "external",
+      "reason": "The published Methods and cited protocol v1 explicitly attribute components of CAP-seq to earlier droplet-merging and bead-manufacturing procedures.",
       "sources": [
         {
           "url": "https://www.nature.com/articles/s41592-026-03360-y",
-          "locator": "References 21 and 39; Extended Data Figure 2 caption",
+          "locator": "Published Methods, Genome barcoding, local text 3130–3144; references 21 and 39",
           "identity": "Nature Methods version of record, 16 December 2026",
-          "availability": "Publisher preview"
-        }
-      ],
-      "external_predecessors": [],
-      "blockers": [
+          "availability": "Publisher PDF read"
+        },
         {
-          "url": "https://www.nature.com/articles/s41592-026-03360-y.pdf",
-          "reason": "Publisher returned HTML instead of the subscription PDF."
+          "url": "https://doi.org/10.17504/protocols.io.yxmvm8rp6g3p/v1",
+          "locator": "Protocol v1 step 44, local text 584–599",
+          "identity": "Printed DOI revision v1, protocol 316484, 22 June 2026",
+          "availability": "Original PDF read"
         }
       ],
-      "limits": "Publisher preview, figure captions and references inspected. The 2026-11-02 preprint assessment is historical.",
-      "reviewed": "2026-12-18",
-      "inference_status": "blocked",
-      "inference_reason": "The figure and reference list identify related designs. The full Methods are needed to distinguish operative predecessors from background citations."
+      "external_predecessors": [
+        {
+          "title": "Deterministic Co-encapsulation of Microparticles in Droplets via Synchronized Merging for Single-Cell Genomics",
+          "url": "https://doi.org/10.1021/acs.analchem.5c05488",
+          "basis": "documented",
+          "relation": "adapted_component",
+          "scope": "Synchronized droplet merging for capsule and barcode-bead pairing",
+          "rationale": "Protocol v1 delegates the droplet-merging procedure to Du et al.",
+          "limits": "Device operation only. No PCR, oligo or library chemistry inherited.",
+          "reviewed": "2026-12-18",
+          "evidence": [
+            {
+              "url": "https://doi.org/10.17504/protocols.io.yxmvm8rp6g3p/v1",
+              "locator": "Step 44, cited procedure"
+            }
+          ]
+        },
+        {
+          "title": "Modular barcode beads for microfluidic single cell genomics",
+          "url": "https://doi.org/10.1038/s41598-021-90255-x",
+          "basis": "documented",
+          "relation": "adapted_component",
+          "scope": "Manufacturing approach for barcode beads",
+          "rationale": "The journal Methods attribute the custom bead manufacture to the process described by Delley and Abate.",
+          "limits": "Fabrication attribution only. The CAP-seq oligos come from its own workbook.",
+          "reviewed": "2026-12-18",
+          "evidence": [
+            {
+              "url": "https://www.nature.com/articles/s41592-026-03360-y",
+              "locator": "Genome barcoding, local text 3139–3142; reference 39"
+            }
+          ]
+        }
+      ],
+      "inference_status": "not_needed",
+      "inference_reason": "The two procedural attributions are explicit.",
+      "blockers": [],
+      "limits": "Scoped attribution from the defining Methods and protocol v1. The source review tracks remaining inspection of procedural details.",
+      "reviewed": "2026-12-18"
     },
     "cap-seq-rna-proximity__10.1038+s41589-019-0368-5": {
       "status": "source_blocked",

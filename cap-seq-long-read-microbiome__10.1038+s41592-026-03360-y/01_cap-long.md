@@ -6,16 +6,16 @@ CAP-seq profiles microbial communities by grouping genomic long reads by the cel
 
 ## Step-by-step protocol
 
-This route follows the capsule-based library in Figure 1 and Extended Data Figure 1. The published figures establish the order, and Supplementary Table 1 adds sequence detail at barcoding, bulk PCR and the readout.
+This route follows the capsule-based library in the published Methods and the cited [CAP-seq protocol v1](https://doi.org/10.17504/protocols.io.yxmvm8rp6g3p/v1). Supplementary Table 1 establishes the oligos and reported read interval.
 
 1. **Encapsulate the cells.** Microbial cells enter permeable hydrogel capsules. The route follows material from one occupied capsule.
 2. **Lyse cells inside the capsules.** Lysis releases genomic DNA, which stays in the compartment while reagents can exchange with the bulk solution.
-3. **Amplify the retained genomes.** Multiple displacement amplification copies each capsule's genomic DNA in its own compartment. No cell barcode has been added at this point.
-4. **Tagment the amplified DNA.** Tn5 fragments and tags the amplified DNA inside the capsules. The workbook names N7 and N5 adapter intervals. The complete loaded duplexes and the strand ends immediately after tagmentation remain open.
-5. **Add the capsule barcode.** A second droplet step pairs capsules and barcode beads. The bead oligo supplies a PCR handle, three variable barcode blocks separated by two fixed linkers, and an N7-matching interval. The worksheet identifies the bead oligo as the source of the linear PCR primer. The exact barcoding contact remains open.
-6. **Release and pool the barcoded DNA.** Capsule dissolution releases the fragments into bulk solution. The DNA now carries the cell barcode, so the separate capsules are no longer needed to track fragment identity.
+3. **Amplify the retained genomes.** Phi29 polymerase copies each capsule’s genomic DNA by multiple displacement amplification in the presence of inorganic pyrophosphatase. The DNA remains compartmentalized. The initiating primer is unresolved.
+4. **Tagment the amplified DNA.** ABclonal Tag Enzyme 50 fragments and tags the amplified DNA inside the capsules. The workbook names N7 and N5 adapter intervals. The complete loaded duplexes and the strand ends immediately after tagmentation remain open.
+5. **Add the capsule barcode.** A second droplet step pairs capsules and barcode beads. The bead oligo supplies a PCR handle, three variable barcode blocks separated by two fixed linkers, and an N7-matching interval. The Methods describe linear amplification from the released single-stranded bead primers. The exact barcoding strand contact remains open.
+6. **Release and pool the barcoded DNA.** After the barcoding droplets are broken, alkaline capsule dissolution releases the fragments into bulk solution. Neutralization and magnetic-bead purification recover DNA for PCR. The fragments retain their cell barcode.
 7. **Amplify by bulk PCR.** The listed primer pair amplifies the barcode-bearing fragments. The forward primer sequence matches the displayed read's first handle, and the reverse primer's reverse complement matches the end of N5. Exact binding geometry in the pre-PCR molecules remains open.
-8. **Prepare the Nanopore library and sequence.** The figure places Nanopore library preparation after bulk PCR. The workbook shows the read interval from the PCR handle through the barcode and genomic insert to N5. The final adapter ends and their attachment steps require the full Methods and the applicable vendor instructions.
+8. **Prepare the Nanopore library and sequence.** The Methods name the Oxford Nanopore V14 ligation and Native Barcoding Kit 24 preparations after bulk PCR. The workbook shows the read interval from the PCR handle through the barcode and genomic insert to N5. The precise adapter-end assembly and individual native sample-barcode orders remain open.
 
 ## Oligos and reported read structure
 
@@ -37,8 +37,16 @@ The schematic starts with a local duplex window in the amplified genomic DNA. It
 
 ## Source review and open questions
 
-The article preview exposes the abstract, Figure 1, Extended Data Figures 1–2, references, supplementary-file descriptions and Data Availability. The Methods body requires subscription access. The supplementary PDF's Notes 1–3 discuss comparisons and downstream analyses. The separate workbook supplies the N7/N5 intervals, bead oligo and PCR primer entries above.
+### MDA priming and mixture
 
-The workbook's **Final read** row establishes an ordered read interval. The study's tagmentation duplex and end chemistry, barcoding contact, and Nanopore library ends, adapter and run configuration still require verification against the full Methods and the applicable procedural originals. The article identifies [NGDC project PRJCA047574](https://ngdc.cncb.ac.cn/bioproject/browse/PRJCA047574) as its sequencing deposit. Read analysis is pending the procedural-source review and exact run assignment.
+The published **Whole-genome amplification** paragraph and protocol v1 steps 31–36 name Phi29 polymerase, pyrophosphatase, dNTPs, and reaction buffer. The initiating oligo remains unidentified in the two reviewed MDA component lists. Supplementary Table 1 assigns its primers to barcoding and bulk PCR. The [Vazyme N106 manual](https://www.biorbyt.com/images/pub/media/additional_documents/New_site/Manual/vazyme/N106-01.pdf#page=1) lists random primer as a user-supplied material for the enzyme's generic application. Its recommendation leaves the CAP-seq primer type and length unresolved.
+
+The journal MDA paragraph prints **20 mM dNTP** and **2×** reaction buffer in the mixture. Protocol v1 step 32 prints **2 mM dNTP** and names the **10×** buffer stock without a dispensing volume. The sources leave the concentration basis and exact mixture unresolved. The 372 µL value in the article belongs to the later linear barcoding mixture.
+
+### Library handoff
+
+The paper names SQK-LSK114 and SQK-NBD114.24 and describes sequencing with a P2 Solo connected to a GridION Mk1. It reports a FLO-PRO114M PromethION flow cell, while v1 step 58 prints FLO-MIN114. Oxford Nanopore documents [GridION Mk1 as a compatible P2 Solo host](https://nanoporetech.com/document/requirements/promethion-2s-it-req). The journal flow-cell identifier is used for the published route. The generic manufacturer link gives no exact revision for the combined preparation. The workbook's **Final read** row establishes an ordered read interval. Exact tagmentation duplexes, pre-PCR contacts and native adapter ends remain open.
+
+The authors locate the N7 motif and extract adjacent whitelist-validated cell barcodes before grouping long reads. The article identifies [NGDC project PRJCA047574](https://ngdc.cncb.ac.cn/bioproject/browse/PRJCA047574) as its deposit. Read analysis is pending the procedural-source review and exact run assignment.
 
 The [bioRxiv v3 review](02_biorxiv-v3.md) records the historical preparation. See the [retrieval manifest](ref/MANIFEST.md) for the journal sources.
