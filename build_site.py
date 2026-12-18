@@ -64,7 +64,8 @@ THIRD_PARTY_TYPES = {".pdf", ".xls", ".xlsx", ".doc", ".docx", ".pptx", ".txt", 
 PROTOCOL_COMPLETE = 'data-protocol-complete="true"'
 # Disabled previews explicitly approved for access by direct URL.
 DIRECT_PREVIEWS = {"flea-pcr__10.7554+eLife.10565",
-                   "10x-chromium-single-cell-multiome-atac-gene-expression"}
+                   "10x-chromium-single-cell-multiome-atac-gene-expression",
+                   "cap-seq-long-read-microbiome__10.1038+s41592-026-03360-y"}
 NOINDEX = '<meta name="robots" content="noindex">\n'
 
 

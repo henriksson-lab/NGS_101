@@ -4,9 +4,18 @@ Mengzhen Li, Shiyan Li, Hengxin Liu et al. *Large-scale single-cell long-read ge
 
 CAP-seq profiles microbial communities by grouping genomic long reads by the cell from which they originated. Permeable capsules retain genomic DNA while allowing biochemical processing in bulk. The capsule supplies the compartment identity. The barcoding step records that identity in DNA so it can be recovered after pooling.
 
-## Workflow shown by the journal article
+## Step-by-step protocol
 
-Figure 1 and Extended Data Figure 1 follow microbial cells through encapsulation, lysis and whole-genome amplification. Tagmentation fragments the amplified DNA. A second compartmentalization pairs capsules with barcode beads. Capsule dissolution releases the barcoded DNA for bulk PCR, followed by Nanopore library preparation and sequencing.
+This route follows the capsule-based library in Figure 1 and Extended Data Figure 1. The published figures establish the order, and Supplementary Table 1 adds sequence detail at barcoding, bulk PCR and the readout.
+
+1. **Encapsulate the cells.** Microbial cells enter permeable hydrogel capsules. The route follows material from one occupied capsule.
+2. **Lyse cells inside the capsules.** Lysis releases genomic DNA, which stays in the compartment while reagents can exchange with the bulk solution.
+3. **Amplify the retained genomes.** Multiple displacement amplification copies each capsule's genomic DNA in its own compartment. No cell barcode has been added at this point.
+4. **Tagment the amplified DNA.** Tn5 fragments and tags the amplified DNA inside the capsules. The workbook names N7 and N5 adapter intervals. The complete loaded duplexes and the strand ends immediately after tagmentation remain open.
+5. **Add the capsule barcode.** A second droplet step pairs capsules and barcode beads. The bead oligo supplies a PCR handle, three variable barcode blocks separated by two fixed linkers, and an N7-matching interval. The worksheet identifies the bead oligo as the source of the linear PCR primer. The exact barcoding contact remains open.
+6. **Release and pool the barcoded DNA.** Capsule dissolution releases the fragments into bulk solution. The DNA now carries the cell barcode, so the separate capsules are no longer needed to track fragment identity.
+7. **Amplify by bulk PCR.** The listed primer pair amplifies the barcode-bearing fragments. The forward primer sequence matches the displayed read's first handle, and the reverse primer's reverse complement matches the end of N5. Exact binding geometry in the pre-PCR molecules remains open.
+8. **Prepare the Nanopore library and sequence.** The figure places Nanopore library preparation after bulk PCR. The workbook shows the read interval from the PCR handle through the barcode and genomic insert to N5. The final adapter ends and their attachment steps require the full Methods and the applicable vendor instructions.
 
 ## Oligos and reported read structure
 
