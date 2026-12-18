@@ -579,7 +579,9 @@ def protocol_graph():
     g.react("tagment_cdna","Tagment the cDNA with i7-only Tn5",
             StepKind.TAGMENTATION,((cdna,InputRole.TEMPLATE),(i7_tn5,InputRole.STRUCTURAL),
                                    (truprep,InputRole.CATALYST),(tagment_condition,InputRole.CONDITION)),
-            (frag,frag_waste))
+            (frag,frag_waste),
+            reason="The retained view follows the source-supported s7 transfer strand; "
+                   "the opposite cDNA end remains unresolved.")
     recovered_fragments=g.product("recovered_cdna_fragments",
                                   "Bead-recovered tagmented cDNA preparation",
                                   MaterialKind.MOLECULAR,state=frag.state)

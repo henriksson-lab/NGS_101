@@ -541,7 +541,7 @@ class ProtocolGraph:
 
             for material in made:
                 try:
-                    check_canonical_gapped_duplexes(material.state)
+                    check_canonical_gapped_duplexes(material.state, partial_view_reason=step.reason)
                 except ValueError as exc:
                     raise ValueError(
                         f"Tagmentation step {step.id!r}, output {material.id!r}: {exc}") from exc

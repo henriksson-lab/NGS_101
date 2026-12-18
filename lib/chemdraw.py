@@ -882,6 +882,8 @@ def workflow_from_protocol_graph(graph: ProtocolGraph, terminal: str, *,
         reagents = [graph.materials[p.material].label for p in step.inputs
                     if p.role is not InputRole.TEMPLATE and p.material != spine_template]
         notes = [("Inputs: " + "; ".join(reagents))] if reagents else []
+        if step.kind is StepKind.TAGMENTATION and step.reason:
+            notes.append(step.reason)
         if (step.kind is StepKind.PCR
                 and getattr(geometry, "availability", None) == "unavailable"):
             notes.append("PCR geometry limitation: " + geometry.statement)

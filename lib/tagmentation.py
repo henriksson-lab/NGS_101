@@ -63,10 +63,18 @@ def compact_gapped_duplex(scene, *, top, bottom, left_short, right_short, gap_nt
     return scene
 
 
-def check_canonical_gapped_duplexes(state):
-    """Check depicted canonical Tn5 products with both short ME complements."""
+def check_canonical_gapped_duplexes(state, *, partial_view_reason=""):
+    """Check depicted canonical Tn5 products and require scope for a one-strand view."""
     if not isinstance(state, Scene):
         return
+    if len(state.strands) == 1 and not partial_view_reason.strip():
+        strand, = state.strands.values()
+        sequence = "".join("N" * len(part) if part.placeholder else part.top.upper()
+                           for part in strand.segs)
+        if any(sequence.startswith(arm) and len(sequence) > len(arm)
+               for arm in (nx.ADAPTOR_S5, nx.ADAPTOR_S7)):
+            raise ValueError("A canonical transferred adapter followed by insert DNA needs "
+                             "the opposite strand or an explicit partial-view explanation")
     short_by_partner = {
         strand.partner: name for name, strand in state.strands.items()
         if strand.partner and "".join(part.top for part in strand.segs) == nx.ME_RC

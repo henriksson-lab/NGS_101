@@ -211,6 +211,8 @@ def protocol_graph():
                 (tagged_dna,cellular_rna,atac_s5_same_end,atac_s7_same_end),
                 geometry=end_combination_geometry("tagged_dna","atac_s5_same_end",
                                                   "atac_s7_same_end","atac_index_pcr", atac_primers),
+                reason="The strand is an end-class map in PCR-template orientation; "
+                       "the immediate staggered duplex is outside this view.",
                 relations=(MolecularRelation.END_COMBINATIONS,))
     graph.mark_terminal(Terminal(atac_s5_same_end.id, Disposition.UNRESOLVED,
                                  "Physical recovery of this same-end fragment class is unassigned."))
@@ -390,6 +392,8 @@ def protocol_graph():
                  (tn5,InputRole.CATALYST)),(rna_tagged,rna_s5_same_end,rna_s7_same_end),
                 geometry=end_combination_geometry("rna_tagged","rna_s5_same_end",
                                                   "rna_s7_same_end","rna_index_pcr", rna_primers),
+                reason="The strand is an end-class map in PCR-template orientation; "
+                       "the immediate staggered duplex is outside this view.",
                 relations=(MolecularRelation.END_COMBINATIONS,))
     graph.mark_terminal(Terminal(rna_s5_same_end.id, Disposition.UNRESOLVED,
                                  "Physical recovery of this same-end fragment class is unassigned."))

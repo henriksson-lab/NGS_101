@@ -77,6 +77,22 @@
         "finding": "Step 32 prints 2 mM dNTP and names a 10× buffer stock without its dispensed volume. No initiating primer could be assigned from the MDA component list. Step 44 identifies the delegated droplet merging procedure. Steps 56–58 name the two kits and report a flow-cell code that differs from the journal."
       },
       "pass_2": null
+    },
+    {
+      "id": "rk20239",
+      "role": "vendor",
+      "original": "https://img.abclonal.com/abclonal-manage/Datasheet/NGS/RK20239.pdf",
+      "locator": "RK20239.pdf.txt; rendered PDF page 6",
+      "source_version": "N16D20v2.5",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "Codex",
+        "date": "2026-12-18",
+        "locations": "Title-page revision, component list, rendered Figure 1 (page 6)",
+        "finding": "The named T50 kit shows adapter transfer at opposite fragment ends, a staggered duplex, and gap filling before amplification. The CAP-seq workbook supplies the adapter identities. The Illumina indexing workflow is outside the CAP-seq route."
+      },
+      "pass_2": null
     }
   ],
   "historical_review": "cap-seq-long-read-microbiome__10.1038+s41592-026-03360-y/ref/biorxiv-v3-review.json",
@@ -113,5 +129,5 @@
     }
   ],
   "missing_claims": [],
-  "conclusion": "The journal Methods, cited protocol v1 and workbook establish the route and oligo intervals shown. MDA initiation and the mixture concentration basis remain unresolved. The visible route shows the inferred N7-bearing strand, barcode-bearing copy and PCR duplex before the reported Nanopore read interval. Exact precursor contacts and applicable delegated end preparation remain open."
+  "conclusion": "The journal Methods, cited protocol v1 and workbook establish the route and oligo intervals shown. The named T50 kit supports an inferred staggered N7/N5 duplex. The first extension and bead-primer footprint support an inferred filled duplex and N7-complement contact in the selected route. MDA initiation, the mixture concentration basis and exact Nanopore end preparation remain unresolved."
 }

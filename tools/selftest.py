@@ -947,6 +947,29 @@ check("tagmentation permits one source-declared product class without inventing 
         "tagment", "Tagment", StepKind.TAGMENTATION,
         (Input("sample", InputRole.TEMPLATE), Input("adapter", InputRole.STRUCTURAL),
          Input("tn5", InputRole.CATALYST)), ("library",), source="source")), None)
+
+def _one_strand_tagmentation(reason=""):
+    from nextera import ADAPTOR_S7
+
+    graph = ProtocolGraph("Tn5 product scope", authority="test source")
+    template = graph.input("sample", "Genomic duplex", MaterialKind.MOLECULAR, primary=True)
+    adapter = graph.input("adapter", "N7 transposome", MaterialKind.ADAPTER)
+    enzyme = graph.input("enzyme", "Tn5", MaterialKind.CATALYST)
+    scene = Scene()
+    scene.strand("n7_only", (Segment("N7", ADAPTOR_S7), Segment("Insert", "NNNN", placeholder=True)))
+    output = graph.product("tagged", "Tagmented DNA", MaterialKind.MOLECULAR, state=scene)
+    graph.react("tagment", "Tagment the duplex", StepKind.TAGMENTATION,
+                ((template, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
+                 (enzyme, InputRole.CATALYST)), (output,), reason=reason)
+    return graph
+
+check.raises("a bare N7-bearing strand cannot stand for a complete tagmentation output",
+             _one_strand_tagmentation)
+_partial_tn5 = _one_strand_tagmentation("The source establishes the N7 interval; the opposite end is open.")
+check("an explicitly limited tagmentation view retains its scope in the workflow",
+      "the opposite end is open" in workflow_from_protocol_graph(_partial_tn5, "tagged").reactions[0].note,
+      True)
+
 check("binding permits a declared structural complex without inventing a separation", ProtocolGraph(
     "bound complex", authority="source")._validate_step_shape(Step(
         "bind", "Bind SSB to DNA", StepKind.BINDING,

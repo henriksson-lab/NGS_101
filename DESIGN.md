@@ -83,6 +83,10 @@ and source notes. With explicit user approval, add a disabled protocol to
 research note at their direct URLs with a `noindex` directive.
 Direct previews must show a visible production reaction and at least three
 consecutive known bases in every visible production reaction output.
+For a typed tagmentation step, a single displayed strand with a canonical
+Nextera transfer arm followed by insert DNA requires an explicit description
+of its partial scope. A drawn canonical duplex with both short mosaic-end
+partners must satisfy the antiparallel pairing and nine-base-gap checks.
 
 ## 2026-11-04 — Share reaction trajectories between definitions and animations
 
