@@ -11,7 +11,6 @@ from protocol_model import role
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SequencingPlan,SourceItem
 from pcr import PCRGeometry
 from page import head,info
-PAGE_FILE='cap-long.html'
 SOURCE='Li et al.,bioRxiv10.1101/2024.09.10.612220v3,posted13October2025;Methodspp19–23,Fig1b/SuppFig1,originalp22rendered'
 MIX_COMPONENTS_UL=(120,16,16,12,64,64,64,16)
 PRINTED_MIX_TOTAL_UL=348

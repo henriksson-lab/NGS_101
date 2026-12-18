@@ -35,7 +35,7 @@ The local preparation type distinguishes intact CAPs, paired droplet-plus-CAP pr
 
 ## Actual source discrepancies
 
-🟢 Original v3p22 prints a total amplification-mix volume of {{= cap_long.PRINTED_MIX_TOTAL_UL }}µL. Its listed component volumes sum to **{{= cap_long.COMPONENT_TOTAL_UL }}µL**, computed from the rendered source list. The model retains both values, selects no normalized mixture and derives no final enzyme, buffer or DTT concentration from this inconsistent total. The caption/preamble carries this limitation on the private preview too.
+🟢 Original v3p22 prints a total amplification-mix volume of {{= cap_long_biorxiv_v3.PRINTED_MIX_TOTAL_UL }}µL. Its listed component volumes sum to **{{= cap_long_biorxiv_v3.COMPONENT_TOTAL_UL }}µL**, computed from the rendered source list. The model retains both values, selects no normalized mixture and derives no final enzyme, buffer or DTT concentration from this inconsistent total. The caption/preamble carries this limitation on the private preview too.
 
 🟢 The source's sequencing paragraph combines the labels “GridION MK1”, “P2 solo”, “PromethION” and “FLO-MIN114”. Those source labels are retained as unresolved instrument/flow-cell identity; the model claims only the reported ONT long-read route, not a reconciled hardware configuration or run plan. No current vendor naming rule is imposed as a historical correction.
 
@@ -43,7 +43,7 @@ The local preparation type distinguishes intact CAPs, paired droplet-plus-CAP pr
 
 The capsule-group identity is a structured cell-barcode feature with unassigned width/sequence; it does not establish one cell per barcode. The separate ONT native-barcode kit supplies a sample-index class, with member and molecular geometry unassigned. No Illumina i5/i7 index or random per-molecule UMI is invented.
 
-🟢 Computational barcode detection searches the motif {{= cap_long.ANALYSIS_MOTIF }}, a canonical NexteraS7 sequence imported from the shared sequence library. That match does not establish an entire bead primer, tagmentation adapter, PCR primer or orientation. Alignment, barcode grouping, trimming and genome/plasmid assembly are computational fates; they do not physically remove DNA during preparation.
+🟢 Computational barcode detection searches the motif {{= cap_long_biorxiv_v3.ANALYSIS_MOTIF }}, a canonical NexteraS7 sequence imported from the shared sequence library. That match does not establish an entire bead primer, tagmentation adapter, PCR primer or orientation. Alignment, barcode grouping, trimming and genome/plasmid assembly are computational fates; they do not physically remove DNA during preparation.
 
 ## Remaining work
 
