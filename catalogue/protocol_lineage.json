@@ -7105,27 +7105,6 @@
       "reviewed": "2026-11-02"
     },
     {
-      "parent": "microbe-seq__10.1126+science.abm1483",
-      "child": "cap-seq-long-read-microbiome__10.1101+2024.09.10.612220",
-      "relation": "adapted_component",
-      "basis": "guessed",
-      "scope": "Compartmentalized single-microbe WGA and barcoded genome-library recovery",
-      "evidence": [
-        {
-          "url": "https://doi.org/10.1101/2024.09.10.612220",
-          "locator": "2024.09.10.612220_v3.full.pdf.txt; DefiningbioRxivv3 abstract62 and genome-amplification/barcoding workflow155\u2013170"
-        }
-      ],
-      "rationale": "Microbe-seq2022 andCAP-seq2024/2025 both isolate microbial cells, amplify individual genomes and add sequencing identity through compartments. Hydrogel retention/minimal microfluidics and long-read recovery differ; analogy alone does not establish inspiration.",
-      "limits": "Method/component relationship only; no equivalent substrates, source revisions, oligos or inherited chemistry. Chemistry analogy only: inspiration or descent has not been substantiated.",
-      "reviewed": "2026-11-02",
-      "chronology": {
-        "parent_year": 2022,
-        "child_year": 2024,
-        "locator": "Earlier parent publication identity in catalogue; inspected child original header and chemical overview. Child first preprintyear used where applicable."
-      }
-    },
-    {
       "parent": "gibson-assembly__10.1038+nmeth.1318",
       "child": "catch-cloning__10.1038+ncomms9101",
       "relation": "adapted_component",

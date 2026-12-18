@@ -149,5 +149,6 @@
   "local_validation": {
     "selftest_checks": 7,
     "result": "pass"
-  }
+  },
+  "superseded_by": "cap-seq-long-read-microbiome__10.1038+s41592-026-03360-y"
 }

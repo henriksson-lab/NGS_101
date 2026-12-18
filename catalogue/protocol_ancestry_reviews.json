@@ -2486,24 +2486,29 @@
       "candidate_assessment_complete": true,
       "discovery_only": "Ranked candidate comparison used chemistry facets and exact known components only as a work queue; no relation was created from the score alone."
     },
-    "cap-seq-long-read-microbiome__10.1101+2024.09.10.612220": {
-      "status": "reviewed",
+    "cap-seq-long-read-microbiome__10.1038+s41592-026-03360-y": {
+      "status": "source_blocked",
       "formal_assignment": "cannot_formally_assign",
-      "reason": "The preprint uses compartmentalized single-microbe amplification and barcoding; Microbe-seq is a plausible earlier analogue, without direct attribution in the inspected passages.",
+      "reason": "The version-of-record preview lists capsule and barcode-bead references. The Methods body is needed to establish which steps use these designs.",
       "sources": [
         {
-          "url": "https://www.biorxiv.org/content/10.1101/2024.09.10.612220v3.full.pdf",
-          "locator": "2024.09.10.612220_v3.full.pdf.txt; DefiningbioRxivv3 abstract62 and genome-amplification/barcoding workflow155–170",
-          "identity": "biorxiv full text, v3; Original identity checked against selected text header and manifest.",
-          "availability": "original_text_read"
+          "url": "https://www.nature.com/articles/s41592-026-03360-y",
+          "locator": "References 21 and 39; Extended Data Figure 2 caption",
+          "identity": "Nature Methods version of record, 16 December 2026",
+          "availability": "Publisher preview"
         }
       ],
       "external_predecessors": [],
-      "inference_status": "guessed_candidate",
-      "inference_reason": "The earlier method is a loose chemistry analogue only, not evidence of inspiration or descent; guessed candidates remain separately labelled.",
-      "blockers": [],
-      "limits": "At most three originals per protocol in a capped breadth-first pass; selected attribution/chemistry passages, not complete article/supplement/citation or absence review. Ancestry never supplies molecular declarations.",
-      "reviewed": "2026-11-02"
+      "blockers": [
+        {
+          "url": "https://www.nature.com/articles/s41592-026-03360-y.pdf",
+          "reason": "Publisher returned HTML instead of the subscription PDF."
+        }
+      ],
+      "limits": "Publisher preview, figure captions and references inspected. The 2026-11-02 preprint assessment is historical.",
+      "reviewed": "2026-12-18",
+      "inference_status": "blocked",
+      "inference_reason": "The figure and reference list identify related designs. The full Methods are needed to distinguish operative predecessors from background citations."
     },
     "cap-seq-rna-proximity__10.1038+s41589-019-0368-5": {
       "status": "source_blocked",

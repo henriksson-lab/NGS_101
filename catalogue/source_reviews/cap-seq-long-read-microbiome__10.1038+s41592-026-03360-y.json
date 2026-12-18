@@ -1,0 +1,98 @@
+{
+  "dir": "cap-seq-long-read-microbiome__10.1038+s41592-026-03360-y",
+  "status": "in_progress",
+  "source_version": "Nature Methods version of record, 16 December 2026",
+  "source_checklist": [
+    {
+      "id": "publisher_preview",
+      "role": "defining",
+      "original": "https://www.nature.com/articles/s41592-026-03360-y",
+      "locator": "https://www.nature.com/articles/s41592-026-03360-y",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "Codex",
+        "date": "2026-12-18",
+        "locations": "Title, author list, version date, Abstract, Figure 1, Extended Data Figures 1–2, References, Supplementary Information listing and Data Availability",
+        "finding": "Confirms study identity, capsule-based genomic DNA processing, barcoding, bulk PCR, and Nanopore readout. The publisher preview does not expose the Methods body."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "methods",
+      "role": "defining",
+      "original": "https://www.nature.com/articles/s41592-026-03360-y.pdf",
+      "locator": "Full Nature Methods article, version of record, Methods",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "reason": "Subscription preview. The exact publisher PDF retrieval returned HTML instead of a PDF; manifest records manual retrieval.",
+      "pass_1": null,
+      "pass_2": null
+    },
+    {
+      "id": "supplementary_notes",
+      "role": "supplement",
+      "original": "https://static-content.springer.com/esm/art%3A10.1038%2Fs41592-026-03360-y/MediaObjects/41592_2026_3360_MOESM1_ESM.pdf",
+      "locator": "41592_2026_3360_MOESM1_ESM.pdf.txt",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "Codex",
+        "date": "2026-12-18",
+        "locations": "Cover DOI and Supplementary Notes 1–3",
+        "finding": "The notes document analytical comparisons and interpretation."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "supplementary_table_1",
+      "role": "supplement",
+      "original": "https://static-content.springer.com/esm/art%3A10.1038%2Fs41592-026-03360-y/MediaObjects/41592_2026_3360_MOESM4_ESM.xlsx",
+      "locator": "41592_2026_3360_MOESM4_ESM.xlsx.txt",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "Codex",
+        "date": "2026-12-18",
+        "locations": "Primers_&_sequences worksheet lines 1–13",
+        "finding": "Verified workbook row labels, oligo and linker sequences, and ordered Final read intervals. Used the bundle scraper to locate the oligos and verified them in the workbook conversion."
+      },
+      "pass_2": null
+    }
+  ],
+  "historical_review": "cap-seq-long-read-microbiome__10.1101+2024.09.10.612220.json",
+  "linked_information": {
+    "result": "blocked",
+    "pass_1": {
+      "reviewer": "Codex",
+      "date": "2026-12-18",
+      "locations": "Publisher preview references and Data Availability",
+      "finding": "Full Methods needed to establish delegated steps and exact applicable originals before public read analysis."
+    },
+    "pass_2": null
+  },
+  "pending_linked_targets": [
+    {
+      "locator": "https://www.nature.com/articles/s41592-026-03360-y.pdf",
+      "scope": "Full Methods, especially library preparation and sequencing."
+    },
+    {
+      "locator": "https://doi.org/10.1021/acs.analchem.5c05488",
+      "scope": "Du et al. 2025, deterministic co-encapsulation; confirm procedural use and scope from the article body."
+    },
+    {
+      "locator": "https://doi.org/10.1038/s41598-021-90255-x",
+      "scope": "Delley and Abate 2021, modular barcode beads; confirm procedural use and scope from the article body."
+    },
+    {
+      "locator": "https://www.nature.com/articles/s41592-026-03360-y.pdf",
+      "scope": "Identify the applicable Nanopore protocol revision from the full Methods."
+    },
+    {
+      "locator": "https://ngdc.cncb.ac.cn/bioproject/browse/PRJCA047574",
+      "scope": "Assign the relevant run after the cited-method review. No reads sampled."
+    }
+  ],
+  "missing_claims": [],
+  "conclusion": "The published workbook establishes the oligo inventory and read intervals described in the notes. Full Methods and applicable delegated originals remain open. The historical preprint graph does not establish a version-of-record schematic."
+}

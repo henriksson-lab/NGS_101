@@ -147,7 +147,7 @@ def render_page():
         route.react(action, graph.materials[endpoint].state.rows(), name=action, note=note)
     return "\n".join((
         head('CAP-seq microbial long-read DNA'), '<main class="wrap"><h1>CAP-seq (long-read microbiome)</h1>',
-        '<p><a href="01_cap-long.html">Research notes</a></p>',
+        '<p><a href="02_biorxiv-v3.html">Historical bioRxiv v3 notes</a></p>',
         '<p>This preview follows the recovered DNA of the two-species laboratory benchmark '
         'in Figure 1 of bioRxiv v3.</p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
@@ -179,7 +179,8 @@ def selftest():
     c('Selected source barcoding cannot precede droplet pairing',bad,True)
     g=protocol_graph();c('Incomplete source/geometry stays unpublished',g.publishable,False)
     c('Private preview has no finished marker','data-protocol-complete=' in render_page(),False)
-    p=sources_root()/HERE.parent.name/'2024.09.10.612220_v3.full.pdf.txt'
+    p = (sources_root() / 'cap-seq-long-read-microbiome__10.1101+2024.09.10.612220'
+         / '2024.09.10.612220_v3.full.pdf.txt')
     if p.exists():
         text=' '.join(p.read_text().split());c('Exact v3 identity','this version posted October 13, 2025' in text,True)
         c('Published analysis motif,not whole sequencing primer',ANALYSIS_MOTIF in text,True)

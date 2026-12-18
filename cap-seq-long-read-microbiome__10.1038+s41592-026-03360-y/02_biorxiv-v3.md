@@ -1,4 +1,6 @@
-# CAP-seq (long-read microbiome)
+# CAP-seq bioRxiv v3 historical review
+
+This review documents the 13 October 2025 preprint. The [version-of-record review](01_cap-long.md) covers the journal publication.
 
 Li et al., *Large-scale single-cell long-read genomics enables high-resolution microbiome profiling*, [bioRxiv10.1101/2024.09.10.612220v3](https://www.biorxiv.org/content/10.1101/2024.09.10.612220v3), **posted13October2025**. This pass uses that explicitly identified preprint revision. A published successor was not identified/qualified in the current API/title checks; that is not a confirmed absence of later publication. The ResearchSquare manuscript and earlier bioRxiv revisions are not merged into this model.
 
@@ -8,7 +10,7 @@ This is the microbial DNA capsule/barcoding/ONT method, separate from CXXC affin
 
 🟢 Defining v3 PDF header/title and Methods19–23 (extracted text711–887), computational barcode search893–901, Figure1b/SupplementaryFigure1 captions, directly cited source identities and Data/Code availability. Original PDFp22 was rendered to verify the linear-amplification recipe and capsule dissolution; final original pages52–54 were inspected to distinguish result figures from a primer table. The mandatory complete-bundle scraper returned one sequence hit, an analysis motif rather than a full primer. This is a capped original-source pass, not a complete independent source review.
 
-The exact v3 supplemental-material index is available and its title/HTML links were inspected. No referenced SupplementaryTable1 original was located during this pass. The generic fetch returned no attachments; neither an empty attachment list nor the one scraper hit establishes absent disclosure. **SupplementaryTable1 is an actual named source**, not an invented missing-disclosure document. Its identity/location remains unresolved. The main PDF contains source figures/captions but these do not supply a verified full primer inventory. The code repository is identified by the main article as bioinformatics code and was not used as a replacement primer source. See [retrieval manifest](ref/MANIFEST.md).
+The exact v3 supplemental-material index is available and its title/HTML links were inspected. No referenced SupplementaryTable1 original was located during this pass. The generic fetch returned no attachments; neither an empty attachment list nor the one scraper hit establishes absent disclosure. **SupplementaryTable1 is an actual named source**, not an invented missing-disclosure document. Its identity/location remains unresolved. The main PDF contains source figures/captions but these do not supply a verified full primer inventory. The code repository is identified by the main article as bioinformatics code and was not used as a replacement primer source. See [retrieval manifest](ref/biorxiv-v3.md).
 
 Historical ABclonal tagmentation chemistry, the barcode-bead fabrication original, material/permeability predecessors, the actual primer table and ONT protocol revisions remain unreviewed. A generic vendor product page or a current kit recipe is not silently substituted.
 
