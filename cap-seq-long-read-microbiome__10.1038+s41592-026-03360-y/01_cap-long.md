@@ -33,6 +33,8 @@ The sheet's **Final read** row places the PCR handle, cell barcode, N7 interval,
 
 The bead oligo begins with the forward PCR primer sequence and ends with the first 14 bases of the N7 entry. Computing the reverse complement of the reverse PCR primer gives `GACGCTGCCGACGA`, the terminal 14 bases of the displayed N5 interval. These matches identify the two PCR-handle intervals in the reported read orientation. Polymerase contacts in the preparation require the strand geometry at each step.
 
+The schematic starts with a local duplex window in the amplified genomic DNA. Its bases are variable. The inferred tagmented view follows the N7-bearing strand into the genomic fragment. After barcode incorporation, the figure follows the supported bead-derived interval through pooling with the rest of the copy unresolved. The forward and reverse PCR handles bracket the workbook's read interval, which supports the inferred PCR duplex with the genomic interval compressed. The final library view shows the reported strand interval carried into sequencing. The physical Nanopore adapter ends remain unresolved.
+
 ## Source review and open questions
 
 The article preview exposes the abstract, Figure 1, Extended Data Figures 1–2, references, supplementary-file descriptions and Data Availability. The Methods body requires subscription access. The supplementary PDF's Notes 1–3 discuss comparisons and downstream analyses. The separate workbook supplies the N7/N5 intervals, bead oligo and PCR primer entries above.

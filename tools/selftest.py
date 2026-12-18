@@ -232,6 +232,43 @@ with TemporaryDirectory() as _publication_temp:
                'source-downloads.html' in (build_site.SITE / "index.html").read_text()),
               (True, False))
 
+    _preview_record = next(row for row in _publication_rows if row["dir"] == "preview")
+    _preview_output = _preview / "diagram.html"
+    _preview_sequence = (
+        '<polygon class="chem-strand-box"/><text class="chem-strand-text">'
+        '<tspan>ACTGACTG</tspan></text>'
+    )
+    _preview_reaction = '<text class="chem-reaction-label">Copy the DNA</text>'
+    _preview_workflow = '<svg class="chem-workflow">'
+    from seqprimers import read_spec, read_spec_table
+    _preview_readout = read_spec_table((read_spec("Sequencing output", None, "DNA", "include"),))
+    with patch.object(build_site, "ROOT", _publication_root), \
+            patch.object(build_site, "DIRECT_PREVIEWS", {"preview"}), \
+            patch.object(build_index.cat, "ours", return_value=[_preview_record]), \
+            patch.object(build_site, "page_module", return_value=True), \
+            patch.object(build_index, "diagram_out", return_value=_preview_output), \
+            patch.object(build_site.subprocess, "run",
+                         return_value=build_site.subprocess.CompletedProcess([], 0, "", "")):
+        _complete_preview = _preview_workflow + _preview_reaction + _preview_sequence + "</svg>"
+        for _label, _markup, _error in (
+            ("a preview with a drawn product", _complete_preview, None),
+            ("a preview with a prose-only step and a later DNA product",
+             _preview_workflow + '<text class="chem-reaction-label">Release product</text>'
+             + "<text>DNA in solution</text>" + _preview_reaction + _preview_sequence + "</svg>",
+             "preview: visible reaction outputs lack concrete sequence: Release product"),
+            ("a preview with DNA only in folded material",
+             "<details>" + _complete_preview + "</details>",
+             f"preview: {build_site.NO_SEQUENCE_STEP}"),
+        ):
+            _preview_output.write_text(_markup + _preview_readout)
+            try:
+                _preview_success = build_site.build_pages()["preview"][0]
+            except ValueError as exc:
+                _preview_result = str(exc)
+            else:
+                _preview_result = None if _preview_success else "build failed"
+            check(f"site verifier handles {_label}", _preview_result, _error)
+
 check.section("IUPAC nucleotide-class complements")
 from chemdraw import iupac_complement  # noqa: E402
 check("all IUPAC classes complement in place and preserve case",

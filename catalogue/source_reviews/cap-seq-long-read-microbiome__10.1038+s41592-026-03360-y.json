@@ -94,5 +94,5 @@
     }
   ],
   "missing_claims": [],
-  "conclusion": "The journal figures establish the ordered route and the workbook establishes the oligos and reported read interval. A direct preview shows these steps from the microbial cell suspension to a Nanopore library with unresolved adapter ends. Full Methods and applicable delegated originals remain open."
+  "conclusion": "The journal figures establish the ordered route and the workbook establishes the oligos and reported read interval. The visible molecular route starts at a local duplex window in the amplified genomic DNA and follows the inferred N7-bearing strand, barcode-bearing copy and PCR duplex into the reported Nanopore read interval. The capsule preparation is described separately. Pre-PCR binding geometry, the exact Nanopore library ends, and applicable delegated originals remain open pending the full Methods."
 }

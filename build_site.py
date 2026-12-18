@@ -51,6 +51,7 @@ from page import ASSETS, MD_STYLE, site_header  # noqa: E402
 from seqprimers import ensure_read_content  # noqa: E402
 from readout_order import DECLARED_READ_CONTENT, REACTION_LABEL, early_output_views  # noqa: E402
 from protocol_pages import page_module  # noqa: E402
+from presentation_audit import placeholder_outputs  # noqa: E402
 
 # Never published from here, whatever links to it.
 NEVER = {"_data", "pdf", ".cache", ".git", "__pycache__", "_site"}
@@ -82,7 +83,8 @@ def build_pages() -> dict[str, tuple[bool, str]]:
     out = {}
     rows = build_index.cat.ours()
     disabled = {r["dir"] for r in rows if r["status"] == "disabled"}
-    excluded = disabled - DIRECT_PREVIEWS
+    previews = disabled & DIRECT_PREVIEWS
+    excluded = disabled - previews
     directories = {bp.parents[1].name for bp in ROOT.glob("*/tools/build_page.py")}
     directories.update(r["dir"] for r in rows
                        if r["dir"] not in excluded
@@ -91,7 +93,7 @@ def build_pages() -> dict[str, tuple[bool, str]]:
                 if r["section"] == "published"
                 and r["status"] in build_index.FINISHED_SCHEMATIC_STATUSES}
     sequencing = {r["dir"] for r in rows if r["dir"] in finished and r["status"] == "documented"}
-    sequencing |= disabled & DIRECT_PREVIEWS
+    sequencing |= previews
     for d in sorted(directories - excluded):
         bp = ROOT / d / "tools" / "build_page.py"
         command = ([sys.executable, str(bp)] if bp.exists() else
@@ -104,13 +106,13 @@ def build_pages() -> dict[str, tuple[bool, str]]:
             page_out = build_index.diagram_out(d)
             if page_out is not None and page_out.exists():
                 rendered = page_out.read_text(encoding="utf-8")
-                if 'data-check-reaction-output-sequence="true"' in rendered:
-                    from presentation_audit import placeholder_outputs
-
+                if d in previews or 'data-check-reaction-output-sequence="true"' in rendered:
                     if missing := placeholder_outputs(rendered):
                         raise ValueError(f"{d}: visible reaction outputs lack concrete sequence: "
                                          + ", ".join(missing))
-                if d in finished and not build_index.has_sequence_step(rendered):
+                if d in (finished | previews) and not build_index.has_sequence_step(rendered):
+                    if d in previews:
+                        raise ValueError(f"{d}: {NO_SEQUENCE_STEP}")
                     last = NO_SEQUENCE_STEP
                     out[d] = (False, last)
                     print(f"  FAIL  {d}: {last}")

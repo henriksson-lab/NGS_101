@@ -358,7 +358,9 @@ preserves the standard applied at the time.
   carried sequence and molecular continuity. The presentation audit reports
   placeholder-only outputs. Mark checked pages with
   `data-check-reaction-output-sequence="true"` to require concrete sequence in
-  every open production output at build time. Test that the retained sequence
+  every open production output at build time. Direct previews always apply
+  this output check and require a visible production reaction. Test that the
+  retained sequence
   features survive their handoffs, and state which final junctions the
   available intermediates can establish.
   Mark standalone analytical or comparison workflows with

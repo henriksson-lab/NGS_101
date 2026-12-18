@@ -81,6 +81,8 @@ navigation, search, counts and sequence tools. Maintainers retain the entry
 and source notes. With explicit user approval, add a disabled protocol to
 `DIRECT_PREVIEWS` in `build_site.py` to serve its marked preview and main
 research note at their direct URLs with a `noindex` directive.
+Direct previews must show a visible production reaction and at least three
+consecutive known bases in every visible production reaction output.
 
 ## 2026-11-04 — Share reaction trajectories between definitions and animations
 

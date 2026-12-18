@@ -1,5 +1,6 @@
 """Partial CAP-seq molecular route from the journal figures and oligo workbook."""
 
+from dataclasses import replace
 from pathlib import Path
 import sys
 
@@ -35,12 +36,25 @@ READ_INTERVAL = (
     Segment("PCR handle", FORWARD, "r1"),
     Segment("Cell barcode", CELL_BARCODE, "cbc", feature=BARCODE),
     Segment("N7", N7, "s7"),
-    role("Genomic fragment", tag="insert"),
+    Segment("Genomic fragment", "N" * 9, "insert", placeholder=True),
     Segment("N5", N5, "s5"),
 )
 READ = read_spec(
     "Sequencing output", None, "Inline cell barcode and genomic fragment", "extract_then_include"
 )
+
+# A read-compatible strand is followed through the workflow. The figure and
+# workbook constrain these intervals, while the full pre-PCR ends remain open.
+TAGGED_INTERVAL = (
+    replace(READ_INTERVAL[2], inferred=True),
+    role("Genomic fragment", tag="insert"),
+)
+BARCODED_INTERVAL = (
+    *(replace(segment, inferred=True) for segment in READ_INTERVAL[:2]),
+    Segment("Bead N7", BEAD_N7, "s7", inferred=True),
+    role("Copied fragment", tag="insert"),
+)
+AMPLICON_INTERVAL = tuple(replace(segment, inferred=True) for segment in READ_INTERVAL)
 
 
 def inventory(label, contents):
@@ -75,24 +89,25 @@ def protocol_graph():
          "Intracapsular genomic DNA", contents="The shell retains the released genome.")
     step("amplify", "3. Copy the retained genome by MDA", StepKind.GENERIC,
          "Amplified genomic DNA in the capsule",
-         contents="Multiple genomic copies share the same compartment.")
+         state=Scene.duplex((Segment("Genomic DNA", "N" * 31, "insert", placeholder=True),),
+                            label="Local duplex window in the amplified genomic DNA"))
     adapters = graph.input("tn5_adapters", "N7 and N5 adapter intervals", MaterialKind.ADAPTER,
                            source=OLIGOS)
     tn5 = graph.input("tn5", "Tn5 transposase", MaterialKind.CATALYST, source=OLIGOS)
     step("tagment", "4. Fragment and tag the amplified DNA", StepKind.TAGMENTATION,
          "Tn5-tagged genomic fragments in the capsule",
          (tn5, InputRole.CATALYST), (adapters, InputRole.STRUCTURAL),
-         contents="N7/N5 tags on fragments; immediate product ends unresolved.")
+         state=molecule("Inferred N7-bearing strand interval", TAGGED_INTERVAL))
     beads = graph.input("bead_oligo", "Barcode bead oligo", MaterialKind.OLIGO,
                         state=molecule("Barcode bead oligo",
                                        (Segment("Bead oligo", FORWARD + CELL_BARCODE + BEAD_N7),)),
                         source=OLIGOS)
     step("barcode", "5. Pair with a barcode bead and label fragments", StepKind.ADAPTER_ATTACHMENT,
          "Capsule-barcoded genomic fragments", (beads, InputRole.STRUCTURAL),
-         contents="Fragments acquire the bead’s cell barcode.")
+         state=molecule("Inferred barcode-bearing strand interval", BARCODED_INTERVAL))
     step("release", "6. Dissolve the capsules and pool the DNA", StepKind.GENERIC,
          "Released barcoded fragments in bulk",
-         contents="Cell identity travels with the DNA after pooling.", changes_molecule=False)
+         state=current.state, changes_molecule=False)
     forward = graph.input("forward", "Bulk PCR forward primer", MaterialKind.OLIGO,
                           state=molecule("Bulk PCR forward primer", (Segment("Forward", FORWARD),)),
                           source=OLIGOS)
@@ -102,7 +117,8 @@ def protocol_graph():
     step("bulk_pcr", "7. Amplify barcoded fragments in bulk", StepKind.PCR,
          "Amplified barcode-bearing fragments",
          (forward, InputRole.STRUCTURAL), (reverse, InputRole.STRUCTURAL),
-         contents="Amplicons carry the cell barcode and genomic insert.",
+         state=Scene.duplex(AMPLICON_INTERVAL, on="PCR handle",
+                            label="Inferred amplicon bounded by the two PCR primers"),
          geometry=PCRGeometry.unavailable(
              Scene(), reason="The workbook identifies the primer sequences and the two read "
              "handles. The pre-PCR strand geometry is unresolved.",
@@ -123,16 +139,26 @@ def protocol_graph():
 
 def render_page():
     graph = protocol_graph()
-    route = workflow_from_protocol_graph(graph, "nanopore_product")
+    route = workflow_from_protocol_graph(
+        graph, "nanopore_product", stop_steps=frozenset({"amplify"}),
+    )
     return "\n".join((
         head(TITLE),
-        f'<main class="wrap"><h1>{TITLE}</h1>',
+        f'<main class="wrap" data-check-reaction-output-sequence="true"><h1>{TITLE}</h1>',
         caveat("Source-limited preview. The journal figures establish the order of the steps. "
                "The oligo workbook supplies the displayed read sequence. " + HOLD),
         '<p>CAP-seq gives the genomic fragments from one microbial compartment a shared '
         'barcode, so their long reads can be grouped after the capsules are pooled.</p>',
         '<h2 id="step-by-step-protocol">Step-by-step protocol</h2>',
-        workflow_panel(route, caption="CAP-seq molecular workflow"),
+        '<details><summary>1–3. Prepare the amplified genomic DNA inside capsules</summary>'
+        '<ol><li>Enclose microbial cells in permeable hydrogel capsules.</li>'
+        '<li>Lyse the cells and retain the released genomes inside the capsules.</li>'
+        '<li>Copy the genomic DNA by multiple displacement amplification.</li></ol></details>',
+        '<p>The drawings follow a local DNA interval. The N7-bearing strand, '
+        'barcode-bearing copy and PCR duplex are inferred from the oligo table and '
+        'workflow. The precise pre-PCR contacts and opposite-strand ends remain unresolved. '
+        'The genomic insert is compressed.</p>',
+        workflow_panel(route, caption="CAP-seq molecular workflow from tagmentation"),
         '<section id="sequencing-readout" class="sequencing-run"><h2>Sequencing readout</h2>',
         read_spec_table((READ,), "The last drawing shows the workbook’s 5′→3′ read interval. "
                         "The 29-base cell barcode includes two fixed four-base linkers. "
@@ -146,6 +172,7 @@ def render_page():
 def selftest():
     from checks import Check
     from lint_pairing import lint_text
+    from presentation_audit import placeholder_outputs
     from readout_order import early_output_views
 
     check = Check()
@@ -154,7 +181,16 @@ def selftest():
     check("cell barcode span including linkers", len(CELL_BARCODE), 29)
     graph = protocol_graph()
     check("unreviewed Methods keep the graph unpublished", graph.publishable, False)
+    tagged = graph.materials["tagment_product"].state
+    barcoded = graph.materials["barcode_product"].state
+    pooled = graph.materials["release_product"].state
+    check("tagmented N7 presents the bead-primer overlap",
+          tagged.strands["molecule"].segs[0].top.startswith(BEAD_N7), True)
+    check("pooling preserves the barcode-bearing strand", pooled, barcoded)
+    check("the inferred amplicon carries the same barcode as the reported read",
+          AMPLICON_INTERVAL[1].feature, BARCODED_INTERVAL[1].feature)
     page = render_page()
+    check("every open reaction outputs concrete DNA", placeholder_outputs(page), [])
     check("sequencing readout follows preparation", early_output_views(page), ())
     check("preview pairing", lint_text(page), [])
     check.report()
